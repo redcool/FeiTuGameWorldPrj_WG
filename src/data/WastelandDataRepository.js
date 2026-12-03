@@ -1,0 +1,117 @@
+// WastelandDataRepository.js — 《废土中的正义》只读数值与大世界区块元数据仓库。
+
+import { WASTELAND_DATA_TABLES } from './generated/WastelandTables.js';
+
+const enemyRowMap = new Map(WASTELAND_DATA_TABLES.enemies.map((row) => [row.id, row]));
+const scavengeRowMap = new Map(WASTELAND_DATA_TABLES.scavengeNodes.map((row) => [row.id, row]));
+
+export const REGION_TITLES_BY_CHUNK = Object.freeze({
+  '0,0': '03 号掩体 · 后勤宿舍外围',
+  '1,0': '废墟公路 · 废车阵',
+  '2,0': '青岩镇西入口 · 街区废墟',
+  '2,1': '白河断桥前哨 · 试炼场',
+  '0,1': '北坡荒原 · 巡逻警戒区',
+  '-1,0': '西郊废铁沟 · 拾荒外缘',
+  '1,1': '白河干渠 · 断裂高架',
+});
+
+export const CHUNK_CONTENT_MANIFEST = Object.freeze({
+  '0,0': {
+    theme: 'shelter03',
+    shelters: [
+      { id: 'shelter_03', displayName: '03 号掩体安全点', localX: 50, localZ: 58 },
+    ],
+    scavengeNodes: [
+      { lootTableId: 3001, localX: 45, localZ: 56 },
+    ],
+    enemies: [
+      { spawnId: 'hunter_0_0', enemyTableId: 1001, localX: 64, localZ: 50 },
+    ],
+  },
+  '1,0': {
+    theme: 'highway',
+    shelters: [],
+    scavengeNodes: [
+      { lootTableId: 3002, localX: 48, localZ: 46 },
+    ],
+    enemies: [
+      { spawnId: 'hunter_1_0_west', enemyTableId: 1001, localX: 40, localZ: 44 },
+      { spawnId: 'hound_1_0', enemyTableId: 1002, localX: 60, localZ: 42 },
+      { spawnId: 'hunter_1_0_east', enemyTableId: 1001, localX: 76, localZ: 54 },
+    ],
+  },
+  '2,0': {
+    theme: 'qingyan',
+    shelters: [],
+    scavengeNodes: [
+      { lootTableId: 3003, localX: 30, localZ: 62 },
+    ],
+    enemies: [
+      { spawnId: 'hound_2_0', enemyTableId: 1002, localX: 40, localZ: 58 },
+      { spawnId: 'hunter_2_0', enemyTableId: 1001, localX: 52, localZ: 48 },
+    ],
+  },
+  '2,1': {
+    theme: 'baihe_boss',
+    shelters: [],
+    scavengeNodes: [
+      { lootTableId: 3004, localX: 36, localZ: 34 },
+    ],
+    enemies: [
+      { spawnId: 'boss_baihe_2_1', enemyTableId: 2001, localX: 50, localZ: 58 },
+    ],
+    bossEncounter: {
+      spawnId: 'boss_baihe_2_1',
+      displayName: '白河断桥重型巡逻机',
+      localX: 50,
+      localZ: 58,
+      radiusMeters: 24,
+      retryEntryLocalX: 50,
+      retryEntryLocalZ: 40,
+    },
+  },
+  '0,1': {
+    theme: 'wasteland',
+    shelters: [],
+    scavengeNodes: [],
+    enemies: [
+      { spawnId: 'hunter_0_1', enemyTableId: 1001, localX: 50, localZ: 46 },
+    ],
+  },
+  '-1,0': {
+    theme: 'wasteland',
+    shelters: [],
+    scavengeNodes: [],
+    enemies: [
+      { spawnId: 'hound_neg1_0', enemyTableId: 1002, localX: 55, localZ: 50 },
+    ],
+  },
+});
+
+export function getEnemyDefinitionById(enemyTableId) {
+  return enemyRowMap.get(enemyTableId) || null;
+}
+
+export function getScavengeDefinitionById(lootTableId) {
+  return scavengeRowMap.get(lootTableId) || null;
+}
+
+export function resolveRegionDisplayName(chunkX, chunkZ) {
+  const key = `${chunkX},${chunkZ}`;
+  if (REGION_TITLES_BY_CHUNK[key]) {
+    return REGION_TITLES_BY_CHUNK[key];
+  }
+  return `荒原象限 (${chunkX}, ${chunkZ})`;
+}
+
+export function getChunkContentDefinition(chunkX, chunkZ) {
+  const key = `${chunkX},${chunkZ}`;
+  return (
+    CHUNK_CONTENT_MANIFEST[key] || {
+      theme: 'wasteland',
+      shelters: [],
+      scavengeNodes: [],
+      enemies: [],
+    }
+  );
+}

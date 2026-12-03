@@ -1,0 +1,351 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body,
+#game-root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1b1d1f;
+  font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  color: #f4efe3;
+}
+
+#gl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#hud-hit-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(160, 16, 12, 0) 42%, rgba(185, 22, 16, 0.82) 100%);
+  opacity: 0;
+  z-index: 10;
+}
+
+/* Apocalypse 工业铆钉金属风面板 */
+.apoc-panel {
+  position: fixed;
+  z-index: 20;
+  background: linear-gradient(180deg, rgba(28, 27, 25, 0.94), rgba(16, 17, 19, 0.94));
+  border: 2px solid #7d705c;
+  box-shadow: inset 0 0 0 2px rgba(12, 12, 12, 0.85), 0 6px 18px rgba(0, 0, 0, 0.45);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+
+.hazard-strip {
+  height: 6px;
+  width: 100%;
+  margin-bottom: 8px;
+  background: repeating-linear-gradient(-45deg, #d8a234, #d8a234 10px, #25221d 10px, #25221d 20px);
+}
+
+.boss-hazard {
+  background: repeating-linear-gradient(-45deg, #d63527, #d63527 10px, #221615 10px, #221615 20px);
+}
+
+/* 左上角血条与精力条 */
+.vitals-panel {
+  top: 18px;
+  left: 18px;
+  width: 340px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vital-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vital-badge {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: bold;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid #5e5548;
+}
+
+.health-badge {
+  color: #f14a3e;
+}
+
+.energy-badge {
+  color: #eab945;
+}
+
+.bar-track {
+  position: relative;
+  flex: 1;
+  height: 24px;
+  background: #141111;
+  border: 2px solid #594f42;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  transition: width 0.08s linear;
+}
+
+.health-fill {
+  background: linear-gradient(90deg, #a61e1a, #dd3229);
+}
+
+.energy-fill {
+  background: linear-gradient(90deg, #b8811d, #e7b538);
+}
+
+.bar-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 1px 1px 2px #000;
+}
+
+/* 顶部中央区域横幅 */
+.region-banner {
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 30px;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.region-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #f6e7c3;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+/* 右上角高熵合金与机甲卡 */
+.economy-panel {
+  top: 18px;
+  right: 18px;
+  width: 310px;
+  padding: 10px 14px 12px;
+}
+
+.economy-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.alloy-icon {
+  color: #ffd35c;
+  font-size: 18px;
+}
+
+.alloy-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffdf7a;
+}
+
+.mech-status {
+  font-size: 12px;
+  color: #d6cec0;
+  margin-bottom: 4px;
+}
+
+.mech-status.mech-active {
+  color: #5ef0cc;
+  font-weight: 700;
+}
+
+.perf-metrics {
+  font-size: 11px;
+  color: #a9a49b;
+  margin-bottom: 8px;
+}
+
+.quick-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.apoc-mini-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f2ead8;
+  background: #2f2c27;
+  border: 1px solid #7d705c;
+  cursor: pointer;
+}
+
+.apoc-mini-btn:hover {
+  background: #463f35;
+}
+
+.apoc-mini-btn.danger {
+  border-color: #b43b30;
+  color: #ffd2cc;
+}
+
+/* 左下角武器槽 */
+.weapon-panel {
+  bottom: 18px;
+  left: 18px;
+  padding: 10px 12px;
+  width: 236px;
+}
+
+.weapon-slots {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.weapon-slot {
+  width: 84px;
+  height: 62px;
+  background: rgba(15, 16, 18, 0.92);
+  border: 2px solid #6b6152;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.weapon-glyph {
+  font-size: 22px;
+}
+
+.weapon-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e6dcc6;
+}
+
+.controls-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #c8c1b4;
+}
+
+/* 底部搜刮提示与 Boss 血条 */
+.scavenge-prompt {
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 22px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffe07c;
+  border-color: #d8a234;
+}
+
+.boss-panel {
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, 48vw);
+  padding: 10px 16px 14px;
+}
+
+.boss-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffd98a;
+  margin-bottom: 6px;
+}
+
+.boss-track {
+  height: 20px;
+}
+
+/* 中央死亡决策弹窗 */
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(24, 6, 6, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.death-modal-card {
+  position: relative;
+  width: min(560px, 90vw);
+  padding: 18px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.death-modal-title {
+  text-align: center;
+  font-size: 22px;
+  color: #ffdb7d;
+}
+
+.death-option-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.apoc-choice-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fcf4e0;
+  background: linear-gradient(180deg, #3c332a, #26211c);
+  border: 2px solid #9c8868;
+  cursor: pointer;
+}
+
+.apoc-choice-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #524536, #352d24);
+  border-color: #f0be5b;
+}
+
+.apoc-choice-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.death-option-desc {
+  font-size: 13px;
+  text-align: center;
+  color: #ddd5c6;
+}
+
+.death-option-desc.unavailable {
+  color: #ff7266;
+}

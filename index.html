@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.1.0.0)</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="gl-canvas"></canvas>
+    <div id="hud-hit-vignette"></div>
+
+    <!-- 左上角：Apocalypse 锈铁血条与精力条 -->
+    <section class="apoc-panel vitals-panel">
+      <div class="vital-row">
+        <span class="vital-badge health-badge">♥</span>
+        <div class="bar-track">
+          <div id="hud-health-fill" class="bar-fill health-fill" style="width: 100%"></div>
+          <span id="hud-health-label" class="bar-label">生命  100 / 100</span>
+        </div>
+      </div>
+      <div class="vital-row">
+        <span class="vital-badge energy-badge">🛡</span>
+        <div class="bar-track">
+          <div id="hud-energy-fill" class="bar-fill energy-fill" style="width: 100%"></div>
+          <span id="hud-energy-label" class="bar-label">精力  100 / 100</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 顶部中央：轻魂类探索区域横幅 -->
+    <section id="hud-region-banner" class="apoc-panel region-banner">
+      <div id="hud-region-title" class="region-title">03 号掩体 · 后勤宿舍外围</div>
+    </section>
+
+    <!-- 右上角：高熵合金、机甲状态与快捷控制 -->
+    <section class="apoc-panel economy-panel">
+      <div class="hazard-strip"></div>
+      <div class="economy-top-row">
+        <span class="alloy-icon">◆</span>
+        <span id="hud-alloy-value" class="alloy-value">高熵合金  100</span>
+      </div>
+      <div id="hud-mech-status" class="mech-status">机甲：徒步（按 M 切换机甲）</div>
+      <div id="hud-perf-metrics" class="perf-metrics">坐标 (50, 50) · 区块 9 · 漂移 0</div>
+      <div class="quick-actions-row">
+        <button id="btn-toggle-mute" class="apoc-mini-btn">🔊 音效</button>
+        <button id="btn-warp-shelter" class="apoc-mini-btn">03号掩体</button>
+        <button id="btn-warp-highway" class="apoc-mini-btn">废墟公路</button>
+        <button id="btn-warp-boss" class="apoc-mini-btn danger">白河Boss</button>
+      </div>
+    </section>
+
+    <!-- 左下角：废土近战武器槽与按键提示 -->
+    <section class="apoc-panel weapon-panel">
+      <div class="weapon-slots">
+        <div class="weapon-slot">
+          <div class="weapon-glyph">🔧</div>
+          <div class="weapon-name">左 · 管钳</div>
+        </div>
+        <div class="weapon-slot">
+          <div class="weapon-glyph">🗡</div>
+          <div class="weapon-name">右 · 砍刀</div>
+        </div>
+      </div>
+      <div class="controls-hint">
+        WASD 移动 · Space 翻滚 · 左键/J 斩击 · 右键/K 重击 · Q 锁定 · E 搜刮 · M 机甲
+      </div>
+    </section>
+
+    <!-- 底部中上：搜刮交互提示条 -->
+    <div id="hud-scavenge-prompt" class="apoc-panel scavenge-prompt hidden">
+      [E] 搜刮废土物资箱
+    </div>
+
+    <!-- 底部中央：Boss 战专属血条 -->
+    <section id="hud-boss-panel" class="apoc-panel boss-panel hidden">
+      <div class="hazard-strip boss-hazard"></div>
+      <div id="hud-boss-title" class="boss-title">白河断桥重型巡逻机   180 / 180</div>
+      <div class="bar-track boss-track">
+        <div id="hud-boss-fill" class="bar-fill health-fill" style="width: 100%"></div>
+      </div>
+    </section>
+
+    <!-- 屏幕中央：适中难度双模式死亡决策弹窗 -->
+    <div id="death-modal-overlay" class="modal-scrim hidden">
+      <div class="apoc-panel death-modal-card">
+        <div class="hazard-strip boss-hazard"></div>
+        <h2 id="death-modal-title" class="death-modal-title">你在废土野外陷入昏迷</h2>
+        <div class="death-option-block">
+          <button id="btn-death-option-1" class="apoc-choice-btn">[1] 选项 1</button>
+          <p id="death-option-1-desc" class="death-option-desc"></p>
+        </div>
+        <div class="death-option-block">
+          <button id="btn-death-option-2" class="apoc-choice-btn">[2] 选项 2</button>
+          <p id="death-option-2-desc" class="death-option-desc"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
