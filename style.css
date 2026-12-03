@@ -203,6 +203,9 @@ body,
   background: #2f2c27;
   border: 1px solid #7d705c;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .apoc-mini-btn:hover {
@@ -212,6 +215,11 @@ body,
 .apoc-mini-btn.danger {
   border-color: #b43b30;
   color: #ffd2cc;
+}
+
+.apoc-mini-btn.accent {
+  border-color: #3da88c;
+  color: #a9f7e1;
 }
 
 /* 左下角武器槽 */

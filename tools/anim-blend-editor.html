@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>废土中的正义 · GPU BoneTexture 多动作混合与纹理检查器</title>
+  <link rel="icon" href="data:," />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../vendor/three/three.module.js",
+      "three/addons/": "../vendor/jsm/"
+    }
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141517;
+      color: #f1eadc;
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      font-size: 13px;
+    }
+    .editor-shell {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.35fr) minmax(380px, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+    .viewport-pane {
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #2b2722 0%, #17181b 75%);
+      border-right: 2px solid #594f42;
+      overflow: hidden;
+    }
+    #editor-gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #editor-gl-canvas:active { cursor: grabbing; }
+
+    .viewport-topbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .viewport-badge {
+      pointer-events: auto;
+      background: rgba(20, 21, 24, 0.9);
+      border: 1px solid #7d705c;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f5e6c4;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .viewport-badge a {
+      color: #9ff5dd;
+      text-decoration: none;
+      border-left: 1px solid #5c5346;
+      padding-left: 10px;
+    }
+    .viewport-badge a:hover { text-decoration: underline; }
+
+    .viewport-bottom-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .status-pill {
+      background: rgba(18, 19, 22, 0.88);
+      border: 1px solid #5c5346;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: #cdc4b4;
+    }
+
+    .inspector-pane {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+      background: #1a1b1e;
+      padding: 12px 14px 20px;
+      gap: 12px;
+    }
+    .card {
+      background: #222326;
+      border: 1px solid #574e42;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #3c3730;
+      padding-bottom: 6px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f3d27d;
+      letter-spacing: 0.4px;
+    }
+    .card-subtitle {
+      font-size: 11px;
+      color: #a9a192;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ed-btn {
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f3ebd9;
+      background: #302d28;
+      border: 1px solid #756856;
+      cursor: pointer;
+    }
+    .ed-btn:hover { background: #453f36; }
+    .ed-btn.active {
+      background: #4e3f23;
+      border-color: #e6b34a;
+      color: #fff2c4;
+    }
+    .ed-btn.accent {
+      border-color: #3ca68b;
+      color: #a5f6df;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      align-items: center;
+    }
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #d6cebe;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e2a93b;
+      cursor: pointer;
+    }
+
+    .clip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .clip-row {
+      background: #191a1d;
+      border: 1px solid #3d3832;
+      padding: 6px 8px;
+      display: grid;
+      grid-template-columns: 112px 1fr 48px 72px;
+      align-items: center;
+      gap: 8px;
+    }
+    .clip-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .clip-color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .clip-name-text {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .clip-frame-meta {
+      font-size: 10px;
+      color: #8f887b;
+    }
+    .clip-weight-readout {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      text-align: right;
+      color: #f3d27d;
+    }
+    .mode-toggle-btn {
+      padding: 3px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #28292d;
+      border: 1px solid #59554e;
+      color: #c9c1b2;
+      cursor: pointer;
+    }
+    .mode-toggle-btn.masked {
+      background: #223b37;
+      border-color: #46bfa0;
+      color: #a9f9e4;
+    }
+
+    .heatmap-wrapper {
+      background: #101114;
+      border: 1px solid #484239;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #bone-texture-canvas {
+      width: 100%;
+      height: 176px;
+      image-rendering: pixelated;
+      background: #0b0c0e;
+      border: 1px solid #2e2c28;
+    }
+    .atlas-stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #b8b0a1;
+      font-family: Consolas, monospace;
+    }
+
+    .code-inspector {
+      background: #101114;
+      border: 1px solid #3c3831;
+      padding: 8px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #d6e4d8;
+      max-height: 180px;
+      overflow: auto;
+      white-space: pre;
+    }
+    .status-toast {
+      font-size: 11px;
+      color: #8ef2d4;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="editor-shell">
+    <!-- 左侧：3D GPU BoneTexture 多动作实时预览视口 -->
+    <section class="viewport-pane">
+      <canvas id="editor-gl-canvas"></canvas>
+
+      <div class="viewport-topbar">
+        <div class="viewport-badge">
+          <span>🎛 GPU BoneTexture 多动作混合器</span>
+          <a href="../index.html">← 返回《废土中的正义》主游戏</a>
+        </div>
+        <div id="editor-asset-source-badge" class="viewport-badge">
+          正在烘焙骨骼贴图...
+        </div>
+      </div>
+
+      <div class="viewport-bottom-hint">
+        <div id="editor-viewport-metrics" class="status-pill">
+          活跃采样槽：0 / 10 · 挂点：待初始化
+        </div>
+        <div class="status-pill">
+          左键拖拽旋转视角 · 滚轮缩放
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧：动作混合控制、BoneTexture 可视化与 Shader 检查面板 -->
+    <aside class="inspector-pane">
+      <!-- 卡片 1：预设与播放控制 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">1. 混合预设与全局播放</span>
+          <span id="editor-preset-desc" class="card-subtitle">选择预设或拖动下方动作权重</span>
+        </div>
+        <div id="editor-preset-buttons" class="button-row"></div>
+        <div class="button-row">
+          <button id="btn-toggle-play" class="ed-btn active">⏸ 暂停播放</button>
+          <button id="btn-toggle-weapon" class="ed-btn active">🗡 右手挂点：开</button>
+          <button id="btn-reset-camera" class="ed-btn">🎯 重置视角</button>
+        </div>
+        <div class="control-grid">
+          <label class="control-item">
+            <span class="control-label">
+              <span>全局倍速</span>
+              <span id="label-global-speed">1.00x</span>
+            </span>
+            <input id="slider-global-speed" type="range" min="0" max="2.5" step="0.05" value="1.0" />
+          </label>
+          <label class="control-item">
+            <span class="control-label">
+              <span>受击闪白权重</span>
+              <span id="label-hit-flash">0.00</span>
+            </span>
+            <input id="slider-hit-flash" type="range" min="0" max="1" step="0.02" value="0" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 卡片 2：N 动作权重滑条 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">2. N 动作采样混合树（最多 10 路并发采样）</span>
+          <span id="editor-active-slots-badge" class="card-subtitle">0 路激活</span>
+        </div>
+        <div id="editor-clip-sliders" class="clip-list"></div>
+      </section>
+
+      <!-- 卡片 3：2D BoneTexture 纹理可视化（人可看、心里有数） -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">3. BoneTexture 贴图热力图（人可看 · 实时采样线）</span>
+          <div class="button-row">
+            <button id="btn-export-ftat" class="ed-btn accent">⬇ 导出 .ftat</button>
+            <button id="btn-export-preset" class="ed-btn">📋 导出 JSON</button>
+          </div>
+        </div>
+        <div class="heatmap-wrapper">
+          <canvas id="bone-texture-canvas" width="520" height="176"></canvas>
+          <div id="atlas-stats-bar" class="atlas-stats-bar">
+            尺寸：-- · 骨骼：-- · 总帧：-- · Float16：-- KB
+          </div>
+        </div>
+        <div id="editor-export-toast" class="status-toast"></div>
+      </section>
+
+      <!-- 卡片 4：GPU Uniform Buffer / GLSL / WGSL 检查器 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">4. GPU 混合缓冲与着色器检查器</span>
+          <div class="button-row">
+            <button id="tab-buffer" class="ed-btn active">uMultiClipBlendSlots</button>
+            <button id="tab-glsl" class="ed-btn">WebGL2 GLSL</button>
+            <button id="tab-wgsl" class="ed-btn">WebGPU WGSL</button>
+          </div>
+        </div>
+        <pre id="editor-code-inspector" class="code-inspector">等待初始化...</pre>
+      </section>
+    </aside>
+  </div>
+
+  <script type="module" src="../src/editor/AnimBlendEditorApp.js"></script>
+</body>
+</html>

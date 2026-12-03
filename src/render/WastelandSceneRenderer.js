@@ -10,6 +10,9 @@ import {
   ENEMY_COMBAT_STATES,
   PLAYER_ACTION_STATES,
 } from '../sim/WastelandCombatSimulation.js';
+import { setBlendLayerWeight } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
+import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
 
 const SPARK_POOL_CAPACITY = 160;
 
@@ -51,6 +54,18 @@ export class WastelandSceneRenderer {
     this.totalVfxBursts = 0;
     this.elapsedSeconds = 0;
 
+    // Synty 商业 GLB 与 GPU BoneTexture 多动作混合运行时状态（本地缺失时自动保持程序化低模）
+    this.syntyCatalog = new SyntyAssetCatalogLoader();
+    this.playerBoneActor = null;
+    this.playerRightHandBoneIndex = -1;
+    this.playerLeftHandBoneIndex = -1;
+    this.playerSyntyMachete = null;
+    this.playerSyntyWrench = null;
+    this.scratchSocketMatrix = new THREE.Matrix4();
+    this.scratchSocketPos = new THREE.Vector3();
+    this.scratchSocketQuat = new THREE.Quaternion();
+    this.scratchSocketScale = new THREE.Vector3();
+
     this.sharedMaterials = this.createSharedMaterials();
     this.setupLighting();
     this.playerRig = this.createPlayerLinChuanRig();
@@ -65,6 +80,110 @@ export class WastelandSceneRenderer {
 
     this.syncInitialLoadedChunks();
     this.bindSimulationEvents();
+    this.startOptionalSyntyAssetUpgrade();
+  }
+
+  startOptionalSyntyAssetUpgrade() {
+    this.syntyCatalog.loadIfPresent().then((loaded) => {
+      if (loaded) {
+        this.upgradeSceneToSyntyModels();
+      }
+    });
+  }
+
+  upgradeSceneToSyntyModels() {
+    // 1. 升级主角林川为 Synty SM_Chr_Hunter_Male_01 + GPU BoneTexture 多动作混合树
+    if (
+      this.syntyCatalog.heroSkinnedGeometry &&
+      this.syntyCatalog.boneTextureAtlas &&
+      this.syntyCatalog.boneDataTexture &&
+      this.syntyCatalog.sharedApocalypseMaterial
+    ) {
+      const initialLayers = this.syntyCatalog.boneTextureAtlas.clips.map((clip, index) => ({
+        layerId: clip.name,
+        clipName: clip.name,
+        weight: index === 0 ? 1 : 0,
+      }));
+
+      this.playerBoneActor = createMultiClipBoneTextureActor(
+        THREE,
+        this.syntyCatalog.heroSkinnedGeometry,
+        this.syntyCatalog.sharedApocalypseMaterial,
+        this.syntyCatalog.boneTextureAtlas,
+        initialLayers,
+        {
+          boneDataTexture: this.syntyCatalog.boneDataTexture,
+          boneSocketOffsetMatrices: this.syntyCatalog.heroBoneSocketOffsetMatrices,
+          maxActiveClips: 6,
+          enableHitFlash: true,
+        }
+      );
+
+      this.playerRightHandBoneIndex = this.playerBoneActor.findBoneIndexByKeywords(['Hand_R', 'RightHand', 'Wrist_R']);
+      this.playerLeftHandBoneIndex = this.playerBoneActor.findBoneIndexByKeywords(['Hand_L', 'LeftHand', 'Wrist_L']);
+
+      // 隐藏旧程序化身体网格，保留红披风与机甲外骨骼切换件挂载在同一根节点
+      this.playerRig.proceduralBodyGroup.visible = false;
+      this.playerRig.syntyRoot.add(this.playerBoneActor.mesh);
+
+      const macheteMesh = this.syntyCatalog.createStaticPropMesh('weaponMachete', { scale: 1.0 });
+      if (macheteMesh) {
+        this.playerSyntyMachete = new THREE.Group();
+        macheteMesh.rotation.set(Math.PI * 0.5, 0, 0);
+        this.playerSyntyMachete.add(macheteMesh);
+        this.playerRig.syntyRoot.add(this.playerSyntyMachete);
+      }
+
+      const wrenchMesh = this.syntyCatalog.createStaticPropMesh('weaponWrench', { scale: 1.0 });
+      if (wrenchMesh) {
+        this.playerSyntyWrench = new THREE.Group();
+        wrenchMesh.rotation.set(Math.PI * 0.5, 0, 0);
+        this.playerSyntyWrench.add(wrenchMesh);
+        this.playerRig.syntyRoot.add(this.playerSyntyWrench);
+      }
+    }
+
+    // 2. 重建已加载的敌人、搜刮箱与区块布景为 Synty 真实废土低模
+    for (const [enemyId, visual] of Array.from(this.enemyVisuals.entries())) {
+      const enemy = this.simulation.activeEnemies.get(enemyId);
+      if (!enemy || enemy.isQuadrupedHound) {
+        continue;
+      }
+      this.scene.remove(visual.root);
+      visual.boneActor?.dispose();
+      const upgraded = this.createEnemyVisualRig(enemy);
+      this.scene.add(upgraded.root);
+      this.enemyVisuals.set(enemyId, upgraded);
+    }
+
+    for (const [nodeId, visual] of Array.from(this.scavengeVisuals.entries())) {
+      const node = this.simulation.activeScavengeNodes.get(nodeId);
+      if (!node) continue;
+      this.scene.remove(visual.group);
+      const upgraded = this.createScavengeCrateVisual(node);
+      this.scene.add(upgraded.group);
+      this.scavengeVisuals.set(nodeId, upgraded);
+    }
+
+    for (const handle of this.simulation.getLoadedChunkHandles()) {
+      const oldGroup = this.chunkGroups.get(handle.key);
+      if (oldGroup) {
+        this.scene.remove(oldGroup);
+        this.chunkGroups.delete(handle.key);
+      }
+      const renderOrigin = this.simulation.worldStreaming.logicalToRenderPosition({
+        x: handle.chunkX * this.simulation.worldStreaming.config.chunkSizeMeters,
+        y: 0,
+        z: handle.chunkZ * this.simulation.worldStreaming.config.chunkSizeMeters,
+      });
+      const upgradedGroup = this.buildChunkVisualGroup(
+        { key: handle.key, chunkX: handle.chunkX, chunkZ: handle.chunkZ },
+        renderOrigin,
+        handle.theme
+      );
+      this.scene.add(upgradedGroup);
+      this.chunkGroups.set(handle.key, upgradedGroup);
+    }
   }
 
   createSharedMaterials() {
@@ -128,14 +247,20 @@ export class WastelandSceneRenderer {
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // 躯干与求生者背包
+    const syntyRoot = new THREE.Group();
+    bodyPivot.add(syntyRoot);
+
+    const proceduralBodyGroup = new THREE.Group();
+    bodyPivot.add(proceduralBodyGroup);
+
+    // 躯干与求生者背包（程序化回退骨架）
     const torso = new THREE.Mesh(
       new THREE.BoxGeometry(0.56, 0.72, 0.32),
       this.sharedMaterials.survivorGear
     );
     torso.position.y = 1.12;
     torso.castShadow = true;
-    bodyPivot.add(torso);
+    proceduralBodyGroup.add(torso);
 
     const backpack = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.52, 0.24),
@@ -143,14 +268,14 @@ export class WastelandSceneRenderer {
     );
     backpack.position.set(0, 1.16, -0.24);
     backpack.castShadow = true;
-    bodyPivot.add(backpack);
+    proceduralBodyGroup.add(backpack);
 
-    // 《废土中的正义》林川标志性暗红披风
+    // 《废土中的正义》林川标志性暗红披风（Synty 与程序化外观均保留）
     const cloak = new THREE.Mesh(
-      new THREE.BoxGeometry(0.54, 0.88, 0.06),
+      new THREE.BoxGeometry(0.52, 0.86, 0.05),
       this.sharedMaterials.crimsonCloak
     );
-    cloak.position.set(0, 0.98, -0.34);
+    cloak.position.set(0, 0.98, -0.24);
     cloak.rotation.x = 0.14;
     cloak.castShadow = true;
     bodyPivot.add(cloak);
@@ -162,14 +287,14 @@ export class WastelandSceneRenderer {
     );
     head.position.y = 1.66;
     head.castShadow = true;
-    bodyPivot.add(head);
+    proceduralBodyGroup.add(head);
 
     const cap = new THREE.Mesh(
       new THREE.BoxGeometry(0.36, 0.14, 0.4),
       this.sharedMaterials.darkSteel
     );
     cap.position.set(0, 1.82, 0.04);
-    bodyPivot.add(cap);
+    proceduralBodyGroup.add(cap);
 
     // 双腿
     const leftLeg = new THREE.Mesh(
@@ -178,7 +303,7 @@ export class WastelandSceneRenderer {
     );
     leftLeg.position.set(-0.15, 0.38, 0);
     leftLeg.castShadow = true;
-    bodyPivot.add(leftLeg);
+    proceduralBodyGroup.add(leftLeg);
 
     const rightLeg = new THREE.Mesh(
       new THREE.BoxGeometry(0.2, 0.76, 0.22),
@@ -186,7 +311,7 @@ export class WastelandSceneRenderer {
     );
     rightLeg.position.set(0.15, 0.38, 0);
     rightLeg.castShadow = true;
-    bodyPivot.add(rightLeg);
+    proceduralBodyGroup.add(rightLeg);
 
     // 右手与废土砍刀
     const rightArmPivot = new THREE.Group();
@@ -205,7 +330,7 @@ export class WastelandSceneRenderer {
     macheteBlade.position.set(0, -0.52, 0.42);
     macheteBlade.castShadow = true;
     rightArmPivot.add(macheteBlade);
-    bodyPivot.add(rightArmPivot);
+    proceduralBodyGroup.add(rightArmPivot);
 
     // 左手与重型管钳
     const leftArmPivot = new THREE.Group();
@@ -223,7 +348,7 @@ export class WastelandSceneRenderer {
     );
     pipeWrench.position.set(0, -0.5, 0.28);
     leftArmPivot.add(pipeWrench);
-    bodyPivot.add(leftArmPivot);
+    proceduralBodyGroup.add(leftArmPivot);
 
     // 机甲驾驶外骨骼框架（按 M 切换机甲状态时显示）
     const mechExosuitGroup = new THREE.Group();
@@ -231,14 +356,14 @@ export class WastelandSceneRenderer {
       new THREE.BoxGeometry(0.34, 0.34, 0.44),
       this.sharedMaterials.mechExoFrame
     );
-    leftShoulderPod.position.set(-0.56, 1.54, -0.05);
+    leftShoulderPod.position.set(-0.52, 1.54, -0.05);
     const rightShoulderPod = leftShoulderPod.clone();
-    rightShoulderPod.position.x = 0.56;
+    rightShoulderPod.position.x = 0.52;
     const dorsalCore = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.2, 0.58, 8),
       this.sharedMaterials.mechExoFrame
     );
-    dorsalCore.position.set(0, 1.48, -0.44);
+    dorsalCore.position.set(0, 1.48, -0.34);
     mechExosuitGroup.add(leftShoulderPod, rightShoulderPod, dorsalCore);
     mechExosuitGroup.visible = false;
     bodyPivot.add(mechExosuitGroup);
@@ -246,6 +371,8 @@ export class WastelandSceneRenderer {
     return {
       root,
       bodyPivot,
+      syntyRoot,
+      proceduralBodyGroup,
       cloak,
       leftLeg,
       rightLeg,
@@ -270,6 +397,7 @@ export class WastelandSceneRenderer {
     });
 
     const animatedParts = [];
+    let boneActor = null;
 
     if (enemy.isQuadrupedHound) {
       // 钢牙猎犬（ID=1002）：低重心高速四足机械外观
@@ -299,6 +427,44 @@ export class WastelandSceneRenderer {
         root.add(leg);
         animatedParts.push(leg);
       }
+    } else if (
+      this.syntyCatalog.hasSyntyAssets &&
+      this.syntyCatalog.boneTextureAtlas &&
+      this.syntyCatalog.boneDataTexture &&
+      (enemy.isBoss
+        ? this.syntyCatalog.enemyBossSkinnedGeometry
+        : this.syntyCatalog.enemyHunterSkinnedGeometry)
+    ) {
+      // 优先使用本地 Synty 骨骼模型 + 共享 GPU BoneTexture（零额外贴图内存）
+      const targetGeometry = enemy.isBoss
+        ? this.syntyCatalog.enemyBossSkinnedGeometry
+        : this.syntyCatalog.enemyHunterSkinnedGeometry;
+      const scale = enemy.isBoss ? 1.62 : 1.04;
+      root.scale.setScalar(scale);
+
+      const initialLayers = [
+        { layerId: 'Idle', clipName: 'Idle', weight: 1 },
+        { layerId: 'Walk', clipName: 'Walk', weight: 0 },
+        { layerId: 'Run', clipName: 'Run', weight: 0 },
+      ];
+      boneActor = createMultiClipBoneTextureActor(
+        THREE,
+        targetGeometry,
+        this.syntyCatalog.sharedApocalypseMaterial,
+        this.syntyCatalog.boneTextureAtlas,
+        initialLayers,
+        {
+          boneDataTexture: this.syntyCatalog.boneDataTexture,
+          maxActiveClips: 4,
+          enableHitFlash: true,
+        }
+      );
+      root.add(boneActor.mesh);
+
+      // 头盔前侧附加天启霓虹蓝/前摇警示红目镜条，保留极高可读性
+      const visorHalo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.14), visorMaterial);
+      visorHalo.position.set(0, 1.68, 0.14);
+      root.add(visorHalo);
     } else {
       // 人形天启抹杀者（1001）与白河断桥重型巡逻机 Boss（2001）
       const scale = enemy.isBoss ? 1.65 : 1.05;
@@ -353,27 +519,37 @@ export class WastelandSceneRenderer {
       bodyMaterial,
       visorMaterial,
       animatedParts,
+      boneActor,
       baseBodyColor: bodyMaterial.color.clone(),
     };
   }
 
   createScavengeCrateVisual(node) {
     const group = new THREE.Group();
-    const crateBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 0.66, 0.76),
-      this.sharedMaterials.crateBody
-    );
-    crateBox.position.y = 0.33;
-    crateBox.castShadow = true;
-    crateBox.receiveShadow = true;
-    group.add(crateBox);
+    const syntyKey = node.lootTableId === 3003 ? 'propToolbox' : 'propAmmoCrate';
+    const syntyMesh = this.syntyCatalog.createStaticPropMesh(syntyKey, {
+      scale: node.lootTableId === 3003 ? 1.85 : 2.6,
+    });
 
-    const lidTrim = new THREE.Mesh(
-      new THREE.BoxGeometry(1.16, 0.12, 0.82),
-      this.sharedMaterials.hazardYellow
-    );
-    lidTrim.position.y = 0.68;
-    group.add(lidTrim);
+    if (syntyMesh) {
+      group.add(syntyMesh);
+    } else {
+      const crateBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.66, 0.76),
+        this.sharedMaterials.crateBody
+      );
+      crateBox.position.y = 0.33;
+      crateBox.castShadow = true;
+      crateBox.receiveShadow = true;
+      group.add(crateBox);
+
+      const lidTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 0.12, 0.82),
+        this.sharedMaterials.hazardYellow
+      );
+      lidTrim.position.y = 0.68;
+      group.add(lidTrim);
+    }
 
     const beacon = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
@@ -530,54 +706,73 @@ export class WastelandSceneRenderer {
     ground.receiveShadow = true;
     group.add(ground);
 
+    const placeSyntyProp = (assetKey, x, y, z, rotationY = 0, scale = 1) => {
+      const mesh = this.syntyCatalog.createStaticPropMesh(assetKey, { scale });
+      if (!mesh) return false;
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = rotationY;
+      group.add(mesh);
+      return true;
+    };
+
     if (theme === 'shelter03') {
-      // 区块 (0,0)：03 号掩体土坡拱门、暖金安全信标、破损后勤营房与混凝土路障
-      const leftSlope = new THREE.Mesh(
-        new THREE.BoxGeometry(16, 4.6, 12),
-        this.sharedMaterials.bunkerGrass
-      );
-      leftSlope.position.set(36, 2.1, 63);
-      leftSlope.rotation.z = 0.24;
-      leftSlope.receiveShadow = true;
-      group.add(leftSlope);
+      // 区块 (0,0)：03 号掩体覆土入口（置于后方 z=82、缩放 0.78 避免遮挡出生点平地）、暖金安全信标、后勤集装箱与废弃轿车
+      if (!placeSyntyProp('envBunkerEntrance', 50, 0, 82, Math.PI, 0.78)) {
+        const leftSlope = new THREE.Mesh(
+          new THREE.BoxGeometry(16, 4.6, 12),
+          this.sharedMaterials.bunkerGrass
+        );
+        leftSlope.position.set(36, 2.1, 63);
+        leftSlope.rotation.z = 0.24;
+        leftSlope.receiveShadow = true;
+        group.add(leftSlope);
 
-      const rightSlope = leftSlope.clone();
-      rightSlope.position.set(64, 2.1, 63);
-      rightSlope.rotation.z = -0.24;
-      group.add(rightSlope);
+        const rightSlope = leftSlope.clone();
+        rightSlope.position.set(64, 2.1, 63);
+        rightSlope.rotation.z = -0.24;
+        group.add(rightSlope);
 
-      const bunkerGate = new THREE.Mesh(
-        new THREE.BoxGeometry(14, 4.4, 5),
-        this.sharedMaterials.concrete
-      );
-      bunkerGate.position.set(50, 2.2, 65);
-      bunkerGate.castShadow = true;
-      bunkerGate.receiveShadow = true;
-      group.add(bunkerGate);
+        const bunkerGate = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 4.4, 5),
+          this.sharedMaterials.concrete
+        );
+        bunkerGate.position.set(50, 2.2, 65);
+        bunkerGate.castShadow = true;
+        bunkerGate.receiveShadow = true;
+        group.add(bunkerGate);
+      }
 
       const beaconPillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.65, 0.72, 4.8, 12),
+        new THREE.CylinderGeometry(0.55, 0.62, 4.4, 12),
         this.sharedMaterials.warmBeacon
       );
-      beaconPillar.position.set(50, 2.4, 58);
+      beaconPillar.position.set(50, 2.2, 58);
       group.add(beaconPillar);
 
-      const barracks = new THREE.Mesh(
-        new THREE.BoxGeometry(14, 4.2, 9),
-        this.sharedMaterials.concrete
-      );
-      barracks.position.set(74, 2.1, 68);
-      barracks.castShadow = true;
-      barracks.receiveShadow = true;
-      group.add(barracks);
+      if (!placeSyntyProp('propContainer', 72, 0, 64, 0.35, 1.0)) {
+        const barracks = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 4.2, 9),
+          this.sharedMaterials.concrete
+        );
+        barracks.position.set(74, 2.1, 68);
+        barracks.castShadow = true;
+        barracks.receiveShadow = true;
+        group.add(barracks);
+      }
 
-      const barricade = new THREE.Mesh(
-        new THREE.BoxGeometry(4.2, 1.1, 1.0),
-        this.sharedMaterials.concrete
-      );
-      barricade.position.set(60, 0.55, 52);
-      barricade.castShadow = true;
-      group.add(barricade);
+      if (!placeSyntyProp('propBarricadeConcrete', 60, 0, 52, 0.15, 1.15)) {
+        const barricade = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 1.1, 1.0),
+          this.sharedMaterials.concrete
+        );
+        barricade.position.set(60, 0.55, 52);
+        barricade.castShadow = true;
+        group.add(barricade);
+      }
+
+      placeSyntyProp('propCarWrecked', 36, 0, 48, 0.72, 1.0);
+      placeSyntyProp('propRubble', 56, 0, 44, 0.4, 1.5);
+      placeSyntyProp('propRubble', 42, 0, 60, 1.8, 1.4);
     } else if (theme === 'highway') {
       // 区块 (1,0)：废墟柏油公路与废车阵
       const highwayStrip = new THREE.Mesh(
@@ -588,22 +783,27 @@ export class WastelandSceneRenderer {
       highwayStrip.receiveShadow = true;
       group.add(highwayStrip);
 
-      const wreckedVehicleCoords = [
-        [28, 46, 0.3],
-        [52, 55, -0.5],
-        [70, 44, 0.8],
-        [82, 54, -0.2],
+      const wreckedVehicleSpecs = [
+        ['propCarWrecked', 28, 46, 0.3],
+        ['propBusWrecked', 52, 56, -0.35],
+        ['propSuvWrecked', 70, 44, 0.8],
+        ['propCarWrecked', 82, 54, -0.2],
       ];
-      for (const [vx, vz, rotY] of wreckedVehicleCoords) {
-        const wreck = new THREE.Mesh(
-          new THREE.BoxGeometry(4.6, 1.65, 2.1),
-          this.sharedMaterials.rustMetal
-        );
-        wreck.position.set(vx, 0.85, vz);
-        wreck.rotation.y = rotY;
-        wreck.castShadow = true;
-        group.add(wreck);
+      for (const [assetKey, vx, vz, rotY] of wreckedVehicleSpecs) {
+        if (!placeSyntyProp(assetKey, vx, 0.08, vz, rotY, 1.0)) {
+          const wreck = new THREE.Mesh(
+            new THREE.BoxGeometry(4.6, 1.65, 2.1),
+            this.sharedMaterials.rustMetal
+          );
+          wreck.position.set(vx, 0.85, vz);
+          wreck.rotation.y = rotY;
+          wreck.castShadow = true;
+          group.add(wreck);
+        }
       }
+      placeSyntyProp('propRoadBarrier', 38, 0.08, 53, 0.1, 1.1);
+      placeSyntyProp('propRoadBarrier', 62, 0.08, 48, -0.2, 1.1);
+      placeSyntyProp('propRubble', 46, 0.08, 42, 0.9, 1.6);
     } else if (theme === 'qingyan') {
       // 区块 (2,0)：青岩镇西入口废墟建筑群（汽修厂、五金店、破损商铺）
       const streetStrip = new THREE.Mesh(
@@ -613,32 +813,48 @@ export class WastelandSceneRenderer {
       streetStrip.position.set(50, 0.06, 50);
       group.add(streetStrip);
 
-      const buildingSpecs = [
-        [26, 66, 14, 6.2, 10],
-        [50, 68, 16, 8.5, 11],
-        [74, 64, 13, 5.8, 10],
-        [36, 32, 15, 7.0, 10],
-        [66, 33, 14, 6.4, 9],
-      ];
-      for (const [bx, bz, bw, bh, bd] of buildingSpecs) {
-        const building = new THREE.Mesh(
-          new THREE.BoxGeometry(bw, bh, bd),
-          this.sharedMaterials.concrete
-        );
-        building.position.set(bx, bh * 0.5, bz);
-        building.castShadow = true;
-        building.receiveShadow = true;
-        group.add(building);
+      const hasShop = placeSyntyProp('bldShopMedium', 28, 0, 66, Math.PI, 1.0);
+      const hasAutoRepair = placeSyntyProp('bldAutoRepair', 58, 0, 68, Math.PI, 0.92);
+      placeSyntyProp('bldShopMedium', 38, 0, 32, 0, 1.0);
+      placeSyntyProp('propContainer', 68, 0, 34, 0.2, 1.0);
+      placeSyntyProp('propSuvWrecked', 46, 0.08, 52, 0.6, 1.0);
+      placeSyntyProp('propBarricadeConcrete', 22, 0.08, 48, Math.PI * 0.5, 1.2);
+
+      if (!hasShop && !hasAutoRepair) {
+        const buildingSpecs = [
+          [26, 66, 14, 6.2, 10],
+          [50, 68, 16, 8.5, 11],
+          [74, 64, 13, 5.8, 10],
+          [36, 32, 15, 7.0, 10],
+          [66, 33, 14, 6.4, 9],
+        ];
+        for (const [bx, bz, bw, bh, bd] of buildingSpecs) {
+          const building = new THREE.Mesh(
+            new THREE.BoxGeometry(bw, bh, bd),
+            this.sharedMaterials.concrete
+          );
+          building.position.set(bx, bh * 0.5, bz);
+          building.castShadow = true;
+          building.receiveShadow = true;
+          group.add(building);
+        }
       }
     } else if (theme === 'baihe_boss') {
       // 区块 (2,1)：白河断桥前哨 Boss 试炼场
       const bridgeDeck = new THREE.Mesh(
-        new THREE.BoxGeometry(24, 0.45, 72),
+        new THREE.BoxGeometry(26, 0.45, 74),
         this.sharedMaterials.concrete
       );
       bridgeDeck.position.set(50, 0.22, 52);
       bridgeDeck.receiveShadow = true;
       group.add(bridgeDeck);
+
+      // 远端装饰真实 Synty 钢铁断桥拱架与前哨集装箱掩体
+      placeSyntyProp('envBridge', 50, -0.4, 88, Math.PI * 0.5, 0.36);
+      placeSyntyProp('propContainer', 32, 0.45, 42, 0.1, 1.0);
+      placeSyntyProp('propContainer', 68, 0.45, 46, -0.15, 1.0);
+      placeSyntyProp('propBarricadeConcrete', 44, 0.45, 36, 0.05, 1.2);
+      placeSyntyProp('propBarricadeConcrete', 56, 0.45, 36, -0.05, 1.2);
 
       for (const pillarZ of [24, 52, 78]) {
         const leftPillar = new THREE.Mesh(
@@ -667,15 +883,17 @@ export class WastelandSceneRenderer {
     } else {
       // 外围荒原区块点缀风化废墟立柱与碎石
       for (let rockIndex = 0; rockIndex < 5; rockIndex += 1) {
-        const rock = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(1.6 + (rockIndex % 3) * 0.8, 0),
-          this.sharedMaterials.concrete
-        );
         const rx = 18 + ((rockIndex * 23 + Math.abs(chunkInfo.chunkX) * 11) % 68);
         const rz = 16 + ((rockIndex * 19 + Math.abs(chunkInfo.chunkZ) * 17) % 68);
-        rock.position.set(rx, 0.9, rz);
-        rock.castShadow = true;
-        group.add(rock);
+        if (!placeSyntyProp('propRubble', rx, 0, rz, rockIndex * 1.1, 2.1)) {
+          const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(1.6 + (rockIndex % 3) * 0.8, 0),
+            this.sharedMaterials.concrete
+          );
+          rock.position.set(rx, 0.9, rz);
+          rock.castShadow = true;
+          group.add(rock);
+        }
       }
     }
 
@@ -833,7 +1051,7 @@ export class WastelandSceneRenderer {
   updateAndRender(deltaSeconds) {
     this.elapsedSeconds += deltaSeconds;
     this.updatePlayerVisual(deltaSeconds);
-    this.updateEnemyVisuals();
+    this.updateEnemyVisuals(deltaSeconds);
     this.updateScavengeBeacons();
     this.updateVfxPools(deltaSeconds);
     this.updateCameraWithMicroShake(deltaSeconds);
@@ -853,9 +1071,60 @@ export class WastelandSceneRenderer {
     this.playerRig.root.rotation.y = player.facingYawRadians;
     this.playerRig.mechExosuitGroup.visible = player.isPilotingMech;
 
-    // 简单流畅的程序化动作姿态（后续无缝切入 BoneTexture MultiClipBlendTree）
     const speed = Math.hypot(player.velocity.x, player.velocity.z);
-    if (player.actionState === PLAYER_ACTION_STATES.ROLL) {
+    if (this.playerBoneActor) {
+      // 通过 MultiClipBlendTree 在 GPU 中平滑混合 6 条 Synty 动作剪辑
+      const isRolling = player.actionState === PLAYER_ACTION_STATES.ROLL;
+      const isAttacking =
+        player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
+        player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
+      const isDead = player.actionState === PLAYER_ACTION_STATES.DEAD;
+
+      setBlendLayerWeight(this.playerBoneActor.blendState, 'Idle', speed <= 0.25 && !isRolling && !isAttacking ? 1 : 0.05);
+      setBlendLayerWeight(this.playerBoneActor.blendState, 'Walk', speed > 0.25 && speed <= 4.5 && !isRolling ? 1 : 0);
+      setBlendLayerWeight(this.playerBoneActor.blendState, 'Run', speed > 4.5 && !player.isPilotingMech && !isRolling ? 1 : 0);
+      setBlendLayerWeight(this.playerBoneActor.blendState, 'Sprint', speed > 4.5 && player.isPilotingMech && !isRolling ? 1 : 0);
+      setBlendLayerWeight(this.playerBoneActor.blendState, 'Crouch', isRolling ? 1 : 0);
+      setBlendLayerWeight(this.playerBoneActor.blendState, 'Jump', isAttacking ? 0.65 : 0);
+
+      this.playerBoneActor.setHitFlashWeight(player.postHitInvulnerabilitySeconds > 0.38 ? 0.75 : 0);
+      this.playerBoneActor.update(deltaSeconds);
+
+      // 翻滚、斩击与死亡姿态补充躯干倾角，确保近战反馈干净利落
+      if (isRolling) {
+        const rollProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
+        this.playerRig.bodyPivot.rotation.x = rollProgress * Math.PI * 2;
+        this.playerRig.bodyPivot.position.y = Math.sin(rollProgress * Math.PI) * 0.32;
+      } else if (isAttacking) {
+        const swingProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
+        this.playerRig.bodyPivot.rotation.x = 0.16;
+        this.playerRig.bodyPivot.rotation.y = Math.sin(swingProgress * Math.PI) * 0.55;
+        this.playerRig.bodyPivot.position.y = 0;
+      } else if (isDead) {
+        this.playerRig.bodyPivot.rotation.x = -Math.PI * 0.48;
+        this.playerRig.bodyPivot.rotation.y = 0;
+        this.playerRig.bodyPivot.position.y = 0.2;
+      } else {
+        this.playerRig.bodyPivot.rotation.set(0, 0, 0);
+        this.playerRig.bodyPivot.position.y = 0;
+      }
+
+      this.playerRig.cloak.rotation.x = 0.14 + (speed > 0.2 ? 0.24 + Math.sin(this.elapsedSeconds * 9) * 0.08 : 0);
+
+      // 用 CPU 骨骼采样矩阵实时同步右手砍刀与左手管钳挂点（对 Synty 0.01cm 骨架做去缩放提取纯位姿）
+      if (this.playerSyntyMachete && this.playerRightHandBoneIndex >= 0) {
+        this.playerBoneActor.getBoneLocalMatrix(this.playerRightHandBoneIndex, this.scratchSocketMatrix);
+        this.scratchSocketMatrix.decompose(this.scratchSocketPos, this.scratchSocketQuat, this.scratchSocketScale);
+        this.playerSyntyMachete.position.copy(this.scratchSocketPos);
+        this.playerSyntyMachete.quaternion.copy(this.scratchSocketQuat);
+      }
+      if (this.playerSyntyWrench && this.playerLeftHandBoneIndex >= 0) {
+        this.playerBoneActor.getBoneLocalMatrix(this.playerLeftHandBoneIndex, this.scratchSocketMatrix);
+        this.scratchSocketMatrix.decompose(this.scratchSocketPos, this.scratchSocketQuat, this.scratchSocketScale);
+        this.playerSyntyWrench.position.copy(this.scratchSocketPos);
+        this.playerSyntyWrench.quaternion.copy(this.scratchSocketQuat);
+      }
+    } else if (player.actionState === PLAYER_ACTION_STATES.ROLL) {
       const rollProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
       this.playerRig.bodyPivot.rotation.x = rollProgress * Math.PI * 2;
       this.playerRig.bodyPivot.position.y = Math.sin(rollProgress * Math.PI) * 0.35;
@@ -896,7 +1165,7 @@ export class WastelandSceneRenderer {
     }
   }
 
-  updateEnemyVisuals() {
+  updateEnemyVisuals(deltaSeconds = 0.016) {
     for (const [enemyId, visual] of this.enemyVisuals.entries()) {
       const enemy = this.simulation.activeEnemies.get(enemyId);
       if (!enemy) {
@@ -910,6 +1179,7 @@ export class WastelandSceneRenderer {
         visual.root.position.set(enemy.position.x, 0.25, enemy.position.z);
         visual.bodyMaterial.color.setHex(0x1f1f22);
         visual.visorMaterial.emissive.setHex(0x000000);
+        visual.boneActor?.setHitFlashWeight(0);
         continue;
       }
 
@@ -917,6 +1187,18 @@ export class WastelandSceneRenderer {
       visual.root.rotation.x = 0;
       visual.root.position.set(enemy.position.x, 0, enemy.position.z);
       visual.root.rotation.y = enemy.facingYawRadians;
+
+      if (visual.boneActor) {
+        const isChasing = enemy.state === ENEMY_COMBAT_STATES.CHASE;
+        const isPatrolling = enemy.state === ENEMY_COMBAT_STATES.PATROL;
+        setBlendLayerWeight(visual.boneActor.blendState, 'Idle', !isChasing && !isPatrolling ? 1 : 0);
+        setBlendLayerWeight(visual.boneActor.blendState, 'Walk', isPatrolling ? 1 : 0);
+        setBlendLayerWeight(visual.boneActor.blendState, 'Run', isChasing ? 1 : 0);
+        visual.boneActor.setHitFlashWeight(
+          enemy.hitFlashSeconds > 0 || enemy.state === ENEMY_COMBAT_STATES.STAGGERED ? 0.85 : 0
+        );
+        visual.boneActor.update(deltaSeconds);
+      }
 
       // 对应《废土中的正义》天启视觉锚点：常态霓虹蓝，蓄力前摇警示红，受击瞬白闪光
       if (enemy.hitFlashSeconds > 0 || enemy.state === ENEMY_COMBAT_STATES.STAGGERED) {
@@ -937,7 +1219,7 @@ export class WastelandSceneRenderer {
         visual.visorMaterial.emissive.setHex(0x1680d8);
       }
 
-      // 简易机械肢体摆动
+      // 简易机械肢体摆动（钢牙猎犬与回退模型）
       const isMoving =
         enemy.state === ENEMY_COMBAT_STATES.CHASE || enemy.state === ENEMY_COMBAT_STATES.PATROL;
       const limbSwing = isMoving ? Math.sin(this.elapsedSeconds * (enemy.isQuadrupedHound ? 14 : 8)) * 0.48 : 0;
@@ -1074,6 +1356,8 @@ export class WastelandSceneRenderer {
       loadedChunkVisuals: this.chunkGroups.size,
       totalVfxBursts: this.totalVfxBursts,
       totalShakeTriggers: this.totalShakeTriggers,
+      syntyLoaded: this.syntyCatalog.hasSyntyAssets,
+      boneTextureSummary: this.syntyCatalog.getBoneTextureSummary(),
     };
   }
 }

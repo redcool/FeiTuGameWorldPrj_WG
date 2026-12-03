@@ -222,12 +222,17 @@ export class ApocalypseHudController {
       }
     }
 
-    // 轻量性能与大世界漂移探针
+    // 轻量性能与大世界漂移探针（含 Synty GLB + GPU BoneTexture 状态）
     if (this.perfMetricsElement && renderMetrics) {
       const logical = this.simulation.getPlayerLogicalPosition();
       const snapshot = this.simulation.worldStreaming.getSnapshot();
+      const assetModeTag = renderMetrics.syntyLoaded
+        ? renderMetrics.boneTextureSummary
+          ? `Synty+VAT(${renderMetrics.boneTextureSummary.clipCount}动/${renderMetrics.boneTextureSummary.textureWidth}x${renderMetrics.boneTextureSummary.textureHeight})`
+          : 'Synty'
+        : '程序化低模';
       this.perfMetricsElement.textContent =
-        `坐标 (${logical.x.toFixed(0)}, ${logical.z.toFixed(0)}) · 区块 ${snapshot.loadedChunkKeys.length} · 漂移 ${snapshot.totalOriginShiftCount} · DC ${renderMetrics.drawCalls}`;
+        `坐标 (${logical.x.toFixed(0)}, ${logical.z.toFixed(0)}) · 区块 ${snapshot.loadedChunkKeys.length} · 漂移 ${snapshot.totalOriginShiftCount} · DC ${renderMetrics.drawCalls} · ${assetModeTag}`;
     }
   }
 }

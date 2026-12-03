@@ -1,0 +1,93 @@
+{
+  "$comment": "《废土中的正义》Synty 商业资产声明式导出清单（由 FTCommonTools/unitypackage-fbx-glb-pipeline 消费）。导出产物落于 .gitignore 隔离目录 assets/models/synty/ 与 assets/textures/synty/，严禁提交公开仓库。",
+  "projectRoot": "..",
+  "materialName": "Mat_PolygonApocalypse",
+  "roughness": 0.78,
+  "metallic": 0.08,
+  "packages": [
+    {
+      "packagePath": "F:\\Assets\\Assets\\Synty Studios\\Polygon\\POLYGON - APOCALYPSE PACK.unitypackage",
+      "extractDirectory": "tmp/synty-extract",
+      "files": [
+        "Characters.fbx",
+        "PolygonApocalypse_Texture_01_A.png",
+        "SM_Wep_Melee_Machete_01.fbx",
+        "SM_Wep_PipeWrench_01.fbx",
+        "SM_Env_Bunker_Entrance_01.fbx",
+        "SM_Prop_Car_Wrecked_01.fbx",
+        "SM_Prop_Car_Wrecked_SUV_01.fbx",
+        "SM_Prop_Car_Wrecked_Bus_01.fbx",
+        "SM_Prop_Road_Barrier_01.fbx",
+        "SM_Prop_Barricade_Concrete_01.fbx",
+        "SM_Prop_Shipping_Container_01.fbx",
+        "SM_Prop_Rubble_Concrete_01.fbx",
+        "SM_Item_Ammo_Crate_01.fbx",
+        "SM_Prop_ToolBox_01.fbx",
+        "SM_Bld_Shop_Medium_01.fbx",
+        "SM_Bld_AutoRepair_01.fbx",
+        "SM_Env_Bridge_01.fbx"
+      ]
+    },
+    {
+      "packagePath": "F:\\Assets\\Assets\\Synty Studios\\Synty ANIMATION - Base Locomotion - Character Animset.unitypackage",
+      "extractDirectory": "tmp/synty-extract",
+      "files": [
+        "A_Idle_Standing_Masc.fbx",
+        "A_Idle_Crouching_Masc.fbx",
+        "A_Walk_F_Masc.fbx",
+        "A_Run_F_Masc.fbx",
+        "A_Sprint_F_Masc.fbx",
+        "A_Jump_Idle_Masc.fbx"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "source": "tmp/synty-extract/PolygonApocalypse_Texture_01_A.png",
+      "output": "assets/textures/synty/apocalypse_atlas.png"
+    }
+  ],
+  "characters": [
+    {
+      "sourceFbx": "tmp/synty-extract/Characters.fbx",
+      "meshName": "SM_Chr_Hunter_Male_01",
+      "outputGlb": "assets/models/synty/hero_linchuan.glb",
+      "retargetHipsLocation": true,
+      "animations": [
+        { "name": "Idle", "sourceFbx": "tmp/synty-extract/A_Idle_Standing_Masc.fbx" },
+        { "name": "Crouch", "sourceFbx": "tmp/synty-extract/A_Idle_Crouching_Masc.fbx" },
+        { "name": "Walk", "sourceFbx": "tmp/synty-extract/A_Walk_F_Masc.fbx" },
+        { "name": "Run", "sourceFbx": "tmp/synty-extract/A_Run_F_Masc.fbx" },
+        { "name": "Sprint", "sourceFbx": "tmp/synty-extract/A_Sprint_F_Masc.fbx" },
+        { "name": "Jump", "sourceFbx": "tmp/synty-extract/A_Jump_Idle_Masc.fbx" }
+      ]
+    },
+    {
+      "sourceFbx": "tmp/synty-extract/Characters.fbx",
+      "meshName": "SM_Chr_RiotCop_Male_01",
+      "outputGlb": "assets/models/synty/enemy_hunter.glb"
+    },
+    {
+      "sourceFbx": "tmp/synty-extract/Characters.fbx",
+      "meshName": "SM_Chr_Hazmat_Male_01",
+      "outputGlb": "assets/models/synty/enemy_boss.glb"
+    }
+  ],
+  "staticAssets": [
+    { "sourceFbx": "tmp/synty-extract/SM_Wep_Melee_Machete_01.fbx", "outputGlb": "assets/models/synty/weapon_machete.glb", "mergeParts": false },
+    { "sourceFbx": "tmp/synty-extract/SM_Wep_PipeWrench_01.fbx", "outputGlb": "assets/models/synty/weapon_wrench.glb", "mergeParts": false },
+    { "sourceFbx": "tmp/synty-extract/SM_Env_Bunker_Entrance_01.fbx", "outputGlb": "assets/models/synty/env_bunker_entrance.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Car_Wrecked_01.fbx", "outputGlb": "assets/models/synty/prop_car_wrecked.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Car_Wrecked_SUV_01.fbx", "outputGlb": "assets/models/synty/prop_suv_wrecked.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Car_Wrecked_Bus_01.fbx", "outputGlb": "assets/models/synty/prop_bus_wrecked.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Road_Barrier_01.fbx", "outputGlb": "assets/models/synty/prop_road_barrier.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Barricade_Concrete_01.fbx", "outputGlb": "assets/models/synty/prop_barricade_concrete.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Shipping_Container_01.fbx", "outputGlb": "assets/models/synty/prop_container.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_Rubble_Concrete_01.fbx", "outputGlb": "assets/models/synty/prop_rubble.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Item_Ammo_Crate_01.fbx", "outputGlb": "assets/models/synty/prop_ammo_crate.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Prop_ToolBox_01.fbx", "outputGlb": "assets/models/synty/prop_toolbox.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Bld_Shop_Medium_01.fbx", "outputGlb": "assets/models/synty/bld_shop_medium.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Bld_AutoRepair_01.fbx", "outputGlb": "assets/models/synty/bld_auto_repair.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Env_Bridge_01.fbx", "outputGlb": "assets/models/synty/env_bridge.glb", "mergeParts": true }
+  ]
+}

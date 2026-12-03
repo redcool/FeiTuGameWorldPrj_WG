@@ -1,0 +1,47 @@
+# 《废土中的正义》（FeiTuGameWorld · OpenGame + Three.js + WebGPU）
+
+基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` GPU 驱动动画与大世界流式架构）。
+
+- **当前版本**：`v0.1.1.0`
+- **开源通用底座**：`FTCommonTools`（含 `world-streaming`、`anim-texture`、`MultiClipBlendTree`、`WebAudioMixer` 等）
+- **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
+
+## 核心特性（v0.1.1.0）
+
+1. **5×5 大世界流式加载与整格原点漂移**：基于 `FTCommonTools/world-streaming`，支持 03 号掩体 → 废墟公路 → 青岩镇西入口 → 白河断桥 Boss 试炼场无缝流式切换与 25m 滞回整格原点漂移。
+2. **轻魂类 3C 战斗与双模式死亡策略**：翻滚无敌帧、轻/重斩击、目标锁定、高熵合金搜刮、机甲外骨骼切换、8 状态敌人 AI（天启抹杀者 / 钢牙猎犬 / 白河断桥重型巡逻机 Boss）、野外机甲合金原地复活与 Boss 战重来/蛰伏策略。
+3. **Synty Apocalypse GLB + GPU BoneTexture 多动作混合（含零商业素材自动回退）**：
+   - 本地已购 Synty 资源包可通过 `tools/export-synty-assets.mjs` 一键解包导出至 `.gitignore` 隔离目录（`assets/models/synty/`、`assets/textures/synty/`），严禁提交公开仓库。
+   - 运行期使用 `MultiClipBlendTree`（GPU 顶点着色器 + 深度阴影通道同步蒙皮）驱动主角与人形敌人，并基于骨骼逆绑定补偿矩阵精确驱动右手砍刀与左手管钳挂点。
+   - 公开克隆在无本地商业资产环境下自动无缝回退为程序化低模，零 404、零报错即可完整试玩。
+4. **内置 Web GPU BoneTexture 多动作混合与纹理检查器**（`tools/anim-blend-editor.html`）：
+   - 实时预览最多 10 路并发动作混合、上半身骨骼遮罩、右手武器挂点与动态骨骼阴影。
+   - 将烘焙后的 Float16 BoneTexture 绘制为“人可看”的 2D 矩阵热力图与实时采样扫描线。
+   - 支持检视实时 `uMultiClipBlendSlots`、WebGL2 GLSL、WebGPU WGSL 混合着色器代码，并一键导出 `.ftat` 二进制或预设 JSON。
+
+## 快速运行
+
+```bash
+# 1. （可选）从 CSV 重新生成数据表
+node tools/build-data.mjs
+
+# 2. 运行全部 Node 单元测试（纯逻辑 3C + 大世界漂移 + 商业隔离守卫 + 动作混合树预设）
+node --test tests/*.test.mjs
+
+# 3. 启动本地静态开发服务器（默认 http://127.0.0.1:4173）
+node tools/dev-server.mjs
+```
+
+启动后在浏览器访问：
+- 主游戏试玩：`http://127.0.0.1:4173/`
+- GPU 动作混合与纹理检查器：`http://127.0.0.1:4173/tools/anim-blend-editor.html`
+
+## 本地商业资产导出（仅本地已购授权用户）
+
+```bash
+# 仅校验清单契约
+node tools/export-synty-assets.mjs --validate-only
+
+# 从本地 F:\Assets 商业包解包并调用 Blender 批量导出 GLB 至 .gitignore 隔离目录
+node tools/export-synty-assets.mjs
+```
