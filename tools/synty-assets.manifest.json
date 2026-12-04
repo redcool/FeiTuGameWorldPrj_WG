@@ -32,6 +32,7 @@
       "packagePath": "F:\\Assets\\Assets\\Synty Studios\\Synty ANIMATION - Base Locomotion - Character Animset.unitypackage",
       "extractDirectory": "tmp/synty-extract",
       "files": [
+        "PolygonSyntyCharacter.fbx",
         "A_Idle_Standing_Masc.fbx",
         "A_Idle_Crouching_Masc.fbx",
         "A_Walk_F_Masc.fbx",
@@ -52,6 +53,8 @@
       "sourceFbx": "tmp/synty-extract/Characters.fbx",
       "meshName": "SM_Chr_Hunter_Male_01",
       "outputGlb": "assets/models/synty/hero_linchuan.glb",
+      "referenceTposeFbx": "tmp/synty-extract/PolygonSyntyCharacter.fbx",
+      "automaticBoneOrientation": false,
       "retargetHipsLocation": true,
       "animations": [
         { "name": "Idle", "sourceFbx": "tmp/synty-extract/A_Idle_Standing_Masc.fbx" },
@@ -65,12 +68,14 @@
     {
       "sourceFbx": "tmp/synty-extract/Characters.fbx",
       "meshName": "SM_Chr_RiotCop_Male_01",
-      "outputGlb": "assets/models/synty/enemy_hunter.glb"
+      "outputGlb": "assets/models/synty/enemy_hunter.glb",
+      "automaticBoneOrientation": false
     },
     {
       "sourceFbx": "tmp/synty-extract/Characters.fbx",
       "meshName": "SM_Chr_Hazmat_Male_01",
-      "outputGlb": "assets/models/synty/enemy_boss.glb"
+      "outputGlb": "assets/models/synty/enemy_boss.glb",
+      "automaticBoneOrientation": false
     }
   ],
   "staticAssets": [

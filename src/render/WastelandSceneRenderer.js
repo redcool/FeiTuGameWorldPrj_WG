@@ -1073,19 +1073,31 @@ export class WastelandSceneRenderer {
 
     const speed = Math.hypot(player.velocity.x, player.velocity.z);
     if (this.playerBoneActor) {
-      // 通过 MultiClipBlendTree 在 GPU 中平滑混合 6 条 Synty 动作剪辑
+      // 通过 MultiClipBlendTree 在 GPU 中平滑混合 6 条 Synty 动作剪辑（跑动时 Idle 权重严格归零避免步态污染）
       const isRolling = player.actionState === PLAYER_ACTION_STATES.ROLL;
       const isAttacking =
         player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
         player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
       const isDead = player.actionState === PLAYER_ACTION_STATES.DEAD;
+      const isMoving = speed > 0.25 && !isRolling && !isDead;
 
-      setBlendLayerWeight(this.playerBoneActor.blendState, 'Idle', speed <= 0.25 && !isRolling && !isAttacking ? 1 : 0.05);
-      setBlendLayerWeight(this.playerBoneActor.blendState, 'Walk', speed > 0.25 && speed <= 4.5 && !isRolling ? 1 : 0);
-      setBlendLayerWeight(this.playerBoneActor.blendState, 'Run', speed > 4.5 && !player.isPilotingMech && !isRolling ? 1 : 0);
-      setBlendLayerWeight(this.playerBoneActor.blendState, 'Sprint', speed > 4.5 && player.isPilotingMech && !isRolling ? 1 : 0);
-      setBlendLayerWeight(this.playerBoneActor.blendState, 'Crouch', isRolling ? 1 : 0);
-      setBlendLayerWeight(this.playerBoneActor.blendState, 'Jump', isAttacking ? 0.65 : 0);
+      const targetWeights = {
+        Idle: !isMoving && !isRolling && !isAttacking ? 1 : 0,
+        Walk: isMoving && speed <= 4.5 ? 1 : 0,
+        Run: isMoving && speed > 4.5 && !player.isPilotingMech ? 1 : 0,
+        Sprint: isMoving && speed > 4.5 && player.isPilotingMech ? 1 : 0,
+        Crouch: isRolling ? 1 : 0,
+        Jump: isAttacking ? 0.65 : 0,
+      };
+      const blendFadeRate = Math.min(1, deltaSeconds * 10);
+      for (const layer of this.playerBoneActor.blendState.layers) {
+        const targetWeight = targetWeights[layer.clipName] ?? 0;
+        const nextWeight =
+          Math.abs(targetWeight - layer.weight) < 0.01
+            ? targetWeight
+            : layer.weight + (targetWeight - layer.weight) * blendFadeRate;
+        setBlendLayerWeight(this.playerBoneActor.blendState, layer.layerId, nextWeight);
+      }
 
       this.playerBoneActor.setHitFlashWeight(player.postHitInvulnerabilitySeconds > 0.38 ? 0.75 : 0);
       this.playerBoneActor.update(deltaSeconds);
