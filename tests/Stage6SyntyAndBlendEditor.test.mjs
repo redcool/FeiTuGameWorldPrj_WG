@@ -22,6 +22,13 @@ import {
   parseBlendPresetFromJson,
   serializeBlendPresetToJson,
 } from '../src/editor/AnimBlendPresetCodec.js';
+import {
+  DEFAULT_CHARACTER_SOCKET_SPECS,
+  buildGpuSocketComputeWgslSnippet,
+  buildGpuSocketVertexGlslSnippet,
+  composeSocketLocalMatrixColumnMajor,
+  createCharacterSocketRegistry,
+} from '../src/render/CharacterSocketSystem.js';
 
 const testDirectory = fileURLToPath(new URL('./', import.meta.url));
 const projectRoot = path.resolve(testDirectory, '..');
@@ -189,4 +196,51 @@ test('applyBlendPresetToState 驱动 MultiClipBlendTree：3动作归一化与上
   applyBlendPresetToState(blendState, atlas, stressPreset);
   const stressPacked = packMultiClipBlendBuffer(blendState, atlas, new Float32Array(40));
   assert.equal(stressPacked.activeClipCount, 6);
+});
+
+test('CharacterSocketSystem 显式挂点解析、矩阵数学与 WebGL2/WebGPU 着色器算子校验', async () => {
+  const mockAtlas = {
+    boneNames: ['Root', 'Hips', 'Spine_02', 'Spine_03', 'Head', 'Hand_L', 'Hand_R'],
+  };
+
+  const registry = createCharacterSocketRegistry(mockAtlas, DEFAULT_CHARACTER_SOCKET_SPECS);
+  assert.equal(registry.entries.length, 5);
+  assert.equal(registry.getSocket('Socket_Hand_R')?.boneIndex, 6);
+  assert.equal(registry.getSocket('Socket_Hand_L')?.boneIndex, 5);
+  assert.equal(registry.getSocket('Socket_Back')?.boneIndex, 3);
+  assert.equal(registry.getSocket('Socket_Head')?.boneIndex, 4);
+  assert.equal(registry.alignedWorldMatrixBuffer.byteLength % 16, 0);
+
+  // 校验右手砍刀旋转矩阵 Rx(180°) * Rz(-90°)：将 +Z 映射至 -Z，+Y 映射至 +X，+X 映射至 +Y
+  const rightMatrix = composeSocketLocalMatrixColumnMajor(DEFAULT_CHARACTER_SOCKET_SPECS.Socket_Hand_R);
+  assert.ok(Math.abs(rightMatrix[0] - 0) < 1e-5 && Math.abs(rightMatrix[1] - 1) < 1e-5);
+  assert.ok(Math.abs(rightMatrix[4] - 1) < 1e-5 && Math.abs(rightMatrix[5] - 0) < 1e-5);
+  assert.ok(Math.abs(rightMatrix[10] - -1) < 1e-5);
+  assert.ok(Math.abs(rightMatrix[12] - -0.075) < 1e-5);
+
+  // 校验热调挂点偏移并导出 JSON
+  registry.updateSocketTransform('Socket_Hand_R', { offset: [-0.08, 0.03, -0.02] });
+  const exported = JSON.parse(registry.exportSpecsJson());
+  assert.deepEqual(exported.Socket_Hand_R.offset, [-0.08, 0.03, -0.02]);
+
+  // 校验 WebGL2 GLSL 与 WebGPU WGSL Compute 挂点算子生成
+  const glslSnippet = buildGpuSocketVertexGlslSnippet(12);
+  assert.ok(glslSnippet.includes('evaluateGpuSocketTransform'));
+  assert.ok(glslSnippet.includes('uSocketBakedMatrix'));
+
+  const wgslCompute = buildGpuSocketComputeWgslSnippet(12);
+  assert.ok(wgslCompute.includes('@compute @workgroup_size(64)'));
+  assert.ok(wgslCompute.includes('outSocketWorldMatrices'));
+
+  // 校验清单中的 11 条主角动作（含 5 条 RPG 战斗剪辑）与 11 剪辑自动战斗预设生成
+  const manifestText = await readFile(path.join(projectRoot, 'tools/synty-assets.manifest.json'), 'utf8');
+  const manifest = JSON.parse(manifestText);
+  const heroClips = manifest.characters[0].animations.map((entry) => entry.name);
+  for (const requiredCombatClip of ['AttackLight', 'AttackHeavy', 'Roll', 'HitReact', 'Death']) {
+    assert.ok(heroClips.includes(requiredCombatClip), `主角清单缺少战斗动作 ${requiredCombatClip}`);
+  }
+  const combatPresets = buildDefaultBlendPresets(heroClips);
+  assert.ok(combatPresets.some((preset) => preset.presetId === 'combat_attack_light'));
+  assert.ok(combatPresets.some((preset) => preset.presetId === 'combat_roll'));
+  assert.ok(combatPresets.some((preset) => preset.presetId === 'combat_hit_react'));
 });

@@ -13,25 +13,15 @@ import {
   packMultiClipBlendBuffer,
   sampleMultiClipBoneMatrix,
 } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+import { computeUnscaledBoneSocketCompensationMatrices } from './CharacterSocketSystem.js';
 
 /**
- * 预计算每根骨骼的挂点逆绑定补偿矩阵：(boneInverses[i] * bindMatrix)^-1。
+ * 预计算每根骨骼的去缩放逆绑定补偿矩阵：(boneInverses[i] * bindMatrix)^-1 * invScale。
  * 原因：BoneTexture 存入的是蒙皮增量矩阵 finalSkin = rootInv * boneWorld * boneInv * bindMatrix；
- * 右乘此补偿矩阵即可精确还原 rootInv * boneWorld，从而得到角色局部空间下真实的骨骼掌心位置与旋转。
+ * 右乘此补偿矩阵即可精确还原米制无缩放的 rootInv * boneWorld，兼顾 CPU 挂点查询与 GPU 直驱挂点渲染。
  */
 export function computeBoneSocketOffsetMatrices(threeNamespace, skinnedMesh) {
-  if (!skinnedMesh || !skinnedMesh.skeleton) {
-    return null;
-  }
-  const boneInverses = skinnedMesh.skeleton.boneInverses || [];
-  const bindMatrix = skinnedMesh.bindMatrix
-    ? skinnedMesh.bindMatrix.clone()
-    : new threeNamespace.Matrix4();
-
-  return boneInverses.map((boneInverse) => {
-    const combined = new threeNamespace.Matrix4().multiplyMatrices(boneInverse, bindMatrix);
-    return combined.invert();
-  });
+  return computeUnscaledBoneSocketCompensationMatrices(threeNamespace, skinnedMesh);
 }
 
 /**
@@ -239,6 +229,9 @@ export function createMultiClipBoneTextureActor(
     boneDataTexture,
     blendState,
     packedFloatBuffer,
+    uniformBag: patched.uniformBag,
+    maxActiveClips,
+    boneSocketOffsetMatrices,
 
     update(deltaSeconds) {
       advanceMultiClipBlendState(blendState, atlas, deltaSeconds);
@@ -246,6 +239,21 @@ export function createMultiClipBoneTextureActor(
     },
 
     syncUniformsNow: syncUniformsFromBlendState,
+
+    setLayerPlayTime(layerId, playTimeSeconds) {
+      const targetLayer = blendState.layers.find((entry) => entry.layerId === layerId);
+      if (!targetLayer) {
+        return false;
+      }
+      targetLayer.playTimeSeconds = Math.max(0, Number(playTimeSeconds || 0));
+      targetLayer.isFinished = false;
+      return true;
+    },
+
+    getClipDurationSeconds(clipName) {
+      const clip = atlas.clips.find((entry) => entry.name === clipName);
+      return clip ? clip.durationSeconds : 0;
+    },
 
     setHitFlashWeight(weight) {
       blendState.customEffectWeight = Math.max(0, Math.min(1, Number(weight || 0)));

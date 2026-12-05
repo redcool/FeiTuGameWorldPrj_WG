@@ -9,10 +9,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const currentDirectory = fileURLToPath(new URL('./', import.meta.url));
+const projectRoot = path.resolve(currentDirectory, '..');
 const manifestPath = path.join(currentDirectory, 'synty-assets.manifest.json');
+// 默认基于项目根目录解析同级相对路径 ../FTCommonTools，避免硬编码盘符导致整体迁移失效
 const commonToolsDirectory = process.env.FT_COMMON_TOOLS_DIR
   ? path.resolve(process.env.FT_COMMON_TOOLS_DIR)
-  : 'H:\\aiworks\\openGamePrj\\FTCommonTools';
+  : path.resolve(projectRoot, '..', 'FTCommonTools');
 const pipelineDirectory = path.join(commonToolsDirectory, 'unitypackage-fbx-glb-pipeline');
 
 const { validatePipelineManifest } = await import(

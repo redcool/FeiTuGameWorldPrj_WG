@@ -107,6 +107,29 @@ export function buildDefaultBlendPresets(availableClipNames) {
     },
   ];
 
+  // 若图集包含 RPG 战斗 5 动作，自动追加一键检视预设
+  const combatClipDefinitions = [
+    ['AttackLight', 'combat_attack_light', '轻斩 AttackLight', '验证单手砍刀快斩与右手 GPU 挂点同步。'],
+    ['AttackHeavy', 'combat_attack_heavy', '重劈 AttackHeavy', '验证重斩挥砍轨迹与手部握持方向。'],
+    ['Roll', 'combat_roll', '前滚翻 Roll', '验证原地团身前滚翻（已剥离水平根运动）。'],
+    ['HitReact', 'combat_hit_react', '受击 HitReact', '验证受击后仰硬直与闪白叠加。'],
+    ['Death', 'combat_death', '倒地 Death', '验证击倒倒地与手部武器同步落地。'],
+  ];
+  const clipSet = new Set(clipNames);
+  for (const [clipName, presetId, displayName, description] of combatClipDefinitions) {
+    if (clipSet.has(clipName)) {
+      presets.push({
+        presetId,
+        displayName,
+        description,
+        globalPlaybackSpeed: 1.0,
+        hitFlashWeight: clipName === 'HitReact' ? 0.65 : 0.0,
+        upperBodyMaskKeywords: [...DEFAULT_UPPER_BODY_BONE_KEYWORDS],
+        layers: [{ clipName, weight: 1.0, playbackSpeed: 1.0, layerMode: 'base' }],
+      });
+    }
+  }
+
   // 去重同剪辑层并清洗无效预设项
   return presets.map((preset) => normalizeBlendPreset(preset, clipNames));
 }

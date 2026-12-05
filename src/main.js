@@ -2,6 +2,7 @@
 
 import { StructuredLogger } from '../vendor/FTCommonTools/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '../vendor/FTCommonTools/responsive-viewport/ViewportListener.js';
+import { createWindowInputGuard } from './core/WindowInputGuard.js';
 import { createWastelandCombatSimulation } from './sim/WastelandCombatSimulation.js';
 import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
@@ -19,12 +20,12 @@ audioController.bindSimulationEvents(simulation);
 const sceneRenderer = new WastelandSceneRenderer(canvasElement, simulation);
 const hudController = new ApocalypseHudController(simulation, audioController);
 
-// 视口自适应监听（支持横竖屏与高 DPI 限制）
+// 视口自适应监听（采用 expand 铺满模式 + 视野补偿，避免竖屏或 SteamDeck 1280x800 画面拉伸）
 createViewportListener({
   element: rootElement,
   designWidth: 1280,
   designHeight: 720,
-  mode: 'fill',
+  mode: 'expand',
   maximumPixelRatio: 2,
   designVerticalFieldOfView: 54,
   onLayoutChange(layout) {
@@ -37,16 +38,9 @@ createViewportListener({
   },
 });
 
-// 轻量输入采集与边缘按键缓冲
-const heldKeyCodes = new Set();
-const edgePressQueue = {
-  rollPressed: false,
-  lightAttackPressed: false,
-  heavyAttackPressed: false,
-  interactPressed: false,
-  toggleMechPressed: false,
-  toggleLockPressed: false,
-};
+// 轻量输入采集与切屏失焦防卡键守卫
+const inputGuard = createWindowInputGuard();
+inputGuard.bindWindowFocusGuards(window, document);
 
 window.addEventListener('keydown', (event) => {
   audioController.unlock();
@@ -65,23 +59,14 @@ window.addEventListener('keydown', (event) => {
     }
   }
 
-  if (!heldKeyCodes.has(code)) {
-    if (code === 'Space') edgePressQueue.rollPressed = true;
-    if (code === 'KeyJ') edgePressQueue.lightAttackPressed = true;
-    if (code === 'KeyK') edgePressQueue.heavyAttackPressed = true;
-    if (code === 'KeyE') edgePressQueue.interactPressed = true;
-    if (code === 'KeyM') edgePressQueue.toggleMechPressed = true;
-    if (code === 'KeyQ') edgePressQueue.toggleLockPressed = true;
-  }
-  heldKeyCodes.add(code);
+  inputGuard.handleKeyDown(code);
 });
 
 window.addEventListener('keyup', (event) => {
-  heldKeyCodes.delete(event.code);
+  inputGuard.handleKeyUp(event.code);
 });
 
 // 鼠标攻击与右键拖拽旋转视角
-let isOrbitDragging = false;
 let previousPointerX = 0;
 let previousPointerY = 0;
 
@@ -89,16 +74,16 @@ canvasElement.addEventListener('contextmenu', (event) => event.preventDefault())
 canvasElement.addEventListener('pointerdown', (event) => {
   audioController.unlock();
   if (event.button === 0) {
-    edgePressQueue.lightAttackPressed = true;
+    inputGuard.edgePressQueue.lightAttackPressed = true;
   } else if (event.button === 2) {
-    isOrbitDragging = true;
+    inputGuard.isOrbitDragging = true;
     previousPointerX = event.clientX;
     previousPointerY = event.clientY;
   }
 });
 
 window.addEventListener('pointermove', (event) => {
-  if (!isOrbitDragging) {
+  if (!inputGuard.isOrbitDragging) {
     return;
   }
   const deltaX = event.clientX - previousPointerX;
@@ -109,16 +94,11 @@ window.addEventListener('pointermove', (event) => {
 });
 
 window.addEventListener('pointerup', () => {
-  isOrbitDragging = false;
+  inputGuard.isOrbitDragging = false;
 });
 
 function readDirectionalWorldInput() {
-  const localRight =
-    (heldKeyCodes.has('KeyD') || heldKeyCodes.has('ArrowRight') ? 1 : 0) -
-    (heldKeyCodes.has('KeyA') || heldKeyCodes.has('ArrowLeft') ? 1 : 0);
-  const localForward =
-    (heldKeyCodes.has('KeyW') || heldKeyCodes.has('ArrowUp') ? 1 : 0) -
-    (heldKeyCodes.has('KeyS') || heldKeyCodes.has('ArrowDown') ? 1 : 0);
+  const { localRight, localForward } = inputGuard.readLocalDirectionalAxes();
 
   if (localRight === 0 && localForward === 0) {
     return { moveWorldX: 0, moveWorldZ: 0 };
@@ -143,23 +123,17 @@ function animationLoop(nowMilliseconds) {
   lastFrameMilliseconds = nowMilliseconds;
 
   const directional = readDirectionalWorldInput();
+  const edgePresses = inputGuard.consumeFrameEdgePresses();
   const frameInput = {
     moveWorldX: directional.moveWorldX,
     moveWorldZ: directional.moveWorldZ,
-    rollPressed: edgePressQueue.rollPressed,
-    lightAttackPressed: edgePressQueue.lightAttackPressed,
-    heavyAttackPressed: edgePressQueue.heavyAttackPressed,
-    interactPressed: edgePressQueue.interactPressed,
-    toggleMechPressed: edgePressQueue.toggleMechPressed,
-    toggleLockPressed: edgePressQueue.toggleLockPressed,
+    rollPressed: edgePresses.rollPressed,
+    lightAttackPressed: edgePresses.lightAttackPressed,
+    heavyAttackPressed: edgePresses.heavyAttackPressed,
+    interactPressed: edgePresses.interactPressed,
+    toggleMechPressed: edgePresses.toggleMechPressed,
+    toggleLockPressed: edgePresses.toggleLockPressed,
   };
-
-  edgePressQueue.rollPressed = false;
-  edgePressQueue.lightAttackPressed = false;
-  edgePressQueue.heavyAttackPressed = false;
-  edgePressQueue.interactPressed = false;
-  edgePressQueue.toggleMechPressed = false;
-  edgePressQueue.toggleLockPressed = false;
 
   simulation.step(deltaSeconds, frameInput);
   sceneRenderer.updateAndRender(deltaSeconds);
@@ -169,7 +143,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.1.0.0',
+  version: '0.1.1.3',
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
 });
@@ -179,6 +153,7 @@ window.__FEITU_DEBUG__ = {
   simulation,
   sceneRenderer,
   audioController,
+  inputGuard,
   logger,
   getStateSummary() {
     return {
@@ -191,6 +166,8 @@ window.__FEITU_DEBUG__ = {
       activeEnemyCount: simulation.activeEnemies.size,
       bossStatus: simulation.getActiveBossStatus(),
       deathModalOpen: simulation.getDeathDecisionState().isOpen,
+      heldKeyCount: inputGuard.heldKeyCodes.size,
+      focusClearCount: inputGuard.totalFocusClearCount,
       streaming: simulation.worldStreaming.getSnapshot(),
       renderMetrics: sceneRenderer.getRenderMetrics(),
       audioPlayedCount: audioController.totalPlayedCount,

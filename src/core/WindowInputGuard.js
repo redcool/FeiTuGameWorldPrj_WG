@@ -1,0 +1,169 @@
+// WindowInputGuard.js — 键盘/鼠标输入状态守卫与切屏失焦防卡键控制器（纯逻辑，零强 DOM 依赖，可直接在 Node 单测）。
+// 设计原因：浏览器在玩家按住 WASD / Shift / 攻击键时执行 Alt+Tab 切屏、点击地址栏或系统弹窗抢焦，
+// 不会向页面补发 keyup / pointerup 事件，必须监听 window blur、document visibilitychange 与 pointercancel
+// 统一清空按住态与拖拽态，彻底杜绝永久卡键与视角黏连。
+
+/**
+ * 创建键盘按键与边缘触发状态守卫。
+ * @returns {{
+ *   heldKeyCodes: Set<string>,
+ *   edgePressQueue: {
+ *     rollPressed: boolean,
+ *     lightAttackPressed: boolean,
+ *     heavyAttackPressed: boolean,
+ *     interactPressed: boolean,
+ *     toggleMechPressed: boolean,
+ *     toggleLockPressed: boolean,
+ *   },
+ *   isOrbitDragging: boolean,
+ *   handleKeyDown: (code: string) => void,
+ *   handleKeyUp: (code: string) => void,
+ *   consumeFrameEdgePresses: () => {
+ *     rollPressed: boolean,
+ *     lightAttackPressed: boolean,
+ *     heavyAttackPressed: boolean,
+ *     interactPressed: boolean,
+ *     toggleMechPressed: boolean,
+ *     toggleLockPressed: boolean,
+ *   },
+ *   readLocalDirectionalAxes: () => { localRight: number, localForward: number },
+ *   clearAllTransientInputs: (reason?: string) => number,
+ *   bindWindowFocusGuards: (windowTarget: EventTarget, documentTarget?: EventTarget | null) => () => void,
+ * }}
+ */
+export function createWindowInputGuard() {
+  const heldKeyCodes = new Set();
+  const edgePressQueue = {
+    rollPressed: false,
+    lightAttackPressed: false,
+    heavyAttackPressed: false,
+    interactPressed: false,
+    toggleMechPressed: false,
+    toggleLockPressed: false,
+  };
+
+  let isOrbitDragging = false;
+  let totalFocusClearCount = 0;
+  let lastClearReason = '';
+
+  function handleKeyDown(code) {
+    if (!code) {
+      return;
+    }
+    if (!heldKeyCodes.has(code)) {
+      if (code === 'Space') edgePressQueue.rollPressed = true;
+      if (code === 'KeyJ') edgePressQueue.lightAttackPressed = true;
+      if (code === 'KeyK') edgePressQueue.heavyAttackPressed = true;
+      if (code === 'KeyE') edgePressQueue.interactPressed = true;
+      if (code === 'KeyM') edgePressQueue.toggleMechPressed = true;
+      if (code === 'KeyQ') edgePressQueue.toggleLockPressed = true;
+    }
+    heldKeyCodes.add(code);
+  }
+
+  function handleKeyUp(code) {
+    if (!code) {
+      return;
+    }
+    heldKeyCodes.delete(code);
+  }
+
+  function consumeFrameEdgePresses() {
+    const snapshot = {
+      rollPressed: edgePressQueue.rollPressed,
+      lightAttackPressed: edgePressQueue.lightAttackPressed,
+      heavyAttackPressed: edgePressQueue.heavyAttackPressed,
+      interactPressed: edgePressQueue.interactPressed,
+      toggleMechPressed: edgePressQueue.toggleMechPressed,
+      toggleLockPressed: edgePressQueue.toggleLockPressed,
+    };
+
+    edgePressQueue.rollPressed = false;
+    edgePressQueue.lightAttackPressed = false;
+    edgePressQueue.heavyAttackPressed = false;
+    edgePressQueue.interactPressed = false;
+    edgePressQueue.toggleMechPressed = false;
+    edgePressQueue.toggleLockPressed = false;
+    return snapshot;
+  }
+
+  function readLocalDirectionalAxes() {
+    const localRight =
+      (heldKeyCodes.has('KeyD') || heldKeyCodes.has('ArrowRight') ? 1 : 0) -
+      (heldKeyCodes.has('KeyA') || heldKeyCodes.has('ArrowLeft') ? 1 : 0);
+    const localForward =
+      (heldKeyCodes.has('KeyW') || heldKeyCodes.has('ArrowUp') ? 1 : 0) -
+      (heldKeyCodes.has('KeyS') || heldKeyCodes.has('ArrowDown') ? 1 : 0);
+    return { localRight, localForward };
+  }
+
+  /**
+   * 失焦/隐藏页面/指针被系统打断时清空全部持续按键、待消费边缘按键与右键拖拽状态。
+   * @param {string} [reason='manual'] - 清空触发来源（用于结构化日志与 QA 探针排查）。
+   * @returns {number} 本次释放的持续按键数量。
+   */
+  function clearAllTransientInputs(reason = 'manual') {
+    const clearedKeyCount = heldKeyCodes.size;
+    heldKeyCodes.clear();
+    edgePressQueue.rollPressed = false;
+    edgePressQueue.lightAttackPressed = false;
+    edgePressQueue.heavyAttackPressed = false;
+    edgePressQueue.interactPressed = false;
+    edgePressQueue.toggleMechPressed = false;
+    edgePressQueue.toggleLockPressed = false;
+    isOrbitDragging = false;
+    totalFocusClearCount += 1;
+    lastClearReason = String(reason || 'manual');
+    return clearedKeyCount;
+  }
+
+  /**
+   * 为窗口与文档绑定失焦防卡键监听器，返回解绑函数。
+   */
+  function bindWindowFocusGuards(windowTarget, documentTarget = null) {
+    const onWindowBlur = () => clearAllTransientInputs('window_blur');
+    const onPointerCancel = () => clearAllTransientInputs('pointer_cancel');
+    const onVisibilityChange = () => {
+      // 仅当页面切到后台（hidden === true）时清键，切回前台不误清玩家新输入
+      if (documentTarget && documentTarget.hidden) {
+        clearAllTransientInputs('visibility_hidden');
+      }
+    };
+
+    windowTarget?.addEventListener?.('blur', onWindowBlur);
+    windowTarget?.addEventListener?.('pointercancel', onPointerCancel);
+    documentTarget?.addEventListener?.('visibilitychange', onVisibilityChange);
+
+    return () => {
+      windowTarget?.removeEventListener?.('blur', onWindowBlur);
+      windowTarget?.removeEventListener?.('pointercancel', onPointerCancel);
+      documentTarget?.removeEventListener?.('visibilitychange', onVisibilityChange);
+    };
+  }
+
+  return {
+    heldKeyCodes,
+    edgePressQueue,
+
+    get isOrbitDragging() {
+      return isOrbitDragging;
+    },
+    set isOrbitDragging(value) {
+      isOrbitDragging = Boolean(value);
+    },
+
+    get totalFocusClearCount() {
+      return totalFocusClearCount;
+    },
+    get lastClearReason() {
+      return lastClearReason;
+    },
+
+    handleKeyDown,
+    handleKeyUp,
+    consumeFrameEdgePresses,
+    readLocalDirectionalAxes,
+    clearAllTransientInputs,
+    bindWindowFocusGuards,
+  };
+}

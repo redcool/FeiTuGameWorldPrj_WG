@@ -61,6 +61,8 @@ export class SyntyAssetCatalogLoader {
     this.boneTextureAtlas = null;
     this.boneDataTexture = null;
     this.heroBoneSocketOffsetMatrices = null;
+    this.enemyHunterBoneSocketOffsetMatrices = null;
+    this.enemyBossBoneSocketOffsetMatrices = null;
     this.heroSkinnedGeometry = null;
     this.enemyHunterSkinnedGeometry = null;
     this.enemyBossSkinnedGeometry = null;
@@ -70,11 +72,20 @@ export class SyntyAssetCatalogLoader {
   }
 
   async loadIfPresent() {
+    // 优先读取开发服务器提供的 /__asset-availability.json（HTTP 200），在洁净克隆或 --no-commercial 模式下实现严格零 404 探测；
+    // 若运行在普通静态托管环境（无此接口），再回退至单次 HEAD 探测。
     try {
-      // 先探测共享图集是否存在，避免在无本地商业包环境里触发大量 404 请求
-      const probeResponse = await fetch(SYNTY_ATLAS_URL, { method: 'HEAD' });
-      if (!probeResponse.ok) {
-        return false;
+      const availabilityResponse = await fetch('./__asset-availability.json', { cache: 'no-store' });
+      if (availabilityResponse.ok) {
+        const availability = await availabilityResponse.json();
+        if (!availability?.hasSyntyAtlas) {
+          return false;
+        }
+      } else {
+        const probeResponse = await fetch(SYNTY_ATLAS_URL, { method: 'HEAD' });
+        if (!probeResponse.ok) {
+          return false;
+        }
       }
     } catch {
       return false;
@@ -112,7 +123,7 @@ export class SyntyAssetCatalogLoader {
               animationRoot: heroGltf.scene,
               sampleFrameRate: 30,
               precision: 'float16',
-              nonLoopingClipNames: ['Jump'],
+              nonLoopingClipNames: ['Jump', 'AttackLight', 'AttackHeavy', 'Roll', 'HitReact', 'Death'],
             }
           );
           this.boneDataTexture = createBoneDataTexture(THREE, this.boneTextureAtlas);
@@ -122,16 +133,20 @@ export class SyntyAssetCatalogLoader {
       }
 
       if (hunterGltf) {
+        hunterGltf.scene.updateMatrixWorld(true);
         const hunterMesh = extractFirstMeshByPredicate(hunterGltf.scene, (mesh) => mesh.isSkinnedMesh);
         if (hunterMesh) {
           this.enemyHunterSkinnedGeometry = hunterMesh.geometry;
+          this.enemyHunterBoneSocketOffsetMatrices = computeBoneSocketOffsetMatrices(THREE, hunterMesh);
         }
       }
 
       if (bossGltf) {
+        bossGltf.scene.updateMatrixWorld(true);
         const bossMesh = extractFirstMeshByPredicate(bossGltf.scene, (mesh) => mesh.isSkinnedMesh);
         if (bossMesh) {
           this.enemyBossSkinnedGeometry = bossMesh.geometry;
+          this.enemyBossBoneSocketOffsetMatrices = computeBoneSocketOffsetMatrices(THREE, bossMesh);
         }
       }
 

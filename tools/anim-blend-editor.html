@@ -314,7 +314,7 @@
         <div id="editor-preset-buttons" class="button-row"></div>
         <div class="button-row">
           <button id="btn-toggle-play" class="ed-btn active">⏸ 暂停播放</button>
-          <button id="btn-toggle-weapon" class="ed-btn active">🗡 右手挂点：开</button>
+          <button id="btn-toggle-weapon" class="ed-btn active">🗡 双手挂点：开</button>
           <button id="btn-reset-camera" class="ed-btn">🎯 重置视角</button>
         </div>
         <div class="control-grid">
@@ -332,22 +332,68 @@
             </span>
             <input id="slider-hit-flash" type="range" min="0" max="1" step="0.02" value="0" />
           </label>
+          <label class="control-item" style="grid-column: 1 / -1">
+            <span class="control-label">
+              <span>单帧进度检视（拖动自动暂停）</span>
+              <span id="label-scrub-progress">0%</span>
+            </span>
+            <input id="slider-scrub-progress" type="range" min="0" max="100" step="1" value="0" />
+          </label>
         </div>
       </section>
 
       <!-- 卡片 2：N 动作权重滑条 -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">2. N 动作采样混合树（最多 10 路并发采样）</span>
+          <span class="card-title">2. N 动作采样混合树（最多 12 路并发采样）</span>
           <span id="editor-active-slots-badge" class="card-subtitle">0 路激活</span>
         </div>
         <div id="editor-clip-sliders" class="clip-list"></div>
       </section>
 
+      <!-- 卡片 2.5：GPU 直驱挂点微调面板 -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">3. 显式挂点与 GPU 偏移微调（零 CPU 同步）</span>
+          <div class="button-row">
+            <button id="btn-socket-hand-r" class="ed-btn active">右手砍刀</button>
+            <button id="btn-socket-hand-l" class="ed-btn">左手管钳</button>
+            <button id="btn-export-sockets" class="ed-btn">📐 导出挂点 JSON</button>
+          </div>
+        </div>
+        <div id="socket-bone-meta" class="card-subtitle">挂点：Socket_Hand_R · 骨骼：待初始化</div>
+        <div class="control-grid">
+          <label class="control-item">
+            <span class="control-label"><span>偏移 X (m)</span><span id="label-sock-ox">0.000</span></span>
+            <input id="slider-sock-ox" type="range" min="-0.25" max="0.25" step="0.005" value="-0.075" />
+          </label>
+          <label class="control-item">
+            <span class="control-label"><span>旋转 X (°)</span><span id="label-sock-rx">180</span></span>
+            <input id="slider-sock-rx" type="range" min="-180" max="180" step="5" value="180" />
+          </label>
+          <label class="control-item">
+            <span class="control-label"><span>偏移 Y (m)</span><span id="label-sock-oy">0.000</span></span>
+            <input id="slider-sock-oy" type="range" min="-0.25" max="0.25" step="0.005" value="0.025" />
+          </label>
+          <label class="control-item">
+            <span class="control-label"><span>旋转 Y (°)</span><span id="label-sock-ry">0</span></span>
+            <input id="slider-sock-ry" type="range" min="-180" max="180" step="5" value="0" />
+          </label>
+          <label class="control-item">
+            <span class="control-label"><span>偏移 Z (m)</span><span id="label-sock-oz">0.000</span></span>
+            <input id="slider-sock-oz" type="range" min="-0.25" max="0.25" step="0.005" value="-0.015" />
+          </label>
+          <label class="control-item">
+            <span class="control-label"><span>旋转 Z (°)</span><span id="label-sock-rz">-90</span></span>
+            <input id="slider-sock-rz" type="range" min="-180" max="180" step="5" value="-90" />
+          </label>
+        </div>
+      </section>
+
       <!-- 卡片 3：2D BoneTexture 纹理可视化（人可看、心里有数） -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">3. BoneTexture 贴图热力图（人可看 · 实时采样线）</span>
+          <span class="card-title">4. BoneTexture 贴图热力图（人可看 · 实时采样线）</span>
           <div class="button-row">
             <button id="btn-export-ftat" class="ed-btn accent">⬇ 导出 .ftat</button>
             <button id="btn-export-preset" class="ed-btn">📋 导出 JSON</button>
@@ -365,11 +411,12 @@
       <!-- 卡片 4：GPU Uniform Buffer / GLSL / WGSL 检查器 -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">4. GPU 混合缓冲与着色器检查器</span>
+          <span class="card-title">5. GPU 混合缓冲与着色器检查器</span>
           <div class="button-row">
             <button id="tab-buffer" class="ed-btn active">uMultiClipBlendSlots</button>
             <button id="tab-glsl" class="ed-btn">WebGL2 GLSL</button>
             <button id="tab-wgsl" class="ed-btn">WebGPU WGSL</button>
+            <button id="tab-socket-wgsl" class="ed-btn">WGSL Compute 挂点</button>
           </div>
         </div>
         <pre id="editor-code-inspector" class="code-inspector">等待初始化...</pre>

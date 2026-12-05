@@ -13,6 +13,11 @@ import {
 import { setBlendLayerWeight } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
 import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
 import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
+import {
+  DEFAULT_CHARACTER_SOCKET_SPECS,
+  attachMeshToActorGpuSocket,
+  createCharacterSocketRegistry,
+} from './CharacterSocketSystem.js';
 
 const SPARK_POOL_CAPACITY = 160;
 
@@ -57,14 +62,11 @@ export class WastelandSceneRenderer {
     // Synty 商业 GLB 与 GPU BoneTexture 多动作混合运行时状态（本地缺失时自动保持程序化低模）
     this.syntyCatalog = new SyntyAssetCatalogLoader();
     this.playerBoneActor = null;
-    this.playerRightHandBoneIndex = -1;
-    this.playerLeftHandBoneIndex = -1;
-    this.playerSyntyMachete = null;
-    this.playerSyntyWrench = null;
-    this.scratchSocketMatrix = new THREE.Matrix4();
-    this.scratchSocketPos = new THREE.Vector3();
-    this.scratchSocketQuat = new THREE.Quaternion();
-    this.scratchSocketScale = new THREE.Vector3();
+    this.playerSocketRegistry = null;
+    this.playerSocketAttachments = new Map();
+    this.previousPlayerActionState = null;
+    this.previousPlayerAttackComboStep = -1;
+    this.previousPlayerActionElapsedSeconds = 0;
 
     this.sharedMaterials = this.createSharedMaterials();
     this.setupLighting();
@@ -114,32 +116,69 @@ export class WastelandSceneRenderer {
         {
           boneDataTexture: this.syntyCatalog.boneDataTexture,
           boneSocketOffsetMatrices: this.syntyCatalog.heroBoneSocketOffsetMatrices,
-          maxActiveClips: 6,
+          maxActiveClips: 8,
           enableHitFlash: true,
         }
       );
 
-      this.playerRightHandBoneIndex = this.playerBoneActor.findBoneIndexByKeywords(['Hand_R', 'RightHand', 'Wrist_R']);
-      this.playerLeftHandBoneIndex = this.playerBoneActor.findBoneIndexByKeywords(['Hand_L', 'LeftHand', 'Wrist_L']);
+      this.playerSocketRegistry = createCharacterSocketRegistry(
+        this.syntyCatalog.boneTextureAtlas,
+        DEFAULT_CHARACTER_SOCKET_SPECS
+      );
 
-      // 隐藏旧程序化身体网格，保留红披风与机甲外骨骼切换件挂载在同一根节点
+      // 隐藏旧程序化身体与静态披风，全部改由 GPU BoneTexture 角色与 GPU 直驱挂点渲染
       this.playerRig.proceduralBodyGroup.visible = false;
+      this.playerRig.cloak.visible = false;
       this.playerRig.syntyRoot.add(this.playerBoneActor.mesh);
 
-      const macheteMesh = this.syntyCatalog.createStaticPropMesh('weaponMachete', { scale: 1.0 });
-      if (macheteMesh) {
-        this.playerSyntyMachete = new THREE.Group();
-        macheteMesh.rotation.set(Math.PI * 0.5, 0, 0);
-        this.playerSyntyMachete.add(macheteMesh);
-        this.playerRig.syntyRoot.add(this.playerSyntyMachete);
+      const macheteGeometry = this.syntyCatalog.staticGeometries.get('weaponMachete');
+      const rightHandSocket = this.playerSocketRegistry.getSocket('Socket_Hand_R');
+      if (macheteGeometry && rightHandSocket) {
+        const macheteAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          this.playerBoneActor,
+          rightHandSocket,
+          macheteGeometry,
+          this.syntyCatalog.sharedApocalypseMaterial
+        );
+        if (macheteAttachment) {
+          this.playerRig.syntyRoot.add(macheteAttachment.mesh);
+          this.playerSocketAttachments.set('Socket_Hand_R', macheteAttachment);
+        }
       }
 
-      const wrenchMesh = this.syntyCatalog.createStaticPropMesh('weaponWrench', { scale: 1.0 });
-      if (wrenchMesh) {
-        this.playerSyntyWrench = new THREE.Group();
-        wrenchMesh.rotation.set(Math.PI * 0.5, 0, 0);
-        this.playerSyntyWrench.add(wrenchMesh);
-        this.playerRig.syntyRoot.add(this.playerSyntyWrench);
+      const wrenchGeometry = this.syntyCatalog.staticGeometries.get('weaponWrench');
+      const leftHandSocket = this.playerSocketRegistry.getSocket('Socket_Hand_L');
+      if (wrenchGeometry && leftHandSocket) {
+        const wrenchAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          this.playerBoneActor,
+          leftHandSocket,
+          wrenchGeometry,
+          this.syntyCatalog.sharedApocalypseMaterial
+        );
+        if (wrenchAttachment) {
+          this.playerRig.syntyRoot.add(wrenchAttachment.mesh);
+          this.playerSocketAttachments.set('Socket_Hand_L', wrenchAttachment);
+        }
+      }
+
+      // 林川暗红披风同步绑定至背部挂点 Socket_Back（Spine_03），翻滚与倒地时自然贴背无悬空
+      const backSocket = this.playerSocketRegistry.getSocket('Socket_Back');
+      if (backSocket) {
+        const cloakGeometry = new THREE.BoxGeometry(0.42, 0.68, 0.03);
+        const cloakAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          this.playerBoneActor,
+          backSocket,
+          cloakGeometry,
+          this.sharedMaterials.crimsonCloak
+        );
+        cloakGeometry.dispose();
+        if (cloakAttachment) {
+          this.playerRig.syntyRoot.add(cloakAttachment.mesh);
+          this.playerSocketAttachments.set('Socket_Back', cloakAttachment);
+        }
       }
     }
 
@@ -150,6 +189,7 @@ export class WastelandSceneRenderer {
         continue;
       }
       this.scene.remove(visual.root);
+      visual.socketAttachments?.forEach((attachment) => attachment.dispose());
       visual.boneActor?.dispose();
       const upgraded = this.createEnemyVisualRig(enemy);
       this.scene.add(upgraded.root);
@@ -397,7 +437,9 @@ export class WastelandSceneRenderer {
     });
 
     const animatedParts = [];
+    const socketAttachments = [];
     let boneActor = null;
+    let enemyVisorMaterial = visorMaterial;
 
     if (enemy.isQuadrupedHound) {
       // 钢牙猎犬（ID=1002）：低重心高速四足机械外观
@@ -439,14 +481,22 @@ export class WastelandSceneRenderer {
       const targetGeometry = enemy.isBoss
         ? this.syntyCatalog.enemyBossSkinnedGeometry
         : this.syntyCatalog.enemyHunterSkinnedGeometry;
+      const targetSocketOffsets = enemy.isBoss
+        ? this.syntyCatalog.enemyBossBoneSocketOffsetMatrices
+        : this.syntyCatalog.enemyHunterBoneSocketOffsetMatrices;
       const scale = enemy.isBoss ? 1.62 : 1.04;
       root.scale.setScalar(scale);
 
-      const initialLayers = [
-        { layerId: 'Idle', clipName: 'Idle', weight: 1 },
-        { layerId: 'Walk', clipName: 'Walk', weight: 0 },
-        { layerId: 'Run', clipName: 'Run', weight: 0 },
-      ];
+      const availableClipNames = new Set(this.syntyCatalog.boneTextureAtlas.clips.map((clip) => clip.name));
+      const desiredEnemyClips = ['Idle', 'Walk', 'Run', 'AttackLight', 'AttackHeavy', 'HitReact', 'Death'];
+      const initialLayers = desiredEnemyClips
+        .filter((clipName) => availableClipNames.has(clipName))
+        .map((clipName) => ({
+          layerId: clipName,
+          clipName,
+          weight: clipName === 'Idle' ? 1 : 0,
+        }));
+
       boneActor = createMultiClipBoneTextureActor(
         THREE,
         targetGeometry,
@@ -455,16 +505,61 @@ export class WastelandSceneRenderer {
         initialLayers,
         {
           boneDataTexture: this.syntyCatalog.boneDataTexture,
-          maxActiveClips: 4,
+          boneSocketOffsetMatrices: targetSocketOffsets,
+          maxActiveClips: 6,
           enableHitFlash: true,
         }
       );
       root.add(boneActor.mesh);
 
-      // 头盔前侧附加天启霓虹蓝/前摇警示红目镜条，保留极高可读性
-      const visorHalo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.14), visorMaterial);
-      visorHalo.position.set(0, 1.68, 0.14);
-      root.add(visorHalo);
+      const enemySocketRegistry = createCharacterSocketRegistry(
+        this.syntyCatalog.boneTextureAtlas,
+        DEFAULT_CHARACTER_SOCKET_SPECS
+      );
+
+      // 敌人右手武器与头部目镜全部接入 GPU 直驱挂点，挥砍、受击与倒地时零延迟跟随
+      const enemyWeaponKey = enemy.isBoss ? 'weaponWrench' : 'weaponMachete';
+      const enemyWeaponGeometry = this.syntyCatalog.staticGeometries.get(enemyWeaponKey);
+      const rightHandSocket = enemySocketRegistry.getSocket('Socket_Hand_R');
+      if (enemyWeaponGeometry && rightHandSocket) {
+        const weaponAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          boneActor,
+          {
+            ...rightHandSocket,
+            transform: {
+              ...rightHandSocket.transform,
+              scale: enemy.isBoss ? [1.25, 1.25, 1.25] : [1, 1, 1],
+            },
+          },
+          enemyWeaponGeometry,
+          this.syntyCatalog.sharedApocalypseMaterial
+        );
+        if (weaponAttachment) {
+          root.add(weaponAttachment.mesh);
+          socketAttachments.push(weaponAttachment);
+        }
+      }
+
+      const headSocket = enemySocketRegistry.getSocket('Socket_Head');
+      if (headSocket) {
+        const visorGeometry = new THREE.BoxGeometry(0.22, 0.06, 0.09);
+        const visorAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          boneActor,
+          headSocket,
+          visorGeometry,
+          visorMaterial,
+          { castShadow: false, receiveShadow: false }
+        );
+        visorGeometry.dispose();
+        if (visorAttachment) {
+          root.add(visorAttachment.mesh);
+          socketAttachments.push(visorAttachment);
+          // 挂点克隆了材质实例，回绑 enemyVisorMaterial 以保持前摇警示红/受击闪白变色生效
+          enemyVisorMaterial = visorAttachment.mesh.material;
+        }
+      }
     } else {
       // 人形天启抹杀者（1001）与白河断桥重型巡逻机 Boss（2001）
       const scale = enemy.isBoss ? 1.65 : 1.05;
@@ -517,9 +612,11 @@ export class WastelandSceneRenderer {
     return {
       root,
       bodyMaterial,
-      visorMaterial,
+      visorMaterial: enemyVisorMaterial,
       animatedParts,
       boneActor,
+      socketAttachments,
+      previousEnemyState: null,
       baseBodyColor: bodyMaterial.color.clone(),
     };
   }
@@ -947,6 +1044,8 @@ export class WastelandSceneRenderer {
     for (const [enemyId, visual] of this.enemyVisuals.entries()) {
       if (!this.simulation.activeEnemies.has(enemyId)) {
         this.scene.remove(visual.root);
+        visual.socketAttachments?.forEach((attachment) => attachment.dispose());
+        visual.boneActor?.dispose();
         this.enemyVisuals.delete(enemyId);
       }
     }
@@ -1073,69 +1172,89 @@ export class WastelandSceneRenderer {
 
     const speed = Math.hypot(player.velocity.x, player.velocity.z);
     if (this.playerBoneActor) {
-      // 通过 MultiClipBlendTree 在 GPU 中平滑混合 6 条 Synty 动作剪辑（跑动时 Idle 权重严格归零避免步态污染）
+      // 基于真实战斗剪辑（AttackLight / AttackHeavy / Roll / HitReact / Death）驱动 GPU 多动作混合树：
+      // 1. 进入单次战斗动作时精确归零并按模拟进度同步采样时间，保证挥刀命中帧、翻滚无敌帧与画面 100% 对齐；
+      // 2. 武器与披风全部由 GPU 直驱挂点渲染，此处不再执行 CPU decompose，也不再硬转 bodyPivot。
       const isRolling = player.actionState === PLAYER_ACTION_STATES.ROLL;
-      const isAttacking =
-        player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
-        player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
+      const isLightAttacking = player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT;
+      const isHeavyAttacking = player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
+      const isStaggered = player.actionState === PLAYER_ACTION_STATES.STAGGER;
       const isDead = player.actionState === PLAYER_ACTION_STATES.DEAD;
-      const isMoving = speed > 0.25 && !isRolling && !isDead;
+      const isCombatAction = isRolling || isLightAttacking || isHeavyAttacking || isStaggered || isDead;
+      const isMoving = speed > 0.25 && !isCombatAction;
+
+      const enteredNewAction =
+        player.actionState !== this.previousPlayerActionState ||
+        player.attackComboStep !== this.previousPlayerAttackComboStep ||
+        player.actionElapsedSeconds < this.previousPlayerActionElapsedSeconds - 0.02;
+
+      if (enteredNewAction) {
+        if (isLightAttacking) this.playerBoneActor.setLayerPlayTime('AttackLight', 0);
+        if (isHeavyAttacking) this.playerBoneActor.setLayerPlayTime('AttackHeavy', 0);
+        if (isRolling) this.playerBoneActor.setLayerPlayTime('Roll', 0);
+        if (isStaggered) this.playerBoneActor.setLayerPlayTime('HitReact', 0);
+        if (isDead) this.playerBoneActor.setLayerPlayTime('Death', 0);
+      }
+      this.previousPlayerActionState = player.actionState;
+      this.previousPlayerAttackComboStep = player.attackComboStep;
+      this.previousPlayerActionElapsedSeconds = player.actionElapsedSeconds;
 
       const targetWeights = {
-        Idle: !isMoving && !isRolling && !isAttacking ? 1 : 0,
+        Idle: !isMoving && !isCombatAction ? 1 : 0,
         Walk: isMoving && speed <= 4.5 ? 1 : 0,
         Run: isMoving && speed > 4.5 && !player.isPilotingMech ? 1 : 0,
         Sprint: isMoving && speed > 4.5 && player.isPilotingMech ? 1 : 0,
-        Crouch: isRolling ? 1 : 0,
-        Jump: isAttacking ? 0.65 : 0,
+        AttackLight: isLightAttacking ? 1 : 0,
+        AttackHeavy: isHeavyAttacking ? 1 : 0,
+        Roll: isRolling ? 1 : 0,
+        HitReact: isStaggered ? 1 : 0,
+        Death: isDead ? 1 : 0,
+        Crouch: 0,
+        Jump: 0,
       };
-      const blendFadeRate = Math.min(1, deltaSeconds * 10);
+
+      // 单次战斗动作首帧即干脆切入满权重，避免 0.24s 受击或 0.38s 快斩被过渡拖慢；移动态保持柔和过渡
+      const blendFadeRate = isCombatAction ? 1 : Math.min(1, deltaSeconds * 12);
       for (const layer of this.playerBoneActor.blendState.layers) {
         const targetWeight = targetWeights[layer.clipName] ?? 0;
         const nextWeight =
-          Math.abs(targetWeight - layer.weight) < 0.01
+          blendFadeRate >= 0.99 || Math.abs(targetWeight - layer.weight) < 0.015
             ? targetWeight
             : layer.weight + (targetWeight - layer.weight) * blendFadeRate;
         setBlendLayerWeight(this.playerBoneActor.blendState, layer.layerId, nextWeight);
       }
 
-      this.playerBoneActor.setHitFlashWeight(player.postHitInvulnerabilitySeconds > 0.38 ? 0.75 : 0);
+      // 将单次动作剪辑严格锁定到玩法状态时长，确保挥砍、翻滚与受击起止干净完整
+      const syncClipToActionProgress = (clipName) => {
+        const clipDuration = this.playerBoneActor.getClipDurationSeconds(clipName);
+        if (clipDuration > 0 && player.actionDurationSeconds > 0.01) {
+          const progress = Math.max(0, Math.min(1, player.actionElapsedSeconds / player.actionDurationSeconds));
+          this.playerBoneActor.setLayerPlayTime(clipName, progress * clipDuration);
+        }
+      };
+
+      this.playerBoneActor.setHitFlashWeight(
+        isStaggered || player.postHitInvulnerabilitySeconds > 0.36 ? 0.78 : 0
+      );
       this.playerBoneActor.update(deltaSeconds);
 
-      // 翻滚、斩击与死亡姿态补充躯干倾角，确保近战反馈干净利落
-      if (isRolling) {
-        const rollProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
-        this.playerRig.bodyPivot.rotation.x = rollProgress * Math.PI * 2;
-        this.playerRig.bodyPivot.position.y = Math.sin(rollProgress * Math.PI) * 0.32;
-      } else if (isAttacking) {
-        const swingProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
-        this.playerRig.bodyPivot.rotation.x = 0.16;
-        this.playerRig.bodyPivot.rotation.y = Math.sin(swingProgress * Math.PI) * 0.55;
-        this.playerRig.bodyPivot.position.y = 0;
-      } else if (isDead) {
-        this.playerRig.bodyPivot.rotation.x = -Math.PI * 0.48;
-        this.playerRig.bodyPivot.rotation.y = 0;
-        this.playerRig.bodyPivot.position.y = 0.2;
-      } else {
-        this.playerRig.bodyPivot.rotation.set(0, 0, 0);
-        this.playerRig.bodyPivot.position.y = 0;
+      if (isLightAttacking) {
+        syncClipToActionProgress('AttackLight');
+        this.playerBoneActor.syncUniformsNow();
+      } else if (isHeavyAttacking) {
+        syncClipToActionProgress('AttackHeavy');
+        this.playerBoneActor.syncUniformsNow();
+      } else if (isRolling) {
+        syncClipToActionProgress('Roll');
+        this.playerBoneActor.syncUniformsNow();
+      } else if (isStaggered) {
+        syncClipToActionProgress('HitReact');
+        this.playerBoneActor.syncUniformsNow();
       }
 
-      this.playerRig.cloak.rotation.x = 0.14 + (speed > 0.2 ? 0.24 + Math.sin(this.elapsedSeconds * 9) * 0.08 : 0);
-
-      // 用 CPU 骨骼采样矩阵实时同步右手砍刀与左手管钳挂点（对 Synty 0.01cm 骨架做去缩放提取纯位姿）
-      if (this.playerSyntyMachete && this.playerRightHandBoneIndex >= 0) {
-        this.playerBoneActor.getBoneLocalMatrix(this.playerRightHandBoneIndex, this.scratchSocketMatrix);
-        this.scratchSocketMatrix.decompose(this.scratchSocketPos, this.scratchSocketQuat, this.scratchSocketScale);
-        this.playerSyntyMachete.position.copy(this.scratchSocketPos);
-        this.playerSyntyMachete.quaternion.copy(this.scratchSocketQuat);
-      }
-      if (this.playerSyntyWrench && this.playerLeftHandBoneIndex >= 0) {
-        this.playerBoneActor.getBoneLocalMatrix(this.playerLeftHandBoneIndex, this.scratchSocketMatrix);
-        this.scratchSocketMatrix.decompose(this.scratchSocketPos, this.scratchSocketQuat, this.scratchSocketScale);
-        this.playerSyntyWrench.position.copy(this.scratchSocketPos);
-        this.playerSyntyWrench.quaternion.copy(this.scratchSocketQuat);
-      }
+      // 真实骨骼动作已承载全部躯干旋转与倒地姿态，bodyPivot 保持单位零变换
+      this.playerRig.bodyPivot.rotation.set(0, 0, 0);
+      this.playerRig.bodyPivot.position.set(0, 0, 0);
     } else if (player.actionState === PLAYER_ACTION_STATES.ROLL) {
       const rollProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
       this.playerRig.bodyPivot.rotation.x = rollProgress * Math.PI * 2;
@@ -1187,11 +1306,24 @@ export class WastelandSceneRenderer {
 
       if (enemy.state === ENEMY_COMBAT_STATES.DEAD) {
         visual.root.visible = enemy.stateElapsedSeconds < 2.2;
-        visual.root.rotation.x = -Math.PI * 0.46;
-        visual.root.position.set(enemy.position.x, 0.25, enemy.position.z);
         visual.bodyMaterial.color.setHex(0x1f1f22);
         visual.visorMaterial.emissive.setHex(0x000000);
-        visual.boneActor?.setHitFlashWeight(0);
+        if (visual.boneActor) {
+          if (visual.previousEnemyState !== ENEMY_COMBAT_STATES.DEAD) {
+            visual.boneActor.setLayerPlayTime('Death', 0);
+            visual.previousEnemyState = ENEMY_COMBAT_STATES.DEAD;
+          }
+          visual.root.rotation.x = 0;
+          visual.root.position.set(enemy.position.x, 0, enemy.position.z);
+          for (const layer of visual.boneActor.blendState.layers) {
+            setBlendLayerWeight(visual.boneActor.blendState, layer.layerId, layer.clipName === 'Death' ? 1 : 0);
+          }
+          visual.boneActor.setHitFlashWeight(0);
+          visual.boneActor.update(deltaSeconds);
+        } else {
+          visual.root.rotation.x = -Math.PI * 0.46;
+          visual.root.position.set(enemy.position.x, 0.25, enemy.position.z);
+        }
         continue;
       }
 
@@ -1203,13 +1335,67 @@ export class WastelandSceneRenderer {
       if (visual.boneActor) {
         const isChasing = enemy.state === ENEMY_COMBAT_STATES.CHASE;
         const isPatrolling = enemy.state === ENEMY_COMBAT_STATES.PATROL;
-        setBlendLayerWeight(visual.boneActor.blendState, 'Idle', !isChasing && !isPatrolling ? 1 : 0);
-        setBlendLayerWeight(visual.boneActor.blendState, 'Walk', isPatrolling ? 1 : 0);
-        setBlendLayerWeight(visual.boneActor.blendState, 'Run', isChasing ? 1 : 0);
+        const isAttacking =
+          enemy.state === ENEMY_COMBAT_STATES.ATTACK_WINDUP ||
+          enemy.state === ENEMY_COMBAT_STATES.ATTACK_ACTIVE;
+        const isStaggered = enemy.state === ENEMY_COMBAT_STATES.STAGGERED;
+        const attackClipName = enemy.isBoss ? 'AttackHeavy' : 'AttackLight';
+
+        if (visual.previousEnemyState !== enemy.state) {
+          if (enemy.state === ENEMY_COMBAT_STATES.ATTACK_WINDUP) {
+            visual.boneActor.setLayerPlayTime(attackClipName, 0);
+          } else if (isStaggered) {
+            visual.boneActor.setLayerPlayTime('HitReact', 0);
+          }
+          visual.previousEnemyState = enemy.state;
+        }
+
+        const enemyTargetWeights = {
+          Idle: !isChasing && !isPatrolling && !isAttacking && !isStaggered ? 1 : 0,
+          Walk: isPatrolling ? 1 : 0,
+          Run: isChasing ? 1 : 0,
+          AttackLight: isAttacking && !enemy.isBoss ? 1 : 0,
+          AttackHeavy: isAttacking && enemy.isBoss ? 1 : 0,
+          HitReact: isStaggered ? 1 : 0,
+          Death: 0,
+        };
+        for (const layer of visual.boneActor.blendState.layers) {
+          setBlendLayerWeight(
+            visual.boneActor.blendState,
+            layer.layerId,
+            enemyTargetWeights[layer.clipName] ?? 0
+          );
+        }
+
         visual.boneActor.setHitFlashWeight(
-          enemy.hitFlashSeconds > 0 || enemy.state === ENEMY_COMBAT_STATES.STAGGERED ? 0.85 : 0
+          enemy.hitFlashSeconds > 0 || isStaggered ? 0.85 : 0
         );
         visual.boneActor.update(deltaSeconds);
+
+        if (isAttacking) {
+          const attackDuration = Math.max(0.15, enemy.attackWindupSeconds + enemy.attackActiveSeconds);
+          const elapsed =
+            enemy.state === ENEMY_COMBAT_STATES.ATTACK_ACTIVE
+              ? enemy.attackWindupSeconds + enemy.stateElapsedSeconds
+              : enemy.stateElapsedSeconds;
+          const clipDuration = visual.boneActor.getClipDurationSeconds(attackClipName);
+          if (clipDuration > 0) {
+            visual.boneActor.setLayerPlayTime(
+              attackClipName,
+              Math.max(0, Math.min(1, elapsed / attackDuration)) * clipDuration
+            );
+            visual.boneActor.syncUniformsNow();
+          }
+        } else if (isStaggered) {
+          const clipDuration = visual.boneActor.getClipDurationSeconds('HitReact');
+          if (clipDuration > 0 && enemy.staggerDurationSeconds > 0.05) {
+            visual.boneActor.setLayerPlayTime(
+              'HitReact',
+              Math.max(0, Math.min(1, enemy.stateElapsedSeconds / enemy.staggerDurationSeconds)) * clipDuration
+            );
+            visual.boneActor.syncUniformsNow();
+          }
+        }
       }
 
       // 对应《废土中的正义》天启视觉锚点：常态霓虹蓝，蓄力前摇警示红，受击瞬白闪光

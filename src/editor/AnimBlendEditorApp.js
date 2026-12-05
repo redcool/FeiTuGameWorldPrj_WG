@@ -24,13 +24,19 @@ import {
   createMultiClipBoneTextureActor,
 } from '../render/ThreeMultiClipBlendAdapter.js';
 import {
+  DEFAULT_CHARACTER_SOCKET_SPECS,
+  attachMeshToActorGpuSocket,
+  buildGpuSocketComputeWgslSnippet,
+  createCharacterSocketRegistry,
+} from '../render/CharacterSocketSystem.js';
+import {
   DEFAULT_UPPER_BODY_BONE_KEYWORDS,
   applyBlendPresetToState,
   buildDefaultBlendPresets,
   serializeBlendPresetToJson,
 } from './AnimBlendPresetCodec.js';
 
-const MAX_EDITOR_BLEND_CLIPS = 10;
+const MAX_EDITOR_BLEND_CLIPS = 12;
 const CLIP_PALETTE_COLORS = [
   '#e8b84b',
   '#54d6b5',
@@ -173,23 +179,26 @@ function buildProceduralSkinnedHeroFallback() {
     sourceLabel: '程序化骨骼角色回退（未检出本地 Synty 资产）',
     skinnedMesh,
     clips,
-    weaponMesh: buildProceduralFallbackMachete(),
+    weaponMaterial: new THREE.MeshStandardMaterial({ color: 0xb9b0a0, roughness: 0.4, metalness: 0.75 }),
+    rightWeaponGeometry: new THREE.BoxGeometry(0.03, 0.09, 0.78),
+    leftWeaponGeometry: new THREE.BoxGeometry(0.04, 0.08, 0.56),
   };
 }
 
-function buildProceduralFallbackMachete() {
-  const group = new THREE.Group();
-  const handle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.022, 0.024, 0.2, 8),
-    new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.9 })
-  );
-  const blade = new THREE.Mesh(
-    new THREE.BoxGeometry(0.02, 0.58, 0.075),
-    new THREE.MeshStandardMaterial({ color: 0xb9b0a0, roughness: 0.4, metalness: 0.75 })
-  );
-  blade.position.set(0, 0.36, 0.015);
-  group.add(handle, blade);
-  return group;
+function extractBakedStaticGeometry(gltfScene) {
+  gltfScene.updateMatrixWorld(true);
+  let matchedMesh = null;
+  gltfScene.traverse((node) => {
+    if (!matchedMesh && node.isMesh && node.geometry) {
+      matchedMesh = node;
+    }
+  });
+  if (!matchedMesh) {
+    return null;
+  }
+  const cloned = matchedMesh.geometry.clone();
+  cloned.applyMatrix4(matchedMesh.matrixWorld);
+  return cloned;
 }
 
 /**
@@ -199,11 +208,32 @@ async function loadEditorHeroSource() {
   const atlasUrl = '../assets/textures/synty/apocalypse_atlas.png';
   const heroUrl = '../assets/models/synty/hero_linchuan.glb';
   const macheteUrl = '../assets/models/synty/weapon_machete.glb';
+  const wrenchUrl = '../assets/models/synty/weapon_wrench.glb';
 
-  const [hasAtlas, hasHero] = await Promise.all([
-    probeAssetAvailable(atlasUrl),
-    probeAssetAvailable(heroUrl),
-  ]);
+  let hasAtlas = false;
+  let hasHero = false;
+  let hasMachete = false;
+  let hasWrench = false;
+
+  try {
+    const availabilityResponse = await fetch('../__asset-availability.json', { cache: 'no-store' });
+    if (availabilityResponse.ok) {
+      const availability = await availabilityResponse.json();
+      hasAtlas = Boolean(availability?.hasSyntyAtlas);
+      hasHero = Boolean(availability?.hasHeroGlb);
+      hasMachete = Boolean(availability?.hasMacheteGlb);
+      hasWrench = Boolean(availability?.hasWrenchGlb);
+    } else {
+      [hasAtlas, hasHero, hasMachete, hasWrench] = await Promise.all([
+        probeAssetAvailable(atlasUrl),
+        probeAssetAvailable(heroUrl),
+        probeAssetAvailable(macheteUrl),
+        probeAssetAvailable(wrenchUrl),
+      ]);
+    }
+  } catch {
+    return buildProceduralSkinnedHeroFallback();
+  }
 
   if (!hasAtlas || !hasHero) {
     return buildProceduralSkinnedHeroFallback();
@@ -237,19 +267,27 @@ async function loadEditorHeroSource() {
 
   skinnedMesh.material = sharedMaterial;
 
-  let weaponMesh = buildProceduralFallbackMachete();
-  if (await probeAssetAvailable(macheteUrl)) {
+  let rightWeaponGeometry = new THREE.BoxGeometry(0.03, 0.09, 0.78);
+  if (hasMachete) {
     try {
       const macheteGltf = await gltfLoader.loadAsync(macheteUrl);
-      macheteGltf.scene.traverse((node) => {
-        if (node.isMesh) {
-          node.material = sharedMaterial.clone();
-          node.castShadow = true;
-        }
-      });
-      weaponMesh = macheteGltf.scene;
+      const baked = extractBakedStaticGeometry(macheteGltf.scene);
+      if (baked) {
+        rightWeaponGeometry.dispose();
+        rightWeaponGeometry = baked;
+      }
     } catch {
-      // 保留程序化武器
+      // 保留回退几何体
+    }
+  }
+
+  let leftWeaponGeometry = null;
+  if (hasWrench) {
+    try {
+      const wrenchGltf = await gltfLoader.loadAsync(wrenchUrl);
+      leftWeaponGeometry = extractBakedStaticGeometry(wrenchGltf.scene);
+    } catch {
+      // 可选副武器缺失时忽略
     }
   }
 
@@ -259,7 +297,9 @@ async function loadEditorHeroSource() {
     animationRoot: heroGltf.scene,
     skinnedMesh,
     clips: heroGltf.animations,
-    weaponMesh,
+    weaponMaterial: sharedMaterial,
+    rightWeaponGeometry,
+    leftWeaponGeometry,
   };
 }
 
@@ -285,18 +325,43 @@ class AnimBlendEditorApp {
     this.globalSpeedLabel = document.getElementById('label-global-speed');
     this.hitFlashSlider = document.getElementById('slider-hit-flash');
     this.hitFlashLabel = document.getElementById('label-hit-flash');
+    this.scrubProgressSlider = document.getElementById('slider-scrub-progress');
+    this.scrubProgressLabel = document.getElementById('label-scrub-progress');
     this.exportFtatButton = document.getElementById('btn-export-ftat');
     this.exportPresetButton = document.getElementById('btn-export-preset');
 
     this.tabBufferButton = document.getElementById('tab-buffer');
     this.tabGlslButton = document.getElementById('tab-glsl');
     this.tabWgslButton = document.getElementById('tab-wgsl');
+    this.tabSocketWgslButton = document.getElementById('tab-socket-wgsl');
+
+    this.socketHandRButton = document.getElementById('btn-socket-hand-r');
+    this.socketHandLButton = document.getElementById('btn-socket-hand-l');
+    this.exportSocketsButton = document.getElementById('btn-export-sockets');
+    this.socketBoneMetaElement = document.getElementById('socket-bone-meta');
+    this.socketSliders = {
+      ox: document.getElementById('slider-sock-ox'),
+      oy: document.getElementById('slider-sock-oy'),
+      oz: document.getElementById('slider-sock-oz'),
+      rx: document.getElementById('slider-sock-rx'),
+      ry: document.getElementById('slider-sock-ry'),
+      rz: document.getElementById('slider-sock-rz'),
+    };
+    this.socketLabels = {
+      ox: document.getElementById('label-sock-ox'),
+      oy: document.getElementById('label-sock-oy'),
+      oz: document.getElementById('label-sock-oz'),
+      rx: document.getElementById('label-sock-rx'),
+      ry: document.getElementById('label-sock-ry'),
+      rz: document.getElementById('label-sock-rz'),
+    };
 
     this.isPlaying = true;
     this.showWeaponSocket = true;
     this.globalPlaybackSpeed = 1.0;
     this.activeInspectorTab = 'buffer';
     this.activePresetId = '';
+    this.activeSocketId = 'Socket_Hand_R';
 
     this.cameraYaw = 0.52;
     this.cameraPitch = 0.24;
@@ -308,16 +373,11 @@ class AnimBlendEditorApp {
     this.actor = null;
     this.atlas = null;
     this.upperBodyBoneMask = null;
-    this.handSocketBoneIndex = -1;
-    this.weaponPivot = null;
+    this.socketRegistry = null;
+    this.socketAttachments = new Map();
     this.presets = [];
     this.clipRowControls = new Map();
     this.staticHeatmapOffscreenCanvas = null;
-
-    this.scratchSocketMatrix = new THREE.Matrix4();
-    this.scratchSocketPosition = new THREE.Vector3();
-    this.scratchSocketQuaternion = new THREE.Quaternion();
-    this.scratchSocketScale = new THREE.Vector3();
 
     this.lastFrameTimestamp = performance.now();
     this.smoothedFrameDelta = 1 / 60;
@@ -446,10 +506,10 @@ class AnimBlendEditorApp {
 
     this.weaponToggleButton.addEventListener('click', () => {
       this.showWeaponSocket = !this.showWeaponSocket;
-      this.weaponToggleButton.textContent = this.showWeaponSocket ? '🗡 右手挂点：开' : '🗡 右手挂点：关';
+      this.weaponToggleButton.textContent = this.showWeaponSocket ? '🗡 双手挂点：开' : '🗡 双手挂点：关';
       this.weaponToggleButton.classList.toggle('active', this.showWeaponSocket);
-      if (this.weaponPivot) {
-        this.weaponPivot.visible = this.showWeaponSocket;
+      for (const attachment of this.socketAttachments.values()) {
+        attachment.mesh.visible = this.showWeaponSocket;
       }
     });
 
@@ -474,6 +534,27 @@ class AnimBlendEditorApp {
       }
     });
 
+    this.scrubProgressSlider?.addEventListener('input', () => {
+      if (!this.actor || !this.atlas) {
+        return;
+      }
+      const ratio = Math.max(0, Math.min(1, Number(this.scrubProgressSlider.value) / 100));
+      if (this.scrubProgressLabel) {
+        this.scrubProgressLabel.textContent = `${Math.round(ratio * 100)}%`;
+      }
+      this.isPlaying = false;
+      this.playToggleButton.textContent = '▶ 继续播放';
+      this.playToggleButton.classList.remove('active');
+      for (const layer of this.actor.blendState.layers) {
+        const clipDuration = this.actor.getClipDurationSeconds(layer.clipName);
+        if (clipDuration > 0) {
+          this.actor.setLayerPlayTime(layer.layerId, ratio * clipDuration);
+        }
+      }
+      this.actor.syncUniformsNow();
+      this.renderInspectorCode(false);
+    });
+
     this.exportFtatButton.addEventListener('click', () => this.exportFtatBinary());
     this.exportPresetButton.addEventListener('click', () => this.exportCurrentPresetJson());
 
@@ -482,11 +563,89 @@ class AnimBlendEditorApp {
       this.tabBufferButton.classList.toggle('active', tabName === 'buffer');
       this.tabGlslButton.classList.toggle('active', tabName === 'glsl');
       this.tabWgslButton.classList.toggle('active', tabName === 'wgsl');
+      this.tabSocketWgslButton?.classList.toggle('active', tabName === 'socket-wgsl');
       this.renderInspectorCode(true);
     };
     this.tabBufferButton.addEventListener('click', () => setInspectorTab('buffer'));
     this.tabGlslButton.addEventListener('click', () => setInspectorTab('glsl'));
     this.tabWgslButton.addEventListener('click', () => setInspectorTab('wgsl'));
+    this.tabSocketWgslButton?.addEventListener('click', () => setInspectorTab('socket-wgsl'));
+
+    this.socketHandRButton?.addEventListener('click', () => this.selectActiveSocket('Socket_Hand_R'));
+    this.socketHandLButton?.addEventListener('click', () => this.selectActiveSocket('Socket_Hand_L'));
+    this.exportSocketsButton?.addEventListener('click', () => this.exportSocketSpecsJson());
+
+    for (const slider of Object.values(this.socketSliders)) {
+      slider?.addEventListener('input', () => this.applySocketSlidersToActiveAttachment());
+    }
+  }
+
+  selectActiveSocket(socketId) {
+    this.activeSocketId = socketId;
+    this.socketHandRButton?.classList.toggle('active', socketId === 'Socket_Hand_R');
+    this.socketHandLButton?.classList.toggle('active', socketId === 'Socket_Hand_L');
+    this.syncSocketSlidersFromRegistry();
+  }
+
+  syncSocketSlidersFromRegistry() {
+    if (!this.socketRegistry) {
+      return;
+    }
+    const entry = this.socketRegistry.getSocket(this.activeSocketId);
+    if (!entry) {
+      return;
+    }
+    if (this.socketBoneMetaElement) {
+      this.socketBoneMetaElement.textContent = `挂点：${entry.socketId} · 骨骼：${entry.boneName || '未匹配'} (#${entry.boneIndex}) · 模式：GPU 顶点着色器直驱`;
+    }
+    const { offset, rotationDegrees } = entry.transform;
+    const assign = (key, value, digits) => {
+      if (this.socketSliders[key]) this.socketSliders[key].value = String(value);
+      if (this.socketLabels[key]) this.socketLabels[key].textContent = Number(value).toFixed(digits);
+    };
+    assign('ox', offset[0], 3);
+    assign('oy', offset[1], 3);
+    assign('oz', offset[2], 3);
+    assign('rx', rotationDegrees[0], 0);
+    assign('ry', rotationDegrees[1], 0);
+    assign('rz', rotationDegrees[2], 0);
+  }
+
+  applySocketSlidersToActiveAttachment() {
+    if (!this.socketRegistry) {
+      return;
+    }
+    const nextTransform = {
+      offset: [
+        Number(this.socketSliders.ox?.value || 0),
+        Number(this.socketSliders.oy?.value || 0),
+        Number(this.socketSliders.oz?.value || 0),
+      ],
+      rotationDegrees: [
+        Number(this.socketSliders.rx?.value || 0),
+        Number(this.socketSliders.ry?.value || 0),
+        Number(this.socketSliders.rz?.value || 0),
+      ],
+    };
+    this.socketRegistry.updateSocketTransform(this.activeSocketId, nextTransform);
+    const attachment = this.socketAttachments.get(this.activeSocketId);
+    attachment?.updateSocketTransform(nextTransform);
+    this.syncSocketSlidersFromRegistry();
+  }
+
+  exportSocketSpecsJson() {
+    if (!this.socketRegistry) {
+      return;
+    }
+    const jsonText = this.socketRegistry.exportSpecsJson();
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const downloadUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = downloadUrl;
+    anchor.download = 'character_sockets.json';
+    anchor.click();
+    URL.revokeObjectURL(downloadUrl);
+    this.exportToastElement.textContent = `已导出角色挂点配置 JSON（${this.socketRegistry.entries.length} 个显式挂点）。`;
   }
 
   async bootstrap() {
@@ -541,20 +700,41 @@ class AnimBlendEditorApp {
       );
       this.actorRoot.add(this.actor.mesh);
 
-      // 绑定右手骨骼挂点预览武器（验证 CPU 精确混合矩阵与 GPU 顶点蒙皮一致）
-      this.handSocketBoneIndex = this.actor.findBoneIndexByKeywords([
-        'Hand_R',
-        'RightHand',
-        'hand_r',
-        'R_Hand',
-      ]);
-      this.weaponPivot = new THREE.Group();
-      const weaponModel = heroSource.weaponMesh;
-      weaponModel.position.set(0.02, 0.04, 0.06);
-      weaponModel.rotation.set(Math.PI * 0.42, 0, -Math.PI * 0.12);
-      this.weaponPivot.add(weaponModel);
-      this.weaponPivot.visible = this.showWeaponSocket && this.handSocketBoneIndex >= 0;
-      this.actorRoot.add(this.weaponPivot);
+      // 构建显式挂点表，并以 WebGL2 GPU 直驱挂点绑定右手砍刀与左手管钳（零 CPU decompose）
+      this.socketRegistry = createCharacterSocketRegistry(atlas, DEFAULT_CHARACTER_SOCKET_SPECS);
+      const rightSocket = this.socketRegistry.getSocket('Socket_Hand_R');
+      if (rightSocket && heroSource.rightWeaponGeometry) {
+        const macheteAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          this.actor,
+          rightSocket,
+          heroSource.rightWeaponGeometry,
+          heroSource.weaponMaterial
+        );
+        if (macheteAttachment) {
+          macheteAttachment.mesh.visible = this.showWeaponSocket;
+          this.actorRoot.add(macheteAttachment.mesh);
+          this.socketAttachments.set('Socket_Hand_R', macheteAttachment);
+        }
+      }
+
+      const leftSocket = this.socketRegistry.getSocket('Socket_Hand_L');
+      if (leftSocket && heroSource.leftWeaponGeometry) {
+        const wrenchAttachment = attachMeshToActorGpuSocket(
+          THREE,
+          this.actor,
+          leftSocket,
+          heroSource.leftWeaponGeometry,
+          heroSource.weaponMaterial
+        );
+        if (wrenchAttachment) {
+          wrenchAttachment.mesh.visible = this.showWeaponSocket;
+          this.actorRoot.add(wrenchAttachment.mesh);
+          this.socketAttachments.set('Socket_Hand_L', wrenchAttachment);
+        }
+      }
+      this.selectActiveSocket('Socket_Hand_R');
+      window.__EDITOR_DEBUG__ = this;
 
       this.buildStaticBoneTextureHeatmap();
       this.buildPresetButtons();
@@ -676,6 +856,9 @@ class AnimBlendEditorApp {
       return;
     }
     const { normalizedPreset } = applyBlendPresetToState(this.actor.blendState, this.atlas, preset);
+    for (const layer of this.actor.blendState.layers) {
+      this.actor.setLayerPlayTime(layer.layerId, 0);
+    }
     this.activePresetId = normalizedPreset.presetId;
     this.globalPlaybackSpeed = normalizedPreset.globalPlaybackSpeed;
     this.globalSpeedSlider.value = String(this.globalPlaybackSpeed);
@@ -854,6 +1037,13 @@ class AnimBlendEditorApp {
       }
       return;
     }
+    if (this.activeInspectorTab === 'socket-wgsl') {
+      if (forceUpdate) {
+        this.codeInspectorElement.textContent =
+          buildGpuSocketComputeWgslSnippet(MAX_EDITOR_BLEND_CLIPS).trim();
+      }
+      return;
+    }
 
     // 实时显示传入 GPU 的 uMultiClipBlendSlots vec4 紧凑数组
     const resolved = resolveActiveBlendEntries(this.actor.blendState, this.atlas);
@@ -940,24 +1130,14 @@ class AnimBlendEditorApp {
           ? this.actor.update(rawDelta)
           : this.actor.syncUniformsNow();
 
-        // 实时同步右手武器挂点（使用 CPU 侧精确混合矩阵并去除骨骼 cm 缩放）
-        if (this.weaponPivot && this.handSocketBoneIndex >= 0 && this.showWeaponSocket) {
-          this.actor.getBoneLocalMatrix(this.handSocketBoneIndex, this.scratchSocketMatrix);
-          this.scratchSocketMatrix.decompose(
-            this.scratchSocketPosition,
-            this.scratchSocketQuaternion,
-            this.scratchSocketScale
-          );
-          this.weaponPivot.position.copy(this.scratchSocketPosition);
-          this.weaponPivot.quaternion.copy(this.scratchSocketQuaternion);
-          this.weaponPivot.visible = true;
-        }
-
+        // 武器挂点已完全由 GPU 顶点着色器直驱，渲染循环无需 CPU decompose
         const fps = Math.round(1 / Math.max(0.001, this.smoothedFrameDelta));
-        const socketBoneName =
-          this.handSocketBoneIndex >= 0 ? this.atlas.boneNames[this.handSocketBoneIndex] : '无';
+        const activeSocket = this.socketRegistry?.getSocket(this.activeSocketId);
+        const socketLabel = activeSocket
+          ? `${activeSocket.socketId}→${activeSocket.boneName || '未匹配'} (GPU)`
+          : '无';
         this.viewportMetricsElement.textContent =
-          `活跃采样槽：${packed.activeClipCount} / ${MAX_EDITOR_BLEND_CLIPS} · 挂点：${socketBoneName} · ${fps} FPS · DC ${this.renderer.info.render.calls}`;
+          `活跃采样槽：${packed.activeClipCount} / ${MAX_EDITOR_BLEND_CLIPS} · 挂点：${socketLabel} · ${fps} FPS · DC ${this.renderer.info.render.calls}`;
 
         this.drawBoneTextureHeatmapOverlay();
 

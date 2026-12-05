@@ -40,6 +40,18 @@
         "A_Sprint_F_Masc.fbx",
         "A_Jump_Idle_Masc.fbx"
       ]
+    },
+    {
+      "packagePath": "F:\\Assets\\down assets3\\RPG Character Mecanim Animation Pack 7.2.1.unitypackage",
+      "extractDirectory": "tmp/rpg-extract",
+      "files": [
+        "RPG-Character.FBX",
+        "RPG-Character@Sword-Attack-R1.FBX",
+        "RPG-Character@Sword-Attack-R6.FBX",
+        "RPG-Character@Armed-Roll-Forward.FBX",
+        "RPG-Character@Unarmed-GetHit-F2.FBX",
+        "RPG-Character@Armed-Death1.FBX"
+      ]
     }
   ],
   "textures": [
@@ -62,7 +74,42 @@
         { "name": "Walk", "sourceFbx": "tmp/synty-extract/A_Walk_F_Masc.fbx" },
         { "name": "Run", "sourceFbx": "tmp/synty-extract/A_Run_F_Masc.fbx" },
         { "name": "Sprint", "sourceFbx": "tmp/synty-extract/A_Sprint_F_Masc.fbx" },
-        { "name": "Jump", "sourceFbx": "tmp/synty-extract/A_Jump_Idle_Masc.fbx" }
+        { "name": "Jump", "sourceFbx": "tmp/synty-extract/A_Jump_Idle_Masc.fbx" },
+        {
+          "name": "AttackLight",
+          "sourceFbx": "tmp/rpg-extract/RPG-Character@Sword-Attack-R1.FBX",
+          "referenceTposeFbx": "tmp/rpg-extract/RPG-Character.FBX",
+          "boneNameMap": "synty_from_rpg_biped",
+          "stripHorizontalRootMotion": true
+        },
+        {
+          "name": "AttackHeavy",
+          "sourceFbx": "tmp/rpg-extract/RPG-Character@Sword-Attack-R6.FBX",
+          "referenceTposeFbx": "tmp/rpg-extract/RPG-Character.FBX",
+          "boneNameMap": "synty_from_rpg_biped",
+          "stripHorizontalRootMotion": true
+        },
+        {
+          "name": "Roll",
+          "sourceFbx": "tmp/rpg-extract/RPG-Character@Armed-Roll-Forward.FBX",
+          "referenceTposeFbx": "tmp/rpg-extract/RPG-Character.FBX",
+          "boneNameMap": "synty_from_rpg_biped",
+          "stripHorizontalRootMotion": true
+        },
+        {
+          "name": "HitReact",
+          "sourceFbx": "tmp/rpg-extract/RPG-Character@Unarmed-GetHit-F2.FBX",
+          "referenceTposeFbx": "tmp/rpg-extract/RPG-Character.FBX",
+          "boneNameMap": "synty_from_rpg_biped",
+          "stripHorizontalRootMotion": true
+        },
+        {
+          "name": "Death",
+          "sourceFbx": "tmp/rpg-extract/RPG-Character@Armed-Death1.FBX",
+          "referenceTposeFbx": "tmp/rpg-extract/RPG-Character.FBX",
+          "boneNameMap": "synty_from_rpg_biped",
+          "stripHorizontalRootMotion": true
+        }
       ]
     },
     {
@@ -79,8 +126,8 @@
     }
   ],
   "staticAssets": [
-    { "sourceFbx": "tmp/synty-extract/SM_Wep_Melee_Machete_01.fbx", "outputGlb": "assets/models/synty/weapon_machete.glb", "mergeParts": false },
-    { "sourceFbx": "tmp/synty-extract/SM_Wep_PipeWrench_01.fbx", "outputGlb": "assets/models/synty/weapon_wrench.glb", "mergeParts": false },
+    { "sourceFbx": "tmp/synty-extract/SM_Wep_Melee_Machete_01.fbx", "outputGlb": "assets/models/synty/weapon_machete.glb", "mergeParts": true },
+    { "sourceFbx": "tmp/synty-extract/SM_Wep_PipeWrench_01.fbx", "outputGlb": "assets/models/synty/weapon_wrench.glb", "mergeParts": true },
     { "sourceFbx": "tmp/synty-extract/SM_Env_Bunker_Entrance_01.fbx", "outputGlb": "assets/models/synty/env_bunker_entrance.glb", "mergeParts": true },
     { "sourceFbx": "tmp/synty-extract/SM_Prop_Car_Wrecked_01.fbx", "outputGlb": "assets/models/synty/prop_car_wrecked.glb", "mergeParts": true },
     { "sourceFbx": "tmp/synty-extract/SM_Prop_Car_Wrecked_SUV_01.fbx", "outputGlb": "assets/models/synty/prop_suv_wrecked.glb", "mergeParts": true },
