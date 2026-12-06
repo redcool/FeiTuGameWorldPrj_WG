@@ -70,10 +70,34 @@ const scavengeRows = loadAndCompileTable('ScavengeLootTable.csv', {
   trimmedStringColumns: ['lootDisplayName', 'flavorNote'],
 });
 
+const lootRewardRows = loadAndCompileTable('LootRewardTable.csv', {
+  numberDefaults: {
+    id: 0,
+    weight: 0,
+    minQty: 1,
+    maxQty: 1,
+    alloyBonus: 0,
+  },
+  trimmedStringColumns: ['rarityTier', 'rewardCategory', 'itemCode', 'displayName', 'flavorNote'],
+});
+
+// 构建期强校验：每个品质档位池内权重之和必须严格等于 100
+const weightSumsByTier = new Map();
+for (const row of lootRewardRows) {
+  weightSumsByTier.set(row.rarityTier, (weightSumsByTier.get(row.rarityTier) || 0) + row.weight);
+}
+for (const requiredTier of ['COMMON', 'UNCOMMON', 'RARE', 'EPIC']) {
+  const sum = weightSumsByTier.get(requiredTier) || 0;
+  if (sum !== 100) {
+    throw new Error(`LootRewardTable.csv 品质档位 ${requiredTier} 权重和必须为 100，当前为 ${sum}`);
+  }
+}
+
 const esmSource = formatCompiledTablesAsEsm(
   {
     enemies: enemyRows,
     scavengeNodes: scavengeRows,
+    lootRewards: lootRewardRows,
   },
   {
     exportName: 'WASTELAND_DATA_TABLES',
@@ -84,5 +108,5 @@ const esmSource = formatCompiledTablesAsEsm(
 const outputEsmPath = path.join(generatedDirectory, 'WastelandTables.js');
 fs.writeFileSync(outputEsmPath, esmSource, 'utf8');
 console.log(
-  `编译完成：enemies=${enemyRows.length} 行, scavengeNodes=${scavengeRows.length} 行 -> ${outputEsmPath}`
+  `编译完成：enemies=${enemyRows.length} 行, scavengeNodes=${scavengeRows.length} 行, lootRewards=${lootRewardRows.length} 行 -> ${outputEsmPath}`
 );

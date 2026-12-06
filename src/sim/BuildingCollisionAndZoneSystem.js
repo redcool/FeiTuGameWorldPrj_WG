@@ -1,0 +1,579 @@
+// BuildingCollisionAndZoneSystem.js — 钢骨村 5 栋建筑 2.5D AABB 碰撞推离、门扇状态机、斜坡高度与 ZoneAtmosphereVolume 滞回系统。
+// 严格对齐 QA 刁钻用例 TC-IO-01~05：
+//   - TC-IO-01：0.3s 进出滞回 + 0.6s 阻尼 blendFactor + 手电 0.45/0.25 滞回防门框抽搐频闪
+//   - TC-IO-02：B01 防爆门 1.1s 推门不可重入，未让开前门洞 AABB 持续阻挡
+//   - TC-IO-03：单帧 dt <= 0.05s 配合分段步进防穿墙
+//   - TC-IO-04：2 次迭代 XZ 切向滑动推离 + 相机射线防穿墙回拉
+//   - TC-IO-05：所有建筑墙体、门扇、触发盒与斜坡完整随 onOriginShifted 平移零误差
+
+import { clampScalar } from '../../vendor/FTCommonTools/core-math/InterpolationAndSpring.js';
+import { intersectRayAndAabb3D } from '../../vendor/FTCommonTools/core-math/GeometryIntersection.js';
+import {
+  OUTDOOR_STEELBONE_ATMOSPHERE,
+  PLAYER_COLLISION_RADIUS_METERS,
+  STEELBONE_BUILDINGS,
+} from './SteelboneVillageBlueprint.js';
+
+const ZONE_HYSTERESIS_SECONDS = 0.3;
+const ZONE_DAMPING_DURATION_SECONDS = 0.6;
+const FLASHLIGHT_ON_THRESHOLD = 0.45;
+const FLASHLIGHT_OFF_THRESHOLD = 0.25;
+const ROOF_HIDE_BLEND_THRESHOLD = 0.35;
+
+function cloneBoxWithOffset(box, offsetX, offsetZ) {
+  if (!box) return null;
+  return {
+    ...box,
+    minX: box.minX + offsetX,
+    maxX: box.maxX + offsetX,
+    minZ: box.minZ + offsetZ,
+    maxZ: box.maxZ + offsetZ,
+  };
+}
+
+function translateBoxInPlace(box, deltaX, deltaZ) {
+  if (!box) return;
+  box.minX += deltaX;
+  box.maxX += deltaX;
+  box.minZ += deltaZ;
+  box.maxZ += deltaZ;
+}
+
+/**
+ * 将圆形角色（半径 radius）从单个水平 AABB 中以最小穿透轴切向滑出（XZ 2.5D 碰撞求解）。
+ */
+export function resolveCircleVsAabbXZ(position, radius, box) {
+  const closestX = clampScalar(position.x, box.minX, box.maxX);
+  const closestZ = clampScalar(position.z, box.minZ, box.maxZ);
+  const deltaX = position.x - closestX;
+  const deltaZ = position.z - closestZ;
+  const distSq = deltaX * deltaX + deltaZ * deltaZ;
+
+  if (distSq >= radius * radius) {
+    return false;
+  }
+
+  if (distSq > 1e-8) {
+    const distance = Math.sqrt(distSq);
+    const pushOut = radius - distance;
+    position.x += (deltaX / distance) * pushOut;
+    position.z += (deltaZ / distance) * pushOut;
+    return true;
+  }
+
+  // 圆心恰好落入盒内（极端大步进保护）：沿最近逃逸边推出
+  const distLeft = Math.abs(position.x - box.minX);
+  const distRight = Math.abs(box.maxX - position.x);
+  const distBottom = Math.abs(position.z - box.minZ);
+  const distTop = Math.abs(box.maxZ - position.z);
+  const minDist = Math.min(distLeft, distRight, distBottom, distTop);
+
+  if (minDist === distLeft) {
+    position.x = box.minX - radius;
+  } else if (minDist === distRight) {
+    position.x = box.maxX + radius;
+  } else if (minDist === distBottom) {
+    position.z = box.minZ - radius;
+  } else {
+    position.z = box.maxZ + radius;
+  }
+  return true;
+}
+
+/**
+ * 创建钢骨村建筑碰撞、门扇交互与室内外氛围滞回编排器。
+ */
+export function createBuildingCollisionAndZoneSystem() {
+  /** @type {Map<string, object>} */
+  const buildingsById = new Map();
+  /** @type {Map<string, object>} */
+  const doorsByOpeningId = new Map();
+  // 持久记录已开启/已解锁门扇，跨区块重加载后保持预期状态（TC-IO-05）
+  const persistentOpenDoorIds = new Set();
+
+  // ZoneAtmosphereVolume 运行期状态
+  let activeBuildingId = null;
+  let candidateBuildingId = null;
+  let candidateStableSeconds = 0;
+  let blendFactor = 0;
+  let flashlightActive = false;
+  let totalFlashlightToggleCount = 0;
+  let activeAtmosphereTarget = OUTDOOR_STEELBONE_ATMOSPHERE;
+
+  function loadSteelboneChunk(renderOrigin) {
+    buildingsById.clear();
+    doorsByOpeningId.clear();
+    const ox = renderOrigin.x;
+    const oz = renderOrigin.z;
+
+    for (const spec of STEELBONE_BUILDINGS) {
+      const buildingRuntime = {
+        buildingId: spec.buildingId,
+        displayName: spec.displayName,
+        riskTier: spec.riskTier,
+        hideRoofWhenInside: spec.hideRoofWhenInside,
+        safeNoEnemyLine: spec.safeNoEnemyLine,
+        center: { x: spec.center.x + ox, z: spec.center.z + oz },
+        outerBox: cloneBoxWithOffset(spec.outerBox, ox, oz),
+        wallSegments: spec.wallSegments.map((seg) => cloneBoxWithOffset(seg, ox, oz)),
+        interiorObstacles: spec.interiorObstacles.map((obs) => cloneBoxWithOffset(obs, ox, oz)),
+        upperPlatform: spec.upperPlatform
+          ? {
+              ...cloneBoxWithOffset(spec.upperPlatform, ox, oz),
+              floorY: spec.upperPlatform.floorY,
+              rampBox: {
+                ...cloneBoxWithOffset(spec.upperPlatform.rampBox, ox, oz),
+                startX: spec.upperPlatform.rampBox.startX + ox,
+                endX: spec.upperPlatform.rampBox.endX + ox,
+                startY: spec.upperPlatform.rampBox.startY,
+                endY: spec.upperPlatform.rampBox.endY,
+              },
+            }
+          : null,
+        zoneVolume: {
+          interiorBox: cloneBoxWithOffset(spec.zoneVolume.interiorBox, ox, oz),
+          bufferMarginMeters: spec.zoneVolume.bufferMarginMeters,
+          atmosphere: spec.zoneVolume.atmosphere,
+        },
+        ambientLights: spec.ambientLights.map((light) => ({
+          ...light,
+          position: { x: light.localPos.x + ox, y: light.localPos.y, z: light.localPos.z + oz },
+        })),
+        openings: [],
+      };
+
+      for (const opening of spec.openings) {
+        const alreadyOpened = persistentOpenDoorIds.has(opening.openingId);
+        const doorRuntime = {
+          openingId: opening.openingId,
+          buildingId: spec.buildingId,
+          side: opening.side,
+          doorType: opening.doorType,
+          displayName: opening.displayName,
+          width: opening.width,
+          height: opening.height,
+          openDurationSeconds: opening.openDurationSeconds,
+          state: alreadyOpened ? 'OPEN' : opening.initialState,
+          openElapsedSeconds: alreadyOpened ? opening.openDurationSeconds : 0,
+          openRatio: alreadyOpened || opening.initialState === 'OPEN' ? 1 : 0,
+          doorBox: cloneBoxWithOffset(opening.doorBox, ox, oz),
+          interactPoint: {
+            x: opening.interactPoint.x + ox,
+            y: opening.interactPoint.y,
+            z: opening.interactPoint.z + oz,
+          },
+          totalOpenTriggerCount: 0,
+        };
+        buildingRuntime.openings.push(doorRuntime);
+        doorsByOpeningId.set(doorRuntime.openingId, doorRuntime);
+      }
+
+      buildingsById.set(buildingRuntime.buildingId, buildingRuntime);
+    }
+  }
+
+  function unloadSteelboneChunk() {
+    buildingsById.clear();
+    doorsByOpeningId.clear();
+  }
+
+  function translateAllByOffset(deltaX, deltaZ) {
+    for (const building of buildingsById.values()) {
+      building.center.x += deltaX;
+      building.center.z += deltaZ;
+      translateBoxInPlace(building.outerBox, deltaX, deltaZ);
+      for (const seg of building.wallSegments) translateBoxInPlace(seg, deltaX, deltaZ);
+      for (const obs of building.interiorObstacles) translateBoxInPlace(obs, deltaX, deltaZ);
+      if (building.upperPlatform) {
+        translateBoxInPlace(building.upperPlatform, deltaX, deltaZ);
+        translateBoxInPlace(building.upperPlatform.rampBox, deltaX, deltaZ);
+        building.upperPlatform.rampBox.startX += deltaX;
+        building.upperPlatform.rampBox.endX += deltaX;
+      }
+      translateBoxInPlace(building.zoneVolume.interiorBox, deltaX, deltaZ);
+      for (const light of building.ambientLights) {
+        light.position.x += deltaX;
+        light.position.z += deltaZ;
+      }
+      for (const door of building.openings) {
+        translateBoxInPlace(door.doorBox, deltaX, deltaZ);
+        door.interactPoint.x += deltaX;
+        door.interactPoint.z += deltaZ;
+      }
+    }
+  }
+
+  function isDoorBlocking(door, isPlayerRolling = false) {
+    if (!door.doorBox) {
+      return false;
+    }
+    if (door.doorType === 'window_vault') {
+      // 北侧破窗允许玩家翻滚直接穿过，普通步行仍受 0.5m 窗槛阻挡（按 E 也可翻越）
+      return !isPlayerRolling;
+    }
+    if (door.state === 'OPEN') {
+      return false;
+    }
+    // 门未旋开到 72% 前门洞 AABB 持续阻挡，防止 TC-IO-02 翻滚斜卡门缝
+    return door.openRatio < 0.72;
+  }
+
+  /**
+   * 求解角色或敌人在建筑群中的 2.5D 碰撞（含 B05 斜坡与二层哨台高度），采用 2 次迭代切向滑移防卡死。
+   */
+  function resolveEntityMovement(entityPosition, radius = PLAYER_COLLISION_RADIUS_METERS, options = {}) {
+    const isRolling = Boolean(options.isRolling);
+    const isEnemy = Boolean(options.isEnemy);
+
+    // 1) 若启用 B05 二层哨台/斜坡高度，先更新 entityPosition.y
+    let onUpperDeck = false;
+    const b05 = buildingsById.get('B05');
+    if (b05 && b05.upperPlatform && !isEnemy) {
+      const up = b05.upperPlatform;
+      const ramp = up.rampBox;
+      const inRamp =
+        entityPosition.x >= ramp.minX &&
+        entityPosition.x <= ramp.maxX &&
+        entityPosition.z >= ramp.minZ &&
+        entityPosition.z <= ramp.maxZ;
+      const inUpperXZ =
+        entityPosition.x >= up.minX &&
+        entityPosition.x <= up.maxX &&
+        entityPosition.z >= up.minZ &&
+        entityPosition.z <= up.maxZ;
+
+      if (inRamp && entityPosition.y >= 0) {
+        const t = clampScalar((entityPosition.x - ramp.startX) / Math.max(0.1, ramp.endX - ramp.startX), 0, 1);
+        entityPosition.y = ramp.startY + (ramp.endY - ramp.startY) * t;
+        if (entityPosition.y > 2.0) {
+          onUpperDeck = true;
+        }
+      } else if (inUpperXZ && entityPosition.y >= 2.2) {
+        entityPosition.y = up.floorY;
+        onUpperDeck = true;
+      } else {
+        entityPosition.y = 0;
+      }
+    }
+
+    // 2) 若在 B05 二层开放哨台，仅约束外圈护栏（留出西侧斜坡入口 z∈[21.3, 23.6]）
+    if (onUpperDeck && b05 && b05.upperPlatform) {
+      const up = b05.upperPlatform;
+      const margin = radius + 0.15;
+      if (entityPosition.x > up.maxX - margin) entityPosition.x = up.maxX - margin;
+      if (entityPosition.z < up.minZ + margin) entityPosition.z = up.minZ + margin;
+      if (entityPosition.z > up.maxZ - margin) entityPosition.z = up.maxZ - margin;
+      const atRampExit =
+        entityPosition.z >= up.rampBox.minZ && entityPosition.z <= up.rampBox.maxZ;
+      if (!atRampExit && entityPosition.x < up.minX + margin) {
+        entityPosition.x = up.minX + margin;
+      }
+      return;
+    }
+
+    // 3) 地面层：2 次迭代切向滑出全部墙体、关闭门扇与室内障碍 AABB
+    for (let iteration = 0; iteration < 2; iteration += 1) {
+      for (const building of buildingsById.values()) {
+        // 快速包围盒粗剔除（留 2.5m 边距容纳安全屋门外禁入线）
+        if (
+          entityPosition.x < building.outerBox.minX - 2.6 ||
+          entityPosition.x > building.outerBox.maxX + 2.6 ||
+          entityPosition.z < building.outerBox.minZ - 2.6 ||
+          entityPosition.z > building.outerBox.maxZ + 2.6
+        ) {
+          continue;
+        }
+
+        // 敌怪不得追进 B01/B02 安全屋，在门外安全线止步（防止卡门堵杀）
+        if (isEnemy && building.safeNoEnemyLine) {
+          const expandedSafeBox = {
+            minX: building.outerBox.minX - 0.8,
+            maxX: building.outerBox.maxX + 0.8,
+            minZ: building.outerBox.minZ - 0.8,
+            maxZ: building.outerBox.maxZ + 0.8,
+          };
+          resolveCircleVsAabbXZ(entityPosition, radius, expandedSafeBox);
+          continue;
+        }
+
+        for (const wallSeg of building.wallSegments) {
+          resolveCircleVsAabbXZ(entityPosition, radius, wallSeg);
+        }
+        for (const obstacle of building.interiorObstacles) {
+          resolveCircleVsAabbXZ(entityPosition, radius, obstacle);
+        }
+        for (const door of building.openings) {
+          if (isDoorBlocking(door, isRolling)) {
+            resolveCircleVsAabbXZ(entityPosition, radius, door.doorBox);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * 检测玩家附近的交互门/破窗（返回提示文案与是否可交互）。
+   */
+  function findNearestInteractableDoor(playerPosition) {
+    let bestDoor = null;
+    let bestDistSq = 2.6 * 2.6;
+
+    for (const door of doorsByOpeningId.values()) {
+      if (door.doorType === 'always_open' || door.state === 'OPEN') {
+        continue;
+      }
+      const dx = playerPosition.x - door.interactPoint.x;
+      const dz = playerPosition.z - door.interactPoint.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq > bestDistSq) {
+        continue;
+      }
+      bestDistSq = distSq;
+      bestDoor = door;
+    }
+
+    if (!bestDoor) {
+      return null;
+    }
+
+    if (bestDoor.state === 'OPENING') {
+      return {
+        door: bestDoor,
+        disabled: true,
+        promptText: `正在开启 ${bestDoor.displayName}...`,
+      };
+    }
+
+    if (bestDoor.doorType === 'one_way_inside_east') {
+      const b04 = buildingsById.get('B04');
+      const isInsideB04 = b04 && playerPosition.x < b04.outerBox.maxX - 0.2;
+      if (!isInsideB04) {
+        return {
+          door: bestDoor,
+          disabled: true,
+          promptText: `${bestDoor.displayName}（从内部反锁，需绕行北门进入拔闩）`,
+        };
+      }
+      return {
+        door: bestDoor,
+        disabled: false,
+        promptText: `[E] 从内部拔闩解锁 ${bestDoor.displayName}`,
+      };
+    }
+
+    if (bestDoor.doorType === 'window_vault') {
+      return {
+        door: bestDoor,
+        disabled: false,
+        promptText: `[E] / [Space] 翻越 ${bestDoor.displayName}`,
+      };
+    }
+
+    return {
+      door: bestDoor,
+      disabled: false,
+      promptText: `[E] 推开 ${bestDoor.displayName}`,
+    };
+  }
+
+  /**
+   * 尝试交互开启门扇或翻越破窗（B01 推门 1.1s 严格不可重入，对齐 TC-IO-02）。
+   */
+  function tryInteractDoor(playerPosition, explicitOpeningId = null) {
+    let targetDoor = null;
+    if (explicitOpeningId) {
+      targetDoor = doorsByOpeningId.get(explicitOpeningId) || null;
+    } else {
+      const prompt = findNearestInteractableDoor(playerPosition);
+      if (!prompt || prompt.disabled) {
+        return { triggered: false, reason: prompt?.disabled ? 'locked_or_busy' : 'none' };
+      }
+      targetDoor = prompt.door;
+    }
+
+    if (!targetDoor) {
+      return { triggered: false, reason: 'not_found' };
+    }
+
+    // 不可重入防竞态：正在开门或已完全打开则直接忽略
+    if (targetDoor.state === 'OPENING' || targetDoor.state === 'OPEN') {
+      return { triggered: false, reason: 'already_opening_or_open', door: targetDoor };
+    }
+
+    if (targetDoor.doorType === 'one_way_inside_east') {
+      const b04 = buildingsById.get('B04');
+      const isInsideB04 = b04 && playerPosition.x < b04.outerBox.maxX - 0.2;
+      if (!isInsideB04) {
+        return { triggered: false, reason: 'locked_from_outside', door: targetDoor };
+      }
+      targetDoor.state = 'OPENING';
+      targetDoor.openElapsedSeconds = 0;
+      targetDoor.totalOpenTriggerCount += 1;
+      persistentOpenDoorIds.add(targetDoor.openingId);
+      return { triggered: true, action: 'unlock_one_way', door: targetDoor };
+    }
+
+    if (targetDoor.doorType === 'window_vault') {
+      // 将玩家平滑越过北墙破窗到另一侧 1.1m 处
+      const vaultTargetZ =
+        playerPosition.z < targetDoor.interactPoint.z
+          ? targetDoor.interactPoint.z + 1.15
+          : targetDoor.interactPoint.z - 1.15;
+      playerPosition.x = targetDoor.interactPoint.x;
+      playerPosition.z = vaultTargetZ;
+      targetDoor.totalOpenTriggerCount += 1;
+      return { triggered: true, action: 'window_vault', door: targetDoor };
+    }
+
+    // B01 防爆门：1.1s 不可重入旋开
+    targetDoor.state = 'OPENING';
+    targetDoor.openElapsedSeconds = 0;
+    targetDoor.totalOpenTriggerCount += 1;
+    persistentOpenDoorIds.add(targetDoor.openingId);
+    return { triggered: true, action: 'open_blast_door', door: targetDoor };
+  }
+
+  /**
+   * 每帧推进门扇动画与 ZoneAtmosphereVolume 滞回/阻尼插值（TC-IO-01）。
+   */
+  function update(deltaSeconds, playerPosition) {
+    const safeDelta = clampScalar(deltaSeconds, 0, 0.05);
+
+    // 1) 推进开启中的门扇
+    for (const door of doorsByOpeningId.values()) {
+      if (door.state === 'OPENING') {
+        door.openElapsedSeconds += safeDelta;
+        const duration = Math.max(0.05, door.openDurationSeconds);
+        door.openRatio = clampScalar(door.openElapsedSeconds / duration, 0, 1);
+        if (door.openRatio >= 1) {
+          door.state = 'OPEN';
+          door.openRatio = 1;
+        }
+      }
+    }
+
+    // 2) 检测当前所处室内体积（含 0.3s 滞回防门框 10Hz 抽搐切换）
+    let detectedBuildingId = null;
+    for (const building of buildingsById.values()) {
+      const box = building.zoneVolume.interiorBox;
+      if (
+        playerPosition.x >= box.minX &&
+        playerPosition.x <= box.maxX &&
+        playerPosition.y >= box.minY - 0.2 &&
+        playerPosition.y <= box.maxY &&
+        playerPosition.z >= box.minZ &&
+        playerPosition.z <= box.maxZ
+      ) {
+        detectedBuildingId = building.buildingId;
+        break;
+      }
+    }
+
+    if (detectedBuildingId !== activeBuildingId) {
+      if (detectedBuildingId === candidateBuildingId) {
+        candidateStableSeconds += safeDelta;
+        if (candidateStableSeconds >= ZONE_HYSTERESIS_SECONDS) {
+          activeBuildingId = detectedBuildingId;
+          candidateStableSeconds = 0;
+          if (activeBuildingId) {
+            const building = buildingsById.get(activeBuildingId);
+            if (building) {
+              activeAtmosphereTarget = building.zoneVolume.atmosphere;
+            }
+          }
+        }
+      } else {
+        candidateBuildingId = detectedBuildingId;
+        candidateStableSeconds = 0;
+      }
+    } else {
+      candidateBuildingId = activeBuildingId;
+      candidateStableSeconds = 0;
+    }
+
+    // 3) 0.6s 阻尼过渡 blendFactor ∈ [0, 1]（0 = 完全室外，1 = 完全室内）
+    const targetBlend = activeBuildingId ? 1 : 0;
+    const blendSpeed = 1 / ZONE_DAMPING_DURATION_SECONDS;
+    if (blendFactor < targetBlend) {
+      blendFactor = Math.min(targetBlend, blendFactor + safeDelta * blendSpeed);
+    } else if (blendFactor > targetBlend) {
+      blendFactor = Math.max(targetBlend, blendFactor - safeDelta * blendSpeed);
+    }
+
+    if (blendFactor <= 0.001 && !activeBuildingId) {
+      activeAtmosphereTarget = OUTDOOR_STEELBONE_ATMOSPHERE;
+    }
+
+    // 4) 手电滞回开关（>=0.45 开 / <=0.25 关），彻底杜绝门口狂响开关音效
+    const targetWantsFlashlight = Boolean(activeBuildingId && activeAtmosphereTarget.flashlightEnabled);
+    if (!flashlightActive && targetWantsFlashlight && blendFactor >= FLASHLIGHT_ON_THRESHOLD) {
+      flashlightActive = true;
+      totalFlashlightToggleCount += 1;
+    } else if (flashlightActive && (!targetWantsFlashlight || blendFactor <= FLASHLIGHT_OFF_THRESHOLD)) {
+      flashlightActive = false;
+      totalFlashlightToggleCount += 1;
+    }
+  }
+
+  /**
+   * 相机射线防穿墙回拉（TC-IO-04）：使用 FTCommonTools/core-math/intersectRayAndAabb3D 检测视角臂是否穿墙。
+   */
+  function computeCameraPullbackDistance(lookOrigin, cameraDirectionUnit, desiredDistanceMeters) {
+    let safeDistance = desiredDistanceMeters;
+    const minPullbackMeters = 1.45;
+
+    for (const building of buildingsById.values()) {
+      // 若屋顶消隐建筑已进入室内，仅对实心墙体与未消隐掩体（如 B01）做相机回拉
+      if (building.hideRoofWhenInside && activeBuildingId === building.buildingId && blendFactor >= ROOF_HIDE_BLEND_THRESHOLD) {
+        continue;
+      }
+      for (const wallSeg of building.wallSegments) {
+        const hit = intersectRayAndAabb3D(lookOrigin, cameraDirectionUnit, wallSeg, safeDistance);
+        if (hit.hit && hit.distance > 0.25 && hit.distance - 0.35 < safeDistance) {
+          safeDistance = Math.max(minPullbackMeters, hit.distance - 0.35);
+        }
+      }
+    }
+
+    return safeDistance;
+  }
+
+  function getAtmosphereSnapshot() {
+    const activeBuilding = activeBuildingId ? buildingsById.get(activeBuildingId) : null;
+    const roofHiddenBuildingIds = [];
+    if (activeBuilding && activeBuilding.hideRoofWhenInside && blendFactor >= ROOF_HIDE_BLEND_THRESHOLD) {
+      roofHiddenBuildingIds.push(activeBuilding.buildingId);
+    }
+
+    return {
+      activeBuildingId,
+      activeBuildingName: activeBuilding ? activeBuilding.displayName : OUTDOOR_STEELBONE_ATMOSPHERE.displayName,
+      blendFactor,
+      flashlightActive,
+      totalFlashlightToggleCount,
+      roofHiddenBuildingIds,
+      outdoor: OUTDOOR_STEELBONE_ATMOSPHERE,
+      indoorTarget: activeAtmosphereTarget,
+      targetCameraArmMeters:
+        OUTDOOR_STEELBONE_ATMOSPHERE.cameraArmMeters +
+        (activeAtmosphereTarget.cameraArmMeters - OUTDOOR_STEELBONE_ATMOSPHERE.cameraArmMeters) * blendFactor,
+    };
+  }
+
+  return {
+    buildingsById,
+    doorsByOpeningId,
+    persistentOpenDoorIds,
+    loadSteelboneChunk,
+    unloadSteelboneChunk,
+    translateAllByOffset,
+    resolveEntityMovement,
+    findNearestInteractableDoor,
+    tryInteractDoor,
+    update,
+    computeCameraPullbackDistance,
+    getAtmosphereSnapshot,
+    getAllBuildings: () => Array.from(buildingsById.values()),
+    getAllDoors: () => Array.from(doorsByOpeningId.values()),
+  };
+}

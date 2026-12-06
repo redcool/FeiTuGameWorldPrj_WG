@@ -142,6 +142,20 @@ export class WastelandAudioController {
         noiseCenterHz: 300,
       },
     });
+
+    this.mixer.registerEffectCue('door_heavy_open', {
+      cooldownMilliseconds: 400,
+      volume: 0.48,
+      pitchJitter: 0.03,
+      fallbackSynth: {
+        waveform: 'triangle',
+        startFrequencyHz: 96,
+        endFrequencyHz: 62,
+        durationSeconds: 0.45,
+        noiseMix: 0.5,
+        noiseCenterHz: 260,
+      },
+    });
   }
 
   unlock() {
@@ -169,6 +183,11 @@ export class WastelandAudioController {
     simulation.on('playerDamaged', () => this.playCue('player_damaged'));
     simulation.on('playerRoll', () => this.playCue('player_roll', 0.85));
     simulation.on('scavengeLooted', () => this.playCue('scavenge_loot'));
+    simulation.on('containerClaimed', ({ result }) => {
+      const highTier = result?.finalRarityTier === 'RARE' || result?.finalRarityTier === 'EPIC';
+      this.playCue('scavenge_loot', highTier ? 1.15 : 0.9);
+    });
+    simulation.on('doorStateChanged', () => this.playCue('door_heavy_open'));
     simulation.on('playerDied', () => this.playCue('player_death'));
     simulation.on('playerRevived', () => this.playCue('player_revive'));
     simulation.on('bossEncounterStarted', () => this.playCue('boss_encounter_start'));

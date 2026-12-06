@@ -18,6 +18,8 @@ import {
   attachMeshToActorGpuSocket,
   createCharacterSocketRegistry,
 } from './CharacterSocketSystem.js';
+import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
+import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 
 const SPARK_POOL_CAPACITY = 160;
 
@@ -59,8 +61,15 @@ export class WastelandSceneRenderer {
     this.totalVfxBursts = 0;
     this.elapsedSeconds = 0;
 
-    // Synty 商业 GLB 与 GPU BoneTexture 多动作混合运行时状态（本地缺失时自动保持程序化低模）
+    // Synty 商业 GLB、SharedAssets 零拷贝村落资产与 GPU BoneTexture 多动作混合运行时状态
     this.syntyCatalog = new SyntyAssetCatalogLoader();
+    this.sharedVillageAssets = new SharedVillageAssetLoader();
+    this.steelboneVillageHandle = null;
+    this.atmosphereFogColorTemp = new THREE.Color();
+    this.atmosphereSkyColorTemp = new THREE.Color();
+    this.atmosphereGroundColorTemp = new THREE.Color();
+    this.atmosphereIndoorColorTemp = new THREE.Color();
+    this.currentFlashlightIntensity = 0;
     this.playerBoneActor = null;
     this.playerSocketRegistry = null;
     this.playerSocketAttachments = new Map();
@@ -91,6 +100,41 @@ export class WastelandSceneRenderer {
         this.upgradeSceneToSyntyModels();
       }
     });
+    this.sharedVillageAssets.loadIfAvailable().then((loaded) => {
+      if (loaded) {
+        this.rebuildSteelboneVillageChunk();
+      }
+    });
+  }
+
+  rebuildSteelboneVillageChunk() {
+    const steelboneHandle = this.simulation
+      .getLoadedChunkHandles()
+      .find((entry) => entry.key === '0,0');
+    if (!steelboneHandle) {
+      return;
+    }
+    const oldGroup = this.chunkGroups.get('0,0');
+    if (oldGroup) {
+      this.scene.remove(oldGroup);
+      this.chunkGroups.delete('0,0');
+    }
+    if (this.steelboneVillageHandle) {
+      this.steelboneVillageHandle.dispose();
+      this.steelboneVillageHandle = null;
+    }
+    const renderOrigin = this.simulation.worldStreaming.logicalToRenderPosition({
+      x: 0,
+      y: 0,
+      z: 0,
+    });
+    const rebuiltGroup = this.buildChunkVisualGroup(
+      { key: '0,0', chunkX: 0, chunkZ: 0 },
+      renderOrigin,
+      steelboneHandle.theme
+    );
+    this.scene.add(rebuiltGroup);
+    this.chunkGroups.set('0,0', rebuiltGroup);
   }
 
   upgradeSceneToSyntyModels() {
@@ -185,7 +229,12 @@ export class WastelandSceneRenderer {
     // 2. 重建已加载的敌人、搜刮箱与区块布景为 Synty 真实废土低模
     for (const [enemyId, visual] of Array.from(this.enemyVisuals.entries())) {
       const enemy = this.simulation.activeEnemies.get(enemyId);
-      if (!enemy || enemy.isQuadrupedHound) {
+      if (
+        !enemy ||
+        enemy.isQuadrupedHound ||
+        enemy.isRadiationRoach ||
+        enemy.isArmoredMechBot
+      ) {
         continue;
       }
       this.scene.remove(visual.root);
@@ -257,10 +306,10 @@ export class WastelandSceneRenderer {
   }
 
   setupLighting() {
-    const hemisphereLight = new THREE.HemisphereLight(0xd6dfe6, 0x7b746a, 0.95);
-    this.scene.add(hemisphereLight);
+    this.hemisphereLight = new THREE.HemisphereLight(0xd6dfe6, 0x7b746a, 0.82);
+    this.scene.add(this.hemisphereLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xf6f2e8, 1.55);
+    this.sunLight = new THREE.DirectionalLight(0xf6f2e8, 1.4);
     this.sunLight.position.set(36, 54, -28);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = 2048;
@@ -277,9 +326,15 @@ export class WastelandSceneRenderer {
     this.scene.add(this.sunLight.target);
 
     // 反向无阴影柔光补光，避免暗钢装甲与废墟背光面陷入死黑
-    const fillLight = new THREE.DirectionalLight(0xb8c8d8, 0.55);
+    const fillLight = new THREE.DirectionalLight(0xb8c8d8, 0.5);
     fillLight.position.set(-30, 26, 35);
     this.scene.add(fillLight);
+
+    // 主角胸前冷白手电筒（进入 B03/B04 暗室且 blend >= 0.45 时滞回自动亮起，38° 锥角 / 18m 射程）
+    this.playerFlashlight = new THREE.SpotLight(0xf5faff, 0, 18, (38 * Math.PI) / 180, 0.45, 1.4);
+    this.playerFlashlight.castShadow = false;
+    this.scene.add(this.playerFlashlight);
+    this.scene.add(this.playerFlashlight.target);
   }
 
   createPlayerLinChuanRig() {
@@ -441,7 +496,67 @@ export class WastelandSceneRenderer {
     let boneActor = null;
     let enemyVisorMaterial = visorMaterial;
 
-    if (enemy.isQuadrupedHound) {
+    if (enemy.isRadiationRoach) {
+      // 辐射蟑螂（ID=1003）：低矮甲壳与 6 足高频爬行剪影
+      bodyMaterial.color.setHex(0x4a4332);
+      const carapace = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.74), bodyMaterial);
+      carapace.position.y = 0.22;
+      carapace.castShadow = true;
+      root.add(carapace);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.22), bodyMaterial);
+      head.position.set(0, 0.2, 0.42);
+      root.add(head);
+
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), visorMaterial);
+      eyes.position.set(0, 0.24, 0.52);
+      root.add(eyes);
+
+      for (const lz of [-0.22, 0, 0.22]) {
+        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
+        leftLeg.position.set(-0.32, 0.12, lz);
+        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
+        rightLeg.position.set(0.32, 0.12, lz);
+        root.add(leftLeg, rightLeg);
+        animatedParts.push(leftLeg, rightLeg);
+      }
+    } else if (enemy.isArmoredMechBot) {
+      // MK-4 轮式防御机器人（ID=1004）：正面厚钢盾（减伤 40%）+ 背后发光蓝核弱点（×1.8 增伤）
+      bodyMaterial.color.setHex(0x363d45);
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.86, 1.05), bodyMaterial);
+      hull.position.y = 0.72;
+      hull.castShadow = true;
+      root.add(hull);
+
+      const frontShield = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.78, 0.16),
+        this.sharedMaterials.darkSteel
+      );
+      frontShield.position.set(0, 0.72, 0.58);
+      frontShield.castShadow = true;
+      root.add(frontShield);
+
+      const rearWeakCore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10),
+        this.sharedMaterials.mechExoFrame
+      );
+      rearWeakCore.rotation.x = Math.PI * 0.5;
+      rearWeakCore.position.set(0, 0.78, -0.58);
+      root.add(rearWeakCore);
+
+      const turretVisor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.16), visorMaterial);
+      turretVisor.position.set(0, 1.24, 0.26);
+      root.add(turretVisor);
+
+      const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 12);
+      wheelGeo.rotateZ(Math.PI * 0.5);
+      const leftWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
+      leftWheel.position.set(-0.58, 0.34, 0);
+      const rightWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
+      rightWheel.position.set(0.58, 0.34, 0);
+      root.add(leftWheel, rightWheel);
+      animatedParts.push(leftWheel, rightWheel);
+    } else if (enemy.isQuadrupedHound) {
       // 钢牙猎犬（ID=1002）：低重心高速四足机械外观
       const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 1.36), bodyMaterial);
       chassis.position.y = 0.72;
@@ -813,63 +928,16 @@ export class WastelandSceneRenderer {
     };
 
     if (theme === 'shelter03') {
-      // 区块 (0,0)：03 号掩体覆土入口（置于后方 z=82、缩放 0.78 避免遮挡出生点平地）、暖金安全信标、后勤集装箱与废弃轿车
-      if (!placeSyntyProp('envBunkerEntrance', 50, 0, 82, Math.PI, 0.78)) {
-        const leftSlope = new THREE.Mesh(
-          new THREE.BoxGeometry(16, 4.6, 12),
-          this.sharedMaterials.bunkerGrass
-        );
-        leftSlope.position.set(36, 2.1, 63);
-        leftSlope.rotation.z = 0.24;
-        leftSlope.receiveShadow = true;
-        group.add(leftSlope);
-
-        const rightSlope = leftSlope.clone();
-        rightSlope.position.set(64, 2.1, 63);
-        rightSlope.rotation.z = -0.24;
-        group.add(rightSlope);
-
-        const bunkerGate = new THREE.Mesh(
-          new THREE.BoxGeometry(14, 4.4, 5),
-          this.sharedMaterials.concrete
-        );
-        bunkerGate.position.set(50, 2.2, 65);
-        bunkerGate.castShadow = true;
-        bunkerGate.receiveShadow = true;
-        group.add(bunkerGate);
+      // 区块 (0,0)：钢骨村 · 03 号掩体聚落区（5 栋可进建筑、15 处探索点、广场篝火/719红旗、17 座石坟）
+      if (this.steelboneVillageHandle) {
+        this.steelboneVillageHandle.dispose();
+        this.steelboneVillageHandle = null;
       }
-
-      const beaconPillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.55, 0.62, 4.4, 12),
-        this.sharedMaterials.warmBeacon
-      );
-      beaconPillar.position.set(50, 2.2, 58);
-      group.add(beaconPillar);
-
-      if (!placeSyntyProp('propContainer', 72, 0, 64, 0.35, 1.0)) {
-        const barracks = new THREE.Mesh(
-          new THREE.BoxGeometry(14, 4.2, 9),
-          this.sharedMaterials.concrete
-        );
-        barracks.position.set(74, 2.1, 68);
-        barracks.castShadow = true;
-        barracks.receiveShadow = true;
-        group.add(barracks);
-      }
-
-      if (!placeSyntyProp('propBarricadeConcrete', 60, 0, 52, 0.15, 1.15)) {
-        const barricade = new THREE.Mesh(
-          new THREE.BoxGeometry(4.2, 1.1, 1.0),
-          this.sharedMaterials.concrete
-        );
-        barricade.position.set(60, 0.55, 52);
-        barricade.castShadow = true;
-        group.add(barricade);
-      }
-
-      placeSyntyProp('propCarWrecked', 36, 0, 48, 0.72, 1.0);
-      placeSyntyProp('propRubble', 56, 0, 44, 0.4, 1.5);
-      placeSyntyProp('propRubble', 42, 0, 60, 1.8, 1.4);
+      this.steelboneVillageHandle = buildSteelboneVillageVisuals({
+        chunkGroup: group,
+        sharedMaterials: this.sharedMaterials,
+        sharedVillageAssets: this.sharedVillageAssets,
+      });
     } else if (theme === 'highway') {
       // 区块 (1,0)：废墟柏油公路与废车阵
       const highwayStrip = new THREE.Mesh(
@@ -1035,6 +1103,10 @@ export class WastelandSceneRenderer {
   }
 
   detachChunkVisuals(chunkInfo) {
+    if (chunkInfo.key === '0,0' && this.steelboneVillageHandle) {
+      this.steelboneVillageHandle.dispose();
+      this.steelboneVillageHandle = null;
+    }
     const chunkGroup = this.chunkGroups.get(chunkInfo.key);
     if (chunkGroup) {
       this.scene.remove(chunkGroup);
@@ -1137,6 +1209,41 @@ export class WastelandSceneRenderer {
       );
       this.addCameraShakeTrauma(0.14);
     });
+
+    this.simulation.on('containerClaimed', ({ result, position }) => {
+      const rarityHex = result?.rarityMeta?.colorInt ?? 0xd8a24a;
+      const isHighTier =
+        result?.finalRarityTier === 'RARE' || result?.finalRarityTier === 'EPIC';
+      this.spawnSparkBurst(
+        { x: position.x, y: (position.y || 0) + 0.85, z: position.z },
+        rarityHex,
+        0xf5e8c8,
+        isHighTier ? 32 : 18,
+        isHighTier ? 5.6 : 4.2
+      );
+      if (isHighTier) {
+        this.spawnGroundShockwaveRing(
+          { x: position.x, y: position.y || 0, z: position.z },
+          rarityHex,
+          3.2
+        );
+      }
+      this.addCameraShakeTrauma(isHighTier ? 0.22 : 0.1);
+    });
+
+    this.simulation.on('doorStateChanged', ({ action }) => {
+      if (action === 'open_blast_door') {
+        this.addCameraShakeTrauma(0.1);
+      }
+    });
+
+    this.simulation.on('ambushTriggered', ({ enemy }) => {
+      if (enemy && !this.enemyVisuals.has(enemy.spawnId)) {
+        const visual = this.createEnemyVisualRig(enemy);
+        this.scene.add(visual.root);
+        this.enemyVisuals.set(enemy.spawnId, visual);
+      }
+    });
   }
 
   resize(widthPixels, heightPixels, pixelRatio = 1, verticalFovDegrees = 54) {
@@ -1149,6 +1256,7 @@ export class WastelandSceneRenderer {
 
   updateAndRender(deltaSeconds) {
     this.elapsedSeconds += deltaSeconds;
+    this.updateZoneAtmosphereAndVillage(deltaSeconds);
     this.updatePlayerVisual(deltaSeconds);
     this.updateEnemyVisuals(deltaSeconds);
     this.updateScavengeBeacons();
@@ -1158,10 +1266,66 @@ export class WastelandSceneRenderer {
     // 太阳阴影跟随主角位置，始终保持 58m 范围高清晰阴影
     const playerPos = this.simulation.player.position;
     this.sunLight.position.set(playerPos.x + 36, 54, playerPos.z - 28);
-    this.sunLight.target.position.set(playerPos.x, 0, playerPos.z);
+    this.sunLight.target.position.set(playerPos.x, playerPos.y || 0, playerPos.z);
     this.sunLight.target.updateMatrixWorld();
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  updateZoneAtmosphereAndVillage(deltaSeconds) {
+    const atmosphere = this.simulation.getAtmosphereSnapshot();
+    const blend = atmosphere.blendFactor;
+    const outdoor = atmosphere.outdoor;
+    const indoor = atmosphere.indoorTarget;
+
+    // 1) 室内外雾效、天空背景、日光与半球光 0.6s 平滑阻尼插值
+    this.atmosphereFogColorTemp
+      .setHex(outdoor.fogColorHex)
+      .lerp(this.atmosphereIndoorColorTemp.setHex(indoor.fogColorHex), blend);
+    this.scene.background.copy(this.atmosphereFogColorTemp);
+    this.scene.fog.color.copy(this.atmosphereFogColorTemp);
+    this.scene.fog.density =
+      outdoor.fogDensity + (indoor.fogDensity - outdoor.fogDensity) * blend;
+
+    this.sunLight.intensity =
+      outdoor.sunIntensity + (indoor.sunIntensity - outdoor.sunIntensity) * blend;
+
+    this.atmosphereSkyColorTemp
+      .setHex(outdoor.hemiSkyHex)
+      .lerp(this.atmosphereIndoorColorTemp.setHex(indoor.hemiSkyHex), blend);
+    this.atmosphereGroundColorTemp
+      .setHex(outdoor.hemiGroundHex)
+      .lerp(this.atmosphereIndoorColorTemp.setHex(indoor.hemiGroundHex), blend);
+    this.hemisphereLight.color.copy(this.atmosphereSkyColorTemp);
+    this.hemisphereLight.groundColor.copy(this.atmosphereGroundColorTemp);
+    this.hemisphereLight.intensity =
+      outdoor.hemiIntensity + (indoor.hemiIntensity - outdoor.hemiIntensity) * blend;
+
+    // 2) 主角胸前冷白手电随滞回开关柔和渐亮/渐熄
+    const targetFlashlight = atmosphere.flashlightActive ? 4.4 : 0;
+    this.currentFlashlightIntensity +=
+      (targetFlashlight - this.currentFlashlightIntensity) * Math.min(1, deltaSeconds * 10);
+    this.playerFlashlight.intensity = this.currentFlashlightIntensity;
+
+    const player = this.simulation.player;
+    const forwardX = Math.sin(player.facingYawRadians);
+    const forwardZ = Math.cos(player.facingYawRadians);
+    this.playerFlashlight.position.set(
+      player.position.x + forwardX * 0.25,
+      (player.position.y || 0) + 1.38,
+      player.position.z + forwardZ * 0.25
+    );
+    this.playerFlashlight.target.position.set(
+      player.position.x + forwardX * 7.5,
+      (player.position.y || 0) + 0.8,
+      player.position.z + forwardZ * 7.5
+    );
+    this.playerFlashlight.target.updateMatrixWorld();
+
+    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开与 15 处容器翻盖/锁扣灯效
+    if (this.steelboneVillageHandle) {
+      this.steelboneVillageHandle.updateVisuals(this.elapsedSeconds, this.simulation, atmosphere);
+    }
   }
 
   updatePlayerVisual(deltaSeconds) {
@@ -1504,8 +1668,14 @@ export class WastelandSceneRenderer {
 
   updateCameraWithMicroShake(deltaSeconds) {
     const playerPos = this.simulation.player.position;
-    const targetLook = new THREE.Vector3(playerPos.x, 1.55, playerPos.z);
+    const atmosphere = this.simulation.getAtmosphereSnapshot();
+    const targetLook = new THREE.Vector3(playerPos.x, (playerPos.y || 0) + 1.55, playerPos.z);
     this.cameraLookCurrent.lerp(targetLook, Math.min(1, deltaSeconds * 10));
+
+    // 室内外臂长随 ZoneAtmosphereVolume 柔和过渡（室外 6.2m -> 室内 4.2m~4.8m）
+    const desiredArmMeters = atmosphere?.targetCameraArmMeters ?? 6.2;
+    this.cameraDistanceMeters +=
+      (desiredArmMeters - this.cameraDistanceMeters) * Math.min(1, deltaSeconds * 6);
 
     // 若已锁定敌人，柔和偏向敌人方向以便观察红蓝前摇
     const lockedEnemy = this.simulation.player.lockedEnemySpawnId
@@ -1522,12 +1692,24 @@ export class WastelandSceneRenderer {
       this.cameraOrbitYawRadians += angleDelta * Math.min(1, deltaSeconds * 5);
     }
 
-    const horizontalDistance = Math.cos(this.cameraOrbitPitchRadians) * this.cameraDistanceMeters;
-    const verticalOffset = Math.sin(this.cameraOrbitPitchRadians) * this.cameraDistanceMeters;
+    const dirX = -Math.sin(this.cameraOrbitYawRadians) * Math.cos(this.cameraOrbitPitchRadians);
+    const dirY = Math.sin(this.cameraOrbitPitchRadians);
+    const dirZ = -Math.cos(this.cameraOrbitYawRadians) * Math.cos(this.cameraOrbitPitchRadians);
 
-    const cameraX = this.cameraLookCurrent.x - Math.sin(this.cameraOrbitYawRadians) * horizontalDistance;
-    const cameraY = this.cameraLookCurrent.y + verticalOffset;
-    const cameraZ = this.cameraLookCurrent.z - Math.cos(this.cameraOrbitYawRadians) * horizontalDistance;
+    // 相机防穿墙射线回拉（TC-IO-04）
+    const effectiveDistance = this.simulation.buildingSystem.computeCameraPullbackDistance(
+      {
+        x: this.cameraLookCurrent.x,
+        y: this.cameraLookCurrent.y,
+        z: this.cameraLookCurrent.z,
+      },
+      { x: dirX, y: dirY, z: dirZ },
+      this.cameraDistanceMeters
+    );
+
+    const cameraX = this.cameraLookCurrent.x + dirX * effectiveDistance;
+    const cameraY = this.cameraLookCurrent.y + dirY * effectiveDistance;
+    const cameraZ = this.cameraLookCurrent.z + dirZ * effectiveDistance;
 
     let shakeOffsetX = 0;
     let shakeOffsetY = 0;
@@ -1555,6 +1737,7 @@ export class WastelandSceneRenderer {
       totalVfxBursts: this.totalVfxBursts,
       totalShakeTriggers: this.totalShakeTriggers,
       syntyLoaded: this.syntyCatalog.hasSyntyAssets,
+      sharedVillageAssets: this.sharedVillageAssets.getSummary(),
       boneTextureSummary: this.syntyCatalog.getBoneTextureSummary(),
     };
   }

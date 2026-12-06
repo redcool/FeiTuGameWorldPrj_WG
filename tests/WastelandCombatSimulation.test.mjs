@@ -23,7 +23,7 @@ test('CSV 数值表与 Unity 标杆版完全一致（天启抹杀者/钢牙猎�
 
 test('翻滚无敌帧免疫伤害、近战击杀发放高熵合金、搜刮箱防重复刷取', () => {
   const sim = createWastelandCombatSimulation();
-  assert.equal(sim.getCurrentRegionTitle(), '03 号掩体 · 后勤宿舍外围');
+  assert.equal(sim.getCurrentRegionTitle(), '钢骨村 · 03 号掩体聚落区');
 
   // 翻滚无敌帧内免疫敌人攻击
   assert.equal(sim.triggerPlayerRoll(1, 0), true);

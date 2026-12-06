@@ -1,0 +1,22 @@
+﻿编号,品质档位,奖励品类,物品代码,显示名称,池内权重,最小数量,最大数量,高熵合金折算,正典与功能说明
+id,rarityTier,rewardCategory,itemCode,displayName,weight,minQty,maxQty,alloyBonus,flavorNote
+int,string,string,string,string,int,int,int,int,string
+# 《废土中的正义》钢骨村与第一章分层随机奖励池（每档 rarityTier 权重和严格等于 100）
+101,COMMON,ALLOY,mat_alloy_shard,高熵合金微片,35,5,8,6,从天启早期机械残骸剥离的零星合金碎屑
+102,COMMON,PARTS,mat_scrap_parts,废金属与铜线零件,30,2,4,0,用于工坊基础修复与铁板拼接的通用零件
+103,COMMON,MEDICAL,item_grass_bread,变异牧草饼与粗绷带,20,1,2,0,钢骨村自产干粮，食用回复 25 点生命
+104,COMMON,AMMO,ammo_9mm,9mm 旧时代手枪弹,15,4,6,0,适配 03 号掩体旧手枪的标准实弹
+201,UNCOMMON,ALLOY,mat_alloy_block,高熵合金块,30,12,18,15,硬度逾钢两倍的完整高熵块，强化武器核心货币
+202,UNCOMMON,PARTS,mat_sic_scrap,碳化硅碎料与钢片,25,2,3,0,奥森工坊强化武器与修补护甲的关键工业件
+203,UNCOMMON,MEDICAL,item_med_herb_rad,止血药包与抗辐射药,20,1,2,0,陈姐配伍止血粉剂或旧民防抗辐射胶囊，回复 50 HP
+204,UNCOMMON,AMMO,item_grenade_ammo,旧时代手雷与弹匣,15,1,2,0,破除 MK-4 正面重甲的实用战术爆破物资
+205,UNCOMMON,LORE,lore_qingyan_note,青岩外围巡逻残页,10,1,1,5,记录钢骨村通往青岩与白河断桥的天启猎犬巡逻规律
+301,RARE,ALLOY,mat_alloy_ingot,高熵合金锭,35,25,35,30,高密度军工合金锭，可直接支撑武器升阶或应急复活
+302,RARE,PARTS,mat_servo_kit,精密机甲伺服套件,25,1,2,0,东风-07 关节维护与肩挂改造必备的精密伺服组件
+303,RARE,MEDICAL,item_mil_med_pack,军用急救包与手雷组,20,1,2,0,满额回复生命并附带 2 枚旧时代军用破片手雷
+304,RARE,BLUEPRINT,bp_machete_iron_armor,武器强化与铁板甲蓝图,12,1,1,10,在 B02 工坊解锁林烈砍刀+1 与 E01 回收铁板护甲制作
+305,RARE,LORE,lore_qmrt_brief,国家科学研究院 QMRT 残卷,8,1,1,10,提及平川与蓉城节点档案的加密工程通告（合规正典碎片）
+401,EPIC,ALLOY,mat_alloy_cache,高纯度高熵合金储备箱,30,50,65,55,旧民防封存的高纯高熵储备，足以支撑机甲重装迭代
+402,EPIC,BLUEPRINT,bp_df07_module,东风-07 外骨骼挂件蓝图,30,1,1,15,在 B02 工坊解锁胸领甲/肩炮/Th-MSR 电池背匣外观与属性槽
+403,EPIC,LORE,lore_tianqi_chip,天启早期侦察加密存储片,20,1,1,20,高熵合金蚀刻片，记载天启重启青岩外环防线的绝密日志
+404,EPIC,MEDICAL,item_tactical_kit,高危战备全套补给包,20,1,1,10,含手雷×3、抗辐射药×3、精密伺服×2，专供攻坚白河断桥

@@ -143,7 +143,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.1.1.3',
+  version: '0.1.2.0',
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
 });
@@ -157,6 +157,7 @@ window.__FEITU_DEBUG__ = {
   logger,
   getStateSummary() {
     return {
+      version: '0.1.2.0',
       regionTitle: simulation.getCurrentRegionTitle(),
       logicalPosition: simulation.getPlayerLogicalPosition(),
       playerHealth: simulation.player.health,
@@ -164,6 +165,11 @@ window.__FEITU_DEBUG__ = {
       alloyBalance: simulation.player.highEntropyAlloyBalance,
       isPilotingMech: simulation.player.isPilotingMech,
       activeEnemyCount: simulation.activeEnemies.size,
+      villageContainerCount: simulation.activeVillageContainers.size,
+      inventoryCount: simulation.getInventorySnapshot().length,
+      explorationProgress: simulation.getExplorationProgress(),
+      atmosphere: simulation.getAtmosphereSnapshot(),
+      activeInteractionPrompt: simulation.getActiveInteractionPrompt(),
       bossStatus: simulation.getActiveBossStatus(),
       deathModalOpen: simulation.getDeathDecisionState().isOpen,
       heldKeyCount: inputGuard.heldKeyCodes.size,

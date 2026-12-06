@@ -4,9 +4,12 @@ import { WASTELAND_DATA_TABLES } from './generated/WastelandTables.js';
 
 const enemyRowMap = new Map(WASTELAND_DATA_TABLES.enemies.map((row) => [row.id, row]));
 const scavengeRowMap = new Map(WASTELAND_DATA_TABLES.scavengeNodes.map((row) => [row.id, row]));
+const lootRewardRows = Array.isArray(WASTELAND_DATA_TABLES.lootRewards)
+  ? WASTELAND_DATA_TABLES.lootRewards
+  : [];
 
 export const REGION_TITLES_BY_CHUNK = Object.freeze({
-  '0,0': '03 号掩体 · 后勤宿舍外围',
+  '0,0': '钢骨村 · 03 号掩体聚落区',
   '1,0': '废墟公路 · 废车阵',
   '2,0': '青岩镇西入口 · 街区废墟',
   '2,1': '白河断桥前哨 · 试炼场',
@@ -21,11 +24,18 @@ export const CHUNK_CONTENT_MANIFEST = Object.freeze({
     shelters: [
       { id: 'shelter_03', displayName: '03 号掩体安全点', localX: 50, localZ: 58 },
     ],
-    scavengeNodes: [
-      { lootTableId: 3001, localX: 45, localZ: 56 },
-    ],
+    scavengeNodes: [],
     enemies: [
       { spawnId: 'hunter_0_0', enemyTableId: 1001, localX: 64, localZ: 50 },
+      { spawnId: 'roach_b03_1', enemyTableId: 1003, localX: 72.0, localZ: 56.5 },
+      { spawnId: 'roach_b03_2', enemyTableId: 1003, localX: 76.5, localZ: 56.8 },
+      { spawnId: 'roach_b03_3', enemyTableId: 1003, localX: 76.5, localZ: 51.0 },
+      { spawnId: 'roach_b04_1', enemyTableId: 1003, localX: 29.0, localZ: 25.0 },
+      { spawnId: 'roach_b04_2', enemyTableId: 1003, localX: 31.5, localZ: 24.5 },
+      { spawnId: 'roach_b04_3', enemyTableId: 1003, localX: 34.0, localZ: 25.2 },
+      { spawnId: 'roach_b04_4', enemyTableId: 1003, localX: 35.8, localZ: 27.0 },
+      { spawnId: 'hound_b05_guard', enemyTableId: 1002, localX: 65.5, localZ: 26.0 },
+      { spawnId: 'mk4_b05_guard', enemyTableId: 1004, localX: 78.0, localZ: 28.0 },
     ],
   },
   '1,0': {
@@ -94,6 +104,14 @@ export function getEnemyDefinitionById(enemyTableId) {
 
 export function getScavengeDefinitionById(lootTableId) {
   return scavengeRowMap.get(lootTableId) || null;
+}
+
+export function getAllLootRewards() {
+  return lootRewardRows;
+}
+
+export function getLootRewardsByTier(rarityTier) {
+  return lootRewardRows.filter((row) => row.rarityTier === rarityTier);
 }
 
 export function resolveRegionDisplayName(chunkX, chunkZ) {
