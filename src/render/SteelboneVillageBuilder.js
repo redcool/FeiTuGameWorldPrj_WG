@@ -2,6 +2,9 @@
 // 同时支持：
 //   - SharedAssets 零拷贝真实资产（3 件 Forma 水密标志件 + Synty 室内家具/道具）
 //   - --no-commercial 100% 程序化废土低模自动回退（严格对齐 ArtDirector 低饱和色板，0 粉红贴图、0 报错）
+// 性能优化（v0.1.2.1）：
+//   - 全村静态围墙、门洞过梁、室内地坪、村道、障碍、底座与 17 座石坟统一按材质合批为 InstancedMesh，
+//     在主通道与太阳阴影通道双向大幅压低 DrawCalls 与 WebGL Geometry 计数，并确保卸载零显存泄漏。
 
 import * as THREE from 'three';
 import {
@@ -32,6 +35,9 @@ export function buildSteelboneVillageVisuals({
     disposableMaterials.push(mat);
     return mat;
   };
+
+  // 全村静态长方体共享单份单位立方体几何体，配合按材质分桶 InstancedMesh 彻底压低 DrawCalls 与几何体占用
+  const unitBoxGeometry = trackGeo(new THREE.BoxGeometry(1, 1, 1));
 
   // 符合 ArtDirector 低饱和规范的钢骨村本地材质集（零高饱和霓虹）
   const villageMats = {
@@ -89,6 +95,18 @@ export function buildSteelboneVillageVisuals({
     ),
   };
 
+  /** @type {Map<string, { material: THREE.Material, castShadow: boolean, receiveShadow: boolean, items: Array<object> }>} */
+  const staticBoxBatches = new Map();
+
+  function queueStaticBox(batchKey, material, transform, { castShadow = true, receiveShadow = true } = {}) {
+    let bucket = staticBoxBatches.get(batchKey);
+    if (!bucket) {
+      bucket = { material, castShadow, receiveShadow, items: [] };
+      staticBoxBatches.set(batchKey, bucket);
+    }
+    bucket.items.push(transform);
+  }
+
   /** @type {Map<string, object>} */
   const buildingVisuals = new Map();
   /** @type {Map<string, object>} */
@@ -96,9 +114,9 @@ export function buildSteelboneVillageVisuals({
   /** @type {Map<string, object>} */
   const containerVisuals = new Map();
 
-  // 1) 村中土路与出生广场铺装（零视觉杂乱，自然引导玩家视线指向 5 栋建筑）
+  // 1) 村中土路与出生广场铺装（土路合批进 plazaDirt InstancedMesh）
   const plazaPad = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(9.5, 10.2, 0.05, 24)),
+    trackGeo(new THREE.CylinderGeometry(9.5, 10.2, 0.05, 20)),
     villageMats.plazaDirt
   );
   plazaPad.position.set(50, 0.025, 50);
@@ -113,16 +131,15 @@ export function buildSteelboneVillageVisuals({
     [62, 38, 4.2, 20], // 东南通 B05
   ];
   for (const [rx, rz, rw, rd] of roadStripSpecs) {
-    const roadMesh = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(rw, 0.04, rd)),
-      villageMats.plazaDirt
+    queueStaticBox(
+      'plazaDirt',
+      villageMats.plazaDirt,
+      { x: rx, y: 0.02, z: rz, sx: rw, sy: 0.04, sz: rd },
+      { castShadow: false, receiveShadow: true }
     );
-    roadMesh.position.set(rx, 0.02, rz);
-    roadMesh.receiveShadow = true;
-    chunkGroup.add(roadMesh);
   }
 
-  // 2) 出生广场篝火（偏置至 46.8, 52.8 避开 50,50 出生点）+ 719 深红窄旗（53.8, 54.0）
+  // 2) 出生广场篝火（偏置至 46.8, 52.8 避开 50,50 出生点）+ 落地钢杆 719 深红窄旗（53.8, 54.0）
   const bonfireGroup = new THREE.Group();
   bonfireGroup.position.set(46.8, 0, 52.8);
   const firePitProp = sharedVillageAssets?.cloneSyntyProp('propFirePit', { scale: 1.1 });
@@ -148,61 +165,75 @@ export function buildSteelboneVillageVisuals({
   bonfireGroup.add(bonfireLight);
   chunkGroup.add(bonfireGroup);
 
-  const flagGroup = new THREE.Group();
-  flagGroup.position.set(53.8, 0, 54.0);
-  const flagProp = sharedVillageAssets?.cloneSyntyProp('propFlag', { scale: 1.0 });
-  if (flagProp) {
-    flagGroup.add(flagProp);
-  } else {
-    const pole = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 4.4, 8)),
-      sharedMaterials.darkSteel
-    );
-    pole.position.y = 2.2;
-    pole.castShadow = true;
-    flagGroup.add(pole);
-  }
-  // 719 深红窄旗（林烈战友标记，固定存在以保证地标辨识度）
-  const crimsonBanner = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.05, 1.65, 0.56)),
-    sharedMaterials.crimsonCloak
+  // 719 深红窄旗（v0.1.2.1 修复 QA P3-①：无论 SharedAssets 或 --no-commercial 模式均使用统一落地重钢底座 + 4.4m 旗杆 + 顶横臂，彻底消除红旗悬空）
+  const flagX = 53.8;
+  const flagZ = 54.0;
+  queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+    x: flagX,
+    y: 0.12,
+    z: flagZ,
+    sx: 0.44,
+    sy: 0.24,
+    sz: 0.44,
+  });
+  queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+    x: flagX,
+    y: 4.24,
+    z: flagZ + 0.32,
+    sx: 0.06,
+    sy: 0.06,
+    sz: 0.68,
+  });
+  const flagpoleMesh = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.055, 0.08, 4.4, 8)),
+    sharedMaterials.darkSteel
   );
-  crimsonBanner.position.set(0, 3.45, 0.32);
-  crimsonBanner.castShadow = true;
-  flagGroup.add(crimsonBanner);
-  chunkGroup.add(flagGroup);
+  flagpoleMesh.position.set(flagX, 2.2, flagZ);
+  flagpoleMesh.castShadow = true;
+  flagpoleMesh.receiveShadow = true;
+  chunkGroup.add(flagpoleMesh);
 
-  // 3) 5 栋可探索建筑（与 SteelboneVillageBlueprint 碰撞体 100% 同源，杜绝穿墙或空气墙）
-  const wallMatByBuilding = {
-    B01: villageMats.bunkerConcrete,
-    B02: villageMats.workshopMetal,
-    B03: villageMats.bunkerConcrete,
-    B04: villageMats.clinicWall,
-    B05: sharedMaterials.darkSteel,
+  queueStaticBox('crimsonCloak', sharedMaterials.crimsonCloak, {
+    x: flagX,
+    y: 3.42,
+    z: flagZ + 0.34,
+    sx: 0.05,
+    sy: 1.65,
+    sz: 0.56,
+  });
+
+  // 3) 5 栋可探索建筑（静态围墙、过梁、窗台与地坪全部合批至 InstancedMesh；门扇与可消隐屋顶保留独立节点）
+  const wallBatchByBuilding = {
+    B01: { key: 'bunkerConcrete', mat: villageMats.bunkerConcrete },
+    B02: { key: 'workshopMetal', mat: villageMats.workshopMetal },
+    B03: { key: 'bunkerConcrete', mat: villageMats.bunkerConcrete },
+    B04: { key: 'clinicWall', mat: villageMats.clinicWall },
+    B05: { key: 'darkSteel', mat: sharedMaterials.darkSteel },
   };
 
   for (const spec of STEELBONE_BUILDINGS) {
     const buildingGroup = new THREE.Group();
-    const wallMat = wallMatByBuilding[spec.buildingId] || villageMats.bunkerConcrete;
+    const wallBatch = wallBatchByBuilding[spec.buildingId] || {
+      key: 'bunkerConcrete',
+      mat: villageMats.bunkerConcrete,
+    };
     const widthX = spec.outerBox.maxX - spec.outerBox.minX;
     const depthZ = spec.outerBox.maxZ - spec.outerBox.minZ;
     const heightY = spec.outerBox.maxY;
     const centerX = (spec.outerBox.minX + spec.outerBox.maxX) * 0.5;
     const centerZ = (spec.outerBox.minZ + spec.outerBox.maxZ) * 0.5;
 
-    // 室内地坪
-    const floorMesh = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(widthX - 0.1, 0.08, depthZ - 0.1)),
-      villageMats.interiorFloor
+    // 室内地坪合批
+    queueStaticBox(
+      'interiorFloor',
+      villageMats.interiorFloor,
+      { x: centerX, y: 0.04, z: centerZ, sx: widthX - 0.1, sy: 0.08, sz: depthZ - 0.1 },
+      { castShadow: false, receiveShadow: true }
     );
-    floorMesh.position.set(centerX, 0.04, centerZ);
-    floorMesh.receiveShadow = true;
-    buildingGroup.add(floorMesh);
 
     const isB05WithForma =
       spec.buildingId === 'B05' && Boolean(sharedVillageAssets?.formaScenes.has('formaWatchtower'));
 
-    // B05 若成功挂载 Forma 水密岗哨，由 Forma 模型承载外壳与可隐藏二层，否则用程序化墙体与屋顶构建
     let formaWatchtowerUpperNodes = [];
     let roofGroup = null;
 
@@ -223,23 +254,22 @@ export function buildSteelboneVillageVisuals({
         buildingGroup.add(watchtowerScene);
       }
     } else {
-      // 逐段生成精准围墙（门洞/破窗自动留空，视觉与 AABB 100% 对齐）
+      // 逐段入桶精准围墙（门洞/破窗自动留空，视觉与 AABB 100% 对齐）
       for (const seg of spec.wallSegments) {
         const segW = Math.max(0.05, seg.maxX - seg.minX);
         const segH = Math.max(0.1, seg.maxY - seg.minY);
         const segD = Math.max(0.05, seg.maxZ - seg.minZ);
-        const wallMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(segW, segH, segD)), wallMat);
-        wallMesh.position.set(
-          (seg.minX + seg.maxX) * 0.5,
-          (seg.minY + seg.maxY) * 0.5,
-          (seg.minZ + seg.maxZ) * 0.5
-        );
-        wallMesh.castShadow = true;
-        wallMesh.receiveShadow = true;
-        buildingGroup.add(wallMesh);
+        queueStaticBox(wallBatch.key, wallBatch.mat, {
+          x: (seg.minX + seg.maxX) * 0.5,
+          y: (seg.minY + seg.maxY) * 0.5,
+          z: (seg.minZ + seg.maxZ) * 0.5,
+          sx: segW,
+          sy: segH,
+          sz: segD,
+        });
       }
 
-      // 门洞过梁 & 破窗窗台
+      // 门洞过梁 & 破窗窗台入桶合批
       for (const op of spec.openings) {
         const isNS = op.side === 'north' || op.side === 'south';
         const lintelHeight = Math.max(0.4, heightY - 2.85);
@@ -258,103 +288,123 @@ export function buildSteelboneVillageVisuals({
               ? spec.outerBox.maxZ - spec.wallThickness * 0.5
               : op.center;
 
-        const lintel = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(lintelW, lintelHeight, lintelD)),
-          wallMat
-        );
-        lintel.position.set(lintelX, heightY - lintelHeight * 0.5, lintelZ);
-        lintel.castShadow = true;
-        buildingGroup.add(lintel);
+        queueStaticBox(wallBatch.key, wallBatch.mat, {
+          x: lintelX,
+          y: heightY - lintelHeight * 0.5,
+          z: lintelZ,
+          sx: lintelW,
+          sy: lintelHeight,
+          sz: lintelD,
+        });
 
         if (op.doorType === 'window_vault') {
-          const sill = new THREE.Mesh(
-            trackGeo(new THREE.BoxGeometry(lintelW, 0.92, lintelD)),
-            sharedMaterials.rustMetal
-          );
-          sill.position.set(lintelX, 0.46, lintelZ);
-          buildingGroup.add(sill);
+          queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+            x: lintelX,
+            y: 0.46,
+            z: lintelZ,
+            sx: lintelW,
+            sy: 0.92,
+            sz: lintelD,
+          });
         }
       }
 
-      // 屋顶/二层消隐组（B01 为永久覆土安全屋不消隐，B02~B05 进门后自动消隐）
-      roofGroup = new THREE.Group();
-      if (spec.buildingId === 'B05' && spec.upperPlatform) {
-        // B05 程序化二层哨台 + 废车牌胸墙 + 警示灯 + 西侧斜坡（斜坡留在主组内常显）
-        const deck = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(widthX + 0.4, 0.36, depthZ + 0.4)),
-          sharedMaterials.darkSteel
-        );
-        deck.position.set(centerX, 3.38, centerZ);
-        deck.castShadow = true;
-        deck.receiveShadow = true;
-        roofGroup.add(deck);
-
-        // 废车牌围栏胸墙
-        const railSpecs = [
-          [centerX, 4.1, spec.outerBox.maxZ, widthX, 1.0, 0.16],
-          [centerX, 4.1, spec.outerBox.minZ, widthX, 1.0, 0.16],
-          [spec.outerBox.maxX, 4.1, centerZ, 0.16, 1.0, depthZ],
-          [spec.outerBox.minX, 4.1, centerZ + 1.8, 0.16, 1.0, depthZ - 3.6],
-        ];
-        for (const [px, py, pz, pw, ph, pd] of railSpecs) {
-          const rail = new THREE.Mesh(
-            trackGeo(new THREE.BoxGeometry(pw, ph, pd)),
-            sharedMaterials.rustMetal
-          );
-          rail.position.set(px, py, pz);
-          rail.castShadow = true;
-          roofGroup.add(rail);
-        }
-        const beacon = new THREE.Mesh(
-          trackGeo(new THREE.CylinderGeometry(0.24, 0.28, 0.55, 8)),
-          villageMats.amberPlate
-        );
-        beacon.position.set(spec.outerBox.maxX - 0.8, 4.85, spec.outerBox.maxZ - 0.8);
-        roofGroup.add(beacon);
-
-        // 西侧外置金属斜坡（始终显示，供玩家直接跑上二层）
-        const ramp = spec.upperPlatform.rampBox;
-        const rampLen = Math.hypot(ramp.endX - ramp.startX, ramp.endY - ramp.startY);
-        const rampSlopeAngle = Math.atan2(ramp.endY - ramp.startY, ramp.endX - ramp.startX);
-        const rampMesh = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(rampLen, 0.22, ramp.maxZ - ramp.minZ)),
-          sharedMaterials.rustMetal
-        );
-        rampMesh.position.set(
-          (ramp.startX + ramp.endX) * 0.5,
-          (ramp.startY + ramp.endY) * 0.5 - 0.1,
-          (ramp.minZ + ramp.maxZ) * 0.5
-        );
-        rampMesh.rotation.z = rampSlopeAngle;
-        rampMesh.castShadow = true;
-        rampMesh.receiveShadow = true;
-        buildingGroup.add(rampMesh);
+      // 屋顶/二层消隐组（B01 为永久覆土掩体直接合批进 bunkerGrass，B02~B05 保留独立可消隐 roofGroup）
+      if (spec.buildingId === 'B01') {
+        queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, {
+          x: centerX,
+          y: heightY + 0.19,
+          z: centerZ,
+          sx: widthX + 0.5,
+          sy: 0.38,
+          sz: depthZ + 0.5,
+        });
       } else {
-        const roofSlab = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(widthX + 0.5, 0.38, depthZ + 0.5)),
-          spec.buildingId === 'B01' ? sharedMaterials.bunkerGrass : villageMats.roofCorrugated
-        );
-        roofSlab.position.set(centerX, heightY + 0.19, centerZ);
-        roofSlab.castShadow = true;
-        roofSlab.receiveShadow = true;
-        roofGroup.add(roofSlab);
+        roofGroup = new THREE.Group();
+        if (spec.buildingId === 'B05' && spec.upperPlatform) {
+          const deck = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+          deck.position.set(centerX, 3.38, centerZ);
+          deck.scale.set(widthX + 0.4, 0.36, depthZ + 0.4);
+          deck.castShadow = true;
+          deck.receiveShadow = true;
+          roofGroup.add(deck);
+
+          // 4 段废车牌围栏胸墙合批为单 DrawCall InstancedMesh
+          const railSpecs = [
+            [centerX, 4.1, spec.outerBox.maxZ, widthX, 1.0, 0.16],
+            [centerX, 4.1, spec.outerBox.minZ, widthX, 1.0, 0.16],
+            [spec.outerBox.maxX, 4.1, centerZ, 0.16, 1.0, depthZ],
+            [spec.outerBox.minX, 4.1, centerZ + 1.8, 0.16, 1.0, depthZ - 3.6],
+          ];
+          const railInstanced = new THREE.InstancedMesh(
+            unitBoxGeometry,
+            sharedMaterials.rustMetal,
+            railSpecs.length
+          );
+          railInstanced.castShadow = true;
+          const railDummy = new THREE.Object3D();
+          railSpecs.forEach(([px, py, pz, pw, ph, pd], idx) => {
+            railDummy.position.set(px, py, pz);
+            railDummy.rotation.set(0, 0, 0);
+            railDummy.scale.set(pw, ph, pd);
+            railDummy.updateMatrix();
+            railInstanced.setMatrixAt(idx, railDummy.matrix);
+          });
+          railInstanced.instanceMatrix.needsUpdate = true;
+          roofGroup.add(railInstanced);
+
+          const beacon = new THREE.Mesh(
+            trackGeo(new THREE.CylinderGeometry(0.24, 0.28, 0.55, 8)),
+            villageMats.amberPlate
+          );
+          beacon.position.set(spec.outerBox.maxX - 0.8, 4.85, spec.outerBox.maxZ - 0.8);
+          roofGroup.add(beacon);
+
+          // 西侧外置金属斜坡入桶合批
+          const ramp = spec.upperPlatform.rampBox;
+          const rampLen = Math.hypot(ramp.endX - ramp.startX, ramp.endY - ramp.startY);
+          const rampSlopeAngle = Math.atan2(ramp.endY - ramp.startY, ramp.endX - ramp.startX);
+          queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+            x: (ramp.startX + ramp.endX) * 0.5,
+            y: (ramp.startY + ramp.endY) * 0.5 - 0.1,
+            z: (ramp.minZ + ramp.maxZ) * 0.5,
+            sx: rampLen,
+            sy: 0.22,
+            sz: ramp.maxZ - ramp.minZ,
+            rz: rampSlopeAngle,
+          });
+        } else {
+          const roofSlab = new THREE.Mesh(unitBoxGeometry, villageMats.roofCorrugated);
+          roofSlab.position.set(centerX, heightY + 0.19, centerZ);
+          roofSlab.scale.set(widthX + 0.5, 0.38, depthZ + 0.5);
+          roofSlab.castShadow = true;
+          roofSlab.receiveShadow = true;
+          roofGroup.add(roofSlab);
+        }
+        buildingGroup.add(roofGroup);
       }
-      buildingGroup.add(roofGroup);
     }
 
     // 建筑标志性外部特征与室内暖/冷应急灯
     if (spec.buildingId === 'B01') {
-      // 03 号掩体覆土护坡与安全屋信标灯
-      const leftBerm = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(3.2, 3.2, depthZ - 1)),
-        sharedMaterials.bunkerGrass
-      );
-      leftBerm.position.set(spec.outerBox.minX - 1.5, 1.4, centerZ);
-      leftBerm.rotation.z = 0.28;
-      const rightBerm = leftBerm.clone();
-      rightBerm.position.x = spec.outerBox.maxX + 1.5;
-      rightBerm.rotation.z = -0.28;
-      buildingGroup.add(leftBerm, rightBerm);
+      queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, {
+        x: spec.outerBox.minX - 1.5,
+        y: 1.4,
+        z: centerZ,
+        sx: 3.2,
+        sy: 3.2,
+        sz: depthZ - 1,
+        rz: 0.28,
+      });
+      queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, {
+        x: spec.outerBox.maxX + 1.5,
+        y: 1.4,
+        z: centerZ,
+        sx: 3.2,
+        sy: 3.2,
+        sz: depthZ - 1,
+        rz: -0.28,
+      });
 
       const safeSign = sharedVillageAssets?.cloneSyntyProp('propSignSafeHouse', { scale: 1.0 });
       if (safeSign) {
@@ -373,23 +423,24 @@ export function buildSteelboneVillageVisuals({
       b03Lamp.position.set(74, 3.4, 54);
       buildingGroup.add(b03Lamp);
     } else if (spec.buildingId === 'B04') {
-      const crossH = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(1.1, 0.32, 0.12)),
-        villageMats.clinicCross
+      queueStaticBox(
+        'clinicCross',
+        villageMats.clinicCross,
+        { x: 32, y: 3.25, z: spec.outerBox.maxZ + 0.08, sx: 1.1, sy: 0.32, sz: 0.12 },
+        { castShadow: false, receiveShadow: false }
       );
-      crossH.position.set(32, 3.25, spec.outerBox.maxZ + 0.08);
-      const crossV = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(0.32, 1.1, 0.12)),
-        villageMats.clinicCross
+      queueStaticBox(
+        'clinicCross',
+        villageMats.clinicCross,
+        { x: 32, y: 3.25, z: spec.outerBox.maxZ + 0.08, sx: 0.32, sy: 1.1, sz: 0.12 },
+        { castShadow: false, receiveShadow: false }
       );
-      crossV.position.set(32, 3.25, spec.outerBox.maxZ + 0.08);
-      buildingGroup.add(crossH, crossV);
       const b04Lamp = new THREE.PointLight(0xa6d1c2, 1.4, 14, 1.5);
       b04Lamp.position.set(32, 3.1, 28);
       buildingGroup.add(b04Lamp);
     }
 
-    // 室内装饰与实心障碍物（与 interiorObstacles 精确同位）
+    // 室内装饰与实心障碍物（程序化障碍全部合批进 InstancedMesh）
     for (const obs of spec.interiorObstacles) {
       const ow = Math.max(0.2, obs.maxX - obs.minX);
       const oh = Math.max(0.4, obs.maxY - obs.minY);
@@ -409,16 +460,25 @@ export function buildSteelboneVillageVisuals({
         placedProp.position.set(ox, 0.08, oz);
         buildingGroup.add(placedProp);
       } else {
-        const obsMat = obs.id.includes('frame')
-          ? sharedMaterials.mechExoFrame
+        const obsBatchKey = obs.id.includes('frame')
+          ? 'mechExoFrame'
           : obs.id.includes('shelf')
-            ? sharedMaterials.rustMetal
-            : villageMats.agedWood;
-        const obsMesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(ow, oh, od)), obsMat);
-        obsMesh.position.set(ox, oh * 0.5 + 0.08, oz);
-        obsMesh.castShadow = true;
-        obsMesh.receiveShadow = true;
-        buildingGroup.add(obsMesh);
+            ? 'rustMetal'
+            : 'agedWood';
+        const obsMat =
+          obsBatchKey === 'mechExoFrame'
+            ? sharedMaterials.mechExoFrame
+            : obsBatchKey === 'rustMetal'
+              ? sharedMaterials.rustMetal
+              : villageMats.agedWood;
+        queueStaticBox(obsBatchKey, obsMat, {
+          x: ox,
+          y: oh * 0.5 + 0.08,
+          z: oz,
+          sx: ow,
+          sy: oh,
+          sz: od,
+        });
       }
     }
 
@@ -426,7 +486,6 @@ export function buildSteelboneVillageVisuals({
     for (const op of spec.openings) {
       if (op.doorType === 'blast_hinge') {
         const doorPivot = new THREE.Group();
-        // 左铰链（从南侧正门看右侧 x=51.3，旋转 180° 后沿 -X 延伸至 48.7，正向朝南，openRatio*95° 向室内北侧旋开）
         doorPivot.position.set(op.center + op.width * 0.5, 0.08, spec.outerBox.minZ + 0.22);
         const baseRotationY = Math.PI;
         doorPivot.rotation.y = baseRotationY;
@@ -435,19 +494,15 @@ export function buildSteelboneVillageVisuals({
         if (formaDoor) {
           doorPivot.add(formaDoor);
         } else {
-          const slab = new THREE.Mesh(
-            trackGeo(new THREE.BoxGeometry(op.width, 2.86, 0.24)),
-            sharedMaterials.darkSteel
-          );
+          const slab = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
           slab.position.set(op.width * 0.5, 1.43, 0);
+          slab.scale.set(op.width, 2.86, 0.24);
           slab.castShadow = true;
           doorPivot.add(slab);
 
-          const amberPlate = new THREE.Mesh(
-            trackGeo(new THREE.BoxGeometry(0.95, 0.42, 0.28)),
-            villageMats.amberPlate
-          );
+          const amberPlate = new THREE.Mesh(unitBoxGeometry, villageMats.amberPlate);
           amberPlate.position.set(op.width * 0.5, 1.95, 0.02);
+          amberPlate.scale.set(0.95, 0.42, 0.28);
           doorPivot.add(amberPlate);
 
           const wheel = new THREE.Mesh(
@@ -479,16 +534,15 @@ export function buildSteelboneVillageVisuals({
             roughness: 0.35,
           })
         );
-        const slab = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(0.18, 2.72, op.width)),
-          sharedMaterials.rustMetal
-        );
+        const slab = new THREE.Mesh(unitBoxGeometry, sharedMaterials.rustMetal);
         slab.position.set(0, 1.36, op.width * 0.5);
+        slab.scale.set(0.18, 2.72, op.width);
         slab.castShadow = true;
         doorPivot.add(slab);
 
-        const latchBar = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.18, 0.95)), latchMat);
+        const latchBar = new THREE.Mesh(unitBoxGeometry, latchMat);
         latchBar.position.set(0, 1.2, op.width * 0.65);
+        latchBar.scale.set(0.28, 0.18, 0.95);
         doorPivot.add(latchBar);
 
         buildingGroup.add(doorPivot);
@@ -511,11 +565,15 @@ export function buildSteelboneVillageVisuals({
     });
   }
 
-  // 4) 15 处钢骨村具名探索交互点（含 4 档品质发光锁扣 + 0->75° 翻盖动画）
+  // 4) 15 处钢骨村具名探索交互点（静态箱体底座入桶合批，动态翻盖与独立品质锁扣保留逐箱驱动）
   for (const spec of STEELBONE_CONTAINERS) {
     const root = new THREE.Group();
-    root.position.set(spec.localPosition.x, spec.localPosition.y || 0, spec.localPosition.z);
-    root.rotation.y = spec.rotationY || 0;
+    const posX = spec.localPosition.x;
+    const posY = spec.localPosition.y || 0;
+    const posZ = spec.localPosition.z;
+    const rotY = spec.rotationY || 0;
+    root.position.set(posX, posY, posZ);
+    root.rotation.y = rotY;
 
     const rarityMeta = LOOT_RARITY_META[spec.visualTierHint] || LOOT_RARITY_META.COMMON;
     const latchMaterial = trackMat(
@@ -545,7 +603,6 @@ export function buildSteelboneVillageVisuals({
         if (lidNode && lidNode.parent) {
           const parent = lidNode.parent;
           lidPivot = new THREE.Group();
-          // 依据 loot_crate_high_entropy.forma 几何尺寸（高 0.51 / 深 0.68），铰链置于后沿 (0, 0.44, -0.34)
           lidPivot.position.set(0, 0.44, -0.34);
           parent.add(lidPivot);
           lidNode.position.set(
@@ -567,66 +624,62 @@ export function buildSteelboneVillageVisuals({
 
       if (syntyProp) {
         root.add(syntyProp);
-        // 附加精致锁扣/状态灯条以直观传达品质与未搜刮状态
-        const indicator = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(0.42, 0.1, 0.14)),
-          latchMaterial
-        );
+        const indicator = new THREE.Mesh(unitBoxGeometry, latchMaterial);
         indicator.position.set(0, 0.96, 0.25);
+        indicator.scale.set(0.42, 0.1, 0.14);
         root.add(indicator);
       } else if (spec.interactionKind === 'terminal') {
-        const desk = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.3, 0.82, 0.72)),
-          sharedMaterials.darkSteel
-        );
-        desk.position.y = 0.41;
-        desk.castShadow = true;
-        const monitor = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(0.68, 0.44, 0.12)),
-          villageMats.terminalScreen
-        );
+        queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+          x: posX,
+          y: posY + 0.41,
+          z: posZ,
+          sx: 1.3,
+          sy: 0.82,
+          sz: 0.72,
+          ry: rotY,
+        });
+        const monitor = new THREE.Mesh(unitBoxGeometry, villageMats.terminalScreen);
         monitor.position.set(0, 1.06, -0.1);
-        root.add(desk, monitor);
+        monitor.scale.set(0.68, 0.44, 0.12);
+        root.add(monitor);
       } else if (spec.interactionKind === 'workbench') {
-        const table = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.9, 0.9, 0.88)),
-          sharedMaterials.rustMetal
-        );
-        table.position.y = 0.45;
-        table.castShadow = true;
-        const diagStrip = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.2, 0.12, 0.12)),
-          latchMaterial
-        );
+        queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+          x: posX,
+          y: posY + 0.45,
+          z: posZ,
+          sx: 1.9,
+          sy: 0.9,
+          sz: 0.88,
+          ry: rotY,
+        });
+        const diagStrip = new THREE.Mesh(unitBoxGeometry, latchMaterial);
         diagStrip.position.set(0, 0.96, 0.35);
-        root.add(table, diagStrip);
+        diagStrip.scale.set(1.2, 0.12, 0.12);
+        root.add(diagStrip);
       } else {
-        // 标准程序化高熵宝箱（底座 + 后铰链翻盖 + 品质锁扣）
-        const baseMesh = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.06, 0.48, 0.68)),
-          sharedMaterials.darkSteel
-        );
-        baseMesh.position.y = 0.24;
-        baseMesh.castShadow = true;
-        baseMesh.receiveShadow = true;
-        root.add(baseMesh);
+        // 标准程序化高熵宝箱：静态底座合批，后铰链翻盖与品质锁扣保留逐箱动画
+        queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+          x: posX,
+          y: posY + 0.24,
+          z: posZ,
+          sx: 1.06,
+          sy: 0.48,
+          sz: 0.68,
+          ry: rotY,
+        });
 
         lidPivot = new THREE.Group();
         lidPivot.position.set(0, 0.48, -0.34);
-        const lidMesh = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(1.1, 0.14, 0.72)),
-          sharedMaterials.rustMetal
-        );
+        const lidMesh = new THREE.Mesh(unitBoxGeometry, sharedMaterials.rustMetal);
         lidMesh.position.set(0, 0.07, 0.34);
+        lidMesh.scale.set(1.1, 0.14, 0.72);
         lidMesh.castShadow = true;
         lidPivot.add(lidMesh);
         root.add(lidPivot);
 
-        const latchMesh = new THREE.Mesh(
-          trackGeo(new THREE.BoxGeometry(0.28, 0.16, 0.12)),
-          latchMaterial
-        );
+        const latchMesh = new THREE.Mesh(unitBoxGeometry, latchMaterial);
         latchMesh.position.set(0, 0.46, 0.36);
+        latchMesh.scale.set(0.28, 0.16, 0.12);
         root.add(latchMesh);
       }
     }
@@ -641,7 +694,7 @@ export function buildSteelboneVillageVisuals({
     });
   }
 
-  // 5) 村南防线废车路障（z=14 一线，形成聚落边界轮廓）
+  // 5) 村南防线废车路障（无商业素材时合批至 rustMetal InstancedMesh）
   const southWreckCoords = [
     [22, 13, 0.18],
     [42, 12, -0.14],
@@ -655,52 +708,74 @@ export function buildSteelboneVillageVisuals({
       carProp.rotation.y = rotY;
       chunkGroup.add(carProp);
     } else {
-      const hull = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(4.2, 1.45, 1.95)),
-        sharedMaterials.rustMetal
-      );
-      hull.position.set(wx, 0.72, wz);
-      hull.rotation.y = rotY;
-      hull.castShadow = true;
-      hull.receiveShadow = true;
-      chunkGroup.add(hull);
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+        x: wx,
+        y: 0.72,
+        z: wz,
+        sx: 4.2,
+        sy: 1.45,
+        sz: 1.95,
+        ry: rotY,
+      });
     }
   }
 
-  // 6) 村后 17 座石坟纪念带（单 DrawCall InstancedMesh，中心 50,87.5 为林烈衣冠冢）
-  const graveGeometry = trackGeo(new THREE.BoxGeometry(0.75, 1.15, 0.28));
-  const graveInstanced = new THREE.InstancedMesh(
-    graveGeometry,
-    villageMats.graveStone,
-    STEELBONE_GRAVE_POSITIONS.length
-  );
-  graveInstanced.castShadow = true;
-  graveInstanced.receiveShadow = true;
-  const dummy = new THREE.Object3D();
+  // 6) 村后 17 座石坟纪念带 + 林烈衣冠冢深红系带（全部进入按材质 InstancedMesh 合批）
   for (const grave of STEELBONE_GRAVE_POSITIONS) {
     const heightScale = grave.isLinLieCenotaph ? 1.45 : 0.92 + (grave.index % 3) * 0.1;
-    dummy.position.set(grave.x, 0.58 * heightScale, grave.z);
-    dummy.rotation.set(0, ((grave.index % 5) - 2) * 0.06, ((grave.index % 3) - 1) * 0.03);
-    dummy.scale.set(grave.isLinLieCenotaph ? 1.2 : 1.0, heightScale, 1.0);
-    dummy.updateMatrix();
-    graveInstanced.setMatrixAt(grave.index, dummy.matrix);
+    queueStaticBox('graveStone', villageMats.graveStone, {
+      x: grave.x,
+      y: 0.58 * heightScale,
+      z: grave.z,
+      sx: 0.75 * (grave.isLinLieCenotaph ? 1.2 : 1.0),
+      sy: 1.15 * heightScale,
+      sz: 0.28,
+      ry: ((grave.index % 5) - 2) * 0.06,
+      rz: ((grave.index % 3) - 1) * 0.03,
+    });
   }
-  graveInstanced.instanceMatrix.needsUpdate = true;
-  chunkGroup.add(graveInstanced);
-
-  // 林烈衣冠冢深红系带（视觉锚点）
-  const cenotaphRibbon = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.95, 0.16, 0.34)),
-    sharedMaterials.crimsonCloak
+  queueStaticBox(
+    'crimsonCloak',
+    sharedMaterials.crimsonCloak,
+    { x: 50, y: 1.18, z: 87.5, sx: 0.95, sy: 0.16, sz: 0.34 },
+    { castShadow: false, receiveShadow: false }
   );
-  cenotaphRibbon.position.set(50, 1.18, 87.5);
-  chunkGroup.add(cenotaphRibbon);
+
+  // 7) 统一提交全部按材质分桶的静态长方体 InstancedMesh（大幅压缩 DrawCalls 与 WebGL Geometry 计数）
+  const dummy = new THREE.Object3D();
+  let staticInstancedBatchCount = 0;
+  let staticInstancedInstanceCount = 0;
+
+  for (const bucket of staticBoxBatches.values()) {
+    if (bucket.items.length === 0) {
+      continue;
+    }
+    const instancedMesh = new THREE.InstancedMesh(
+      unitBoxGeometry,
+      bucket.material,
+      bucket.items.length
+    );
+    instancedMesh.castShadow = bucket.castShadow;
+    instancedMesh.receiveShadow = bucket.receiveShadow;
+
+    for (let idx = 0; idx < bucket.items.length; idx += 1) {
+      const item = bucket.items[idx];
+      dummy.position.set(item.x, item.y, item.z);
+      dummy.rotation.set(item.rx || 0, item.ry || 0, item.rz || 0);
+      dummy.scale.set(item.sx, item.sy, item.sz);
+      dummy.updateMatrix();
+      instancedMesh.setMatrixAt(idx, dummy.matrix);
+    }
+    instancedMesh.instanceMatrix.needsUpdate = true;
+    chunkGroup.add(instancedMesh);
+    staticInstancedBatchCount += 1;
+    staticInstancedInstanceCount += bucket.items.length;
+  }
 
   /**
    * 每帧同步 5 栋建筑屋顶/二层消隐、B01/B04 门扇旋开角、15 处容器翻盖与品质锁扣呼吸灯。
    */
   function updateVisuals(elapsedSeconds, simulation, atmosphere) {
-    // 1) 屋顶与 B05 二层哨台按滞回 blend >= 0.35 精准消隐（登上 B05 二层时恢复显示）
     const hiddenSet = new Set(atmosphere?.roofHiddenBuildingIds || []);
     const playerY = Number(simulation.player.position.y || 0);
     for (const [buildingId, visual] of buildingVisuals.entries()) {
@@ -716,7 +791,6 @@ export function buildSteelboneVillageVisuals({
       }
     }
 
-    // 2) 门扇旋开角度与 B04 暗门解锁指示色
     for (const door of simulation.buildingSystem.getAllDoors()) {
       const visual = doorVisuals.get(door.openingId);
       if (!visual) {
@@ -735,7 +809,6 @@ export function buildSteelboneVillageVisuals({
       }
     }
 
-    // 3) 15 处容器翻盖（0° -> -75°）与锁扣品质脉冲/熄灭
     const pulse = 0.55 + Math.sin(elapsedSeconds * 3.4) * 0.35;
     for (const [containerId, visual] of containerVisuals.entries()) {
       const runtime = simulation.activeVillageContainers.get(containerId);
@@ -759,7 +832,6 @@ export function buildSteelboneVillageVisuals({
       }
     }
 
-    // 4) 篝火柔和摇曳
     bonfireLight.intensity = 2.0 + Math.sin(elapsedSeconds * 7.5) * 0.28;
   }
 
@@ -782,6 +854,8 @@ export function buildSteelboneVillageVisuals({
     doorVisuals,
     containerVisuals,
     bonfireLight,
+    staticInstancedBatchCount,
+    staticInstancedInstanceCount,
     updateVisuals,
     dispose,
   };

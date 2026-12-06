@@ -2,11 +2,11 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` GPU 驱动动画与大世界流式架构）。
 
-- **当前版本**：`v0.1.2.0`
-- **开源通用底座**：`FTCommonTools`（含 `world-streaming`、`anim-texture`、`MultiClipBlendTree`、`WebAudioMixer`、`core-math`、`data-memory` 等 12 个运行期模块）
+- **当前版本**：`v0.1.2.1`
+- **开源通用底座**：`FTCommonTools v0.0.1.14`（含 `world-streaming`、`anim-texture` M2.1 `SocketRegistry`/`BoneSpringPhysics`、`MultiClipBlendTree`、`WebAudioMixer`、`core-math`、`data-memory` 等 12 个运行期模块）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.1.2.0）
+## 核心特性（v0.1.2.1）
 
 1. **钢骨村 · 03 号掩体聚落区（5 栋可探索建筑 + 室内外无缝切换 + 15 处探索点）**：
    - `B01` 03 号掩体安全屋（1.1s 不可重入防爆门旋开）、`B02` 东风-07 停机工坊、`B03` 废品零件库（北侧破窗翻越 + 机械猎犬伏击）、`B04` 废弃诊所（东侧单向内锁暗门）、`B05` 东村口车牌瞭望岗哨（西侧斜坡登顶 3.56m 二层哨台 + `tower_floor_2` 进门消隐）、出生广场篝火/719 深红窄旗与村后 17 座石坟纪念带。
@@ -27,20 +27,22 @@
 
 ## 快速运行
 
+Windows 玩家可直接双击根目录 **`startGame.bat`** 一键启动并自动打开浏览器（默认端口 `5171`，遇占用自动 +1 顺延）。
+
 ```bash
 # 1. （可选）从 CSV 重新生成数据表
 node tools/build-data.mjs
 
-# 2. 运行全部 Node 单元测试（纯逻辑 3C + 大世界漂移 + 商业隔离守卫 + 动作混合树预设）
+# 2. 运行全部 Node 单元测试（纯逻辑 3C + 钢骨村建筑/随机奖励 + 商业隔离守卫 + 一键启动校验）
 node --test tests/*.test.mjs
 
-# 3. 启动本地静态开发服务器（默认 http://127.0.0.1:4173）
-node tools/dev-server.mjs
+# 3. 启动本地静态开发服务器（默认 http://127.0.0.1:5171，支持 --port <N> / --open / --no-commercial）
+node tools/dev-server.mjs --port 5171 --open
 ```
 
 启动后在浏览器访问：
-- 主游戏试玩：`http://127.0.0.1:4173/`
-- GPU 动作混合与纹理检查器：`http://127.0.0.1:4173/tools/anim-blend-editor.html`
+- 主游戏试玩：`http://127.0.0.1:5171/`
+- GPU 动作混合与纹理检查器：`http://127.0.0.1:5171/tools/anim-blend-editor.html`
 
 ## 本地商业资产导出（仅本地已购授权用户）
 

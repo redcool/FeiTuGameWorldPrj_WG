@@ -343,18 +343,18 @@ export class ApocalypseHudController {
       }
     }
 
-    // 轻量性能与大世界漂移探针（含 SharedAssets 钢骨村资产状态）
+    // 轻量性能与大世界漂移探针（v0.1.2.1：精简紧凑排版，确保 1280x800 下尾部零省略号截断）
     if (this.perfMetricsElement && renderMetrics) {
       const logical = this.simulation.getPlayerLogicalPosition();
       const snapshot = this.simulation.worldStreaming.getSnapshot();
       const sharedInfo = renderMetrics.sharedVillageAssets;
       const assetModeTag = sharedInfo?.isLoaded
-        ? `SharedAssets(${sharedInfo.formaLoadedCount}F/${sharedInfo.syntyPropLoadedCount}S)`
+        ? `Shared(${sharedInfo.formaLoadedCount}F/${sharedInfo.syntyPropLoadedCount}S)`
         : renderMetrics.syntyLoaded
           ? 'Synty'
           : '程序化低模';
       this.perfMetricsElement.textContent =
-        `坐标 (${logical.x.toFixed(0)}, ${logical.z.toFixed(0)}) · 区块 ${snapshot.loadedChunkKeys.length} · 漂移 ${snapshot.totalOriginShiftCount} · DC ${renderMetrics.drawCalls} · ${assetModeTag}`;
+        `坐标(${logical.x.toFixed(0)},${logical.z.toFixed(0)}) · ${snapshot.loadedChunkKeys.length}块 · 漂移${snapshot.totalOriginShiftCount} · DC ${renderMetrics.drawCalls} · ${assetModeTag}`;
     }
   }
 }

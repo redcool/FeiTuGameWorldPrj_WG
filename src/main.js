@@ -143,7 +143,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.1.2.0',
+  version: '0.1.2.1',
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
 });
@@ -157,7 +157,7 @@ window.__FEITU_DEBUG__ = {
   logger,
   getStateSummary() {
     return {
-      version: '0.1.2.0',
+      version: '0.1.2.1',
       regionTitle: simulation.getCurrentRegionTitle(),
       logicalPosition: simulation.getPlayerLogicalPosition(),
       playerHealth: simulation.player.health,

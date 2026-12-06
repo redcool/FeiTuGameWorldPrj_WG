@@ -78,6 +78,12 @@ export class WastelandSceneRenderer {
     this.previousPlayerActionElapsedSeconds = 0;
 
     this.sharedMaterials = this.createSharedMaterials();
+    const initialChunkSize = this.simulation.worldStreaming.config.chunkSizeMeters;
+    this.sharedChunkGeometries = {
+      groundPlane: new THREE.PlaneGeometry(initialChunkSize, initialChunkSize),
+      unitBox: new THREE.BoxGeometry(1, 1, 1),
+      rockDodecahedron: new THREE.DodecahedronGeometry(1.0, 0),
+    };
     this.setupLighting();
     this.playerRig = this.createPlayerLinChuanRig();
     this.scene.add(this.playerRig.root);
@@ -908,9 +914,9 @@ export class WastelandSceneRenderer {
     const chunkSize = this.simulation.worldStreaming.config.chunkSizeMeters;
     const isEvenChecker = Math.abs(chunkInfo.chunkX + chunkInfo.chunkZ) % 2 === 0;
 
-    // 100m x 100m 废土荒原地面
+    // 100m x 100m 废土荒原地面（复用共享 PlaneGeometry 避免分块重加载几何体增长）
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(chunkSize, chunkSize),
+      this.sharedChunkGeometries.groundPlane,
       isEvenChecker ? this.sharedMaterials.soilLight : this.sharedMaterials.soilDark
     );
     ground.rotation.x = -Math.PI / 2;
@@ -939,12 +945,13 @@ export class WastelandSceneRenderer {
         sharedVillageAssets: this.sharedVillageAssets,
       });
     } else if (theme === 'highway') {
-      // 区块 (1,0)：废墟柏油公路与废车阵
+      // 区块 (1,0)：废墟柏油公路与废车阵（无商业素材时废车合批为单 InstancedMesh）
       const highwayStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(chunkSize, 0.12, 16),
+        this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.asphalt
       );
       highwayStrip.position.set(50, 0.06, 50);
+      highwayStrip.scale.set(chunkSize, 0.12, 16);
       highwayStrip.receiveShadow = true;
       group.add(highwayStrip);
 
@@ -954,17 +961,29 @@ export class WastelandSceneRenderer {
         ['propSuvWrecked', 70, 44, 0.8],
         ['propCarWrecked', 82, 54, -0.2],
       ];
+      const fallbackWrecks = [];
       for (const [assetKey, vx, vz, rotY] of wreckedVehicleSpecs) {
         if (!placeSyntyProp(assetKey, vx, 0.08, vz, rotY, 1.0)) {
-          const wreck = new THREE.Mesh(
-            new THREE.BoxGeometry(4.6, 1.65, 2.1),
-            this.sharedMaterials.rustMetal
-          );
-          wreck.position.set(vx, 0.85, vz);
-          wreck.rotation.y = rotY;
-          wreck.castShadow = true;
-          group.add(wreck);
+          fallbackWrecks.push([vx, vz, rotY]);
         }
+      }
+      if (fallbackWrecks.length > 0) {
+        const wreckInstanced = new THREE.InstancedMesh(
+          this.sharedChunkGeometries.unitBox,
+          this.sharedMaterials.rustMetal,
+          fallbackWrecks.length
+        );
+        wreckInstanced.castShadow = true;
+        const dummy = new THREE.Object3D();
+        fallbackWrecks.forEach(([vx, vz, rotY], idx) => {
+          dummy.position.set(vx, 0.85, vz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.set(4.6, 1.65, 2.1);
+          dummy.updateMatrix();
+          wreckInstanced.setMatrixAt(idx, dummy.matrix);
+        });
+        wreckInstanced.instanceMatrix.needsUpdate = true;
+        group.add(wreckInstanced);
       }
       placeSyntyProp('propRoadBarrier', 38, 0.08, 53, 0.1, 1.1);
       placeSyntyProp('propRoadBarrier', 62, 0.08, 48, -0.2, 1.1);
@@ -972,10 +991,11 @@ export class WastelandSceneRenderer {
     } else if (theme === 'qingyan') {
       // 区块 (2,0)：青岩镇西入口废墟建筑群（汽修厂、五金店、破损商铺）
       const streetStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(chunkSize, 0.12, 14),
+        this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.asphalt
       );
       streetStrip.position.set(50, 0.06, 50);
+      streetStrip.scale.set(chunkSize, 0.12, 14);
       group.add(streetStrip);
 
       const hasShop = placeSyntyProp('bldShopMedium', 28, 0, 66, Math.PI, 1.0);
@@ -993,24 +1013,32 @@ export class WastelandSceneRenderer {
           [36, 32, 15, 7.0, 10],
           [66, 33, 14, 6.4, 9],
         ];
-        for (const [bx, bz, bw, bh, bd] of buildingSpecs) {
-          const building = new THREE.Mesh(
-            new THREE.BoxGeometry(bw, bh, bd),
-            this.sharedMaterials.concrete
-          );
-          building.position.set(bx, bh * 0.5, bz);
-          building.castShadow = true;
-          building.receiveShadow = true;
-          group.add(building);
-        }
+        const bldInstanced = new THREE.InstancedMesh(
+          this.sharedChunkGeometries.unitBox,
+          this.sharedMaterials.concrete,
+          buildingSpecs.length
+        );
+        bldInstanced.castShadow = true;
+        bldInstanced.receiveShadow = true;
+        const dummy = new THREE.Object3D();
+        buildingSpecs.forEach(([bx, bz, bw, bh, bd], idx) => {
+          dummy.position.set(bx, bh * 0.5, bz);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(bw, bh, bd);
+          dummy.updateMatrix();
+          bldInstanced.setMatrixAt(idx, dummy.matrix);
+        });
+        bldInstanced.instanceMatrix.needsUpdate = true;
+        group.add(bldInstanced);
       }
     } else if (theme === 'baihe_boss') {
       // 区块 (2,1)：白河断桥前哨 Boss 试炼场
       const bridgeDeck = new THREE.Mesh(
-        new THREE.BoxGeometry(26, 0.45, 74),
+        this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.concrete
       );
       bridgeDeck.position.set(50, 0.22, 52);
+      bridgeDeck.scale.set(26, 0.45, 74);
       bridgeDeck.receiveShadow = true;
       group.add(bridgeDeck);
 
@@ -1021,17 +1049,25 @@ export class WastelandSceneRenderer {
       placeSyntyProp('propBarricadeConcrete', 44, 0.45, 36, 0.05, 1.2);
       placeSyntyProp('propBarricadeConcrete', 56, 0.45, 36, -0.05, 1.2);
 
+      const pillarInstanced = new THREE.InstancedMesh(
+        this.sharedChunkGeometries.unitBox,
+        this.sharedMaterials.rustMetal,
+        6
+      );
+      pillarInstanced.castShadow = true;
+      const pillarDummy = new THREE.Object3D();
+      let pillarIdx = 0;
       for (const pillarZ of [24, 52, 78]) {
-        const leftPillar = new THREE.Mesh(
-          new THREE.BoxGeometry(2.2, 5.2, 2.2),
-          this.sharedMaterials.rustMetal
-        );
-        leftPillar.position.set(37, 2.6, pillarZ);
-        leftPillar.castShadow = true;
-        const rightPillar = leftPillar.clone();
-        rightPillar.position.x = 63;
-        group.add(leftPillar, rightPillar);
+        for (const pillarX of [37, 63]) {
+          pillarDummy.position.set(pillarX, 2.6, pillarZ);
+          pillarDummy.rotation.set(0, 0, 0);
+          pillarDummy.scale.set(2.2, 5.2, 2.2);
+          pillarDummy.updateMatrix();
+          pillarInstanced.setMatrixAt(pillarIdx++, pillarDummy.matrix);
+        }
       }
+      pillarInstanced.instanceMatrix.needsUpdate = true;
+      group.add(pillarInstanced);
 
       const arenaRing = new THREE.Mesh(
         new THREE.RingGeometry(22.6, 24.0, 48),
@@ -1046,19 +1082,32 @@ export class WastelandSceneRenderer {
       arenaRing.position.set(50, 0.5, 58);
       group.add(arenaRing);
     } else {
-      // 外围荒原区块点缀风化废墟立柱与碎石
+      // 外围荒原区块点缀风化废墟立柱与碎石（回退岩石统一单 InstancedMesh 合批）
+      const fallbackRocks = [];
       for (let rockIndex = 0; rockIndex < 5; rockIndex += 1) {
         const rx = 18 + ((rockIndex * 23 + Math.abs(chunkInfo.chunkX) * 11) % 68);
         const rz = 16 + ((rockIndex * 19 + Math.abs(chunkInfo.chunkZ) * 17) % 68);
         if (!placeSyntyProp('propRubble', rx, 0, rz, rockIndex * 1.1, 2.1)) {
-          const rock = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(1.6 + (rockIndex % 3) * 0.8, 0),
-            this.sharedMaterials.concrete
-          );
-          rock.position.set(rx, 0.9, rz);
-          rock.castShadow = true;
-          group.add(rock);
+          fallbackRocks.push([rx, rz, 1.6 + (rockIndex % 3) * 0.8]);
         }
+      }
+      if (fallbackRocks.length > 0) {
+        const rockInstanced = new THREE.InstancedMesh(
+          this.sharedChunkGeometries.rockDodecahedron,
+          this.sharedMaterials.concrete,
+          fallbackRocks.length
+        );
+        rockInstanced.castShadow = true;
+        const rockDummy = new THREE.Object3D();
+        fallbackRocks.forEach(([rx, rz, radius], idx) => {
+          rockDummy.position.set(rx, 0.9, rz);
+          rockDummy.rotation.set(0, idx * 0.9, 0);
+          rockDummy.scale.setScalar(radius);
+          rockDummy.updateMatrix();
+          rockInstanced.setMatrixAt(idx, rockDummy.matrix);
+        });
+        rockInstanced.instanceMatrix.needsUpdate = true;
+        group.add(rockInstanced);
       }
     }
 
@@ -1738,6 +1787,12 @@ export class WastelandSceneRenderer {
       totalShakeTriggers: this.totalShakeTriggers,
       syntyLoaded: this.syntyCatalog.hasSyntyAssets,
       sharedVillageAssets: this.sharedVillageAssets.getSummary(),
+      steelboneInstancedBatches: this.steelboneVillageHandle
+        ? {
+            batches: this.steelboneVillageHandle.staticInstancedBatchCount,
+            instances: this.steelboneVillageHandle.staticInstancedInstanceCount,
+          }
+        : null,
       boneTextureSummary: this.syntyCatalog.getBoneTextureSummary(),
     };
   }

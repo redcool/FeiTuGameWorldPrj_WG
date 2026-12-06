@@ -1,14 +1,21 @@
 // StabilityAndSyncGuard.test.mjs — 验证 T-20261205-023 / T-20261204-003 稳定性、相对路径与 FTCommonTools v0.0.1.9 同步基线。
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { createWindowInputGuard } from '../src/core/WindowInputGuard.js';
+import {
+  STANDARD_SOCKET_SPECS,
+  createSocketMatrixBuffer,
+} from '../vendor/FTCommonTools/anim-texture/SocketRegistry.js';
+import { createBoneSpringChainSolver } from '../vendor/FTCommonTools/anim-texture/BoneSpringPhysics.js';
 import { createDeterministicRandomGenerator } from '../vendor/FTCommonTools/core-math/DeterministicRandomGenerator.js';
 import { createAlignedStructLayout } from '../vendor/FTCommonTools/data-memory/AlignedStructLayout.js';
 import { createResourceRegistry } from '../vendor/FTCommonTools/data-memory/ResourceRegistry.js';
@@ -167,4 +174,95 @@ test('FTCommonTools v0.0.1.9 全部 12 个运行期模块已同步且 core-math 
   assert.equal(typeof registry.acquireAsync, 'function');
   assert.equal(typeof registry.releaseByTag, 'function');
   assert.equal(typeof registry.evictUnusedByLru, 'function');
+});
+
+test('根目录 startGame.bat 符合一键启动规范（端口 5171、chcp 65001、--port --open、无绝对盘符路径）', async () => {
+  const batPath = path.join(projectRoot, 'startGame.bat');
+  assert.equal(existsSync(batPath), true, '根目录必须存在 startGame.bat');
+  const batText = await readFile(batPath, 'utf8');
+  assert.ok(batText.includes('chcp 65001'), 'startGame.bat 必须启用 UTF-8 控制台编码');
+  assert.ok(batText.includes('cd /d "%~dp0"'), 'startGame.bat 必须切换至脚本所在根目录');
+  assert.ok(batText.includes('where node'), 'startGame.bat 必须检测 Node.js 可用性');
+  assert.ok(batText.includes('FT_PORT=5171'), 'FeiTuGameWorld 专属默认端口必须为 5171');
+  assert.ok(
+    batText.includes('node tools/dev-server.mjs --port %FT_PORT% --open'),
+    'startGame.bat 必须通过 dev-server.mjs --port --open 拉起浏览器'
+  );
+  assert.equal(/(?:^|['"`\s])[A-Za-z]:[\\/]/.test(batText), false, 'startGame.bat 不得包含绝对盘符路径');
+});
+
+test('tools/dev-server.mjs 支持 --port 与端口占用自动 +1 顺延，且 --no-commercial 返回正确可用性标记', async () => {
+  // 先在临时随机端口占坑，再启动 dev-server.mjs --port <occupied> 验证自动顺延 +1
+  const blocker = net.createServer();
+  await new Promise((resolve) => blocker.listen(0, '127.0.0.1', resolve));
+  const occupiedPort = blocker.address().port;
+
+  const child = spawn(
+    process.execPath,
+    [path.join(projectRoot, 'tools/dev-server.mjs'), '--port', String(occupiedPort), '--no-commercial'],
+    { cwd: projectRoot, stdio: ['ignore', 'pipe', 'pipe'] }
+  );
+
+  try {
+    const readyLine = await new Promise((resolve, reject) => {
+      let stdoutBuffer = '';
+      const timer = setTimeout(() => reject(new Error('dev-server 启动超时')), 5000);
+      child.stdout.on('data', (chunk) => {
+        stdoutBuffer += String(chunk);
+        const match = stdoutBuffer.match(/FEITU_DEV_SERVER_READY:\s*(http:\/\/127\.0\.0\.1:(\d+))/);
+        if (match) {
+          clearTimeout(timer);
+          resolve({ url: match[1], boundPort: Number(match[2]) });
+        }
+      });
+      child.once('exit', (code) => {
+        clearTimeout(timer);
+        reject(new Error(`dev-server 异常退出: code=${code}`));
+      });
+    });
+
+    assert.equal(readyLine.boundPort, occupiedPort + 1, '端口被占时应自动 +1 顺延监听');
+
+    const payload = await new Promise((resolve, reject) => {
+      http
+        .get(`${readyLine.url}/__asset-availability.json`, (res) => {
+          let body = '';
+          res.on('data', (c) => (body += c));
+          res.on('end', () => resolve(JSON.parse(body)));
+        })
+        .on('error', reject);
+    });
+    assert.equal(payload.commercialDisabled, true);
+    assert.equal(payload.hasSharedAssets, false);
+  } finally {
+    child.kill();
+    await new Promise((resolve) => blocker.close(resolve));
+  }
+});
+
+test('FTCommonTools v0.0.1.14（M2.1 SocketRegistry & BoneSpringPhysics）已同步且钢骨村静物合批与旗杆落地就绪', async () => {
+  const socketKeys = Object.keys(STANDARD_SOCKET_SPECS);
+  assert.ok(socketKeys.length >= 5, '标准挂点表至少应包含 5 个挂点');
+  const socketBuf = createSocketMatrixBuffer(socketKeys.length);
+  assert.equal(socketBuf.worldMatrixArrayBuffer.byteLength % 16, 0);
+  assert.equal(socketBuf.verifyAlignment().valid, true);
+
+  const springChain = createBoneSpringChainSolver({
+    segments: [
+      { restLocalOffset: { x: 0, y: -0.35, z: -0.05 } },
+      { restLocalOffset: { x: 0, y: -0.35, z: -0.05 } },
+    ],
+    stiffness: 110,
+    dampingRatio: 0.55,
+  });
+  assert.equal(typeof springChain.step, 'function');
+  assert.equal(typeof springChain.applyOriginShift, 'function');
+
+  const villageBuilderSource = await readFile(
+    path.join(projectRoot, 'src/render/SteelboneVillageBuilder.js'),
+    'utf8'
+  );
+  assert.ok(villageBuilderSource.includes('queueStaticBox'), '钢骨村静态墙柱/箱体应走按材质分桶合批');
+  assert.ok(villageBuilderSource.includes('new THREE.InstancedMesh'), '钢骨村应使用 InstancedMesh 压缩 DrawCalls');
+  assert.ok(villageBuilderSource.includes('flagpoleMesh'), '719 深红旗必须绑定落地重钢旗杆');
 });

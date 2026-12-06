@@ -1,15 +1,51 @@
-// dev-server.mjs — 《废土中的正义》零依赖本地静态开发服务器（支持 /shared-assets/* 零拷贝挂载与 --no-commercial 洁净回退验证）。
+// dev-server.mjs — 《废土中的正义》零依赖本地静态开发服务器。
+// 支持：
+//   - /shared-assets/* 零拷贝挂载与 /__asset-availability.json 零 404 门禁
+//   - --port <N>（默认 5171，遇端口占用自动 +1 顺延，最多尝试 32 次）
+//   - --open（监听就绪后自动拉起系统默认浏览器）
+//   - --no-commercial（洁净无商业素材程序化回退验证）
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, '..');
 const sharedAssetsRoot = path.resolve(projectRoot, '..', 'SharedAssets');
-const port = Number(process.env.PORT || 4173);
-const disableCommercialAssets = process.argv.includes('--no-commercial');
+const DEFAULT_PORT = 5171;
+const MAX_PORT_SCAN_ATTEMPTS = 32;
+
+function parseCliOptions(argv) {
+  let requestedPort = Number(process.env.PORT || DEFAULT_PORT);
+  let openBrowser = false;
+  let disableCommercialAssets = false;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--no-commercial') {
+      disableCommercialAssets = true;
+    } else if (token === '--open') {
+      openBrowser = true;
+    } else if (token === '--port' && argv[index + 1]) {
+      const parsed = Number(argv[index + 1]);
+      if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) {
+        requestedPort = parsed;
+      }
+      index += 1;
+    } else if (token.startsWith('--port=')) {
+      const parsed = Number(token.slice('--port='.length));
+      if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) {
+        requestedPort = parsed;
+      }
+    }
+  }
+
+  return { requestedPort, openBrowser, disableCommercialAssets };
+}
+
+const { requestedPort, openBrowser, disableCommercialAssets } = parseCliOptions(process.argv.slice(2));
 
 const COMMERCIAL_RELATIVE_PREFIXES = Object.freeze([
   'assets/models/synty/',
@@ -23,6 +59,7 @@ const mimeTypes = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -34,7 +71,7 @@ const mimeTypes = {
   '.wav': 'audio/wav',
 };
 
-// 按相对路径尝试接入 FTCommonTools v0.0.1.9 的 /shared-assets/* 挂载器；独立克隆缺失兄弟目录时安静跳过
+// 按相对路径尝试接入 FTCommonTools 的 /shared-assets/* 挂载器；独立克隆缺失兄弟目录时安静跳过
 let handleSharedAssetsMount = null;
 const staticAssetMountScript = path.resolve(
   projectRoot,
@@ -67,6 +104,25 @@ function buildAssetAvailabilityPayload() {
     hasWrenchGlb: checkLocalAsset('assets/models/synty/weapon_wrench.glb'),
     hasSharedAssets: !disableCommercialAssets && fs.existsSync(sharedAssetsRoot),
   };
+}
+
+function openUrlInDefaultBrowser(targetUrl) {
+  try {
+    let child = null;
+    if (process.platform === 'win32') {
+      child = spawn('cmd', ['/c', 'start', '', targetUrl], {
+        detached: true,
+        stdio: 'ignore',
+      });
+    } else if (process.platform === 'darwin') {
+      child = spawn('open', [targetUrl], { detached: true, stdio: 'ignore' });
+    } else {
+      child = spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' });
+    }
+    child?.unref();
+  } catch (_error) {
+    // 无法拉起浏览器时不阻塞开发服务器运行
+  }
 }
 
 const server = http.createServer(async (request, response) => {
@@ -130,7 +186,27 @@ const server = http.createServer(async (request, response) => {
   fs.createReadStream(targetFile).pipe(response);
 });
 
-server.listen(port, '127.0.0.1', () => {
-  const modeLabel = disableCommercialAssets ? ' [NO-COMMERCIAL FALLBACK]' : '';
-  console.log(`FEITU_DEV_SERVER_READY: http://127.0.0.1:${port}${modeLabel}`);
+let activePort = requestedPort;
+let retryCount = 0;
+
+server.on('error', (error) => {
+  if (error && error.code === 'EADDRINUSE' && retryCount < MAX_PORT_SCAN_ATTEMPTS) {
+    retryCount += 1;
+    activePort = requestedPort + retryCount;
+    server.listen(activePort, '127.0.0.1');
+    return;
+  }
+  console.error(`[FEITU_DEV_SERVER_ERROR] ${error?.message || error}`);
+  process.exit(1);
 });
+
+server.on('listening', () => {
+  const modeLabel = disableCommercialAssets ? ' [NO-COMMERCIAL FALLBACK]' : '';
+  const url = `http://127.0.0.1:${activePort}`;
+  console.log(`FEITU_DEV_SERVER_READY: ${url}${modeLabel}`);
+  if (openBrowser) {
+    openUrlInDefaultBrowser(`${url}/`);
+  }
+});
+
+server.listen(activePort, '127.0.0.1');
