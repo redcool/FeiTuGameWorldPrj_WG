@@ -3,6 +3,14 @@
 
 import { createWorldStreamingOrchestrator } from '../../vendor/FTCommonTools/world-streaming/WorldStreamingOrchestrator.js';
 import {
+  ACTION_BITS,
+  createEntityControlRouter,
+  createLadderClimbAndRollController,
+  createManualInputSource,
+  createOpticsSpotterRig,
+  hasActionBit,
+} from '../../vendor/FTEngine/traversal-optics-kit/index.js';
+import {
   getAllLootRewards,
   getChunkContentDefinition,
   getEnemyDefinitionById,
@@ -10,9 +18,14 @@ import {
   resolveRegionDisplayName,
 } from '../data/WastelandDataRepository.js';
 import {
+  EXTERIOR_WORLD_POIS,
   PLAYER_COLLISION_RADIUS_METERS,
   STEELBONE_CHUNK_KEY,
   STEELBONE_CONTAINERS,
+  STEELBONE_LADDERS,
+  STEELBONE_MEMORIAL_POINT,
+  STEELBONE_OPTICS_TARGETS,
+  STEELBONE_PROLOGUE_NPCS,
 } from './SteelboneVillageBlueprint.js';
 import { createBuildingCollisionAndZoneSystem } from './BuildingCollisionAndZoneSystem.js';
 import {
@@ -21,11 +34,14 @@ import {
   createDeterministicLootManager,
   LOOT_RARITY_META,
 } from './DeterministicLootSystem.js';
+import { createInitialHeroProfile, createInitialWorldSave } from './WorldSaveSchema.js';
+import { createSteelbonePrologueDirector } from './SteelbonePrologueDirector.js';
 
 export const PLAYER_ACTION_STATES = Object.freeze({
   IDLE: 'idle',
   MOVE: 'move',
   ROLL: 'roll',
+  CLIMB: 'climb',
   ATTACK_LIGHT: 'attackLight',
   ATTACK_HEAVY: 'attackHeavy',
   STAGGER: 'stagger',
@@ -126,19 +142,42 @@ export function createWastelandCombatSimulation(options = {}) {
   const defeatedEnemySpawnIds = new Set();
   const visitedSpecialInteractionIds = new Set();
 
-  // 钢骨村 5 栋可进建筑碰撞/滞回系统 + 确定性 4 档防 SL 随机奖励管理器
+  // Phase 0 联机防债（GD-GW-NET-001 第六章）：双层存档拆分（世界进度 WorldSave + 角色档案 HeroProfile）
+  const worldSave = createInitialWorldSave({
+    worldSeed: options.worldSeed ?? 20261206,
+    worldName: options.worldName,
+  });
+  const heroProfile = createInitialHeroProfile({
+    playerUid: options.playerUid ?? 'local_host',
+  });
+  const prologueDirector = createSteelbonePrologueDirector(worldSave);
+
+  // 钢骨村 5 栋可进建筑碰撞/滞回系统 + 确定性 4 档防 SL 随机奖励管理器（预留 playerUid 盐值）
   const buildingSystem = createBuildingCollisionAndZoneSystem();
   const lootManager = createDeterministicLootManager({
-    worldSeed: options.worldSeed ?? 20261206,
+    worldSeed: worldSave.worldSeed,
+    playerUid: heroProfile.playerUid,
     lootRewardRows: getAllLootRewards(),
   });
+
+  // 接入 FTEngine W1：统一输入解耦（单人即 1 人房间）+ 铁梯攀爬/翻滚状态机 + 哨塔望远镜光学标定构件
+  const entityControlRouter = createEntityControlRouter();
+  const manualInputSource = createManualInputSource({ id: 'local_manual', slotId: 'player_0' });
+  let controlledEntityId = 'hero_linchuan';
+  let simulationTick = 0;
+  let mechTestingArenaUnlocked = false;
+  let lastPerfectDodgeCount = 0;
 
   // 当前已加载区块的运行期实体表（按 chunkKey 分组，便于卸载与原点漂移平移）
   const chunkEntitiesByKey = new Map();
   const activeEnemies = new Map();
   const activeScavengeNodes = new Map();
   const activeVillageContainers = new Map();
+  const activeVillageNpcs = new Map();
+  const activeExplosiveBarrels = new Map();
+  const explodedBarrelIds = new Set();
   const activeShelters = new Map();
+  let activeMemorialPoint = null;
   let activeBossZone = null;
   let b03AmbushTriggered = false;
   let b02WorkbenchVisited = false;
@@ -172,7 +211,84 @@ export function createWastelandCombatSimulation(options = {}) {
     activeShelterName: '03 号掩体安全点',
     activeShelterLogicalPosition: { x: 50, y: 0, z: 55.8 },
     totalRespawnCount: 0,
+    perfectDodgeCreditedInCurrentRoll: false,
   };
+
+  // 注册单人主角实体至统一控制路由器（Phase 0 解耦：v0.3 可零重写挂载四主角/AI/2P 手柄）
+  const entitiesById = new Map([['hero_linchuan', player]]);
+  entityControlRouter.registerEntity('hero_linchuan');
+  entityControlRouter.bindSlotToSource('player_0', manualInputSource);
+  entityControlRouter.assignSlotToEntity('player_0', 'hero_linchuan');
+
+  const traversalController = createLadderClimbAndRollController({
+    defaultClimbSpeedMetersPerSec: 2.35,
+    defaultFastSlideSpeedMetersPerSec: 6.2,
+    defaultRollDurationSeconds: 0.48,
+    defaultRollSpeedMetersPerSec: 9.4,
+    defaultRollStaminaCost: 22,
+    defaultInvulnerabilityStartSeconds: 0.0,
+    defaultInvulnerabilityEndSeconds: 0.38,
+    defaultPerfectDodgeStaminaRefund: 10,
+    onPerfectDodge: ({ staminaRefund }) => {
+      creditPerfectDodge(staminaRefund);
+    },
+  });
+
+  const opticsSpotter = createOpticsSpotterRig({
+    zoomLevels: [1, 2.5, 5],
+    baseFovDegrees: 54,
+    chunkSizeMeters,
+    onTargetSpotted: (spotRecord) => {
+      handleOpticsTargetSpotted(spotRecord);
+    },
+  });
+
+  function creditPerfectDodge(staminaRefund = 10) {
+    if (player.perfectDodgeCreditedInCurrentRoll) {
+      return;
+    }
+    player.perfectDodgeCreditedInCurrentRoll = true;
+    lastPerfectDodgeCount += 1;
+    player.energy = Math.min(player.maxEnergy, player.energy + staminaRefund);
+    prologueDirector.recordPerfectRoll();
+    emit('perfectDodge', {
+      staminaRefund,
+      totalPerfectDodges: lastPerfectDodgeCount,
+      position: { ...player.position },
+    });
+    emit('narrativeToast', {
+      title: '精准翻滚！',
+      message: `无敌帧极限闪避攻击，金闪返还 +${staminaRefund} 精力！`,
+      tone: 'safe',
+    });
+  }
+
+  function handleOpticsTargetSpotted(spotRecord) {
+    const outcome = prologueDirector.recordOpticsSpot(spotRecord);
+    const blueprintTarget = STEELBONE_OPTICS_TARGETS.find(
+      (entry) => entry.targetId === spotRecord.targetId
+    );
+    emit('opticsTargetSpotted', { spotRecord, outcome });
+    if (blueprintTarget) {
+      emit('narrativeToast', {
+        title: `光学标定 (${outcome.spottedCount}/${outcome.totalRequiredSpots})`,
+        message: blueprintTarget.narrativeHint,
+        tone: outcome.zhangYuanTriggered ? 'warning' : 'rare',
+      });
+    } else {
+      emit('narrativeToast', {
+        title: '远距光学标定',
+        message: `已标定 ${spotRecord.label || spotRecord.targetId}（方位 ${spotRecord.azimuthDeg.toFixed(0)}° / 距离 ${spotRecord.distanceMeters.toFixed(0)}m）`,
+        tone: 'info',
+      });
+    }
+    if (outcome.zhangYuanTriggered) {
+      emit('zhangYuanArrived', {
+        flags: { ...worldSave.flags },
+        spotRecord,
+      });
+    }
+  }
 
   let deathDecisionState = {
     isOpen: false,
@@ -226,6 +342,21 @@ export function createWastelandCombatSimulation(options = {}) {
     }
 
     buildingSystem.translateAllByOffset(offsetX, offsetZ);
+    traversalController.applyOriginShift(offsetX, offsetZ);
+    opticsSpotter.applyOriginShift(offsetX, offsetZ);
+
+    for (const npc of activeVillageNpcs.values()) {
+      npc.position.x += offsetX;
+      npc.position.z += offsetZ;
+    }
+    if (activeMemorialPoint) {
+      activeMemorialPoint.position.x += offsetX;
+      activeMemorialPoint.position.z += offsetZ;
+    }
+    for (const barrel of activeExplosiveBarrels.values()) {
+      barrel.position.x += offsetX;
+      barrel.position.z += offsetZ;
+    }
 
     for (const shelter of activeShelters.values()) {
       shelter.position.x += offsetX;
@@ -250,6 +381,8 @@ export function createWastelandCombatSimulation(options = {}) {
       shelterIds: [],
       hasBossZone: false,
       hasSteelboneVillage: false,
+      ladderIds: [],
+      barrelIds: [],
     };
 
     if (chunkInfo.key === STEELBONE_CHUNK_KEY) {
@@ -271,7 +404,122 @@ export function createWastelandCombatSimulation(options = {}) {
           claimedResult: null,
         });
       }
+      for (const ladderSpec of STEELBONE_LADDERS) {
+        traversalController.registerLadder({
+          ...ladderSpec,
+          basePos: {
+            x: renderOrigin.x + ladderSpec.basePos.x,
+            y: ladderSpec.basePos.y,
+            z: renderOrigin.z + ladderSpec.basePos.z,
+          },
+          topPos: {
+            x: renderOrigin.x + ladderSpec.topPos.x,
+            y: ladderSpec.topPos.y,
+            z: renderOrigin.z + ladderSpec.topPos.z,
+          },
+          topExitPos: {
+            x: renderOrigin.x + ladderSpec.topExitPos.x,
+            y: ladderSpec.topExitPos.y,
+            z: renderOrigin.z + ladderSpec.topExitPos.z,
+          },
+          bottomExitPos: {
+            x: renderOrigin.x + ladderSpec.bottomExitPos.x,
+            y: ladderSpec.bottomExitPos.y,
+            z: renderOrigin.z + ladderSpec.bottomExitPos.z,
+          },
+        });
+        createdHandle.ladderIds.push(ladderSpec.id);
+      }
+
+      activeVillageNpcs.clear();
+      for (const npcSpec of STEELBONE_PROLOGUE_NPCS) {
+        activeVillageNpcs.set(npcSpec.npcId, {
+          ...npcSpec,
+          chunkKey: chunkInfo.key,
+          position: {
+            x: renderOrigin.x + npcSpec.localPosition.x,
+            y: npcSpec.localPosition.y || 0,
+            z: renderOrigin.z + npcSpec.localPosition.z,
+          },
+        });
+      }
+
+      activeMemorialPoint = {
+        ...STEELBONE_MEMORIAL_POINT,
+        chunkKey: chunkInfo.key,
+        position: {
+          x: renderOrigin.x + STEELBONE_MEMORIAL_POINT.localPosition.x,
+          y: 0,
+          z: renderOrigin.z + STEELBONE_MEMORIAL_POINT.localPosition.z,
+        },
+      };
+
+      for (const spotSpec of STEELBONE_OPTICS_TARGETS) {
+        opticsSpotter.registerSpottableTarget({
+          targetId: spotSpec.targetId,
+          label: spotSpec.label,
+          threatTag: spotSpec.threatTag,
+          position: {
+            x: renderOrigin.x + spotSpec.localPosition.x,
+            y: spotSpec.localPosition.y,
+            z: renderOrigin.z + spotSpec.localPosition.z,
+          },
+        });
+      }
       createdHandle.hasSteelboneVillage = true;
+    }
+
+    // 加载村外 4 区块（1,0 / 2,0 / 2,1 / -1,0）L2 可攀爬变电站观测台与 L3 可点爆警示油桶
+    const exteriorPoi = EXTERIOR_WORLD_POIS[chunkInfo.key];
+    if (exteriorPoi) {
+      if (exteriorPoi.l2ClimbableSubstation) {
+        const sub = exteriorPoi.l2ClimbableSubstation;
+        buildingSystem.registerExteriorPlatform(chunkInfo.key, sub.platformBox, renderOrigin);
+        if (sub.ladder) {
+          traversalController.registerLadder({
+            ...sub.ladder,
+            basePos: {
+              x: renderOrigin.x + sub.ladder.basePos.x,
+              y: sub.ladder.basePos.y,
+              z: renderOrigin.z + sub.ladder.basePos.z,
+            },
+            topPos: {
+              x: renderOrigin.x + sub.ladder.topPos.x,
+              y: sub.ladder.topPos.y,
+              z: renderOrigin.z + sub.ladder.topPos.z,
+            },
+            topExitPos: {
+              x: renderOrigin.x + sub.ladder.topExitPos.x,
+              y: sub.ladder.topExitPos.y,
+              z: renderOrigin.z + sub.ladder.topExitPos.z,
+            },
+            bottomExitPos: {
+              x: renderOrigin.x + sub.ladder.bottomExitPos.x,
+              y: sub.ladder.bottomExitPos.y,
+              z: renderOrigin.z + sub.ladder.bottomExitPos.z,
+            },
+          });
+          createdHandle.ladderIds.push(sub.ladder.id);
+        }
+      }
+      if (Array.isArray(exteriorPoi.l3ExplosiveBarrels)) {
+        for (const bSpec of exteriorPoi.l3ExplosiveBarrels) {
+          if (explodedBarrelIds.has(bSpec.barrelId)) {
+            continue;
+          }
+          activeExplosiveBarrels.set(bSpec.barrelId, {
+            barrelId: bSpec.barrelId,
+            chunkKey: chunkInfo.key,
+            exploded: false,
+            position: {
+              x: renderOrigin.x + bSpec.localX,
+              y: 0,
+              z: renderOrigin.z + bSpec.localZ,
+            },
+          });
+          createdHandle.barrelIds.push(bSpec.barrelId);
+        }
+      }
     }
 
     for (const shelterSpec of content.shelters) {
@@ -411,7 +659,19 @@ export function createWastelandCombatSimulation(options = {}) {
       if (handle.hasSteelboneVillage && chunkInfo.key === STEELBONE_CHUNK_KEY) {
         buildingSystem.unloadSteelboneChunk();
         activeVillageContainers.clear();
+        activeVillageNpcs.clear();
+        activeMemorialPoint = null;
+        for (const spotSpec of STEELBONE_OPTICS_TARGETS) {
+          opticsSpotter.unregisterSpottableTarget(spotSpec.targetId);
+        }
       }
+      for (const ladderId of handle.ladderIds || []) {
+        traversalController.unregisterLadder(ladderId);
+      }
+      for (const barrelId of handle.barrelIds || []) {
+        activeExplosiveBarrels.delete(barrelId);
+      }
+      buildingSystem.unregisterExteriorPlatform(chunkInfo.key);
     }
     chunkEntitiesByKey.delete(chunkInfo.key);
     emit('chunkUnloaded', { chunkInfo });
@@ -464,8 +724,31 @@ export function createWastelandCombatSimulation(options = {}) {
     return false;
   }
 
+  function isMechPilotAllowed() {
+    return Boolean(mechTestingArenaUnlocked || worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED);
+  }
+
+  function enterMechTestingArena() {
+    mechTestingArenaUnlocked = true;
+    setMechPilotMode(true);
+    emit('narrativeToast', {
+      title: '演武 · 机甲测试场',
+      message: '已解锁 71 骨东风-07 外骨骼试驾测试（按 M 可随时切换徒步/机甲）。',
+      tone: 'rare',
+    });
+    return true;
+  }
+
   function toggleMechPilotMode() {
     if (!isPlayerAlive()) {
+      return false;
+    }
+    if (!player.isPilotingMech && !isMechPilotAllowed()) {
+      emit('narrativeToast', {
+        title: '正典序章 · 徒步求生',
+        message: '钢骨村序章为纯徒步阶段；可点击右上「演武测试场」试驾东风-07，或完成哨塔启程后解锁。',
+        tone: 'info',
+      });
       return false;
     }
     player.isPilotingMech = !player.isPilotingMech;
@@ -475,6 +758,9 @@ export function createWastelandCombatSimulation(options = {}) {
 
   function setMechPilotMode(pilotingMech) {
     const nextValue = Boolean(pilotingMech);
+    if (nextValue) {
+      mechTestingArenaUnlocked = true;
+    }
     if (player.isPilotingMech === nextValue) {
       return;
     }
@@ -531,6 +817,7 @@ export function createWastelandCombatSimulation(options = {}) {
     player.actionState = PLAYER_ACTION_STATES.ROLL;
     player.actionElapsedSeconds = 0;
     player.actionDurationSeconds = 0.48;
+    player.perfectDodgeCreditedInCurrentRoll = false;
 
     const length = Math.hypot(moveWorldX, moveWorldZ);
     if (length > 0.05) {
@@ -651,8 +938,19 @@ export function createWastelandCombatSimulation(options = {}) {
     return true;
   }
 
-  function tryApplyEnemyDamageToPlayer(attackerPower) {
-    if (!isPlayerAlive() || isPlayerInvulnerable()) {
+  function tryApplyEnemyDamageToPlayer(attackerPower, attackEventId = null) {
+    if (!isPlayerAlive()) {
+      return false;
+    }
+    if (isPlayerInvulnerable()) {
+      // 翻滚无敌帧闪避敌方攻击 -> 触发精准翻滚金闪 + 返还 10 精力并打卡学习关翻滚动作
+      if (player.actionState === PLAYER_ACTION_STATES.ROLL && player.actionElapsedSeconds <= 0.38) {
+        traversalController.evaluateIncomingAttack({
+          attackId: attackEventId || `atk_${simulationTick}`,
+          position: player.position,
+        });
+        creditPerfectDodge(10);
+      }
       return false;
     }
 
@@ -762,6 +1060,12 @@ export function createWastelandCombatSimulation(options = {}) {
       return null;
     }
 
+    if (!worldSave.openedContainerIds.includes(container.containerId)) {
+      worldSave.openedContainerIds.push(container.containerId);
+    }
+    heroProfile.pityCounter = lootManager.getPityCounter();
+    prologueDirector.recordContainerLooted();
+
     if (container.legacyLootTableId) {
       lootedNodeIds.add(container.legacyLootTableId);
     }
@@ -835,17 +1139,22 @@ export function createWastelandCombatSimulation(options = {}) {
       return { triggered: true, kind: 'terminal', container };
     }
 
-    // 特殊交互点 2：东风-07 停机工坊整备台
+    // 特殊交互点 2：旧车床修械棚整备台（罗拓磨刃强化 + 10kg 单兵负重整备）
     if (container.interactionKind === 'workbench') {
       visitedSpecialInteractionIds.add(container.containerId);
       b02WorkbenchVisited = true;
-      emit('workbenchActivated', { container });
+      heroProfile.weaponBladeHoned = true;
+      heroProfile.carryWeightKg = 6.8;
+      player.baseAttackPower = Math.max(player.baseAttackPower, 32);
+      prologueDirector.recordLoadoutEquipped();
+      emit('workbenchActivated', { container, heroProfile: { ...heroProfile } });
+      emit('loadoutUpdated', { heroProfile: { ...heroProfile } });
       emit('narrativeToast', {
         title: container.displayName,
-        message: container.narrativeMessage || '东风-07 整备回路诊断就绪。',
-        tone: 'info',
+        message: container.narrativeMessage || '已完成半熔砍刀磨刃强化与快捷槽整备。',
+        tone: 'safe',
       });
-      return { triggered: true, kind: 'workbench', container };
+      return { triggered: true, kind: 'workbench', container, heroProfile: { ...heroProfile } };
     }
 
     // 常规随机奖励容器（严格状态机：UNOPENED -> OPENING(0.45s) -> OPENED_CLAIMED 防重复拾取）
@@ -912,8 +1221,172 @@ export function createWastelandCombatSimulation(options = {}) {
     return result;
   }
 
+  function isNpcVisible(npc) {
+    if (!npc) return false;
+    if (!npc.requiresFlag) return true;
+    return Boolean(worldSave.flags[npc.requiresFlag]);
+  }
+
+  function findNearestInteractableNpc() {
+    let bestNpc = null;
+    let bestDistSq = 2.8 * 2.8;
+    for (const npc of activeVillageNpcs.values()) {
+      if (!isNpcVisible(npc)) {
+        continue;
+      }
+      if (Math.abs((player.position.y || 0) - (npc.position.y || 0)) > 1.8) {
+        continue;
+      }
+      const distSq = horizontalDistanceSquared(player.position, npc.position);
+      if (distSq <= bestDistSq) {
+        bestDistSq = distSq;
+        bestNpc = npc;
+      }
+    }
+    return bestNpc;
+  }
+
+  function interactWithNpc(npcId) {
+    const npc = activeVillageNpcs.get(npcId);
+    if (!npc || !isNpcVisible(npc)) {
+      return { triggered: false, reason: 'npc_unavailable' };
+    }
+    const { storyEvent } = prologueDirector.recordNpcDialogue(npc.npcId);
+    const line = worldSave.flags.FLAG_ZHANGYUAN_ARRIVED
+      ? npc.dialogueAfterArrival || npc.dialogueBeforeArrival
+      : npc.dialogueBeforeArrival;
+    if (storyEvent) {
+      emit('narrativeToast', storyEvent);
+    } else if (line) {
+      emit('narrativeToast', {
+        title: `${npc.displayName}（${npc.roleTag}）`,
+        message: line,
+        tone: 'info',
+      });
+    }
+    emit('npcDialogue', { npc, line, storyEvent });
+    return { triggered: true, kind: 'npc', npc, line, storyEvent };
+  }
+
+  function interactWithMemorial() {
+    const outcome = prologueDirector.recordMemorialSalute();
+    emit('narrativeToast', {
+      title: outcome.title,
+      message: outcome.message,
+      tone: outcome.tone,
+    });
+    if (outcome.unlockedExit) {
+      buildingSystem.setEastExitGateUnlocked(true);
+      emit('villageExitUnlocked', { flags: { ...worldSave.flags } });
+    }
+    return { triggered: true, kind: 'memorial', ...outcome };
+  }
+
+  function detonateExplosiveBarrel(barrelId) {
+    const barrel = activeExplosiveBarrels.get(barrelId);
+    if (!barrel || barrel.exploded) {
+      return false;
+    }
+    barrel.exploded = true;
+    explodedBarrelIds.add(barrelId);
+
+    const blastRadius = 6.5;
+    let hitEnemyCount = 0;
+    for (const enemy of activeEnemies.values()) {
+      if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+      const dist = Math.hypot(
+        enemy.position.x - barrel.position.x,
+        enemy.position.z - barrel.position.z
+      );
+      if (dist <= blastRadius) {
+        applyDamageToEnemy(enemy, 65);
+        hitEnemyCount += 1;
+      }
+    }
+    emit('barrelExploded', {
+      barrelId,
+      position: { ...barrel.position },
+      hitEnemyCount,
+    });
+    return true;
+  }
+
+  function toggleOpticsMode() {
+    const active = opticsSpotter.toggleActive();
+    emit('opticsStateChanged', { snapshot: opticsSpotter.getSnapshot() });
+    return active;
+  }
+
+  function cycleOpticsZoom() {
+    if (!opticsSpotter.getSnapshot().isActive) {
+      return 1;
+    }
+    const zoom = opticsSpotter.cycleZoom();
+    emit('opticsStateChanged', { snapshot: opticsSpotter.getSnapshot() });
+    return zoom;
+  }
+
+  function spotOpticsTargetById(targetId) {
+    const observerPos = {
+      x: player.position.x,
+      y: (player.position.y || 0) + 1.55,
+      z: player.position.z,
+    };
+    const result = opticsSpotter.spotTargetById(targetId, observerPos);
+    return result;
+  }
+
+  function trySpotOpticsAtForward(observerForwardDir = null) {
+    const snap = opticsSpotter.getSnapshot();
+    if (!snap.isActive) {
+      return null;
+    }
+    const forward = observerForwardDir || {
+      x: Math.sin(player.facingYawRadians),
+      y: 0,
+      z: Math.cos(player.facingYawRadians),
+    };
+    const observerPos = {
+      x: player.position.x,
+      y: (player.position.y || 0) + 1.55,
+      z: player.position.z,
+    };
+    const candidate = opticsSpotter.evaluateReticle({
+      observerPos,
+      observerForwardDir: forward,
+    });
+    if (candidate) {
+      return opticsSpotter.spotTargetById(candidate.targetId, observerPos);
+    }
+    // 若玩家在 B05 哨台顶部按 [F] 扫描，贴心按顺序标定下一处未标定的正典远景目标，杜绝微调焦卡关
+    if ((player.position.y || 0) >= 2.2) {
+      const prologueSnap = prologueDirector.getSnapshot();
+      for (const spec of STEELBONE_OPTICS_TARGETS) {
+        if (!prologueSnap.spottedIds.includes(spec.targetId)) {
+          return opticsSpotter.spotTargetById(spec.targetId, observerPos);
+        }
+      }
+    }
+    return null;
+  }
+
   function tryInteractNearest() {
-    // 交互优先级：① 附近门扇/破窗 -> ② 钢骨村 15 处探索容器/终端/工坊台 -> ③ 室外旧版物资箱
+    // 交互优先级：① 铁梯攀爬 -> ② 附近门扇/破窗 -> ③ 钢骨村核心短对话 NPC -> ④ 林烈石碑致意 -> ⑤ 15 处探索容器/修械台 -> ⑥ 室外旧物资箱
+    const travSnap = traversalController.getSnapshot();
+    if (travSnap.isClimbing) {
+      return { triggered: false, kind: 'ladder', reason: 'already_climbing' };
+    }
+
+    const ladderHit = traversalController.findInteractableLadder(player.position);
+    if (ladderHit) {
+      const entered = traversalController.tryEnterLadder(player.position, ladderHit.ladder.id);
+      if (entered.entered) {
+        player.actionState = PLAYER_ACTION_STATES.CLIMB;
+        emit('ladderEntered', { ladder: ladderHit.ladder, end: entered.end });
+        return { triggered: true, kind: 'ladder', ladder: ladderHit.ladder, end: entered.end };
+      }
+    }
+
     const doorPrompt = buildingSystem.findNearestInteractableDoor(player.position);
     if (doorPrompt) {
       if (doorPrompt.disabled) {
@@ -927,6 +1400,19 @@ export function createWastelandCombatSimulation(options = {}) {
         return { triggered: false, kind: 'door', reason: 'locked_or_busy', door: doorPrompt.door };
       }
       return { kind: 'door', ...tryInteractDoor(doorPrompt.door.openingId) };
+    }
+
+    const nearestNpc = findNearestInteractableNpc();
+    if (nearestNpc) {
+      return interactWithNpc(nearestNpc.npcId);
+    }
+
+    if (
+      activeMemorialPoint &&
+      horizontalDistanceSquared(player.position, activeMemorialPoint.position) <=
+        activeMemorialPoint.interactRadiusMeters * activeMemorialPoint.interactRadiusMeters
+    ) {
+      return interactWithMemorial();
     }
 
     const nearestContainer = findNearestInteractableContainer();
@@ -1118,6 +1604,18 @@ export function createWastelandCombatSimulation(options = {}) {
       }
       applyDamageToEnemy(enemy, effectiveAttackPower);
     }
+
+    // L3 战术交互：挥砍命中村外红色警示油桶触发范围爆炸清怪
+    for (const barrel of activeExplosiveBarrels.values()) {
+      if (barrel.exploded) continue;
+      const dist = Math.hypot(
+        barrel.position.x - player.position.x,
+        barrel.position.z - player.position.z
+      );
+      if (dist <= Math.max(reachMeters, 3.2)) {
+        detonateExplosiveBarrel(barrel.barrelId);
+      }
+    }
   }
 
   function updatePlayer(deltaSeconds, input) {
@@ -1142,20 +1640,93 @@ export function createWastelandCombatSimulation(options = {}) {
     const moveWorldX = Number(input.moveWorldX || 0);
     const moveWorldZ = Number(input.moveWorldZ || 0);
 
+    // Phase 0 统一输入解耦（IControlInput）：将帧输入路由至 EntityControlRouter
+    manualInputSource.setMoveAxis(moveWorldX, moveWorldZ);
+    manualInputSource.setAimAngles(player.facingYawRadians, 0);
+    manualInputSource.setActionHeld(ACTION_BITS.FAST_SLIDE, Boolean(input.fastSlideHeld));
+    if (input.rollPressed) manualInputSource.triggerOneShotAction(ACTION_BITS.ROLL);
+    if (input.interactPressed) manualInputSource.triggerOneShotAction(ACTION_BITS.INTERACT_CLIMB);
+    if (input.opticsTogglePressed) manualInputSource.triggerOneShotAction(ACTION_BITS.OPTICS_TOGGLE);
+    if (input.opticsZoomPressed) manualInputSource.triggerOneShotAction(ACTION_BITS.OPTICS_ZOOM);
+    if (input.opticsSpotPressed) manualInputSource.triggerOneShotAction(ACTION_BITS.SPOT_MARK);
+    if (input.lightAttackPressed) manualInputSource.triggerOneShotAction(ACTION_BITS.ATTACK_LIGHT);
+    if (input.heavyAttackPressed) manualInputSource.triggerOneShotAction(ACTION_BITS.ATTACK_HEAVY);
+
+    const unifiedCommand = entityControlRouter.sampleEntityCommand(controlledEntityId, {
+      tick: simulationTick,
+      deltaSeconds,
+    });
+
+    if (hasActionBit(unifiedCommand, ACTION_BITS.OPTICS_TOGGLE)) {
+      toggleOpticsMode();
+    }
+    if (hasActionBit(unifiedCommand, ACTION_BITS.OPTICS_ZOOM)) {
+      cycleOpticsZoom();
+    }
+    if (hasActionBit(unifiedCommand, ACTION_BITS.SPOT_MARK)) {
+      trySpotOpticsAtForward(input.opticsForwardDir || null);
+    }
+
+    // 梯子攀爬/速降态（由 FTEngine LadderClimbAndRollController 接管 Y 轴纵深移动）
+    const currentTraversal = traversalController.getSnapshot();
+    if (currentTraversal.isClimbing) {
+      const climbAxis =
+        typeof input.climbAxis === 'number'
+          ? input.climbAxis
+          : Math.abs(moveWorldZ) > 0.05
+            ? moveWorldZ
+            : Math.abs(moveWorldX) > 0.05
+              ? moveWorldX
+              : 0;
+      const nextTrav = traversalController.update(
+        deltaSeconds,
+        {
+          position: player.position,
+          yawRadians: player.facingYawRadians,
+          staminaBalance: player.energy,
+        },
+        {
+          ...unifiedCommand,
+          climbAxis,
+          fastSlide: Boolean(input.fastSlideHeld),
+        }
+      );
+      player.position.x = nextTrav.position.x;
+      player.position.y = nextTrav.position.y;
+      player.position.z = nextTrav.position.z;
+      player.facingYawRadians = nextTrav.yawRadians;
+      player.velocity.x = 0;
+      player.velocity.z = 0;
+      if (nextTrav.isClimbing) {
+        player.actionState = PLAYER_ACTION_STATES.CLIMB;
+      } else {
+        player.actionState = PLAYER_ACTION_STATES.IDLE;
+        if (nextTrav.dismountedEnd === 'top' && currentTraversal.activeLadderId === 'B05_WEST_LADDER') {
+          prologueDirector.recordTowerClimbed();
+          emit('narrativeToast', {
+            title: '登顶 B05 哨塔（3.56m）',
+            message: '按 [V] 举起旧军用望远镜，[Z] 切换 1×/2.5×/5× 变焦，[F] 标定东侧与东北远景！',
+            tone: 'rare',
+          });
+        }
+      }
+      return;
+    }
+
     if (input.toggleMechPressed) {
       toggleMechPilotMode();
     }
     if (input.toggleLockPressed) {
       toggleTargetLockOn();
     }
-    if (input.interactPressed) {
+    if (hasActionBit(unifiedCommand, ACTION_BITS.INTERACT_CLIMB)) {
       tryInteractNearest();
     }
-    if (input.rollPressed) {
+    if (hasActionBit(unifiedCommand, ACTION_BITS.ROLL)) {
       triggerPlayerRoll(moveWorldX, moveWorldZ);
-    } else if (input.heavyAttackPressed) {
+    } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_HEAVY)) {
       triggerPlayerAttack(true);
-    } else if (input.lightAttackPressed) {
+    } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_LIGHT)) {
       triggerPlayerAttack(false);
     }
 
@@ -1419,9 +1990,58 @@ export function createWastelandCombatSimulation(options = {}) {
     }
     nearestScavengePromptNode = closestNode;
 
-    // 2. 计算统一交互提示（门扇 > 钢骨村 15 处探索点 > 室外物资箱）
+    // 2. 计算统一交互提示（梯子 > 门扇 > 短对话 NPC > 林烈石碑 > 钢骨村 15 处探索点 > 东门拦截 > 室外物资箱）
+    const atmoSnap = buildingSystem.getAtmosphereSnapshot();
+    if (atmoSnap?.activeBuildingId) {
+      prologueDirector.recordRoomEntered(atmoSnap.activeBuildingId);
+    }
+    if ((player.position.y || 0) >= 3.2 && buildingSystem.buildingsById.has('B05')) {
+      const b05 = buildingSystem.buildingsById.get('B05');
+      if (
+        player.position.x >= b05.outerBox.minX - 1 &&
+        player.position.x <= b05.outerBox.maxX + 1 &&
+        player.position.z >= b05.outerBox.minZ - 1 &&
+        player.position.z <= b05.outerBox.maxZ + 1
+      ) {
+        prologueDirector.recordTowerClimbed();
+      }
+    }
+
+    const travSnap = traversalController.getSnapshot();
+    const ladderHit = !travSnap.isClimbing
+      ? traversalController.findInteractableLadder(player.position)
+      : null;
     const doorPrompt = buildingSystem.findNearestInteractableDoor(player.position);
-    if (doorPrompt) {
+    const nearestNpc = findNearestInteractableNpc();
+    const nearMemorial =
+      activeMemorialPoint &&
+      horizontalDistanceSquared(player.position, activeMemorialPoint.position) <=
+        activeMemorialPoint.interactRadiusMeters * activeMemorialPoint.interactRadiusMeters;
+    const eastGate = buildingSystem.getEastExitGate();
+    const nearLockedEastGate =
+      eastGate &&
+      !buildingSystem.isEastExitGateUnlocked() &&
+      horizontalDistanceSquared(player.position, eastGate.interactPoint) <= 3.6 * 3.6;
+
+    if (travSnap.isClimbing) {
+      activeInteractionPrompt = {
+        kind: 'ladder_climbing',
+        id: travSnap.activeLadderId || 'ladder',
+        promptText: `[W/S] 攀爬铁梯 (${Math.round(travSnap.climbProgress * 100)}%) · [Shift] 速降`,
+        disabled: false,
+        rarityColorHex: '#38BDF8',
+        progress: travSnap.climbProgress,
+      };
+    } else if (ladderHit) {
+      activeInteractionPrompt = {
+        kind: 'ladder',
+        id: ladderHit.ladder.id,
+        promptText: `[E] 攀爬 ${ladderHit.ladder.displayName || '锈蚀铁梯'}`,
+        disabled: false,
+        rarityColorHex: '#38BDF8',
+        progress: 0,
+      };
+    } else if (doorPrompt) {
       activeInteractionPrompt = {
         kind: 'door',
         id: doorPrompt.door.openingId,
@@ -1429,6 +2049,35 @@ export function createWastelandCombatSimulation(options = {}) {
         disabled: Boolean(doorPrompt.disabled),
         rarityColorHex: '#D8A24A',
         progress: doorPrompt.door.openRatio || 0,
+      };
+    } else if (nearestNpc) {
+      activeInteractionPrompt = {
+        kind: 'npc',
+        id: nearestNpc.npcId,
+        promptText: `[E] 对话 ${nearestNpc.displayName}（${nearestNpc.roleTag}）`,
+        disabled: false,
+        rarityColorHex: '#67B26F',
+        progress: 0,
+      };
+    } else if (nearMemorial) {
+      activeInteractionPrompt = {
+        kind: 'memorial',
+        id: activeMemorialPoint.id,
+        promptText: worldSave.flags.FLAG_ZHANGYUAN_ARRIVED
+          ? '[E] 向林烈石碑沉默致意并开启东村口大门'
+          : '[E] 瞻仰林烈石碑（村后 17 座石坟）',
+        disabled: false,
+        rarityColorHex: '#D8A24A',
+        progress: 0,
+      };
+    } else if (nearLockedEastGate) {
+      activeInteractionPrompt = {
+        kind: 'east_gate_locked',
+        id: eastGate.id,
+        promptText: '东村口钢筋栅栏已锁闭（请登 B05 哨塔望远镜远眺发现旅行者后辞坟启程）',
+        disabled: true,
+        rarityColorHex: '#C74136',
+        progress: 0,
       };
     } else {
       const container = findNearestInteractableContainer();
@@ -1509,9 +2158,23 @@ export function createWastelandCombatSimulation(options = {}) {
   function step(deltaSeconds, input = {}) {
     // 严格钳制单帧步长 <= 0.05s（TC-IO-03：防主线程卡顿大 dt 穿透 0.45m 建筑墙体）
     const safeDelta = Math.min(0.05, Math.max(0, Number(deltaSeconds || 0)));
+    simulationTick += 1;
     updatePlayer(safeDelta, input);
     worldStreaming.updateTrackedRenderPosition(player.position);
     buildingSystem.update(safeDelta, player.position);
+    opticsSpotter.update(safeDelta, {
+      observerPos: {
+        x: player.position.x,
+        y: (player.position.y || 0) + 1.55,
+        z: player.position.z,
+      },
+      observerForwardDir: input.opticsForwardDir || {
+        x: Math.sin(player.facingYawRadians),
+        y: 0,
+        z: Math.cos(player.facingYawRadians),
+      },
+      spotTriggered: false,
+    });
     updateVillageContainers(safeDelta);
     updateEnemies(safeDelta);
     updateExplorationAndBossZone();
@@ -1553,12 +2216,24 @@ export function createWastelandCombatSimulation(options = {}) {
 
   return {
     player,
+    worldSave,
+    heroProfile,
+    entitiesById,
+    getControlledEntityId: () => controlledEntityId,
+    entityControlRouter,
+    manualInputSource,
+    traversalController,
+    opticsSpotter,
+    prologueDirector,
     worldStreaming,
     buildingSystem,
     lootManager,
     activeEnemies,
     activeScavengeNodes,
     activeVillageContainers,
+    activeVillageNpcs,
+    activeExplosiveBarrels,
+    getActiveMemorialPoint: () => activeMemorialPoint,
     activeShelters,
     on,
     step,
@@ -1566,7 +2241,16 @@ export function createWastelandCombatSimulation(options = {}) {
     triggerPlayerRoll,
     toggleMechPilotMode,
     setMechPilotMode,
+    enterMechTestingArena,
+    isMechPilotAllowed,
     toggleTargetLockOn,
+    toggleOpticsMode,
+    cycleOpticsZoom,
+    trySpotOpticsAtForward,
+    spotOpticsTargetById,
+    interactWithNpc,
+    interactWithMemorial,
+    detonateExplosiveBarrel,
     tryInteractNearest,
     tryInteractDoor,
     tryOpenVillageContainer,
@@ -1578,6 +2262,9 @@ export function createWastelandCombatSimulation(options = {}) {
     getActiveBossStatus,
     getActiveInteractionPrompt: () => activeInteractionPrompt,
     getAtmosphereSnapshot: () => buildingSystem.getAtmosphereSnapshot(),
+    getPrologueSnapshot: () => prologueDirector.getSnapshot(),
+    getOpticsSnapshot: () => opticsSpotter.getSnapshot(),
+    getTraversalSnapshot: () => traversalController.getSnapshot(),
     getInventorySnapshot: () => lootManager.getInventoryList(),
     getExplorationProgress,
     getNearestScavengePromptNode: () => nearestScavengePromptNode,

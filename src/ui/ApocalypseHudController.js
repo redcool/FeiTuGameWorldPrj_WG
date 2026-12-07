@@ -1,9 +1,10 @@
 // ApocalypseHudController.js — 《废土中的正义》Apocalypse 工业铆钉风 DOM HUD、开箱奖励提示与死亡双模式弹窗编排器。
 
 export class ApocalypseHudController {
-  constructor(simulation, audioController) {
+  constructor(simulation, audioController, sceneRenderer = null) {
     this.simulation = simulation;
     this.audioController = audioController;
+    this.sceneRenderer = sceneRenderer;
 
     this.healthFillElement = document.getElementById('hud-health-fill');
     this.healthLabelElement = document.getElementById('hud-health-label');
@@ -32,6 +33,19 @@ export class ApocalypseHudController {
     this.perfMetricsElement = document.getElementById('hud-perf-metrics');
     this.muteButtonElement = document.getElementById('btn-toggle-mute');
     this.muteButtonLabelElement = document.getElementById('btn-toggle-mute-label');
+
+    // v0.2.0.0：钢骨村学习关追踪条与纯矢量 SVG 望远镜覆盖层
+    this.prologueProgressElement = document.getElementById('hud-prologue-progress');
+    this.worldCarryElement = document.getElementById('hud-world-carry');
+    this.prologueObjectiveElement = document.getElementById('hud-prologue-objective');
+    this.gameRootElement = document.getElementById('game-root');
+    this.opticsOverlayElement = document.getElementById('hud-optics-overlay');
+    this.opticsZoomElement = document.getElementById('hud-optics-zoom');
+    this.opticsHeadingElement = document.getElementById('hud-optics-heading');
+    this.opticsSpotCountElement = document.getElementById('hud-optics-spot-count');
+    this.opticsTargetLabelElement = document.getElementById('hud-optics-target-label');
+    this.opticsTargetMetaElement = document.getElementById('hud-optics-target-meta');
+    this.opticsReticleDiamondElement = document.getElementById('hud-optics-reticle-diamond');
 
     this.deathModalElement = document.getElementById('death-modal-overlay');
     this.deathTitleElement = document.getElementById('death-modal-title');
@@ -69,6 +83,29 @@ export class ApocalypseHudController {
     this.deathSecondaryButton?.addEventListener('click', () => {
       if (this.boundDeathOptions[1]) {
         this.simulation.trySelectDeathOption(this.boundDeathOptions[1].option);
+      }
+    });
+
+    document.getElementById('btn-toggle-optics')?.addEventListener('click', () => {
+      this.audioController.unlock();
+      this.simulation.toggleOpticsMode();
+    });
+    document.getElementById('btn-mech-arena')?.addEventListener('click', () => {
+      this.audioController.unlock();
+      this.simulation.enterMechTestingArena();
+    });
+    document.getElementById('btn-optics-zoom')?.addEventListener('click', () => {
+      this.audioController.unlock();
+      this.simulation.cycleOpticsZoom();
+    });
+    document.getElementById('btn-optics-spot')?.addEventListener('click', () => {
+      this.audioController.unlock();
+      const forwardDir = this.sceneRenderer?.getCameraForwardDirection?.() || null;
+      this.simulation.trySpotOpticsAtForward(forwardDir);
+    });
+    document.getElementById('btn-optics-exit')?.addEventListener('click', () => {
+      if (this.simulation.getOpticsSnapshot().isActive) {
+        this.simulation.toggleOpticsMode();
       }
     });
 
@@ -264,10 +301,78 @@ export class ApocalypseHudController {
     }
 
     if (this.mechStatusElement) {
-      this.mechStatusElement.textContent = player.isPilotingMech
-        ? '机甲：驾驶中（防御+6 · 可野外合金复活）'
-        : '机甲：徒步（按 M 切换机甲）';
+      const prologue = this.simulation.getPrologueSnapshot();
+      const traversal = this.simulation.getTraversalSnapshot();
+      if (traversal?.isClimbing) {
+        this.mechStatusElement.textContent = '姿态：梯子攀爬中（W/S 升降 · Shift 速降）';
+      } else if (player.isPilotingMech) {
+        this.mechStatusElement.textContent = '形态：东风-07 机甲驾驶中（防御+6）';
+      } else if (prologue?.flags?.FLAG_VILLAGE_EXIT_UNLOCKED || this.simulation.isMechPilotAllowed()) {
+        this.mechStatusElement.textContent = '形态：废土徒步（按 M 切换东风-07）';
+      } else {
+        this.mechStatusElement.textContent = '形态：钢骨村徒步值守（演武场可试驾）';
+      }
       this.mechStatusElement.classList.toggle('mech-active', player.isPilotingMech);
+    }
+
+    // v0.2.0.0：钢骨村 7 动作学习关进度 + MIL-06 负重（kg）
+    const prologue = this.simulation.getPrologueSnapshot();
+    const heroProfile = this.simulation.heroProfile;
+    const worldSave = this.simulation.worldSave;
+    if (this.prologueProgressElement && prologue) {
+      this.prologueProgressElement.textContent = `${worldSave?.worldName || '钢骨村'} · 学习 ${prologue.completedActionCount}/${prologue.totalActionCount}`;
+    }
+    if (this.worldCarryElement && heroProfile) {
+      this.worldCarryElement.textContent = `负重 ${Number(heroProfile.carryWeightKg || 0).toFixed(1)}/${Number(heroProfile.maxCarryWeightKg || 10).toFixed(1)} kg`;
+    }
+    if (this.prologueObjectiveElement && prologue) {
+      this.prologueObjectiveElement.textContent = prologue.objectiveText;
+    }
+
+    // v0.2.0.0：纯矢量 SVG 望远镜标定覆盖层（1x/2.5x/5x + MIL-05 观测遥测）
+    const optics = this.simulation.getOpticsSnapshot();
+    if (this.gameRootElement && optics) {
+      this.gameRootElement.classList.toggle('optics-active', Boolean(optics.isActive));
+    }
+    if (this.opticsOverlayElement && optics) {
+      this.opticsOverlayElement.classList.toggle('hidden', !optics.isActive);
+      if (optics.isActive) {
+        const forwardDir = this.sceneRenderer?.getCameraForwardDirection?.() || {
+          x: Math.sin(player.facingYawRadians),
+          y: 0,
+          z: Math.cos(player.facingYawRadians),
+        };
+        const headingDeg = ((Math.atan2(forwardDir.x, -forwardDir.z) * 180) / Math.PI + 360) % 360;
+        if (this.opticsZoomElement) {
+          this.opticsZoomElement.textContent = `倍率 ${optics.zoomFactor.toFixed(1)}x`;
+        }
+        if (this.opticsHeadingElement) {
+          this.opticsHeadingElement.textContent = `方位 ${headingDeg.toFixed(1).padStart(5, '0')}°`;
+        }
+        if (this.opticsSpotCountElement && prologue) {
+          this.opticsSpotCountElement.textContent = `远景标定 ${prologue.spottedCount}/${prologue.totalRequiredSpots}`;
+        }
+        const candidate = optics.reticleCandidate;
+        if (this.opticsReticleDiamondElement) {
+          this.opticsReticleDiamondElement.setAttribute(
+            'stroke',
+            candidate ? '#ffe07c' : '#5ef0cc'
+          );
+        }
+        if (this.opticsTargetLabelElement && this.opticsTargetMetaElement) {
+          if (candidate) {
+            this.opticsTargetLabelElement.textContent = `锁定远景：${candidate.label}（按 [F] 或左键标定）`;
+            this.opticsTargetMetaElement.textContent = `距离 ${candidate.distanceMeters.toFixed(1)}m · 方位 ${candidate.azimuthDeg.toFixed(1)}° · 威胁标签 ${candidate.threatTag}`;
+          } else if (optics.activeSpots?.length > 0) {
+            const latest = optics.activeSpots[optics.activeSpots.length - 1];
+            this.opticsTargetLabelElement.textContent = `最近标定：${latest.label}`;
+            this.opticsTargetMetaElement.textContent = `距离 ${latest.distanceMeters.toFixed(1)}m · 高差 ${latest.elevationMeters >= 0 ? '+' : ''}${latest.elevationMeters.toFixed(1)}m · MIL-05 弹道 ${latest.estimatedBallisticFlightSeconds}s · 区块(${latest.worldChunk.x},${latest.worldChunk.z})`;
+          } else {
+            this.opticsTargetLabelElement.textContent = '右键拖拽巡视东/东北方向远景，对准后按 [F] 标定';
+            this.opticsTargetMetaElement.textContent = 'MIL-05 观测协议就绪 · [Z] 切换 1.0x / 2.5x / 5.0x';
+          }
+        }
+      }
     }
 
     // 顶部区域横幅平滑淡出

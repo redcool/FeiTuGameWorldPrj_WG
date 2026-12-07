@@ -168,6 +168,7 @@ export function resolveDeterministicContainerLoot({
   worldSeed,
   chunkKey,
   containerId,
+  playerUid = 'local_host',
   poolId,
   lootRewardRows,
   pityCounter = 0,
@@ -190,9 +191,13 @@ export function resolveDeterministicContainerLoot({
   }
 
   const poolWeights = LOOT_RISK_POOL_WEIGHTS[poolId] || LOOT_RISK_POOL_WEIGHTS.POOL_VILLAGE_LOW;
-  const containerRng = createDeterministicRandomGenerator(worldSeed).fork(
-    `loot:${chunkKey}:${containerId}`
-  );
+  // Phase 0 联机防债（GD-GW-NET-001 §2.2）：单人默认 local_host 向下兼容既有盐值；多人客机按 playerUid 独立派生防 SL 子流
+  const normalizedPlayerUid = String(playerUid || 'local_host').trim() || 'local_host';
+  const forkSalt =
+    normalizedPlayerUid === 'local_host'
+      ? `loot:${chunkKey}:${containerId}`
+      : `loot:${chunkKey}:${containerId}:${normalizedPlayerUid}`;
+  const containerRng = createDeterministicRandomGenerator(worldSeed).fork(forkSalt);
 
   const tierRoll = containerRng.nextFloat() * 100;
   const itemRoll = containerRng.nextFloat() * 100;
@@ -292,7 +297,11 @@ export function resolveDeterministicContainerLoot({
 /**
  * 创建钢骨村持久化奖励与容器状态管理器（支持跨原点漂移与区块重加载持久状态）。
  */
-export function createDeterministicLootManager({ worldSeed = 20261206, lootRewardRows = [] } = {}) {
+export function createDeterministicLootManager({
+  worldSeed = 20261206,
+  playerUid = 'local_host',
+  lootRewardRows = [],
+} = {}) {
   const openedContainerIds = new Set();
   const inventoryByCode = new Map();
   const claimedHistory = [];
@@ -317,7 +326,7 @@ export function createDeterministicLootManager({ worldSeed = 20261206, lootRewar
     }
   }
 
-  function claimContainer(containerSpec, chunkKey) {
+  function claimContainer(containerSpec, chunkKey, overridePlayerUid = null) {
     if (!containerSpec || openedContainerIds.has(containerSpec.containerId)) {
       return null;
     }
@@ -326,6 +335,7 @@ export function createDeterministicLootManager({ worldSeed = 20261206, lootRewar
       worldSeed,
       chunkKey,
       containerId: containerSpec.containerId,
+      playerUid: overridePlayerUid || playerUid,
       poolId: containerSpec.poolId,
       lootRewardRows,
       pityCounter,

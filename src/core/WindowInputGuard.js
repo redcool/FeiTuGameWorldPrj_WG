@@ -14,6 +14,9 @@
  *     interactPressed: boolean,
  *     toggleMechPressed: boolean,
  *     toggleLockPressed: boolean,
+ *     opticsTogglePressed: boolean,
+ *     opticsZoomPressed: boolean,
+ *     opticsSpotPressed: boolean,
  *   },
  *   isOrbitDragging: boolean,
  *   handleKeyDown: (code: string) => void,
@@ -25,8 +28,12 @@
  *     interactPressed: boolean,
  *     toggleMechPressed: boolean,
  *     toggleLockPressed: boolean,
+ *     opticsTogglePressed: boolean,
+ *     opticsZoomPressed: boolean,
+ *     opticsSpotPressed: boolean,
  *   },
  *   readLocalDirectionalAxes: () => { localRight: number, localForward: number },
+ *   isFastSlideHeld: () => boolean,
  *   clearAllTransientInputs: (reason?: string) => number,
  *   bindWindowFocusGuards: (windowTarget: EventTarget, documentTarget?: EventTarget | null) => () => void,
  * }}
@@ -40,6 +47,9 @@ export function createWindowInputGuard() {
     interactPressed: false,
     toggleMechPressed: false,
     toggleLockPressed: false,
+    opticsTogglePressed: false,
+    opticsZoomPressed: false,
+    opticsSpotPressed: false,
   };
 
   let isOrbitDragging = false;
@@ -57,6 +67,9 @@ export function createWindowInputGuard() {
       if (code === 'KeyE') edgePressQueue.interactPressed = true;
       if (code === 'KeyM') edgePressQueue.toggleMechPressed = true;
       if (code === 'KeyQ') edgePressQueue.toggleLockPressed = true;
+      if (code === 'KeyV') edgePressQueue.opticsTogglePressed = true;
+      if (code === 'KeyZ') edgePressQueue.opticsZoomPressed = true;
+      if (code === 'KeyF') edgePressQueue.opticsSpotPressed = true;
     }
     heldKeyCodes.add(code);
   }
@@ -76,6 +89,9 @@ export function createWindowInputGuard() {
       interactPressed: edgePressQueue.interactPressed,
       toggleMechPressed: edgePressQueue.toggleMechPressed,
       toggleLockPressed: edgePressQueue.toggleLockPressed,
+      opticsTogglePressed: edgePressQueue.opticsTogglePressed,
+      opticsZoomPressed: edgePressQueue.opticsZoomPressed,
+      opticsSpotPressed: edgePressQueue.opticsSpotPressed,
     };
 
     edgePressQueue.rollPressed = false;
@@ -84,6 +100,9 @@ export function createWindowInputGuard() {
     edgePressQueue.interactPressed = false;
     edgePressQueue.toggleMechPressed = false;
     edgePressQueue.toggleLockPressed = false;
+    edgePressQueue.opticsTogglePressed = false;
+    edgePressQueue.opticsZoomPressed = false;
+    edgePressQueue.opticsSpotPressed = false;
     return snapshot;
   }
 
@@ -95,6 +114,10 @@ export function createWindowInputGuard() {
       (heldKeyCodes.has('KeyW') || heldKeyCodes.has('ArrowUp') ? 1 : 0) -
       (heldKeyCodes.has('KeyS') || heldKeyCodes.has('ArrowDown') ? 1 : 0);
     return { localRight, localForward };
+  }
+
+  function isFastSlideHeld() {
+    return heldKeyCodes.has('ShiftLeft') || heldKeyCodes.has('ShiftRight');
   }
 
   /**
@@ -111,6 +134,9 @@ export function createWindowInputGuard() {
     edgePressQueue.interactPressed = false;
     edgePressQueue.toggleMechPressed = false;
     edgePressQueue.toggleLockPressed = false;
+    edgePressQueue.opticsTogglePressed = false;
+    edgePressQueue.opticsZoomPressed = false;
+    edgePressQueue.opticsSpotPressed = false;
     isOrbitDragging = false;
     totalFocusClearCount += 1;
     lastClearReason = String(reason || 'manual');
@@ -163,6 +189,7 @@ export function createWindowInputGuard() {
     handleKeyUp,
     consumeFrameEdgePresses,
     readLocalDirectionalAxes,
+    isFastSlideHeld,
     clearAllTransientInputs,
     bindWindowFocusGuards,
   };

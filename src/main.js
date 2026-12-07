@@ -18,7 +18,7 @@ const audioController = new WastelandAudioController();
 audioController.bindSimulationEvents(simulation);
 
 const sceneRenderer = new WastelandSceneRenderer(canvasElement, simulation);
-const hudController = new ApocalypseHudController(simulation, audioController);
+const hudController = new ApocalypseHudController(simulation, audioController, sceneRenderer);
 
 // 视口自适应监听（采用 expand 铺满模式 + 视野补偿，避免竖屏或 SteamDeck 1280x800 画面拉伸）
 createViewportListener({
@@ -59,6 +59,11 @@ window.addEventListener('keydown', (event) => {
     }
   }
 
+  if (code === 'Escape' && simulation.getOpticsSnapshot().isActive) {
+    simulation.toggleOpticsMode();
+    return;
+  }
+
   inputGuard.handleKeyDown(code);
 });
 
@@ -66,7 +71,7 @@ window.addEventListener('keyup', (event) => {
   inputGuard.handleKeyUp(event.code);
 });
 
-// 鼠标攻击与右键拖拽旋转视角
+// 鼠标攻击/望远镜标定与右键拖拽旋转视角
 let previousPointerX = 0;
 let previousPointerY = 0;
 
@@ -74,7 +79,11 @@ canvasElement.addEventListener('contextmenu', (event) => event.preventDefault())
 canvasElement.addEventListener('pointerdown', (event) => {
   audioController.unlock();
   if (event.button === 0) {
-    inputGuard.edgePressQueue.lightAttackPressed = true;
+    if (simulation.getOpticsSnapshot().isActive) {
+      inputGuard.edgePressQueue.opticsSpotPressed = true;
+    } else {
+      inputGuard.edgePressQueue.lightAttackPressed = true;
+    }
   } else if (event.button === 2) {
     inputGuard.isOrbitDragging = true;
     previousPointerX = event.clientX;
@@ -90,7 +99,9 @@ window.addEventListener('pointermove', (event) => {
   const deltaY = event.clientY - previousPointerY;
   previousPointerX = event.clientX;
   previousPointerY = event.clientY;
-  sceneRenderer.adjustCameraOrbit(deltaX * 0.006, deltaY * 0.004);
+  const optics = simulation.getOpticsSnapshot();
+  const sensitivity = optics.isActive ? optics.lookSensitivityScale || 1 : 1;
+  sceneRenderer.adjustCameraOrbit(deltaX * 0.006 * sensitivity, deltaY * 0.004 * sensitivity);
 });
 
 window.addEventListener('pointerup', () => {
@@ -101,7 +112,7 @@ function readDirectionalWorldInput() {
   const { localRight, localForward } = inputGuard.readLocalDirectionalAxes();
 
   if (localRight === 0 && localForward === 0) {
-    return { moveWorldX: 0, moveWorldZ: 0 };
+    return { moveWorldX: 0, moveWorldZ: 0, localForward: 0 };
   }
 
   const cameraYaw = sceneRenderer.getCameraOrbitYawRadians();
@@ -113,6 +124,7 @@ function readDirectionalWorldInput() {
   return {
     moveWorldX: forwardX * localForward + rightX * localRight,
     moveWorldZ: forwardZ * localForward + rightZ * localRight,
+    localForward,
   };
 }
 
@@ -127,12 +139,18 @@ function animationLoop(nowMilliseconds) {
   const frameInput = {
     moveWorldX: directional.moveWorldX,
     moveWorldZ: directional.moveWorldZ,
+    climbAxis: directional.localForward,
+    fastSlideHeld: inputGuard.isFastSlideHeld(),
     rollPressed: edgePresses.rollPressed,
     lightAttackPressed: edgePresses.lightAttackPressed,
     heavyAttackPressed: edgePresses.heavyAttackPressed,
     interactPressed: edgePresses.interactPressed,
     toggleMechPressed: edgePresses.toggleMechPressed,
     toggleLockPressed: edgePresses.toggleLockPressed,
+    opticsTogglePressed: edgePresses.opticsTogglePressed,
+    opticsZoomPressed: edgePresses.opticsZoomPressed,
+    opticsSpotPressed: edgePresses.opticsSpotPressed,
+    opticsForwardDir: sceneRenderer.getCameraForwardDirection(),
   };
 
   simulation.step(deltaSeconds, frameInput);
@@ -143,7 +161,8 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.1.2.1',
+  version: '0.2.0.0',
+  worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
 });
@@ -157,7 +176,11 @@ window.__FEITU_DEBUG__ = {
   logger,
   getStateSummary() {
     return {
-      version: '0.1.2.1',
+      version: '0.2.0.0',
+      worldName: simulation.worldSave.worldName,
+      worldSave: simulation.worldSave,
+      heroProfile: simulation.heroProfile,
+      controlledEntityId: simulation.getControlledEntityId(),
       regionTitle: simulation.getCurrentRegionTitle(),
       logicalPosition: simulation.getPlayerLogicalPosition(),
       playerHealth: simulation.player.health,
@@ -168,6 +191,9 @@ window.__FEITU_DEBUG__ = {
       villageContainerCount: simulation.activeVillageContainers.size,
       inventoryCount: simulation.getInventorySnapshot().length,
       explorationProgress: simulation.getExplorationProgress(),
+      prologue: simulation.getPrologueSnapshot(),
+      optics: simulation.getOpticsSnapshot(),
+      traversal: simulation.getTraversalSnapshot(),
       atmosphere: simulation.getAtmosphereSnapshot(),
       activeInteractionPrompt: simulation.getActiveInteractionPrompt(),
       bossStatus: simulation.getActiveBossStatus(),

@@ -135,7 +135,7 @@ export const STEELBONE_BUILDINGS = Object.freeze([
     ];
     return Object.freeze({
       buildingId: 'B01',
-      displayName: '03 号掩体 · 林川安全屋',
+      displayName: '周村长棚屋 · 防辐射地窖',
       riskTier: 'safe',
       center: { x: 50, z: 68 },
       outerBox,
@@ -157,7 +157,7 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         bufferMarginMeters: 1.5,
         atmosphere: {
           zoneId: 'zone_B01',
-          displayName: '03 号掩体室内',
+          displayName: '防辐射地窖室内',
           fogColorHex: 0x1b2226,
           fogDensity: 0.032,
           sunIntensity: 0.15,
@@ -208,7 +208,7 @@ export const STEELBONE_BUILDINGS = Object.freeze([
     ];
     return Object.freeze({
       buildingId: 'B02',
-      displayName: '奥森维修与东风-07 停机工坊',
+      displayName: '旧车床修械棚（罗拓）',
       riskTier: 'safe',
       center: { x: 26, z: 52 },
       outerBox,
@@ -228,7 +228,7 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         bufferMarginMeters: 1.5,
         atmosphere: {
           zoneId: 'zone_B02',
-          displayName: '东风-07 停机工坊',
+          displayName: '旧车床修械棚',
           fogColorHex: 0x252b2e,
           fogDensity: 0.016,
           sunIntensity: 0.45,
@@ -492,21 +492,21 @@ export const STEELBONE_CONTAINERS = Object.freeze([
   {
     containerId: 'L_B01_TERMINAL',
     buildingId: 'B01',
-    displayName: '03号掩体离线日志终端',
+    displayName: '旧地窖收音终端',
     interactionKind: 'terminal',
     poolId: 'POOL_SAFE_FIXED',
     visualTierHint: 'RARE',
-    modelKey: 'propTerminal',
+    modelKey: 'propLaptop',
     localPosition: { x: 50.0, y: 0, z: 74.2 },
     rotationY: Math.PI,
-    narrativeMessage: '【03号掩体离线日志】已同步安全点并回复生命：国家科学研究院青岩外环监测恢复，719 方位指向东出废墟公路。',
+    narrativeMessage: '【地窖收音终端】已休整回复生命与精力：短波杂音夹杂北边高频金属扫频，建议前往 B02 修械棚整备后登哨塔远眺。',
   },
 
-  // B02 东风-07 停机工坊（3 处）
+  // B02 旧车床修械棚（3 处）
   {
     containerId: 'L_B02_TOOLBOX',
     buildingId: 'B02',
-    displayName: '奥森精密工具箱',
+    displayName: '罗拓精密工具箱',
     interactionKind: 'loot',
     poolId: 'POOL_SAFE_FIXED',
     visualTierHint: 'RARE',
@@ -517,22 +517,22 @@ export const STEELBONE_CONTAINERS = Object.freeze([
       rarityTier: 'RARE',
       alloyReward: 20,
       items: [
-        { itemCode: 'mat_repair_parts', displayName: '奥森精密维修零件', quantity: 3, rewardCategory: 'PARTS', rarityTier: 'UNCOMMON' },
+        { itemCode: 'mat_repair_parts', displayName: '罗拓修械精密零件', quantity: 3, rewardCategory: 'PARTS', rarityTier: 'UNCOMMON' },
       ],
-      flavorNote: '工坊必备的精密扳手与高熵合金焊料',
+      flavorNote: '修械棚必备的精密扳手与高熵合金焊料',
     },
   },
   {
     containerId: 'L_B02_MECH_BENCH',
     buildingId: 'B02',
-    displayName: '东风-07 残件整备台',
+    displayName: '罗拓车床修械台',
     interactionKind: 'workbench',
     poolId: 'POOL_SAFE_FIXED',
     visualTierHint: 'RARE',
     modelKey: 'propWorkbench',
     localPosition: { x: 23.0, y: 0, z: 54.5 },
     rotationY: Math.PI * 0.5,
-    narrativeMessage: '【奥森维修工坊】东风-07 诊断回路已校准（按 M 切换外骨骼机甲）；搜集蓝图与合金可强化林烈砍刀与铁板护甲。',
+    narrativeMessage: '【旧车床修械棚】已完成林川半熔砍刀磨刃强化（攻击 +6），止血包与旧手枪已装入快捷槽（单兵负重 6.8 / 10.0 kg）。',
   },
   {
     containerId: 'L_B02_PARTS_CRATE',
@@ -715,3 +715,224 @@ export function validateSteelboneLayoutGeometry() {
     graveCount: STEELBONE_GRAVE_POSITIONS.length,
   };
 }
+
+/**
+ * 钢骨村与村外可攀爬锈蚀铁梯锚点（对齐 FTEngine LadderClimbAndRollController，支持 100m 整格漂移平移）。
+ */
+export const STEELBONE_LADDERS = Object.freeze([
+  Object.freeze({
+    id: 'B05_WEST_LADDER',
+    chunkKey: STEELBONE_CHUNK_KEY,
+    displayName: 'B05 哨塔锈蚀铁梯',
+    basePos: Object.freeze({ x: 70.65, y: 0, z: 23.8 }),
+    topPos: Object.freeze({ x: 70.65, y: 3.56, z: 23.8 }),
+    topExitPos: Object.freeze({ x: 72.1, y: 3.56, z: 23.8 }),
+    bottomExitPos: Object.freeze({ x: 69.5, y: 0, z: 23.8 }),
+    facingYawRadians: Math.PI * 0.5,
+    entryRadiusMeters: 1.65,
+  }),
+]);
+
+/**
+ * 东村口隔离门控大门（绑定 FLAG_VILLAGE_EXIT_UNLOCKED：未完成张远抵达与辞坟前柔性封锁出村）。
+ */
+export const STEELBONE_EAST_EXIT_GATE = Object.freeze({
+  id: 'VILLAGE_EAST_GATE',
+  displayName: '东村口钢筋隔离栅栏',
+  position: Object.freeze({ x: 92.5, y: 0, z: 26.0 }),
+  blockingBox: Object.freeze({
+    minX: 91.8,
+    maxX: 93.2,
+    minY: 0,
+    maxY: 4.2,
+    minZ: 18.0,
+    maxZ: 34.0,
+  }),
+  interactPoint: Object.freeze({ x: 91.4, y: 0, z: 26.0 }),
+});
+
+/**
+ * 钢骨村核心短对话 NPC（50 骨 Synty 幸存者/村民零拷贝映射；张远一行含灰瞳婴儿石头仅在 FLAG_ZHANGYUAN_ARRIVED 后显现）。
+ */
+export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
+  Object.freeze({
+    npcId: 'npc_zhou_chief',
+    displayName: '周村长',
+    roleTag: '村长 · B01 门前',
+    modelKey: 'chrZhouChief',
+    atlasKey: 'apoc01',
+    localPosition: Object.freeze({ x: 52.8, y: 0, z: 58.6 }),
+    rotationY: Math.PI,
+    requiresFlag: null,
+    dialogueBeforeArrival: '林川，先进 B01 地窖拿应急补给箱，再去罗拓修械棚磨好砍刀。',
+    dialogueAfterArrival: '躲着活，能活多久？拿着若楠照片和耐辐射高熵合金存储片，去把你爹没走完的路走完。',
+  }),
+  Object.freeze({
+    npcId: 'npc_luo_smith',
+    displayName: '罗拓',
+    roleTag: '修械师 · B02 修械棚',
+    modelKey: 'chrLuoSmith',
+    atlasKey: 'apoc04',
+    localPosition: Object.freeze({ x: 26.8, y: 0, z: 53.2 }),
+    rotationY: Math.PI * 0.5,
+    requiresFlag: null,
+    dialogueBeforeArrival: '砍刀卷刃了就去车床修械台 [E] 磨一下，顺手查查 10kg 负重，待会儿去 B03 试试身手。',
+    dialogueAfterArrival: '外头机械疯了，路上省着体力翻滚绕背！',
+  }),
+  Object.freeze({
+    npcId: 'npc_wang_guard',
+    displayName: '王大爷',
+    roleTag: '岗哨守卫 · B05 塔下',
+    modelKey: 'chrWangGuard',
+    atlasKey: 'apoc02',
+    localPosition: Object.freeze({ x: 69.2, y: 0, z: 25.4 }),
+    rotationY: -Math.PI * 0.4,
+    requiresFlag: null,
+    dialogueBeforeArrival: '小子，抓着西侧锈蚀铁梯 [E] 爬上哨塔！按 [V] 举望远镜朝东和东北扫一眼，我听着外头动静不对。',
+    dialogueAfterArrival: '放进栅栏口，叫陈姐先救娃！',
+  }),
+  Object.freeze({
+    npcId: 'npc_chen_doc',
+    displayName: '陈姐',
+    roleTag: '村医 · B04 诊所外',
+    modelKey: 'chrChenDoc',
+    atlasKey: 'apoc02',
+    localPosition: Object.freeze({ x: 34.4, y: 0, z: 34.0 }),
+    rotationY: 0.35,
+    requiresFlag: null,
+    dialogueBeforeArrival: '止血包放快捷槽里，出事了别硬扛。',
+    dialogueAfterArrival: '开门！这灰瞳娃快脱水了，我给他滴点淡盐水能救回来——你快听张远说完找周村长！',
+  }),
+  // 张远一行三人 + 灰瞳婴儿石头（正典红线：必须 FLAG_ZHANGYUAN_ARRIVED=true 后才在东村口显现）
+  Object.freeze({
+    npcId: 'npc_zhang_yuan',
+    displayName: '张远',
+    roleTag: '独眼流民领队 · 东门',
+    modelKey: 'chrZhangYuan',
+    atlasKey: 'apoc03',
+    localPosition: Object.freeze({ x: 87.2, y: 0, z: 26.0 }),
+    rotationY: -Math.PI * 0.5,
+    requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
+    dialogueBeforeArrival: '',
+    dialogueAfterArrival: '水……救孩子。北边天启的生产线醒了，三百台杀人机械从地下爬出来，二十多个村子一夜烧光！',
+  }),
+  Object.freeze({
+    npcId: 'npc_traveler_woman',
+    displayName: '短发女流民（怀抱石头）',
+    roleTag: '随行幸存者 · 怀抱灰瞳婴儿石头',
+    modelKey: 'chrTravelerWoman',
+    atlasKey: 'apoc01',
+    localPosition: Object.freeze({ x: 88.6, y: 0, z: 27.2 }),
+    rotationY: -Math.PI * 0.5,
+    requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
+    dialogueBeforeArrival: '',
+    dialogueAfterArrival: '求求你们给石头一口淡盐水……陈姐正帮着照看。',
+  }),
+]);
+
+/**
+ * B05 哨塔望远镜三层正典远景标定目标（输出 MIL-05 标准标定包，支持 100m 原点漂移）。
+ */
+export const STEELBONE_OPTICS_TARGETS = Object.freeze([
+  Object.freeze({
+    targetId: 'spot_east_traps',
+    label: '村东 50m 废墟陷阱区',
+    threatTag: 'landmark',
+    localPosition: Object.freeze({ x: 138, y: 1.0, z: 26 }),
+    narrativeHint: '【光学测距教学】已标定东侧水泥板块与陷阱带，方位正东，距离约 62m。',
+  }),
+  Object.freeze({
+    targetId: 'spot_ne_smoke_recon',
+    label: '东北极远烟柱 · 高空巡航机反光',
+    threatTag: 'artillery_battery',
+    localPosition: Object.freeze({ x: 248, y: 26.0, z: -110 }),
+    narrativeHint: '【MIL-05 远距异常热源】已记录东北天际烟柱与高空银灰反光点方位角与高抛落弹估算——北边恐有天启远程火力异动！',
+  }),
+  Object.freeze({
+    targetId: 'spot_zhangyuan_party',
+    label: '东废墟蹒跚旅行者（张远一行三人）',
+    threatTag: 'traveler',
+    localPosition: Object.freeze({ x: 168, y: 1.4, z: 30 }),
+    narrativeHint: '【发现旅行者】林川：「来人了。三个，没带家伙，怀里抱着个娃。」王大爷：「放进栅栏口，叫陈姐！」请下塔汇合！',
+  }),
+]);
+
+/**
+ * 村后林烈衣冠冢致意交互点（17 座石坟中心）。
+ */
+export const STEELBONE_MEMORIAL_POINT = Object.freeze({
+  id: 'MEMORIAL_LINLIE_CENOTAPH',
+  displayName: '林烈石碑（村后 17 座石坟）',
+  localPosition: Object.freeze({ x: 50.0, y: 0, z: 86.2 }),
+  interactRadiusMeters: 3.0,
+});
+
+/**
+ * 村外 4 区块（1,0 公路 / 2,0 青岩西 / 2,1 白河断桥 / -1,0 西郊废铁沟）三层 POI 去单一化配置。
+ */
+export const EXTERIOR_WORLD_POIS = Object.freeze({
+  '1,0': Object.freeze({
+    chunkKey: '1,0',
+    l1Pylons: Object.freeze([
+      { x: 22, z: 24, height: 17.5, tiltZ: 0.22 },
+      { x: 76, z: 76, height: 18.2, tiltZ: -0.18 },
+    ]),
+    l2ClimbableSubstation: Object.freeze({
+      id: 'POI_1_0_SUBSTATION',
+      displayName: '废墟变电站观测台',
+      platformBox: { minX: 54, maxX: 62, minY: 0, maxY: 3.4, minZ: 24, maxZ: 32, floorY: 3.4 },
+      ladder: {
+        id: 'CHUNK_1_0_SUBSTATION_LADDER',
+        chunkKey: '1,0',
+        displayName: '变电站观测梯',
+        basePos: { x: 53.7, y: 0, z: 28.0 },
+        topPos: { x: 53.7, y: 3.4, z: 28.0 },
+        topExitPos: { x: 55.2, y: 3.4, z: 28.0 },
+        bottomExitPos: { x: 52.6, y: 0, z: 28.0 },
+        facingYawRadians: Math.PI * 0.5,
+        entryRadiusMeters: 1.65,
+      },
+    }),
+    l3ExplosiveBarrels: Object.freeze([
+      { barrelId: 'barrel_1_0_a', localX: 44, localZ: 47 },
+      { barrelId: 'barrel_1_0_b', localX: 66, localZ: 52 },
+    ]),
+  }),
+  '2,0': Object.freeze({
+    chunkKey: '2,0',
+    l1RuinTower: Object.freeze({ x: 78, z: 78, width: 12, height: 19, depth: 10 }),
+    l2ClimbableSubstation: Object.freeze({
+      id: 'POI_2_0_OVERLOOK',
+      displayName: '青岩西路标集装箱观测台',
+      platformBox: { minX: 28, maxX: 36, minY: 0, maxY: 3.2, minZ: 60, maxZ: 66, floorY: 3.2 },
+      ladder: {
+        id: 'CHUNK_2_0_OVERLOOK_LADDER',
+        chunkKey: '2,0',
+        displayName: '集装箱观测铁梯',
+        basePos: { x: 27.7, y: 0, z: 63.0 },
+        topPos: { x: 27.7, y: 3.2, z: 63.0 },
+        topExitPos: { x: 29.2, y: 3.2, z: 63.0 },
+        bottomExitPos: { x: 26.6, y: 0, z: 63.0 },
+        facingYawRadians: Math.PI * 0.5,
+        entryRadiusMeters: 1.65,
+      },
+    }),
+    l3ExplosiveBarrels: Object.freeze([
+      { barrelId: 'barrel_2_0_a', localX: 45, localZ: 48 },
+      { barrelId: 'barrel_2_0_b', localX: 62, localZ: 54 },
+    ]),
+  }),
+  '2,1': Object.freeze({
+    chunkKey: '2,1',
+    l1CollapsedViaduct: Object.freeze({ x: 50, z: 86, width: 24, height: 14, tiltX: -0.26 }),
+    l3ExplosiveBarrels: Object.freeze([
+      { barrelId: 'barrel_2_1_a', localX: 43, localZ: 48 },
+      { barrelId: 'barrel_2_1_b', localX: 57, localZ: 50 },
+    ]),
+  }),
+  '-1,0': Object.freeze({
+    chunkKey: '-1,0',
+    l1Pylons: Object.freeze([{ x: 64, z: 42, height: 16.5, tiltZ: -0.24 }]),
+    l3ExplosiveBarrels: Object.freeze([{ barrelId: 'barrel_m1_0_a', localX: 74, localZ: 52 }]),
+  }),
+});

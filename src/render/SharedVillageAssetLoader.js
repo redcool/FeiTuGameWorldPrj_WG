@@ -1,21 +1,32 @@
-// SharedVillageAssetLoader.js — 钢骨村 SharedAssets 零拷贝按需加载器与 --no-commercial 零 404 门禁。
+// SharedVillageAssetLoader.js — 钢骨村与村外 POI 的 SharedAssets 零拷贝按需加载器与 --no-commercial 零 404 门禁。
 // 严格遵守红线：
 //   1. 先读 /__asset-availability.json，当 commercialDisabled=true 或 hasSharedAssets=false 时立即跳过，零 404 请求；
-//   2. 全部 Synty 外部图集设 flipY=false + THREE.SRGBColorSpace，严禁引用高饱和霓虹图集 06_B；
-//   3. 3 件 Forma 水密标志件完整保留层级与命名节点（tower_floor_2 / crate_lid / crate_latch / amber_plate）。
+//   2. 全部 Synty 外部图集设 flipY=false + THREE.SRGBColorSpace，严禁引用高饱和霓虹图集；
+//   3. 全部 50/71 骨 SkinnedMesh 一律通过 FTEngine/character-camera-rig/SkinnedModelCloner.js 安全深拷贝，严禁 .clone(true)。
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  cloneSkinnedHierarchy,
+  createBipedalMechAnimator,
+  diagnoseSkinnedRig,
+} from '../../vendor/FTEngine/character-camera-rig/index.js';
 
 const SHARED_TEXTURE_PATHS = Object.freeze({
-  apocalypseAtlas: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp',
-  mechAtlas: './shared-assets/textures/synty-mech/PolygonMech_Texture_01_C_1024.webp',
+  apoc01: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp',
+  apoc02: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_02_A_1024.webp',
+  apoc03: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_03_A_1024.webp',
+  apoc04: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_04_A_1024.webp',
+  mech01c: './shared-assets/textures/synty-mech/PolygonMech_Texture_01_C_1024.webp',
 });
 
 const FORMA_GLB_PATHS = Object.freeze({
   formaBlastDoor: './shared-assets/glb/forma/bunker03_blast_door.glb',
   formaLootCrate: './shared-assets/glb/forma/loot_crate_high_entropy.glb',
   formaWatchtower: './shared-assets/glb/forma/steelbone_watchtower.glb',
+  formaRustedScoutDrone: './shared-assets/glb/forma/rusted_scout_drone.glb',
+  formaRadCockroach: './shared-assets/glb/forma/rad_cockroach.glb',
+  formaLmgHunter: './shared-assets/glb/forma/lmg_hunter_quadruped.glb',
 });
 
 const SYNTY_PROP_GLB_PATHS = Object.freeze({
@@ -29,15 +40,23 @@ const SYNTY_PROP_GLB_PATHS = Object.freeze({
   propMedicalContainer: './shared-assets/glb/synty-apocalypse/SM_Prop_Medical_Container_01.glb',
   propDesk: './shared-assets/glb/synty-apocalypse/SM_Prop_Desk_01.glb',
   propFirePit: './shared-assets/glb/synty-apocalypse/SM_Prop_FirePit_01.glb',
-  propFlag: './shared-assets/glb/synty-apocalypse/SM_Prop_Flag_Straight_01.glb',
   propCarWrecked: './shared-assets/glb/synty-apocalypse/SM_Prop_Car_Wrecked_01.lod1.glb',
-  propGraveStick: './shared-assets/glb/synty-apocalypse/SM_Prop_GraveStick_01.glb',
   propSignSafeHouse: './shared-assets/glb/synty-apocalypse/SM_Prop_Sign_SafeHouse_01.glb',
-  propSignHospital: './shared-assets/glb/synty-apocalypse/SM_Prop_Sign_Hospital_01.glb',
+  propSignRepairs: './shared-assets/glb/synty-apocalypse/SM_Prop_Sign_Repairs_01.glb',
+  propQuarantineGate: './shared-assets/glb/synty-apocalypse/SM_Prop_Wall_Quarantine_Gate_01.glb',
+  propBarrelWarning: './shared-assets/glb/synty-apocalypse/SM_Prop_Barrel_Warning_01.glb',
   propBedBunk: './shared-assets/glb/synty-apocalypse/SM_Prop_Bed_Bunk_01.glb',
   propBedHospital: './shared-assets/glb/synty-apocalypse/SM_Prop_Bed_Hospital_01.glb',
   propShelf: './shared-assets/glb/synty-apocalypse/SM_Prop_Shelf_01_Combined.glb',
-  propSandbag: './shared-assets/glb/synty-apocalypse/SM_Prop_Sandbag_Wall_01.glb',
+});
+
+const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
+  chrZhouChief: './shared-assets/glb/characters/SM_Chr_Homeless_Male_01.lod1.glb',
+  chrLuoSmith: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.lod1.glb',
+  chrWangGuard: './shared-assets/glb/characters/SM_Chr_Sheriff_Male_01.lod1.glb',
+  chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.lod1.glb',
+  chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.lod1.glb',
+  chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.lod1.glb',
 });
 
 export class SharedVillageAssetLoader {
@@ -49,10 +68,19 @@ export class SharedVillageAssetLoader {
     this.hasSharedAssets = false;
     this.sharedApocalypseMaterial = null;
     this.sharedMechMaterial = null;
+    this.sharedFormaBakedMaterial = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.58,
+      metalness: 0.34,
+    });
+    /** @type {Map<string, THREE.MeshStandardMaterial>} */
+    this.atlasMaterials = new Map();
     /** @type {Map<string, THREE.Object3D>} */
     this.formaScenes = new Map();
     /** @type {Map<string, THREE.Object3D>} */
     this.syntyScenes = new Map();
+    /** @type {Map<string, THREE.Object3D>} */
+    this.characterScenes = new Map();
   }
 
   async loadIfAvailable() {
@@ -67,62 +95,200 @@ export class SharedVillageAssetLoader {
       return false;
     }
 
-    // 1. 加载 ArtDirector 核准的外部图集（flipY=false + sRGB，严禁 06_B 霓虹图集）
-    const [apocTex, mechTex] = await Promise.all([
-      this.loadAtlasTexture(SHARED_TEXTURE_PATHS.apocalypseAtlas),
-      this.loadAtlasTexture(SHARED_TEXTURE_PATHS.mechAtlas),
+    // 1. 加载 ArtDirector 核准的外部压缩图集（flipY=false + sRGB）
+    const textureEntries = Object.entries(SHARED_TEXTURE_PATHS);
+    await Promise.all(
+      textureEntries.map(async ([key, url]) => {
+        const tex = await this.loadAtlasTexture(url);
+        if (!tex) return;
+        const isMech = key.startsWith('mech');
+        const mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: isMech ? 0.62 : 0.86,
+          metalness: isMech ? 0.45 : 0.08,
+        });
+        this.atlasMaterials.set(key, mat);
+      })
+    );
+    this.sharedApocalypseMaterial = this.atlasMaterials.get('apoc01') || null;
+    this.sharedMechMaterial = this.atlasMaterials.get('mech01c') || null;
+
+    // 2~4. 并行分批加载 Forma 水密标志件/正典怪物、Synty 废土道具与 50 骨村民原型（<300ms 稳态加载）
+    const noShadowProps = new Set([
+      'propLaptop',
+      'propAmmoCrate',
+      'propToolbox',
+      'propCrateClosed',
+      'propPowerBox',
+      'propMedicalShelf',
+      'propMedicalContainer',
+      'propDesk',
+      'propFirePit',
+      'propSignSafeHouse',
+      'propSignRepairs',
+      'propQuarantineGate',
+      'propBarrelWarning',
+      'propBedBunk',
+      'propBedHospital',
+      'propShelf',
     ]);
 
-    if (apocTex) {
-      this.sharedApocalypseMaterial = new THREE.MeshStandardMaterial({
-        map: apocTex,
-        roughness: 0.86,
-        metalness: 0.08,
-      });
-    }
-    if (mechTex) {
-      this.sharedMechMaterial = new THREE.MeshStandardMaterial({
-        map: mechTex,
-        roughness: 0.62,
-        metalness: 0.45,
-      });
-    }
-
-    // 2. 分批加载 3 件 Forma 水密标志件（完整保留节点层级与原生低饱和材质）
-    const formaEntries = Object.entries(FORMA_GLB_PATHS);
-    await this.loadEntriesInBatches(formaEntries, 3, async ([key, url]) => {
-      const gltf = await this.gltfLoader.loadAsync(url);
-      if (gltf?.scene) {
-        gltf.scene.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
-        this.formaScenes.set(key, gltf.scene);
-      }
-    });
-
-    // 3. 分批加载 Synty 废土室内家具/容器/墓碑道具（每批最多 4 个并发）
-    const propEntries = Object.entries(SYNTY_PROP_GLB_PATHS);
-    await this.loadEntriesInBatches(propEntries, 4, async ([key, url]) => {
-      const gltf = await this.gltfLoader.loadAsync(url);
-      if (gltf?.scene) {
-        gltf.scene.traverse((child) => {
-          if (child.isMesh) {
-            if (this.sharedApocalypseMaterial) {
-              child.material = this.sharedApocalypseMaterial;
+    await Promise.all([
+      this.loadEntriesInBatches(Object.entries(FORMA_GLB_PATHS), 6, async ([key, url]) => {
+        const gltf = await this.gltfLoader.loadAsync(url);
+        if (gltf?.scene) {
+          const castShadow = key !== 'formaRadCockroach' && key !== 'formaLootCrate';
+          const bakedGroup = this.bakeFormaSceneToMergedGroup(gltf.scene, {
+            castShadow,
+            splitWatchtowerUpper: key === 'formaWatchtower',
+          });
+          this.formaScenes.set(key, bakedGroup);
+        }
+      }),
+      this.loadEntriesInBatches(Object.entries(SYNTY_PROP_GLB_PATHS), 8, async ([key, url]) => {
+        const gltf = await this.gltfLoader.loadAsync(url);
+        if (gltf?.scene) {
+          const propCastShadow = !noShadowProps.has(key);
+          gltf.scene.traverse((child) => {
+            if (child.isMesh) {
+              if (this.sharedApocalypseMaterial) {
+                child.material = this.sharedApocalypseMaterial;
+              }
+              child.castShadow = propCastShadow;
+              child.receiveShadow = true;
             }
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
-        this.syntyScenes.set(key, gltf.scene);
+          });
+          this.syntyScenes.set(key, gltf.scene);
+        }
+      }),
+      this.loadEntriesInBatches(Object.entries(SYNTY_CHARACTER_GLB_PATHS), 6, async ([key, url]) => {
+        const gltf = await this.gltfLoader.loadAsync(url);
+        if (gltf?.scene) {
+          this.characterScenes.set(key, gltf.scene);
+        }
+      }),
+    ]);
+
+    this.isLoaded =
+      this.formaScenes.size > 0 || this.syntyScenes.size > 0 || this.characterScenes.size > 0;
+    return this.isLoaded;
+  }
+
+  /**
+   * 将零贴图多子网格 Forma 水密模型按顶点色烘焙合并为 1 个（B05 哨塔保留下层+tower_floor_2 共 2 个）共享 BufferGeometry，
+   * 完整保留全部 PBR 颜色与轮廓的同时将 7 只辐射蟑螂 / 探测犬 / 哨塔 DrawCall 压低 85%+。
+   */
+  bakeFormaSceneToMergedGroup(sourceScene, { castShadow = true, splitWatchtowerUpper = false } = {}) {
+    sourceScene.updateMatrixWorld(true);
+    const mainMeshes = [];
+    const upperMeshes = [];
+
+    sourceScene.traverse((child) => {
+      if (!child.isMesh || !child.geometry) return;
+      const name = String(child.name || '');
+      const isUpper =
+        splitWatchtowerUpper &&
+        (name === 'tower_floor_2' || name.startsWith('plate_') || name === 'warning_beacon');
+      if (isUpper) {
+        upperMeshes.push(child);
+      } else {
+        mainMeshes.push(child);
       }
     });
 
-    this.isLoaded = this.formaScenes.size > 0 || this.syntyScenes.size > 0;
-    return this.isLoaded;
+    const mergeBucket = (meshes, meshName) => {
+      if (meshes.length === 0) return null;
+      let totalVerts = 0;
+      const expanded = [];
+      const tempPos = new THREE.Vector3();
+      const tempNormal = new THREE.Vector3();
+      const normalMat = new THREE.Matrix3();
+
+      for (const mesh of meshes) {
+        const srcGeo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+        const posAttr = srcGeo.getAttribute('position');
+        if (!posAttr || posAttr.count === 0) {
+          if (srcGeo !== mesh.geometry) srcGeo.dispose();
+          continue;
+        }
+        const normAttr = srcGeo.getAttribute('normal');
+        const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        const baseColor = mat?.color ? mat.color.clone() : new THREE.Color(0x6b6a64);
+        if (mat?.emissive) {
+          baseColor.r = Math.min(1, baseColor.r + mat.emissive.r * 0.45);
+          baseColor.g = Math.min(1, baseColor.g + mat.emissive.g * 0.45);
+          baseColor.b = Math.min(1, baseColor.b + mat.emissive.b * 0.45);
+        }
+        expanded.push({
+          srcGeo,
+          shouldDisposeSrc: srcGeo !== mesh.geometry,
+          posAttr,
+          normAttr,
+          matrixWorld: mesh.matrixWorld,
+          color: baseColor,
+        });
+        totalVerts += posAttr.count;
+      }
+
+      if (totalVerts === 0) return null;
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      const colors = new Float32Array(totalVerts * 3);
+
+      let cursor = 0;
+      for (const item of expanded) {
+        normalMat.getNormalMatrix(item.matrixWorld);
+        const count = item.posAttr.count;
+        for (let i = 0; i < count; i += 1) {
+          tempPos.fromBufferAttribute(item.posAttr, i).applyMatrix4(item.matrixWorld);
+          positions[cursor] = tempPos.x;
+          positions[cursor + 1] = tempPos.y;
+          positions[cursor + 2] = tempPos.z;
+
+          if (item.normAttr) {
+            tempNormal.fromBufferAttribute(item.normAttr, i).applyMatrix3(normalMat).normalize();
+          } else {
+            tempNormal.set(0, 1, 0);
+          }
+          normals[cursor] = tempNormal.x;
+          normals[cursor + 1] = tempNormal.y;
+          normals[cursor + 2] = tempNormal.z;
+
+          colors[cursor] = item.color.r;
+          colors[cursor + 1] = item.color.g;
+          colors[cursor + 2] = item.color.b;
+          cursor += 3;
+        }
+        if (item.shouldDisposeSrc) {
+          item.srcGeo.dispose();
+        }
+      }
+
+      const mergedGeo = new THREE.BufferGeometry();
+      mergedGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      mergedGeo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      mergedGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      mergedGeo.computeBoundingSphere();
+      mergedGeo.userData.isSharedCachedAsset = true;
+
+      const mergedMesh = new THREE.Mesh(mergedGeo, this.sharedFormaBakedMaterial);
+      mergedMesh.name = meshName;
+      mergedMesh.castShadow = castShadow;
+      mergedMesh.receiveShadow = true;
+      return mergedMesh;
+    };
+
+    const resultGroup = new THREE.Group();
+    const mainMesh = mergeBucket(mainMeshes, 'forma_main');
+    if (mainMesh) resultGroup.add(mainMesh);
+    const upperMesh = mergeBucket(upperMeshes, 'tower_floor_2');
+    if (upperMesh) resultGroup.add(upperMesh);
+
+    // 释放原始未合并子几何体，避免显存冗余
+    for (const mesh of [...mainMeshes, ...upperMeshes]) {
+      mesh.geometry?.dispose?.();
+    }
+    return resultGroup;
   }
 
   async probeAvailability() {
@@ -157,7 +323,7 @@ export class SharedVillageAssetLoader {
           try {
             await worker(entry);
           } catch (_error) {
-            // 单件资源缺失时静默跳过，由调用方自动程序化回退
+            // 单件缺失时静默跳过，由调用方自动程序化回退
           }
         })
       );
@@ -184,6 +350,33 @@ export class SharedVillageAssetLoader {
     return clone;
   }
 
+  /**
+   * 严格通过 FTEngine/character-camera-rig/SkinnedModelCloner 深拷贝 50 骨 Synty NPC 并绑定呼吸/待机步态驱动器。
+   */
+  cloneSkinnedCharacter(key, atlasKey = 'apoc01') {
+    const source = this.characterScenes.get(key);
+    if (!source) {
+      return null;
+    }
+    const cloned = cloneSkinnedHierarchy(source, THREE);
+    const diagnosis = diagnoseSkinnedRig(cloned);
+    if (!diagnosis.healthy) {
+      return null;
+    }
+    const targetMat = this.atlasMaterials.get(atlasKey) || this.sharedApocalypseMaterial;
+    cloned.traverse((child) => {
+      if (child.isMesh) {
+        if (targetMat) {
+          child.material = targetMat;
+        }
+        child.castShadow = false;
+        child.receiveShadow = true;
+      }
+    });
+    const animator = createBipedalMechAnimator(cloned, { rigKind: 'humanoid_50' });
+    return { root: cloned, animator };
+  }
+
   getSummary() {
     return {
       isLoaded: this.isLoaded,
@@ -191,6 +384,7 @@ export class SharedVillageAssetLoader {
       commercialDisabled: this.commercialDisabled,
       formaLoadedCount: this.formaScenes.size,
       syntyPropLoadedCount: this.syntyScenes.size,
+      characterLoadedCount: this.characterScenes.size,
     };
   }
 }

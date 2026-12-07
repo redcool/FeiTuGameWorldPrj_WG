@@ -11,6 +11,7 @@ import {
   PLAYER_ACTION_STATES,
 } from '../sim/WastelandCombatSimulation.js';
 import { setBlendLayerWeight } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+import { createThirdPersonFollowCamera } from '../../vendor/FTEngine/character-camera-rig/index.js';
 import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
 import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
 import {
@@ -20,6 +21,7 @@ import {
 } from './CharacterSocketSystem.js';
 import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
 import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
+import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 
 const SPARK_POOL_CAPACITY = 160;
 
@@ -43,9 +45,26 @@ export class WastelandSceneRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
 
-    // 相机轨道与镜头微震状态
+    // 接入 FTEngine/character-camera-rig 第三人称背后相机（wallCollisionResolver 绑定至既有建筑射线回拉）
+    this.followCamera = createThirdPersonFollowCamera({
+      mountPreset: 'on_foot',
+      initialYawRadians: 0,
+      initialPitchRadians: 0.34,
+      wallCollisionResolver: (pivot, desired, desiredDist) => {
+        const dx = desired.x - pivot.x;
+        const dy = desired.y - pivot.y;
+        const dz = desired.z - pivot.z;
+        const len = Math.hypot(dx, dy, dz);
+        if (len < 1e-4) return desiredDist;
+        return this.simulation.buildingSystem.computeCameraPullbackDistance(
+          pivot,
+          { x: dx / len, y: dy / len, z: dz / len },
+          desiredDist
+        );
+      },
+    });
     this.cameraOrbitYawRadians = 0;
-    this.cameraOrbitPitchRadians = 0.36;
+    this.cameraOrbitPitchRadians = 0.34;
     this.cameraDistanceMeters = 6.2;
     this.cameraLookCurrent = new THREE.Vector3(50, 1.5, 50);
     this.shakeTrauma = 0;
@@ -54,6 +73,7 @@ export class WastelandSceneRenderer {
 
     // 渲染对象缓存表
     this.chunkGroups = new Map();
+    this.exteriorPoiHandles = new Map();
     this.enemyVisuals = new Map();
     this.scavengeVisuals = new Map();
     this.activeRings = [];
@@ -117,30 +137,43 @@ export class WastelandSceneRenderer {
     const steelboneHandle = this.simulation
       .getLoadedChunkHandles()
       .find((entry) => entry.key === '0,0');
-    if (!steelboneHandle) {
-      return;
+    if (steelboneHandle) {
+      const oldGroup = this.chunkGroups.get('0,0');
+      if (oldGroup) {
+        this.scene.remove(oldGroup);
+        this.chunkGroups.delete('0,0');
+      }
+      if (this.steelboneVillageHandle) {
+        this.steelboneVillageHandle.dispose();
+        this.steelboneVillageHandle = null;
+      }
+      const renderOrigin = this.simulation.worldStreaming.logicalToRenderPosition({
+        x: 0,
+        y: 0,
+        z: 0,
+      });
+      const rebuiltGroup = this.buildChunkVisualGroup(
+        { key: '0,0', chunkX: 0, chunkZ: 0 },
+        renderOrigin,
+        steelboneHandle.theme
+      );
+      this.scene.add(rebuiltGroup);
+      this.chunkGroups.set('0,0', rebuiltGroup);
     }
-    const oldGroup = this.chunkGroups.get('0,0');
-    if (oldGroup) {
-      this.scene.remove(oldGroup);
-      this.chunkGroups.delete('0,0');
+
+    // 同步将已生成的非人形正典怪物（四足蜘蛛轻机枪猎头 / 残腿探测犬 / 辐射蟑螂）零拷贝升级为 Forma 水密模型
+    for (const [enemyId, visual] of Array.from(this.enemyVisuals.entries())) {
+      const enemy = this.simulation.activeEnemies.get(enemyId);
+      if (!enemy || (!enemy.isBoss && !enemy.isQuadrupedHound && !enemy.isRadiationRoach)) {
+        continue;
+      }
+      this.scene.remove(visual.root);
+      visual.socketAttachments?.forEach((attachment) => attachment.dispose());
+      visual.boneActor?.dispose();
+      const upgraded = this.createEnemyVisualRig(enemy);
+      this.scene.add(upgraded.root);
+      this.enemyVisuals.set(enemyId, upgraded);
     }
-    if (this.steelboneVillageHandle) {
-      this.steelboneVillageHandle.dispose();
-      this.steelboneVillageHandle = null;
-    }
-    const renderOrigin = this.simulation.worldStreaming.logicalToRenderPosition({
-      x: 0,
-      y: 0,
-      z: 0,
-    });
-    const rebuiltGroup = this.buildChunkVisualGroup(
-      { key: '0,0', chunkX: 0, chunkZ: 0 },
-      renderOrigin,
-      steelboneHandle.theme
-    );
-    this.scene.add(rebuiltGroup);
-    this.chunkGroups.set('0,0', rebuiltGroup);
   }
 
   upgradeSceneToSyntyModels() {
@@ -502,29 +535,61 @@ export class WastelandSceneRenderer {
     let boneActor = null;
     let enemyVisorMaterial = visorMaterial;
 
-    if (enemy.isRadiationRoach) {
-      // 辐射蟑螂（ID=1003）：低矮甲壳与 6 足高频爬行剪影
-      bodyMaterial.color.setHex(0x4a4332);
-      const carapace = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.74), bodyMaterial);
-      carapace.position.y = 0.22;
-      carapace.castShadow = true;
-      root.add(carapace);
+    if (enemy.isBoss) {
+      // 白河断桥正典 Boss（ID=2001）：严格采用四足蜘蛛轻机枪猎头（禁止双足人形替代）
+      const formaBoss = this.sharedVillageAssets?.cloneFormaScene('formaLmgHunter');
+      if (formaBoss) {
+        formaBoss.scale.setScalar(1.15);
+        root.add(formaBoss);
+      } else {
+        const abdomen = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.72, 1.55), bodyMaterial);
+        abdomen.position.y = 1.45;
+        abdomen.castShadow = true;
+        root.add(abdomen);
+        const triEye = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.16), visorMaterial);
+        triEye.position.set(0, 1.65, 0.82);
+        root.add(triEye);
+        const cape = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 0.9, 0.08),
+          this.sharedMaterials.crimsonCloak
+        );
+        cape.position.set(0, 1.25, -0.82);
+        root.add(cape);
+        for (const [lx, lz] of [
+          [-0.95, 0.75],
+          [0.95, 0.75],
+          [-0.95, -0.75],
+          [0.95, -0.75],
+        ]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.22), bodyMaterial);
+          leg.position.set(lx, 0.72, lz);
+          root.add(leg);
+          animatedParts.push(leg);
+        }
+      }
+    } else if (enemy.isRadiationRoach) {
+      // 辐射蟑螂（ID=1003）：优先挂载 Forma 水密 rad_cockroach.glb，缺失时程序化低模回退
+      const formaRoach = this.sharedVillageAssets?.cloneFormaScene('formaRadCockroach');
+      if (formaRoach) {
+        root.add(formaRoach);
+      } else {
+        bodyMaterial.color.setHex(0x4a4332);
+        const carapace = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.74), bodyMaterial);
+        carapace.position.y = 0.22;
+        root.add(carapace);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.22), bodyMaterial);
-      head.position.set(0, 0.2, 0.42);
-      root.add(head);
+        const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), visorMaterial);
+        eyes.position.set(0, 0.24, 0.42);
+        root.add(eyes);
 
-      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), visorMaterial);
-      eyes.position.set(0, 0.24, 0.52);
-      root.add(eyes);
-
-      for (const lz of [-0.22, 0, 0.22]) {
-        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
-        leftLeg.position.set(-0.32, 0.12, lz);
-        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
-        rightLeg.position.set(0.32, 0.12, lz);
-        root.add(leftLeg, rightLeg);
-        animatedParts.push(leftLeg, rightLeg);
+        for (const lz of [-0.22, 0.22]) {
+          const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
+          leftLeg.position.set(-0.32, 0.12, lz);
+          const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
+          rightLeg.position.set(0.32, 0.12, lz);
+          root.add(leftLeg, rightLeg);
+          animatedParts.push(leftLeg, rightLeg);
+        }
       }
     } else if (enemy.isArmoredMechBot) {
       // MK-4 轮式防御机器人（ID=1004）：正面厚钢盾（减伤 40%）+ 背后发光蓝核弱点（×1.8 增伤）
@@ -563,32 +628,36 @@ export class WastelandSceneRenderer {
       root.add(leftWheel, rightWheel);
       animatedParts.push(leftWheel, rightWheel);
     } else if (enemy.isQuadrupedHound) {
-      // 钢牙猎犬（ID=1002）：低重心高速四足机械外观
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 1.36), bodyMaterial);
-      chassis.position.y = 0.72;
-      chassis.castShadow = true;
-      root.add(chassis);
+      // 残损探测犬 / 钢牙猎犬（ID=1002）：优先挂载 Forma 水密 rusted_scout_drone.glb，缺失时程序化低模回退
+      const formaDrone = this.sharedVillageAssets?.cloneFormaScene('formaRustedScoutDrone');
+      if (formaDrone) {
+        root.add(formaDrone);
+      } else {
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 1.36), bodyMaterial);
+        chassis.position.y = 0.72;
+        chassis.castShadow = true;
+        root.add(chassis);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.5), bodyMaterial);
-      head.position.set(0, 0.86, 0.78);
-      root.add(head);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.5), bodyMaterial);
+        head.position.set(0, 0.86, 0.78);
+        root.add(head);
 
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.14), visorMaterial);
-      visor.position.set(0, 0.9, 1.02);
-      root.add(visor);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.14), visorMaterial);
+        visor.position.set(0, 0.9, 1.02);
+        root.add(visor);
 
-      const legOffsets = [
-        [-0.32, 0.36, 0.46],
-        [0.32, 0.36, 0.46],
-        [-0.32, 0.36, -0.46],
-        [0.32, 0.36, -0.46],
-      ];
-      for (const [lx, ly, lz] of legOffsets) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.16), bodyMaterial);
-        leg.position.set(lx, ly, lz);
-        leg.castShadow = true;
-        root.add(leg);
-        animatedParts.push(leg);
+        const legOffsets = [
+          [-0.32, 0.36, 0.46],
+          [0.32, 0.36, 0.46],
+          [-0.32, 0.36, -0.46],
+          [0.32, 0.36, -0.46],
+        ];
+        for (const [lx, ly, lz] of legOffsets) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.16), bodyMaterial);
+          leg.position.set(lx, ly, lz);
+          root.add(leg);
+          animatedParts.push(leg);
+        }
       }
     } else if (
       this.syntyCatalog.hasSyntyAssets &&
@@ -892,19 +961,34 @@ export class WastelandSceneRenderer {
 
   addCameraShakeTrauma(amount) {
     this.shakeTrauma = Math.min(1, this.shakeTrauma + Math.max(0, amount));
+    this.followCamera?.addTraumaShake(amount);
     this.totalShakeTriggers += 1;
   }
 
   adjustCameraOrbit(deltaYawRadians, deltaPitchRadians) {
-    this.cameraOrbitYawRadians -= deltaYawRadians;
+    const optics = this.simulation.getOpticsSnapshot();
+    const scale = optics?.isActive ? optics.lookSensitivityScale : 1;
+    const scaledYaw = deltaYawRadians * scale;
+    const scaledPitch = deltaPitchRadians * scale;
+    this.cameraOrbitYawRadians -= scaledYaw;
     this.cameraOrbitPitchRadians = Math.max(
-      0.16,
-      Math.min(1.05, this.cameraOrbitPitchRadians + deltaPitchRadians)
+      -0.32,
+      Math.min(1.05, this.cameraOrbitPitchRadians + scaledPitch)
     );
+    this.followCamera?.rotateByDelta(-scaledYaw, scaledPitch);
   }
 
   getCameraOrbitYawRadians() {
     return this.cameraOrbitYawRadians;
+  }
+
+  getCameraForwardDirection() {
+    const cosPitch = Math.cos(this.cameraOrbitPitchRadians);
+    return {
+      x: Math.sin(this.cameraOrbitYawRadians) * cosPitch,
+      y: -Math.sin(this.cameraOrbitPitchRadians),
+      z: Math.cos(this.cameraOrbitYawRadians) * cosPitch,
+    };
   }
 
   buildChunkVisualGroup(chunkInfo, renderOrigin, theme) {
@@ -924,12 +1008,35 @@ export class WastelandSceneRenderer {
     ground.receiveShadow = true;
     group.add(ground);
 
-    const placeSyntyProp = (assetKey, x, y, z, rotationY = 0, scale = 1) => {
-      const mesh = this.syntyCatalog.createStaticPropMesh(assetKey, { scale });
+    const placeSyntyProp = (assetKey, x, y, z, rotationY = 0, scale = 1, castShadow = true) => {
+      const mesh = this.syntyCatalog.createStaticPropMesh(assetKey, { scale, castShadow });
       if (!mesh) return false;
       mesh.position.set(x, y, z);
       mesh.rotation.y = rotationY;
       group.add(mesh);
+      return true;
+    };
+
+    // 将同类型村外 Synty 静态道具合批为单 InstancedMesh，显著压低多区块同时激活后的 DrawCall
+    const placeSyntyPropInstanced = (assetKey, placements, { castShadow = false, receiveShadow = true } = {}) => {
+      const geometry = this.syntyCatalog.staticGeometries?.get(assetKey);
+      const material = this.syntyCatalog.sharedApocalypseMaterial;
+      if (!geometry || !material || placements.length === 0) {
+        return false;
+      }
+      const instanced = new THREE.InstancedMesh(geometry, material, placements.length);
+      instanced.castShadow = castShadow;
+      instanced.receiveShadow = receiveShadow;
+      const dummy = new THREE.Object3D();
+      placements.forEach(([px, py, pz, rotY, scale = 1], idx) => {
+        dummy.position.set(px, py, pz);
+        dummy.rotation.set(0, rotY, 0);
+        dummy.scale.setScalar(scale);
+        dummy.updateMatrix();
+        instanced.setMatrixAt(idx, dummy.matrix);
+      });
+      instanced.instanceMatrix.needsUpdate = true;
+      group.add(instanced);
       return true;
     };
 
@@ -955,17 +1062,19 @@ export class WastelandSceneRenderer {
       highwayStrip.receiveShadow = true;
       group.add(highwayStrip);
 
-      const wreckedVehicleSpecs = [
-        ['propCarWrecked', 28, 46, 0.3],
-        ['propBusWrecked', 52, 56, -0.35],
-        ['propSuvWrecked', 70, 44, 0.8],
-        ['propCarWrecked', 82, 54, -0.2],
-      ];
       const fallbackWrecks = [];
-      for (const [assetKey, vx, vz, rotY] of wreckedVehicleSpecs) {
-        if (!placeSyntyProp(assetKey, vx, 0.08, vz, rotY, 1.0)) {
-          fallbackWrecks.push([vx, vz, rotY]);
-        }
+      const carWreckBatch = [
+        [28, 0.08, 46, 0.3, 1.0],
+        [82, 0.08, 54, -0.2, 1.0],
+      ];
+      if (!placeSyntyPropInstanced('propCarWrecked', carWreckBatch, { castShadow: false })) {
+        fallbackWrecks.push([28, 46, 0.3], [82, 54, -0.2]);
+      }
+      if (!placeSyntyProp('propBusWrecked', 52, 0.08, 56, -0.35, 1.0, true)) {
+        fallbackWrecks.push([52, 56, -0.35]);
+      }
+      if (!placeSyntyProp('propSuvWrecked', 70, 0.08, 44, 0.8, 1.0, false)) {
+        fallbackWrecks.push([70, 44, 0.8]);
       }
       if (fallbackWrecks.length > 0) {
         const wreckInstanced = new THREE.InstancedMesh(
@@ -973,7 +1082,8 @@ export class WastelandSceneRenderer {
           this.sharedMaterials.rustMetal,
           fallbackWrecks.length
         );
-        wreckInstanced.castShadow = true;
+        wreckInstanced.castShadow = false;
+        wreckInstanced.receiveShadow = true;
         const dummy = new THREE.Object3D();
         fallbackWrecks.forEach(([vx, vz, rotY], idx) => {
           dummy.position.set(vx, 0.85, vz);
@@ -985,9 +1095,15 @@ export class WastelandSceneRenderer {
         wreckInstanced.instanceMatrix.needsUpdate = true;
         group.add(wreckInstanced);
       }
-      placeSyntyProp('propRoadBarrier', 38, 0.08, 53, 0.1, 1.1);
-      placeSyntyProp('propRoadBarrier', 62, 0.08, 48, -0.2, 1.1);
-      placeSyntyProp('propRubble', 46, 0.08, 42, 0.9, 1.6);
+      placeSyntyPropInstanced(
+        'propRoadBarrier',
+        [
+          [38, 0.08, 53, 0.1, 1.1],
+          [62, 0.08, 48, -0.2, 1.1],
+        ],
+        { castShadow: false }
+      );
+      placeSyntyProp('propRubble', 46, 0.08, 42, 0.9, 1.6, false);
     } else if (theme === 'qingyan') {
       // 区块 (2,0)：青岩镇西入口废墟建筑群（汽修厂、五金店、破损商铺）
       const streetStrip = new THREE.Mesh(
@@ -998,12 +1114,18 @@ export class WastelandSceneRenderer {
       streetStrip.scale.set(chunkSize, 0.12, 14);
       group.add(streetStrip);
 
-      const hasShop = placeSyntyProp('bldShopMedium', 28, 0, 66, Math.PI, 1.0);
-      const hasAutoRepair = placeSyntyProp('bldAutoRepair', 58, 0, 68, Math.PI, 0.92);
-      placeSyntyProp('bldShopMedium', 38, 0, 32, 0, 1.0);
-      placeSyntyProp('propContainer', 68, 0, 34, 0.2, 1.0);
-      placeSyntyProp('propSuvWrecked', 46, 0.08, 52, 0.6, 1.0);
-      placeSyntyProp('propBarricadeConcrete', 22, 0.08, 48, Math.PI * 0.5, 1.2);
+      const hasShop = placeSyntyPropInstanced(
+        'bldShopMedium',
+        [
+          [28, 0, 66, Math.PI, 1.0],
+          [38, 0, 32, 0, 1.0],
+        ],
+        { castShadow: false }
+      );
+      const hasAutoRepair = placeSyntyProp('bldAutoRepair', 58, 0, 68, Math.PI, 0.92, true);
+      placeSyntyProp('propContainer', 68, 0, 34, 0.2, 1.0, false);
+      placeSyntyProp('propSuvWrecked', 46, 0.08, 52, 0.6, 1.0, false);
+      placeSyntyProp('propBarricadeConcrete', 22, 0.08, 48, Math.PI * 0.5, 1.2, false);
 
       if (!hasShop && !hasAutoRepair) {
         const buildingSpecs = [
@@ -1018,7 +1140,7 @@ export class WastelandSceneRenderer {
           this.sharedMaterials.concrete,
           buildingSpecs.length
         );
-        bldInstanced.castShadow = true;
+        bldInstanced.castShadow = false;
         bldInstanced.receiveShadow = true;
         const dummy = new THREE.Object3D();
         buildingSpecs.forEach(([bx, bz, bw, bh, bd], idx) => {
@@ -1042,19 +1164,32 @@ export class WastelandSceneRenderer {
       bridgeDeck.receiveShadow = true;
       group.add(bridgeDeck);
 
-      // 远端装饰真实 Synty 钢铁断桥拱架与前哨集装箱掩体
-      placeSyntyProp('envBridge', 50, -0.4, 88, Math.PI * 0.5, 0.36);
-      placeSyntyProp('propContainer', 32, 0.45, 42, 0.1, 1.0);
-      placeSyntyProp('propContainer', 68, 0.45, 46, -0.15, 1.0);
-      placeSyntyProp('propBarricadeConcrete', 44, 0.45, 36, 0.05, 1.2);
-      placeSyntyProp('propBarricadeConcrete', 56, 0.45, 36, -0.05, 1.2);
+      // 远端装饰真实 Synty 钢铁断桥拱架与前哨集装箱掩体（重复道具合批为单 InstancedMesh）
+      placeSyntyProp('envBridge', 50, -0.4, 88, Math.PI * 0.5, 0.36, false);
+      placeSyntyPropInstanced(
+        'propContainer',
+        [
+          [32, 0.45, 42, 0.1, 1.0],
+          [68, 0.45, 46, -0.15, 1.0],
+        ],
+        { castShadow: false }
+      );
+      placeSyntyPropInstanced(
+        'propBarricadeConcrete',
+        [
+          [44, 0.45, 36, 0.05, 1.2],
+          [56, 0.45, 36, -0.05, 1.2],
+        ],
+        { castShadow: false }
+      );
 
       const pillarInstanced = new THREE.InstancedMesh(
         this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.rustMetal,
         6
       );
-      pillarInstanced.castShadow = true;
+      pillarInstanced.castShadow = false;
+      pillarInstanced.receiveShadow = true;
       const pillarDummy = new THREE.Object3D();
       let pillarIdx = 0;
       for (const pillarZ of [24, 52, 78]) {
@@ -1082,22 +1217,22 @@ export class WastelandSceneRenderer {
       arenaRing.position.set(50, 0.5, 58);
       group.add(arenaRing);
     } else {
-      // 外围荒原区块点缀风化废墟立柱与碎石（回退岩石统一单 InstancedMesh 合批）
+      // 外围荒原区块点缀风化废墟立柱与碎石（商业碎石与回退岩石均统一合批为单 InstancedMesh，零散射 DrawCall 膨胀）
+      const rubblePlacements = [];
       const fallbackRocks = [];
       for (let rockIndex = 0; rockIndex < 5; rockIndex += 1) {
         const rx = 18 + ((rockIndex * 23 + Math.abs(chunkInfo.chunkX) * 11) % 68);
         const rz = 16 + ((rockIndex * 19 + Math.abs(chunkInfo.chunkZ) * 17) % 68);
-        if (!placeSyntyProp('propRubble', rx, 0, rz, rockIndex * 1.1, 2.1)) {
-          fallbackRocks.push([rx, rz, 1.6 + (rockIndex % 3) * 0.8]);
-        }
+        rubblePlacements.push([rx, 0, rz, rockIndex * 1.1, 2.1]);
+        fallbackRocks.push([rx, rz, 1.6 + (rockIndex % 3) * 0.8]);
       }
-      if (fallbackRocks.length > 0) {
+      if (!placeSyntyPropInstanced('propRubble', rubblePlacements, { castShadow: false })) {
         const rockInstanced = new THREE.InstancedMesh(
           this.sharedChunkGeometries.rockDodecahedron,
           this.sharedMaterials.concrete,
           fallbackRocks.length
         );
-        rockInstanced.castShadow = true;
+        rockInstanced.castShadow = false;
         const rockDummy = new THREE.Object3D();
         fallbackRocks.forEach(([rx, rz, radius], idx) => {
           rockDummy.position.set(rx, 0.9, rz);
@@ -1109,6 +1244,23 @@ export class WastelandSceneRenderer {
         rockInstanced.instanceMatrix.needsUpdate = true;
         group.add(rockInstanced);
       }
+    }
+
+    // 村外 4 区块三层 POI 去单一化（L1 折断电塔/残楼/断桥主梁 + L2 可攀爬变电站 + L3 可点爆油桶）
+    const prevPoi = this.exteriorPoiHandles.get(chunkInfo.key);
+    if (prevPoi) {
+      prevPoi.dispose();
+      this.exteriorPoiHandles.delete(chunkInfo.key);
+    }
+    const poiHandle = buildExteriorChunkPois({
+      chunkKey: chunkInfo.key,
+      chunkGroup: group,
+      sharedMaterials: this.sharedMaterials,
+      sharedChunkGeometries: this.sharedChunkGeometries,
+      sharedVillageAssets: this.sharedVillageAssets,
+    });
+    if (poiHandle) {
+      this.exteriorPoiHandles.set(chunkInfo.key, poiHandle);
     }
 
     return group;
@@ -1156,6 +1308,11 @@ export class WastelandSceneRenderer {
       this.steelboneVillageHandle.dispose();
       this.steelboneVillageHandle = null;
     }
+    const poiHandle = this.exteriorPoiHandles.get(chunkInfo.key);
+    if (poiHandle) {
+      poiHandle.dispose();
+      this.exteriorPoiHandles.delete(chunkInfo.key);
+    }
     const chunkGroup = this.chunkGroups.get(chunkInfo.key);
     if (chunkGroup) {
       this.scene.remove(chunkGroup);
@@ -1195,6 +1352,12 @@ export class WastelandSceneRenderer {
       }
       this.cameraLookCurrent.x += renderTranslationOffset.x;
       this.cameraLookCurrent.z += renderTranslationOffset.z;
+      // 严守 FTEngine ThirdPersonFollowCamera.applyOriginShift(offsetX, offsetY, offsetZ) 三参签名，避免 offsetZ=undefined 导致 Z=NaN 灰屏
+      this.followCamera?.applyOriginShift(
+        renderTranslationOffset.x,
+        renderTranslationOffset.y || 0,
+        renderTranslationOffset.z
+      );
       for (const particle of this.sparkPool.particles) {
         if (particle.alive) {
           particle.position.x += renderTranslationOffset.x;
@@ -1293,6 +1456,30 @@ export class WastelandSceneRenderer {
         this.enemyVisuals.set(enemy.spawnId, visual);
       }
     });
+
+    this.simulation.on('perfectDodge', ({ position }) => {
+      this.spawnSparkBurst(
+        { x: position.x, y: (position.y || 0) + 1.0, z: position.z },
+        0xffdf5a,
+        0x38bdf8,
+        24,
+        5.2
+      );
+      this.spawnGroundShockwaveRing(position, 0xffd24a, 2.8);
+      this.addCameraShakeTrauma(0.14);
+    });
+
+    this.simulation.on('barrelExploded', ({ position }) => {
+      this.spawnSparkBurst(
+        { x: position.x, y: (position.y || 0) + 1.0, z: position.z },
+        0xff5518,
+        0xffd24a,
+        42,
+        8.8
+      );
+      this.spawnGroundShockwaveRing(position, 0xff5a1f, 6.5);
+      this.addCameraShakeTrauma(0.55);
+    });
   }
 
   resize(widthPixels, heightPixels, pixelRatio = 1, verticalFovDegrees = 54) {
@@ -1371,9 +1558,14 @@ export class WastelandSceneRenderer {
     );
     this.playerFlashlight.target.updateMatrixWorld();
 
-    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开与 15 处容器翻盖/锁扣灯效
+    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开、东门解锁与 15 处容器翻盖/锁扣灯效
     if (this.steelboneVillageHandle) {
       this.steelboneVillageHandle.updateVisuals(this.elapsedSeconds, this.simulation, atmosphere);
+    }
+
+    // 4) 同步村外 4 区块 L3 警示油桶显隐
+    for (const poiHandle of this.exteriorPoiHandles.values()) {
+      poiHandle.syncBarrels(this.simulation.activeExplosiveBarrels);
     }
   }
 
@@ -1718,13 +1910,34 @@ export class WastelandSceneRenderer {
   updateCameraWithMicroShake(deltaSeconds) {
     const playerPos = this.simulation.player.position;
     const atmosphere = this.simulation.getAtmosphereSnapshot();
-    const targetLook = new THREE.Vector3(playerPos.x, (playerPos.y || 0) + 1.55, playerPos.z);
-    this.cameraLookCurrent.lerp(targetLook, Math.min(1, deltaSeconds * 10));
+    const optics = this.simulation.getOpticsSnapshot();
 
-    // 室内外臂长随 ZoneAtmosphereVolume 柔和过渡（室外 6.2m -> 室内 4.2m~4.8m）
-    const desiredArmMeters = atmosphere?.targetCameraArmMeters ?? 6.2;
+    // 1) 望远镜光学变焦模式（1×/2.5×/5×）：切换至无遮挡眼平观测位并由 OpticsSpotterRig 阻尼驱动 FOV
+    if (optics?.isActive) {
+      const eyeX = playerPos.x;
+      const eyeY = (playerPos.y || 0) + 1.68;
+      const eyeZ = playerPos.z;
+      const forward = this.getCameraForwardDirection();
+      this.camera.position.set(eyeX, eyeY, eyeZ);
+      this.camera.lookAt(eyeX + forward.x * 40, eyeY + forward.y * 40, eyeZ + forward.z * 40);
+      if (Math.abs(this.camera.fov - optics.currentFovDegrees) > 0.05) {
+        this.camera.fov = optics.currentFovDegrees;
+        this.camera.updateProjectionMatrix();
+      }
+      this.playerRig.root.visible = false;
+      return;
+    }
+    this.playerRig.root.visible = true;
+
+    // 2) 常规背后第三人称视角：由 FTEngine/character-camera-rig ThirdPersonFollowCamera 统一驱动
+    const mountKey = this.simulation.player.isPilotingMech ? 'mech' : 'on_foot';
+    const desiredArmMeters = atmosphere?.targetCameraArmMeters ?? (mountKey === 'mech' ? 9.2 : 6.2);
     this.cameraDistanceMeters +=
       (desiredArmMeters - this.cameraDistanceMeters) * Math.min(1, deltaSeconds * 6);
+    this.followCamera.setMountState(mountKey, {
+      distance: this.cameraDistanceMeters,
+      fovDegrees: 54,
+    });
 
     // 若已锁定敌人，柔和偏向敌人方向以便观察红蓝前摇
     const lockedEnemy = this.simulation.player.lockedEnemySpawnId
@@ -1741,41 +1954,16 @@ export class WastelandSceneRenderer {
       this.cameraOrbitYawRadians += angleDelta * Math.min(1, deltaSeconds * 5);
     }
 
-    const dirX = -Math.sin(this.cameraOrbitYawRadians) * Math.cos(this.cameraOrbitPitchRadians);
-    const dirY = Math.sin(this.cameraOrbitPitchRadians);
-    const dirZ = -Math.cos(this.cameraOrbitYawRadians) * Math.cos(this.cameraOrbitPitchRadians);
-
-    // 相机防穿墙射线回拉（TC-IO-04）
-    const effectiveDistance = this.simulation.buildingSystem.computeCameraPullbackDistance(
-      {
-        x: this.cameraLookCurrent.x,
-        y: this.cameraLookCurrent.y,
-        z: this.cameraLookCurrent.z,
-      },
-      { x: dirX, y: dirY, z: dirZ },
-      this.cameraDistanceMeters
+    this.followCamera.setOrbitAngles(this.cameraOrbitYawRadians, this.cameraOrbitPitchRadians);
+    const camSnap = this.followCamera.update(deltaSeconds, {
+      position: { x: playerPos.x, y: playerPos.y || 0, z: playerPos.z },
+    });
+    this.cameraLookCurrent.set(
+      camSnap.lookAtPosition.x,
+      camSnap.lookAtPosition.y,
+      camSnap.lookAtPosition.z
     );
-
-    const cameraX = this.cameraLookCurrent.x + dirX * effectiveDistance;
-    const cameraY = this.cameraLookCurrent.y + dirY * effectiveDistance;
-    const cameraZ = this.cameraLookCurrent.z + dirZ * effectiveDistance;
-
-    let shakeOffsetX = 0;
-    let shakeOffsetY = 0;
-    if (this.shakeTrauma > 0.001) {
-      this.shakeClockSeconds += deltaSeconds * 32;
-      const intensity = this.shakeTrauma * this.shakeTrauma * 0.28;
-      shakeOffsetX = Math.sin(this.shakeClockSeconds * 1.7) * intensity;
-      shakeOffsetY = Math.cos(this.shakeClockSeconds * 2.3) * intensity;
-      this.shakeTrauma = Math.max(0, this.shakeTrauma - deltaSeconds * 2.5);
-    }
-
-    this.camera.position.set(cameraX + shakeOffsetX, cameraY + shakeOffsetY, cameraZ);
-    this.camera.lookAt(
-      this.cameraLookCurrent.x + shakeOffsetX * 0.4,
-      this.cameraLookCurrent.y + shakeOffsetY * 0.4,
-      this.cameraLookCurrent.z
-    );
+    this.followCamera.applyToThreeCamera(this.camera);
   }
 
   getRenderMetrics() {

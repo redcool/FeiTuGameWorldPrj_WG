@@ -10,7 +10,10 @@ import * as THREE from 'three';
 import {
   STEELBONE_BUILDINGS,
   STEELBONE_CONTAINERS,
+  STEELBONE_EAST_EXIT_GATE,
   STEELBONE_GRAVE_POSITIONS,
+  STEELBONE_LADDERS,
+  STEELBONE_PROLOGUE_NPCS,
 } from '../sim/SteelboneVillageBlueprint.js';
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
 
@@ -165,7 +168,7 @@ export function buildSteelboneVillageVisuals({
   bonfireGroup.add(bonfireLight);
   chunkGroup.add(bonfireGroup);
 
-  // 719 深红窄旗（v0.1.2.1 修复 QA P3-①：无论 SharedAssets 或 --no-commercial 模式均使用统一落地重钢底座 + 4.4m 旗杆 + 顶横臂，彻底消除红旗悬空）
+  // 广场褪色警戒布条与铁皮风标（正典口径：序章撤去过早 719 红旗，沿用重钢落地底座 + 4.4m 落地旗杆杜绝悬空）
   const flagX = 53.8;
   const flagZ = 54.0;
   queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
@@ -193,14 +196,55 @@ export function buildSteelboneVillageVisuals({
   flagpoleMesh.receiveShadow = true;
   chunkGroup.add(flagpoleMesh);
 
-  queueStaticBox('crimsonCloak', sharedMaterials.crimsonCloak, {
+  queueStaticBox('agedWood', villageMats.agedWood, {
     x: flagX,
-    y: 3.42,
+    y: 3.45,
     z: flagZ + 0.34,
     sx: 0.05,
-    sy: 1.65,
-    sz: 0.56,
+    sy: 1.48,
+    sz: 0.48,
   });
+  queueStaticBox('workshopMetal', villageMats.workshopMetal, {
+    x: flagX,
+    y: 4.38,
+    z: flagZ,
+    sx: 0.72,
+    sy: 0.16,
+    sz: 0.06,
+  });
+
+  // B05 哨塔垂直锈蚀铁梯（双立柱 + 10 级踏步全量入桶合批至 rustMetal InstancedMesh，零额外 DrawCall）
+  for (const ladderSpec of STEELBONE_LADDERS) {
+    const lx = ladderSpec.basePos.x;
+    const lz = ladderSpec.basePos.z;
+    const lh = ladderSpec.topPos.y - ladderSpec.basePos.y;
+    queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+      x: lx,
+      y: lh * 0.5,
+      z: lz - 0.36,
+      sx: 0.08,
+      sy: lh,
+      sz: 0.08,
+    });
+    queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+      x: lx,
+      y: lh * 0.5,
+      z: lz + 0.36,
+      sx: 0.08,
+      sy: lh,
+      sz: 0.08,
+    });
+    for (let rung = 1; rung <= 10; rung += 1) {
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+        x: lx,
+        y: (rung / 11) * lh,
+        z: lz,
+        sx: 0.06,
+        sy: 0.06,
+        sz: 0.74,
+      });
+    }
+  }
 
   // 3) 5 栋可探索建筑（静态围墙、过梁、窗台与地坪全部合批至 InstancedMesh；门扇与可消隐屋顶保留独立节点）
   const wallBatchByBuilding = {
@@ -415,6 +459,12 @@ export function buildSteelboneVillageVisuals({
       b01Lamp.position.set(50, 3.1, 68);
       buildingGroup.add(b01Lamp);
     } else if (spec.buildingId === 'B02') {
+      const repairsSign = sharedVillageAssets?.cloneSyntyProp('propSignRepairs', { scale: 0.9 });
+      if (repairsSign) {
+        repairsSign.position.set(33.2, 3.2, 52.0);
+        repairsSign.rotation.y = Math.PI * 0.5;
+        buildingGroup.add(repairsSign);
+      }
       const b02Lamp = new THREE.PointLight(0xf0b06a, 1.8, 15, 1.5);
       b02Lamp.position.set(26, 3.4, 52);
       buildingGroup.add(b02Lamp);
@@ -741,6 +791,77 @@ export function buildSteelboneVillageVisuals({
     { castShadow: false, receiveShadow: false }
   );
 
+  // 6.5) 东村口门控隔离栅栏（绑定 FLAG_VILLAGE_EXIT_UNLOCKED：解锁后自动滑开释放出村通路）
+  const eastExitGatePivot = new THREE.Group();
+  eastExitGatePivot.position.set(
+    STEELBONE_EAST_EXIT_GATE.position.x,
+    0,
+    STEELBONE_EAST_EXIT_GATE.position.z
+  );
+  const syntyGate = sharedVillageAssets?.cloneSyntyProp('propQuarantineGate', { scale: 1.0 });
+  if (syntyGate) {
+    syntyGate.rotation.y = Math.PI * 0.5;
+    eastExitGatePivot.add(syntyGate);
+  } else {
+    const gateFrame = new THREE.Mesh(unitBoxGeometry, sharedMaterials.rustMetal);
+    gateFrame.position.set(0, 1.6, 0);
+    gateFrame.scale.set(0.32, 3.2, 8.6);
+    gateFrame.castShadow = false;
+    gateFrame.receiveShadow = true;
+    eastExitGatePivot.add(gateFrame);
+  }
+  chunkGroup.add(eastExitGatePivot);
+
+  // 6.6) 钢骨村核心短对话 NPC（50 骨 Synty 经 FTEngine cloneSkinnedHierarchy 深拷贝；张远/石头严格受 FLAG_ZHANGYUAN_ARRIVED 门控）
+  const npcVisuals = new Map();
+  for (const npcSpec of STEELBONE_PROLOGUE_NPCS) {
+    const npcGroup = new THREE.Group();
+    npcGroup.position.set(npcSpec.localPosition.x, npcSpec.localPosition.y || 0, npcSpec.localPosition.z);
+    npcGroup.rotation.y = npcSpec.rotationY || 0;
+    npcGroup.visible = !npcSpec.requiresFlag;
+
+    let animator = null;
+    const skinnedNpc = sharedVillageAssets?.cloneSkinnedCharacter(
+      npcSpec.modelKey,
+      npcSpec.atlasKey
+    );
+    if (skinnedNpc) {
+      npcGroup.add(skinnedNpc.root);
+      animator = skinnedNpc.animator;
+    } else {
+      // 无商业素材洁净低模人形（共享 unitBoxGeometry，不投射阴影守住 DrawCall 预算）
+      const torsoMat =
+        npcSpec.npcId === 'npc_zhang_yuan'
+          ? sharedMaterials.rustMetal
+          : npcSpec.npcId === 'npc_chen_doc'
+            ? villageMats.clinicWall
+            : sharedMaterials.survivorGear;
+      const body = new THREE.Mesh(unitBoxGeometry, torsoMat);
+      body.position.y = 0.92;
+      body.scale.set(0.48, 1.24, 0.28);
+      const head = new THREE.Mesh(unitBoxGeometry, sharedMaterials.skinTone);
+      head.position.y = 1.68;
+      head.scale.set(0.28, 0.28, 0.28);
+      npcGroup.add(body, head);
+    }
+
+    // 短发女流民怀抱灰瞳婴儿石头轻量化襁褓（仅随张远抵达显现）
+    if (npcSpec.npcId === 'npc_traveler_woman') {
+      const swaddle = new THREE.Mesh(unitBoxGeometry, villageMats.agedWood);
+      swaddle.position.set(0, 1.08, 0.24);
+      swaddle.scale.set(0.32, 0.18, 0.18);
+      npcGroup.add(swaddle);
+    }
+
+    chunkGroup.add(npcGroup);
+    npcVisuals.set(npcSpec.npcId, {
+      npcId: npcSpec.npcId,
+      requiresFlag: npcSpec.requiresFlag,
+      group: npcGroup,
+      animator,
+    });
+  }
+
   // 7) 统一提交全部按材质分桶的静态长方体 InstancedMesh（大幅压缩 DrawCalls 与 WebGL Geometry 计数）
   const dummy = new THREE.Object3D();
   let staticInstancedBatchCount = 0;
@@ -833,6 +954,23 @@ export function buildSteelboneVillageVisuals({
     }
 
     bonfireLight.intensity = 2.0 + Math.sin(elapsedSeconds * 7.5) * 0.28;
+
+    // 东村口隔离大门滑开动画
+    const gateUnlocked = simulation.buildingSystem.isEastExitGateUnlocked();
+    const targetGateZ = gateUnlocked
+      ? STEELBONE_EAST_EXIT_GATE.position.z + 8.4
+      : STEELBONE_EAST_EXIT_GATE.position.z;
+    eastExitGatePivot.position.z += (targetGateZ - eastExitGatePivot.position.z) * 0.12;
+
+    // 同步核心村民与张远一行显隐（石头与张远严格仅在 FLAG_ZHANGYUAN_ARRIVED=true 后现身）
+    for (const npcVis of npcVisuals.values()) {
+      const visible =
+        !npcVis.requiresFlag || Boolean(simulation.worldSave?.flags?.[npcVis.requiresFlag]);
+      npcVis.group.visible = visible;
+      if (visible && npcVis.animator) {
+        npcVis.animator.update(0.016, { moveSpeed: 0 });
+      }
+    }
   }
 
   function dispose() {
@@ -853,6 +991,8 @@ export function buildSteelboneVillageVisuals({
     buildingVisuals,
     doorVisuals,
     containerVisuals,
+    npcVisuals,
+    eastExitGatePivot,
     bonfireLight,
     staticInstancedBatchCount,
     staticInstancedInstanceCount,

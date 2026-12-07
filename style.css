@@ -150,6 +150,43 @@ body,
   text-overflow: ellipsis;
 }
 
+/* 左上角次级：钢骨村 7 动作学习关进度与负重条 */
+.prologue-tracker {
+  top: calc(120px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  width: 316px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-color: #8c7752;
+  pointer-events: none;
+}
+
+.prologue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.prologue-progress {
+  color: #f6d57a;
+}
+
+.world-carry {
+  color: #9ec9d8;
+}
+
+.prologue-objective {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ft-text-primary);
+}
+
 /* 顶部中央区域横幅 */
 .region-banner {
   top: calc(16px + env(safe-area-inset-top, 0px));
@@ -464,6 +501,92 @@ body,
   height: 20px;
 }
 
+/* 旧军用 1x/2.5x/5x 望远镜纯矢量 SVG 镜筒遮罩与密位标定层（零 backdrop-filter，z-index 高于四角 HUD） */
+.optics-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+}
+
+/* 开镜态临时淡隐非光学四角 HUD，防止常规面板/按钮文字透出望远镜暗角 */
+#game-root.optics-active .vitals-panel,
+#game-root.optics-active .prologue-tracker,
+#game-root.optics-active .economy-panel,
+#game-root.optics-active .weapon-panel,
+#game-root.optics-active .region-banner,
+#game-root.optics-active .scavenge-prompt {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.optics-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.optics-top-telemetry {
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+}
+
+.optics-chip {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffe28c;
+  background: rgba(16, 18, 20, 0.92);
+  border: 1px solid var(--ft-accent-amber);
+}
+
+.optics-readout {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 8px 14px;
+  background: rgba(14, 17, 19, 0.92);
+  border: 1px solid #5ef0cc;
+  text-align: center;
+}
+
+.optics-target-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f4efe3;
+  margin-bottom: 2px;
+}
+
+.optics-target-meta {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #8ee6d2;
+}
+
+.optics-controls-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  max-width: calc(100vw - 24px);
+}
+
 /* 中央死亡决策弹窗 */
 .modal-scrim {
   position: fixed;
@@ -530,6 +653,10 @@ body,
 /* 中等宽度（平板/分屏 <= 1040px）：区域横幅下移避让左右顶栏防撞车 */
 @media (max-width: 1040px) {
   .vitals-panel {
+    width: 248px;
+  }
+
+  .prologue-tracker {
     width: 248px;
   }
 
@@ -614,7 +741,8 @@ body,
 
   .mech-status,
   .perf-metrics,
-  .quick-actions-row {
+  .quick-actions-row,
+  .prologue-tracker {
     display: none;
   }
 

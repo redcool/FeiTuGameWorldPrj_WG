@@ -12,6 +12,7 @@ import {
   OUTDOOR_STEELBONE_ATMOSPHERE,
   PLAYER_COLLISION_RADIUS_METERS,
   STEELBONE_BUILDINGS,
+  STEELBONE_EAST_EXIT_GATE,
 } from './SteelboneVillageBlueprint.js';
 
 const ZONE_HYSTERESIS_SECONDS = 0.3;
@@ -90,6 +91,11 @@ export function createBuildingCollisionAndZoneSystem() {
   const doorsByOpeningId = new Map();
   // 持久记录已开启/已解锁门扇，跨区块重加载后保持预期状态（TC-IO-05）
   const persistentOpenDoorIds = new Set();
+  // 东村口门控大门（受 FLAG_VILLAGE_EXIT_UNLOCKED 控制）与村外可攀爬观测台
+  let eastExitGateUnlocked = false;
+  let eastExitGateRuntime = null;
+  /** @type {Map<string, object>} */
+  const exteriorPlatformsByChunk = new Map();
 
   // ZoneAtmosphereVolume 运行期状态
   let activeBuildingId = null;
@@ -170,14 +176,55 @@ export function createBuildingCollisionAndZoneSystem() {
 
       buildingsById.set(buildingRuntime.buildingId, buildingRuntime);
     }
+
+    // 加载东村口隔离门控大门（随原点漂移同步平移）
+    eastExitGateRuntime = {
+      id: STEELBONE_EAST_EXIT_GATE.id,
+      displayName: STEELBONE_EAST_EXIT_GATE.displayName,
+      position: {
+        x: STEELBONE_EAST_EXIT_GATE.position.x + ox,
+        y: 0,
+        z: STEELBONE_EAST_EXIT_GATE.position.z + oz,
+      },
+      blockingBox: cloneBoxWithOffset(STEELBONE_EAST_EXIT_GATE.blockingBox, ox, oz),
+      interactPoint: {
+        x: STEELBONE_EAST_EXIT_GATE.interactPoint.x + ox,
+        y: 0,
+        z: STEELBONE_EAST_EXIT_GATE.interactPoint.z + oz,
+      },
+    };
   }
 
   function unloadSteelboneChunk() {
     buildingsById.clear();
     doorsByOpeningId.clear();
+    eastExitGateRuntime = null;
+  }
+
+  function registerExteriorPlatform(chunkKey, platformBox, renderOrigin) {
+    if (!platformBox) return;
+    exteriorPlatformsByChunk.set(chunkKey, cloneBoxWithOffset(platformBox, renderOrigin.x, renderOrigin.z));
+  }
+
+  function unregisterExteriorPlatform(chunkKey) {
+    exteriorPlatformsByChunk.delete(chunkKey);
+  }
+
+  function setEastExitGateUnlocked(unlocked) {
+    eastExitGateUnlocked = Boolean(unlocked);
   }
 
   function translateAllByOffset(deltaX, deltaZ) {
+    if (eastExitGateRuntime) {
+      eastExitGateRuntime.position.x += deltaX;
+      eastExitGateRuntime.position.z += deltaZ;
+      eastExitGateRuntime.interactPoint.x += deltaX;
+      eastExitGateRuntime.interactPoint.z += deltaZ;
+      translateBoxInPlace(eastExitGateRuntime.blockingBox, deltaX, deltaZ);
+    }
+    for (const platform of exteriorPlatformsByChunk.values()) {
+      translateBoxInPlace(platform, deltaX, deltaZ);
+    }
     for (const building of buildingsById.values()) {
       building.center.x += deltaX;
       building.center.z += deltaZ;
@@ -225,7 +272,27 @@ export function createBuildingCollisionAndZoneSystem() {
     const isRolling = Boolean(options.isRolling);
     const isEnemy = Boolean(options.isEnemy);
 
-    // 1) 若启用 B05 二层哨台/斜坡高度，先更新 entityPosition.y
+    // 1) 若处于攀爬/翻越中（y 由梯子状态机接管）则跳过地面高度重置
+    if (options.isClimbing) {
+      return;
+    }
+
+    // 1.1) 检查是否位于村外可攀爬变电站/集装箱观测台顶部
+    if (!isEnemy) {
+      for (const extPlatform of exteriorPlatformsByChunk.values()) {
+        const insideExt =
+          entityPosition.x >= extPlatform.minX &&
+          entityPosition.x <= extPlatform.maxX &&
+          entityPosition.z >= extPlatform.minZ &&
+          entityPosition.z <= extPlatform.maxZ;
+        if (insideExt && entityPosition.y >= extPlatform.floorY - 1.1) {
+          entityPosition.y = extPlatform.floorY;
+          return;
+        }
+      }
+    }
+
+    // 1.2) 若启用 B05 二层哨台/斜坡高度，先更新 entityPosition.y
     let onUpperDeck = false;
     const b05 = buildingsById.get('B05');
     if (b05 && b05.upperPlatform && !isEnemy) {
@@ -264,11 +331,21 @@ export function createBuildingCollisionAndZoneSystem() {
       if (entityPosition.z < up.minZ + margin) entityPosition.z = up.minZ + margin;
       if (entityPosition.z > up.maxZ - margin) entityPosition.z = up.maxZ - margin;
       const atRampExit =
-        entityPosition.z >= up.rampBox.minZ && entityPosition.z <= up.rampBox.maxZ;
+        entityPosition.z >= up.rampBox.minZ - 0.2 && entityPosition.z <= up.rampBox.maxZ + 1.1;
       if (!atRampExit && entityPosition.x < up.minX + margin) {
         entityPosition.x = up.minX + margin;
       }
       return;
+    }
+
+    // 2.5) 东村口门控隔离栅栏（未完成张远抵达与辞坟解锁前禁止徒步穿过）
+    if (eastExitGateRuntime && !eastExitGateUnlocked && !isEnemy) {
+      resolveCircleVsAabbXZ(entityPosition, radius, eastExitGateRuntime.blockingBox);
+    }
+
+    // 2.6) 村外观测台底箱体碰撞（站在地面时不可穿入变电站/集装箱）
+    for (const extPlatform of exteriorPlatformsByChunk.values()) {
+      resolveCircleVsAabbXZ(entityPosition, radius, extPlatform);
     }
 
     // 3) 地面层：2 次迭代切向滑出全部墙体、关闭门扇与室内障碍 AABB
@@ -566,6 +643,11 @@ export function createBuildingCollisionAndZoneSystem() {
     persistentOpenDoorIds,
     loadSteelboneChunk,
     unloadSteelboneChunk,
+    registerExteriorPlatform,
+    unregisterExteriorPlatform,
+    setEastExitGateUnlocked,
+    isEastExitGateUnlocked: () => eastExitGateUnlocked,
+    getEastExitGate: () => eastExitGateRuntime,
     translateAllByOffset,
     resolveEntityMovement,
     findNearestInteractableDoor,

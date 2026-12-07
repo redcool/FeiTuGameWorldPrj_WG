@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.1.2.1)</title>
+  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.2.0.0)</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
@@ -46,6 +46,15 @@
       </div>
     </section>
 
+    <!-- 左上角次级：钢骨村 7 动作学习关进度与 MIL-06 负重条（桌面端显示，窄屏自动折叠入顶栏防撞车） -->
+    <section id="hud-prologue-tracker" class="apoc-panel prologue-tracker" aria-live="polite">
+      <div class="prologue-header">
+        <span id="hud-prologue-progress" class="prologue-progress">启程学习 0/7</span>
+        <span id="hud-world-carry" class="world-carry">负重 6.2/10.0 kg</span>
+      </div>
+      <div id="hud-prologue-objective" class="prologue-objective">① 推开 B01 周村长棚屋防爆门并搜刮应急补给箱 [E]</div>
+    </section>
+
     <!-- 顶部中央：轻魂类探索区域横幅 -->
     <section id="hud-region-banner" class="apoc-panel region-banner">
       <div id="hud-region-title" class="region-title">钢骨村 · 03 号掩体聚落区</div>
@@ -69,8 +78,8 @@
         <span id="hud-alloy-value" class="alloy-value">高熵合金 100</span>
       </div>
       <div id="hud-village-progress" class="village-progress">钢骨村探索 0/13 · 保底 0/3</div>
-      <div id="hud-mech-status" class="mech-status">机甲：徒步（按 M 切换机甲）</div>
-      <div id="hud-perf-metrics" class="perf-metrics">坐标 (50, 50) · 区块 9 · 漂移 0</div>
+      <div id="hud-mech-status" class="mech-status">形态：钢骨村徒步值守（演武场可试驾）</div>
+      <div id="hud-perf-metrics" class="perf-metrics">坐标(50,50) · 9块 · 漂移0 · DC 0</div>
       <div class="quick-actions-row">
         <button id="btn-toggle-mute" class="apoc-mini-btn" type="button">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -79,6 +88,8 @@
           </svg>
           <span id="btn-toggle-mute-label">音效</span>
         </button>
+        <button id="btn-toggle-optics" class="apoc-mini-btn accent" type="button">望远镜</button>
+        <button id="btn-mech-arena" class="apoc-mini-btn" type="button">演武场</button>
         <button id="btn-warp-shelter" class="apoc-mini-btn" type="button">钢骨村</button>
         <button id="btn-warp-highway" class="apoc-mini-btn" type="button">废墟公路</button>
         <button id="btn-warp-boss" class="apoc-mini-btn danger" type="button">白河Boss</button>
@@ -121,7 +132,7 @@
         </div>
       </div>
       <div class="controls-hint">
-        WASD 移动 · Space 翻滚 · 左键/J 斩击 · 右键/K 重击 · Q 锁定 · E 交互/开箱 · M 机甲
+        WASD 移动 · Space 翻滚 · E 攀爬/交互 · V 望远镜 · Z 变焦 · F 标定 · J/K 斩击 · Q 锁定
       </div>
     </section>
 
@@ -138,6 +149,58 @@
         <div id="hud-boss-fill" class="bar-fill health-fill" style="width: 100%"></div>
       </div>
     </section>
+
+    <!-- 旧军用 1x/2.5x/5x 望远镜纯矢量 SVG 镜筒遮罩与 MIL-05 密位标定覆盖层（零 backdrop-filter） -->
+    <div id="hud-optics-overlay" class="optics-overlay hidden" role="region" aria-label="旧军用望远镜标定视图">
+      <svg class="optics-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <mask id="optics-binocular-mask">
+            <rect x="0" y="0" width="1280" height="720" fill="#ffffff" />
+            <circle cx="470" cy="360" r="268" fill="#000000" />
+            <circle cx="810" cy="360" r="268" fill="#000000" />
+          </mask>
+        </defs>
+        <rect x="0" y="0" width="1280" height="720" fill="rgba(7, 9, 10, 0.90)" mask="url(#optics-binocular-mask)" />
+        <g stroke="rgba(216, 162, 74, 0.72)" stroke-width="1.6" fill="none">
+          <circle cx="470" cy="360" r="268" />
+          <circle cx="810" cy="360" r="268" />
+          <line x1="420" y1="360" x2="612" y2="360" />
+          <line x1="668" y1="360" x2="860" y2="360" />
+          <line x1="640" y1="190" x2="640" y2="332" />
+          <line x1="640" y1="388" x2="640" y2="530" />
+          <!-- 密位刻度线（Mil-Dot） -->
+          <line x1="500" y1="352" x2="500" y2="368" />
+          <line x1="540" y1="355" x2="540" y2="365" />
+          <line x1="580" y1="352" x2="580" y2="368" />
+          <line x1="700" y1="352" x2="700" y2="368" />
+          <line x1="740" y1="355" x2="740" y2="365" />
+          <line x1="780" y1="352" x2="780" y2="368" />
+          <line x1="633" y1="240" x2="647" y2="240" />
+          <line x1="635" y1="286" x2="645" y2="286" />
+          <line x1="635" y1="434" x2="645" y2="434" />
+          <line x1="633" y1="480" x2="647" y2="480" />
+        </g>
+        <polygon id="hud-optics-reticle-diamond" points="640,344 656,360 640,376 624,360" fill="none" stroke="#5ef0cc" stroke-width="2" />
+        <circle cx="640" cy="360" r="3" fill="#ffe07c" />
+      </svg>
+
+      <div class="optics-top-telemetry">
+        <span id="hud-optics-zoom" class="optics-chip">倍率 1.0x</span>
+        <span id="hud-optics-heading" class="optics-chip">方位 090.0°</span>
+        <span id="hud-optics-spot-count" class="optics-chip">远景标定 0/3</span>
+      </div>
+
+      <div id="hud-optics-readout" class="optics-readout">
+        <div id="hud-optics-target-label" class="optics-target-label">右键拖拽巡视远景，对准发光标识后按 [F] 标定</div>
+        <div id="hud-optics-target-meta" class="optics-target-meta">MIL-05 观测协议就绪 · 1.0x / 2.5x / 5.0x</div>
+      </div>
+
+      <div class="optics-controls-bar">
+        <button id="btn-optics-zoom" class="apoc-mini-btn accent" type="button">[Z] 变焦 1×/2.5×/5×</button>
+        <button id="btn-optics-spot" class="apoc-mini-btn" type="button">[F] 标定当前目标</button>
+        <button id="btn-optics-exit" class="apoc-mini-btn danger" type="button">[V] 收起望远镜</button>
+      </div>
+    </div>
 
     <!-- 屏幕中央：适中难度双模式死亡决策弹窗 -->
     <div id="death-modal-overlay" class="modal-scrim hidden">
