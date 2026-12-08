@@ -1,6 +1,6 @@
 # 项目工单总线协议 — 「废土中的正义」（`FeiTuGameWorld`）
 
-> 继承中台 `../../../SimpleFileBrain/Agent_Inbox/README.md`（独立工单 v2.1 / 7 行引用 / 5Why+SWOT / `7 通用工作列表.md`）。
+> 继承中台 `../../../SimpleFileBrain/Agent_Inbox/README.md` 与 `../../../SimpleFileBrain/ProjectManager/通用工单全生命周期流转规范.md`（独立工单 v3.0：派单通知→接单查阻/`BLOCKED`→完工自评转 `REVIEWING`→发起人独立验收 `≥80` 置 `DONE` 或退回 `DISPATCHED`/连驳 `≥2` 次熔断→里程碑结项必向上回传中台 `PM_Ops`）。
 
 ## 本项目 5 席标准编组
 
