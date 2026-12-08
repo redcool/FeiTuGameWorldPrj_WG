@@ -361,12 +361,27 @@ export class ApocalypseHudController {
         }
         if (this.opticsTargetLabelElement && this.opticsTargetMetaElement) {
           if (candidate) {
+            // 修复 QA G-02 主循环未捕获异常：OpticsSpotterRig.reticleCandidate 的距离/方位/标签嵌套在 candidate.preview 中
+            const preview = candidate.preview || candidate;
+            const distText = Number.isFinite(preview.distanceMeters)
+              ? `${preview.distanceMeters.toFixed(1)}m`
+              : '--';
+            const azText = Number.isFinite(preview.azimuthDeg)
+              ? `${preview.azimuthDeg.toFixed(1)}°`
+              : '--';
+            const threatTag = preview.threatTag || 'landmark';
             this.opticsTargetLabelElement.textContent = `锁定远景：${candidate.label}（按 [F] 或左键标定）`;
-            this.opticsTargetMetaElement.textContent = `距离 ${candidate.distanceMeters.toFixed(1)}m · 方位 ${candidate.azimuthDeg.toFixed(1)}° · 威胁标签 ${candidate.threatTag}`;
+            this.opticsTargetMetaElement.textContent = `距离 ${distText} · 方位 ${azText} · 威胁标签 ${threatTag}`;
           } else if (optics.activeSpots?.length > 0) {
             const latest = optics.activeSpots[optics.activeSpots.length - 1];
+            const distText = Number.isFinite(latest.distanceMeters)
+              ? `${latest.distanceMeters.toFixed(1)}m`
+              : '--';
+            const elevVal = Number.isFinite(latest.elevationMeters) ? latest.elevationMeters : 0;
+            const chunkX = latest.worldChunk?.x ?? 0;
+            const chunkZ = latest.worldChunk?.z ?? 0;
             this.opticsTargetLabelElement.textContent = `最近标定：${latest.label}`;
-            this.opticsTargetMetaElement.textContent = `距离 ${latest.distanceMeters.toFixed(1)}m · 高差 ${latest.elevationMeters >= 0 ? '+' : ''}${latest.elevationMeters.toFixed(1)}m · MIL-05 弹道 ${latest.estimatedBallisticFlightSeconds}s · 区块(${latest.worldChunk.x},${latest.worldChunk.z})`;
+            this.opticsTargetMetaElement.textContent = `距离 ${distText} · 高差 ${elevVal >= 0 ? '+' : ''}${elevVal.toFixed(1)}m · MIL-05 弹道 ${latest.estimatedBallisticFlightSeconds ?? '--'}s · 区块(${chunkX},${chunkZ})`;
           } else {
             this.opticsTargetLabelElement.textContent = '右键拖拽巡视东/东北方向远景，对准后按 [F] 标定';
             this.opticsTargetMetaElement.textContent = 'MIL-05 观测协议就绪 · [Z] 切换 1.0x / 2.5x / 5.0x';

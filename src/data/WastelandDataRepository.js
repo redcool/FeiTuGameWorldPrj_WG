@@ -26,7 +26,8 @@ export const CHUNK_CONTENT_MANIFEST = Object.freeze({
     ],
     scavengeNodes: [],
     enemies: [
-      { spawnId: 'hunter_0_0', enemyTableId: 1001, localX: 64, localZ: 50 },
+      // 迁离出生广场 (50,50) 至东南外缘 (88,12)（距出生点 53.7m），彻底根治开局 1 秒贴脸砍死（QA G-01）
+      { spawnId: 'hunter_0_0', enemyTableId: 1001, localX: 88, localZ: 12 },
       { spawnId: 'roach_b03_1', enemyTableId: 1003, localX: 72.0, localZ: 56.5 },
       { spawnId: 'roach_b03_2', enemyTableId: 1003, localX: 76.5, localZ: 56.8 },
       { spawnId: 'roach_b03_3', enemyTableId: 1003, localX: 76.5, localZ: 51.0 },
@@ -72,7 +73,7 @@ export const CHUNK_CONTENT_MANIFEST = Object.freeze({
     ],
     bossEncounter: {
       spawnId: 'boss_baihe_2_1',
-      displayName: '白河断桥重型巡逻机',
+      displayName: '白河断桥 · 轻机枪猎头',
       localX: 50,
       localZ: 58,
       radiusMeters: 24,

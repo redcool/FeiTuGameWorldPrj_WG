@@ -12,7 +12,9 @@ const targetVendorRoot = path.join(projectRoot, 'vendor', 'FTEngine');
 
 const SYNC_MODULES = Object.freeze([
   'character-camera-rig',
+  'character-controller',
   'traversal-optics-kit',
+  'prefab-assembly',
 ]);
 
 if (!fs.existsSync(sourceEngineRoot)) {

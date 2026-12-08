@@ -11,6 +11,14 @@ import {
   hasActionBit,
 } from '../../vendor/FTEngine/traversal-optics-kit/index.js';
 import {
+  DEFAULT_ROLL_VELOCITY_CURVE,
+  DEFAULT_SOULS_CONTROLLER_CONFIG,
+  FALL_SEVERITY_LEVELS,
+  SOULS_CHARACTER_STATES,
+  evaluateRollVelocityMetersPerSec,
+  resolveRollWeightPreset,
+} from '../../vendor/FTEngine/character-controller/index.js';
+import {
   getAllLootRewards,
   getChunkContentDefinition,
   getEnemyDefinitionById,
@@ -42,6 +50,8 @@ export const PLAYER_ACTION_STATES = Object.freeze({
   MOVE: 'move',
   ROLL: 'roll',
   CLIMB: 'climb',
+  FALL: 'fall',
+  LAND: 'land',
   ATTACK_LIGHT: 'attackLight',
   ATTACK_HEAVY: 'attackHeavy',
   STAGGER: 'stagger',
@@ -184,6 +194,9 @@ export function createWastelandCombatSimulation(options = {}) {
   let b05TowerOutlookUnlocked = false;
   let activeInteractionPrompt = null;
 
+  const rollPreset = resolveRollWeightPreset('medium');
+  const rollVelocityCurve = rollPreset.curve || DEFAULT_ROLL_VELOCITY_CURVE;
+
   const player = {
     position: { x: 50, y: 0, z: 50 }, // 渲染空间坐标（随原点漂移自动平移）
     velocity: { x: 0, y: 0, z: 0 },
@@ -205,6 +218,9 @@ export function createWastelandCombatSimulation(options = {}) {
     attackHitDelivered: false,
     rollDirectionX: 0,
     rollDirectionZ: 1,
+    rollPeakSpeedMetersPerSec: rollPreset.peakSpeedMetersPerSec,
+    rollDurationSeconds: rollPreset.durationSeconds,
+    rollCancelWindowNormalizedTime: rollPreset.cancelWindowNormalizedTime,
     postHitInvulnerabilitySeconds: 0,
     energyRegenDelaySeconds: 0,
     lockedEnemySpawnId: null,
@@ -212,6 +228,16 @@ export function createWastelandCombatSimulation(options = {}) {
     activeShelterLogicalPosition: { x: 50, y: 0, z: 55.8 },
     totalRespawnCount: 0,
     perfectDodgeCreditedInCurrentRoll: false,
+    // FTEngine v0.0.1.7 魂系角色控制器垂直物理、梯子动画意图与输入缓冲状态
+    isGrounded: true,
+    fallPeakY: 0,
+    ungroundedElapsedSeconds: 0,
+    landingSeverity: null,
+    lastFallHeightMeters: 0,
+    climbPlaybackRate: 0,
+    climbAnimPhase: 0,
+    isFastSlidingLadder: false,
+    inputBuffer: null,
   };
 
   // 注册单人主角实体至统一控制路由器（Phase 0 解耦：v0.3 可零重写挂载四主角/AI/2P 手柄）
@@ -803,11 +829,20 @@ export function createWastelandCombatSimulation(options = {}) {
     }
     if (
       player.actionState === PLAYER_ACTION_STATES.ROLL ||
-      player.actionState === PLAYER_ACTION_STATES.STAGGER
+      player.actionState === PLAYER_ACTION_STATES.STAGGER ||
+      player.actionState === PLAYER_ACTION_STATES.FALL ||
+      player.actionState === PLAYER_ACTION_STATES.CLIMB
     ) {
       return false;
     }
-    const rollEnergyCost = 22;
+    if (
+      player.actionState === PLAYER_ACTION_STATES.LAND &&
+      player.actionDurationSeconds > 0.01 &&
+      player.actionElapsedSeconds < player.actionDurationSeconds * 0.6
+    ) {
+      return false;
+    }
+    const rollEnergyCost = rollPreset.staminaCost;
     if (player.energy < rollEnergyCost) {
       return false;
     }
@@ -816,8 +851,9 @@ export function createWastelandCombatSimulation(options = {}) {
     player.energyRegenDelaySeconds = 0.6;
     player.actionState = PLAYER_ACTION_STATES.ROLL;
     player.actionElapsedSeconds = 0;
-    player.actionDurationSeconds = 0.48;
+    player.actionDurationSeconds = player.rollDurationSeconds;
     player.perfectDodgeCreditedInCurrentRoll = false;
+    player.inputBuffer = null;
 
     const length = Math.hypot(moveWorldX, moveWorldZ);
     if (length > 0.05) {
@@ -839,7 +875,16 @@ export function createWastelandCombatSimulation(options = {}) {
     }
     if (
       player.actionState === PLAYER_ACTION_STATES.ROLL ||
-      player.actionState === PLAYER_ACTION_STATES.STAGGER
+      player.actionState === PLAYER_ACTION_STATES.STAGGER ||
+      player.actionState === PLAYER_ACTION_STATES.FALL ||
+      player.actionState === PLAYER_ACTION_STATES.CLIMB
+    ) {
+      return false;
+    }
+    if (
+      player.actionState === PLAYER_ACTION_STATES.LAND &&
+      player.actionDurationSeconds > 0.01 &&
+      player.actionElapsedSeconds < player.actionDurationSeconds * 0.65
     ) {
       return false;
     }
@@ -1555,6 +1600,29 @@ export function createWastelandCombatSimulation(options = {}) {
     player.position.x = result.adjustedRenderPosition.x;
     player.position.y = result.adjustedRenderPosition.y;
     player.position.z = result.adjustedRenderPosition.z;
+    player.velocity.x = 0;
+    player.velocity.y = 0;
+    player.velocity.z = 0;
+    player.isGrounded = true;
+    player.fallPeakY = player.position.y;
+    player.ungroundedElapsedSeconds = 0;
+    player.landingSeverity = null;
+    player.climbPlaybackRate = 0;
+    player.isFastSlidingLadder = false;
+    player.inputBuffer = null;
+    if (
+      player.actionState === PLAYER_ACTION_STATES.FALL ||
+      player.actionState === PLAYER_ACTION_STATES.LAND ||
+      player.actionState === PLAYER_ACTION_STATES.CLIMB
+    ) {
+      player.actionState = PLAYER_ACTION_STATES.IDLE;
+      player.actionElapsedSeconds = 0;
+    }
+    if (typeof traversalController.reset === 'function') {
+      traversalController.reset();
+    } else if (traversalController.getSnapshot().isClimbing && typeof traversalController.exitLadder === 'function') {
+      traversalController.exitLadder('teleport');
+    }
     emit('playerTeleported', {
       logicalPosition: result.logicalPosition,
       renderPosition: { ...player.position },
@@ -1618,12 +1686,120 @@ export function createWastelandCombatSimulation(options = {}) {
     }
   }
 
+  function applyPlayerVerticalGravityPhysics(deltaSeconds, allowEnterFall = true) {
+    const floorY = buildingSystem.resolveWalkableFloorY(
+      player.position.x,
+      player.position.z,
+      player.position.y
+    );
+
+    if (player.actionState === PLAYER_ACTION_STATES.FALL) {
+      player.velocity.y = Math.max(
+        player.velocity.y - DEFAULT_SOULS_CONTROLLER_CONFIG.gravityMetersPerSecSq * deltaSeconds,
+        -DEFAULT_SOULS_CONTROLLER_CONFIG.terminalFallSpeedMetersPerSec
+      );
+      player.position.y += player.velocity.y * deltaSeconds;
+      player.fallPeakY = Math.max(player.fallPeakY, player.position.y);
+
+      if (player.position.y <= floorY + 0.02 && player.velocity.y <= 0) {
+        const fallHeight = Math.max(0, player.fallPeakY - floorY);
+        const impactSpeed = Math.abs(player.velocity.y);
+        player.position.y = floorY;
+        player.velocity.y = 0;
+        player.isGrounded = true;
+        player.ungroundedElapsedSeconds = 0;
+        player.lastFallHeightMeters = Number(fallHeight.toFixed(3));
+
+        let severity = FALL_SEVERITY_LEVELS.SOFT;
+        let landDuration = DEFAULT_SOULS_CONTROLLER_CONFIG.softLandDurationSeconds;
+        let damageRatio = 0;
+        if (fallHeight >= DEFAULT_SOULS_CONTROLLER_CONFIG.fatalFallHeightMeters) {
+          severity = FALL_SEVERITY_LEVELS.FATAL;
+          damageRatio = 1.0;
+          landDuration = DEFAULT_SOULS_CONTROLLER_CONFIG.heavyLandDurationSeconds;
+        } else if (fallHeight >= DEFAULT_SOULS_CONTROLLER_CONFIG.mediumLandMaxHeightMeters) {
+          severity = FALL_SEVERITY_LEVELS.HEAVY;
+          landDuration = DEFAULT_SOULS_CONTROLLER_CONFIG.heavyLandDurationSeconds;
+          damageRatio = 0.25;
+        } else if (fallHeight >= DEFAULT_SOULS_CONTROLLER_CONFIG.softLandMaxHeightMeters) {
+          severity = FALL_SEVERITY_LEVELS.MEDIUM;
+          landDuration = DEFAULT_SOULS_CONTROLLER_CONFIG.mediumLandDurationSeconds;
+          damageRatio = 0;
+        }
+
+        player.landingSeverity = severity;
+        player.actionState = PLAYER_ACTION_STATES.LAND;
+        player.actionElapsedSeconds = 0;
+        player.actionDurationSeconds = landDuration;
+        emit('playerLanded', {
+          fallHeightMeters: player.lastFallHeightMeters,
+          impactSpeedMetersPerSec: Number(impactSpeed.toFixed(3)),
+          severity,
+          damageRatio,
+          position: { ...player.position },
+        });
+        if (damageRatio > 0 && isPlayerAlive()) {
+          const fallDamage = Math.max(1, Math.round(player.maxHealth * damageRatio));
+          player.health = Math.max(0, player.health - fallDamage);
+          emit('playerDamaged', {
+            damageAmount: fallDamage,
+            remainingHealth: player.health,
+            position: { ...player.position },
+          });
+          if (player.health <= 0) {
+            player.actionState = PLAYER_ACTION_STATES.DEAD;
+            player.actionElapsedSeconds = 0;
+            openDeathDecisionModal();
+            emit('playerDied', { position: { ...player.position } });
+          }
+        }
+      }
+      return;
+    }
+
+    const gapToFloor = player.position.y - floorY;
+    if (gapToFloor > DEFAULT_SOULS_CONTROLLER_CONFIG.airborneHeightThresholdMeters) {
+      player.ungroundedElapsedSeconds += deltaSeconds;
+      if (allowEnterFall && player.ungroundedElapsedSeconds >= DEFAULT_SOULS_CONTROLLER_CONFIG.coyoteTimeSeconds) {
+        player.isGrounded = false;
+        player.fallPeakY = Math.max(player.fallPeakY, player.position.y);
+        player.velocity.y = Math.min(player.velocity.y, 0);
+        player.actionState = PLAYER_ACTION_STATES.FALL;
+        player.actionElapsedSeconds = 0;
+        player.actionDurationSeconds = 0;
+        player.inputBuffer = null;
+        // 立刻推进首帧重力步长，消除高台边缘单帧悬停感
+        player.velocity.y = Math.max(
+          player.velocity.y - DEFAULT_SOULS_CONTROLLER_CONFIG.gravityMetersPerSecSq * deltaSeconds,
+          -DEFAULT_SOULS_CONTROLLER_CONFIG.terminalFallSpeedMetersPerSec
+        );
+        player.position.y = Math.max(floorY, player.position.y + player.velocity.y * deltaSeconds);
+        emit('playerFallStarted', {
+          startHeightMeters: Number(player.fallPeakY.toFixed(3)),
+          position: { ...player.position },
+        });
+      }
+    } else {
+      player.position.y = floorY;
+      player.velocity.y = 0;
+      player.isGrounded = true;
+      player.ungroundedElapsedSeconds = 0;
+      player.fallPeakY = floorY;
+    }
+  }
+
   function updatePlayer(deltaSeconds, input) {
     if (player.postHitInvulnerabilitySeconds > 0) {
       player.postHitInvulnerabilitySeconds = Math.max(0, player.postHitInvulnerabilitySeconds - deltaSeconds);
     }
     if (player.comboWindowRemainingSeconds > 0) {
       player.comboWindowRemainingSeconds = Math.max(0, player.comboWindowRemainingSeconds - deltaSeconds);
+    }
+    if (player.inputBuffer) {
+      player.inputBuffer.remainingSeconds -= deltaSeconds;
+      if (player.inputBuffer.remainingSeconds <= 0) {
+        player.inputBuffer = null;
+      }
     }
     if (player.energyRegenDelaySeconds > 0) {
       player.energyRegenDelaySeconds = Math.max(0, player.energyRegenDelaySeconds - deltaSeconds);
@@ -1633,6 +1809,7 @@ export function createWastelandCombatSimulation(options = {}) {
 
     if (!isPlayerAlive() || deathDecisionState.isOpen) {
       player.velocity.x = 0;
+      player.velocity.y = 0;
       player.velocity.z = 0;
       return;
     }
@@ -1667,9 +1844,10 @@ export function createWastelandCombatSimulation(options = {}) {
       trySpotOpticsAtForward(input.opticsForwardDir || null);
     }
 
-    // 梯子攀爬/速降态（由 FTEngine LadderClimbAndRollController 接管 Y 轴纵深移动）
+    // 梯子攀爬/速降态（由 FTEngine LadderClimbAndRollController 接管 Y 轴纵深移动并输出精准攀爬动画意图）
     const currentTraversal = traversalController.getSnapshot();
     if (currentTraversal.isClimbing) {
+      const prevY = player.position.y;
       const climbAxis =
         typeof input.climbAxis === 'number'
           ? input.climbAxis
@@ -1678,6 +1856,7 @@ export function createWastelandCombatSimulation(options = {}) {
             : Math.abs(moveWorldX) > 0.05
               ? moveWorldX
               : 0;
+      const fastSlideActive = Boolean(input.fastSlideHeld && climbAxis <= 0.05);
       const nextTrav = traversalController.update(
         deltaSeconds,
         {
@@ -1696,11 +1875,35 @@ export function createWastelandCombatSimulation(options = {}) {
       player.position.z = nextTrav.position.z;
       player.facingYawRadians = nextTrav.yawRadians;
       player.velocity.x = 0;
+      player.velocity.y = deltaSeconds > 1e-5 ? (player.position.y - prevY) / deltaSeconds : 0;
       player.velocity.z = 0;
+      player.isGrounded = false;
+      player.isFastSlidingLadder = fastSlideActive;
+
+      // 计算与 FTEngine SoulsCharacterController 一致的 1D 攀爬播放速率（上爬 +1 / 下爬 -1 / 悬停 0 定格）
+      const refClimbSpeed = DEFAULT_SOULS_CONTROLLER_CONFIG.ladderReferenceClimbSpeedMetersPerSec;
+      if (fastSlideActive) {
+        player.climbPlaybackRate = 1.0;
+      } else if (Math.abs(climbAxis) <= 0.05 || Math.abs(player.velocity.y) < 0.05) {
+        player.climbPlaybackRate = 0;
+      } else {
+        player.climbPlaybackRate = Math.max(
+          -1.6,
+          Math.min(1.6, player.velocity.y / Math.max(0.5, refClimbSpeed))
+        );
+      }
+      player.climbAnimPhase =
+        ((player.climbAnimPhase + player.climbPlaybackRate * deltaSeconds) % 1 + 1) % 1;
+
       if (nextTrav.isClimbing) {
         player.actionState = PLAYER_ACTION_STATES.CLIMB;
       } else {
         player.actionState = PLAYER_ACTION_STATES.IDLE;
+        player.velocity.y = 0;
+        player.climbPlaybackRate = 0;
+        player.isFastSlidingLadder = false;
+        player.isGrounded = true;
+        player.fallPeakY = player.position.y;
         if (nextTrav.dismountedEnd === 'top' && currentTraversal.activeLadderId === 'B05_WEST_LADDER') {
           prologueDirector.recordTowerClimbed();
           emit('narrativeToast', {
@@ -1722,27 +1925,137 @@ export function createWastelandCombatSimulation(options = {}) {
     if (hasActionBit(unifiedCommand, ACTION_BITS.INTERACT_CLIMB)) {
       tryInteractNearest();
     }
+
+    // 魂系 0.18s 输入缓冲（Input Buffer）：在翻滚/攻击/落地尾段预存高优动作，进入取消窗立即消费
     if (hasActionBit(unifiedCommand, ACTION_BITS.ROLL)) {
-      triggerPlayerRoll(moveWorldX, moveWorldZ);
+      if (!triggerPlayerRoll(moveWorldX, moveWorldZ)) {
+        player.inputBuffer = {
+          type: 'roll',
+          moveWorldX,
+          moveWorldZ,
+          remainingSeconds: DEFAULT_SOULS_CONTROLLER_CONFIG.inputBufferSeconds,
+        };
+      }
     } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_HEAVY)) {
-      triggerPlayerAttack(true);
+      if (!triggerPlayerAttack(true)) {
+        player.inputBuffer = {
+          type: 'attackHeavy',
+          remainingSeconds: DEFAULT_SOULS_CONTROLLER_CONFIG.inputBufferSeconds,
+        };
+      }
     } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_LIGHT)) {
-      triggerPlayerAttack(false);
+      if (!triggerPlayerAttack(false)) {
+        player.inputBuffer = {
+          type: 'attackLight',
+          remainingSeconds: DEFAULT_SOULS_CONTROLLER_CONFIG.inputBufferSeconds,
+        };
+      }
+    }
+
+    // 空中下落态：重力积分 + 轻量 20% 空中方向微调，触地自动切 LAND
+    if (player.actionState === PLAYER_ACTION_STATES.FALL) {
+      player.actionElapsedSeconds += deltaSeconds;
+      const moveMagnitude = Math.hypot(moveWorldX, moveWorldZ);
+      const airControl = DEFAULT_SOULS_CONTROLLER_CONFIG.airControlFactor;
+      const maxAirSpeed = (player.isPilotingMech ? 7.2 : 6.0) * airControl;
+      if (moveMagnitude > 0.05) {
+        const dirX = moveWorldX / moveMagnitude;
+        const dirZ = moveWorldZ / moveMagnitude;
+        player.velocity.x += (dirX * maxAirSpeed - player.velocity.x) * Math.min(1, deltaSeconds * 4);
+        player.velocity.z += (dirZ * maxAirSpeed - player.velocity.z) * Math.min(1, deltaSeconds * 4);
+      } else {
+        player.velocity.x *= Math.max(0, 1 - deltaSeconds * 1.5);
+        player.velocity.z *= Math.max(0, 1 - deltaSeconds * 1.5);
+      }
+      player.position.x += player.velocity.x * deltaSeconds;
+      player.position.z += player.velocity.z * deltaSeconds;
+      buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
+        isRolling: false,
+        allowFreeFall: true,
+      });
+      applyPlayerVerticalGravityPhysics(deltaSeconds, true);
+      return;
+    }
+
+    // 触地缓冲硬直态（LAND）：轻/中落地尾段支持翻滚取消，结束后回归 IDLE
+    if (player.actionState === PLAYER_ACTION_STATES.LAND) {
+      player.actionElapsedSeconds += deltaSeconds;
+      player.velocity.x *= Math.max(0, 1 - deltaSeconds * 12);
+      player.velocity.z *= Math.max(0, 1 - deltaSeconds * 12);
+      player.position.x += player.velocity.x * deltaSeconds;
+      player.position.z += player.velocity.z * deltaSeconds;
+      buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
+        isRolling: false,
+        allowFreeFall: true,
+      });
+      applyPlayerVerticalGravityPhysics(deltaSeconds, true);
+
+      const landNormT =
+        player.actionDurationSeconds > 1e-4
+          ? player.actionElapsedSeconds / player.actionDurationSeconds
+          : 1;
+      if (landNormT >= 0.65 && player.inputBuffer && player.landingSeverity !== FALL_SEVERITY_LEVELS.HEAVY) {
+        const buf = player.inputBuffer;
+        player.inputBuffer = null;
+        if (buf.type === 'roll' && triggerPlayerRoll(buf.moveWorldX, buf.moveWorldZ)) {
+          return;
+        }
+      }
+      if (player.actionElapsedSeconds >= player.actionDurationSeconds) {
+        player.actionState = PLAYER_ACTION_STATES.IDLE;
+        player.actionElapsedSeconds = 0;
+        player.landingSeverity = null;
+      }
+      return;
     }
 
     if (player.actionState === PLAYER_ACTION_STATES.ROLL) {
       player.actionElapsedSeconds += deltaSeconds;
-      const rollSpeed = 9.4;
+      // 接入 FTEngine v0.0.1.7 RollVelocityCurve：前 0~52% 满速翻滚+无敌帧，后 52~86% 迅速刹停，86~100% 速度严格归 0 彻底消除起身滑步
+      const rollNormT = Math.min(
+        1,
+        Math.max(0, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds))
+      );
+      const rollSpeed = evaluateRollVelocityMetersPerSec(
+        rollNormT,
+        player.rollPeakSpeedMetersPerSec,
+        rollVelocityCurve
+      );
       player.velocity.x = player.rollDirectionX * rollSpeed;
       player.velocity.z = player.rollDirectionZ * rollSpeed;
       player.position.x += player.velocity.x * deltaSeconds;
       player.position.z += player.velocity.z * deltaSeconds;
       buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
         isRolling: true,
+        allowFreeFall: true,
       });
+      applyPlayerVerticalGravityPhysics(deltaSeconds, true);
+      if (player.actionState === PLAYER_ACTION_STATES.FALL) {
+        return;
+      }
+      if (rollNormT >= player.rollCancelWindowNormalizedTime && player.inputBuffer) {
+        const buf = player.inputBuffer;
+        player.inputBuffer = null;
+        player.actionState = PLAYER_ACTION_STATES.IDLE;
+        player.actionElapsedSeconds = 0;
+        if (buf.type === 'roll') {
+          triggerPlayerRoll(buf.moveWorldX, buf.moveWorldZ);
+          return;
+        }
+        if (buf.type === 'attackHeavy') {
+          triggerPlayerAttack(true);
+          return;
+        }
+        if (buf.type === 'attackLight') {
+          triggerPlayerAttack(false);
+          return;
+        }
+      }
       if (player.actionElapsedSeconds >= player.actionDurationSeconds) {
         player.actionState = PLAYER_ACTION_STATES.IDLE;
         player.actionElapsedSeconds = 0;
+        player.velocity.x = 0;
+        player.velocity.z = 0;
       }
       return;
     }
@@ -1760,7 +2073,9 @@ export function createWastelandCombatSimulation(options = {}) {
       player.position.z += player.velocity.z * deltaSeconds;
       buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
         isRolling: false,
+        allowFreeFall: true,
       });
+      applyPlayerVerticalGravityPhysics(deltaSeconds, true);
 
       const hitWindowStart = player.actionDurationSeconds * 0.36;
       if (!player.attackHitDelivered && player.actionElapsedSeconds >= hitWindowStart) {
@@ -1781,12 +2096,29 @@ export function createWastelandCombatSimulation(options = {}) {
       player.velocity.z = 0;
       buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
         isRolling: false,
+        allowFreeFall: true,
       });
+      applyPlayerVerticalGravityPhysics(deltaSeconds, true);
       if (player.actionElapsedSeconds >= player.actionDurationSeconds) {
         player.actionState = PLAYER_ACTION_STATES.IDLE;
         player.actionElapsedSeconds = 0;
       }
       return;
+    }
+
+    // 消费地面态待执行缓冲指令
+    if (player.inputBuffer) {
+      const buf = player.inputBuffer;
+      player.inputBuffer = null;
+      if (buf.type === 'roll' && triggerPlayerRoll(buf.moveWorldX, buf.moveWorldZ)) {
+        return;
+      }
+      if (buf.type === 'attackHeavy' && triggerPlayerAttack(true)) {
+        return;
+      }
+      if (buf.type === 'attackLight' && triggerPlayerAttack(false)) {
+        return;
+      }
     }
 
     // 自由移动
@@ -1808,10 +2140,12 @@ export function createWastelandCombatSimulation(options = {}) {
       player.actionState = PLAYER_ACTION_STATES.IDLE;
     }
 
-    // 建筑墙体、关闭门扇、室内障碍与 B05 哨台斜坡统一 2.5D 碰撞求解
+    // 建筑墙体、关闭门扇、室内障碍与 B05 哨台斜坡统一 2.5D 碰撞求解 + 真实离地重力判定
     buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
       isRolling: false,
+      allowFreeFall: true,
     });
+    applyPlayerVerticalGravityPhysics(deltaSeconds, true);
 
     // 若已锁定目标且目标存活，移动时始终面向锁定敌人
     const lockedEnemy = player.lockedEnemySpawnId ? activeEnemies.get(player.lockedEnemySpawnId) : null;
@@ -1834,6 +2168,10 @@ export function createWastelandCombatSimulation(options = {}) {
 
   function updateEnemies(deltaSeconds) {
     const alivePlayer = isPlayerAlive();
+    const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
+    // 钢骨村出生广场安全区保护（半径 15m 内不主动索敌追杀，根治 QA G-01 开场 1 秒贴脸砍死）
+    const playerInBirthSafePlaza =
+      Math.hypot(playerLogical.x - 50, playerLogical.z - 50) <= 15.0;
 
     for (const enemy of activeEnemies.values()) {
       if (enemy.hitFlashSeconds > 0) {
@@ -1848,7 +2186,11 @@ export function createWastelandCombatSimulation(options = {}) {
       const deltaZ = player.position.z - enemy.position.z;
       const verticalDelta = Math.abs((player.position.y || 0) - (enemy.position.y || 0));
       const distanceToPlayer = Math.hypot(deltaX, deltaZ);
-      const canReachVertically = verticalDelta <= 2.4;
+      const blockedBySafePlaza =
+        playerInBirthSafePlaza &&
+        enemy.spawnId !== 'hound_b03_ambush' &&
+        enemy.health >= enemy.maxHealth;
+      const canReachVertically = verticalDelta <= 2.4 && !blockedBySafePlaza;
 
       switch (enemy.state) {
         case ENEMY_COMBAT_STATES.STAGGERED:
@@ -2214,6 +2556,145 @@ export function createWastelandCombatSimulation(options = {}) {
     };
   }
 
+  /**
+   * 产出与 FTEngine v0.0.1.7 SoulsCharacterController 严格同契约的标准化 animationIntent，
+   * 统一驱动渲染层播放 Idle / Walk / Run / Roll / Climb / Fall / Land / Attack / HitReact / Death。
+   */
+  function getPlayerAnimationIntent() {
+    const horizontalSpeed = Math.hypot(player.velocity.x, player.velocity.z);
+    if (player.actionState === PLAYER_ACTION_STATES.CLIMB) {
+      return {
+        state: player.isFastSlidingLadder ? 'ladder_slide' : SOULS_CHARACTER_STATES.LADDER_CLIMB,
+        locomotionState: 'idle',
+        normalizedTime: Number(player.climbAnimPhase.toFixed(4)),
+        playbackRate: Number(player.climbPlaybackRate.toFixed(4)),
+        blendSeconds: 0.12,
+        loop: true,
+        moveSpeed: Number(Math.abs(player.velocity.y).toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (player.actionState === PLAYER_ACTION_STATES.FALL) {
+      return {
+        state: SOULS_CHARACTER_STATES.FALL,
+        locomotionState: 'fall',
+        normalizedTime: Number(((player.actionElapsedSeconds * 1.4) % 1).toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.1,
+        loop: true,
+        moveSpeed: Number(Math.abs(player.velocity.y).toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (player.actionState === PLAYER_ACTION_STATES.LAND) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 1;
+      return {
+        state: SOULS_CHARACTER_STATES.LAND,
+        locomotionState: 'idle',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(horizontalSpeed.toFixed(4)),
+        landingSeverity: player.landingSeverity,
+      };
+    }
+    if (player.actionState === PLAYER_ACTION_STATES.ROLL) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 1;
+      return {
+        state: SOULS_CHARACTER_STATES.ROLL,
+        locomotionState: 'roll',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(horizontalSpeed.toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (
+      player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
+      player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY
+    ) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 1;
+      return {
+        state: SOULS_CHARACTER_STATES.ATTACK,
+        locomotionState: 'combatIdle',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(horizontalSpeed.toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (
+      player.actionState === PLAYER_ACTION_STATES.STAGGER ||
+      player.actionState === PLAYER_ACTION_STATES.DEAD
+    ) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 1;
+      return {
+        state:
+          player.actionState === PLAYER_ACTION_STATES.DEAD
+            ? SOULS_CHARACTER_STATES.DEAD
+            : SOULS_CHARACTER_STATES.STAGGER,
+        locomotionState: 'idle',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: 0,
+        landingSeverity: null,
+      };
+    }
+    if (horizontalSpeed > 4.5) {
+      return {
+        state: SOULS_CHARACTER_STATES.RUN,
+        locomotionState: 'run',
+        normalizedTime: 0,
+        playbackRate: 1.0,
+        blendSeconds: 0.16,
+        loop: true,
+        moveSpeed: Number(horizontalSpeed.toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (horizontalSpeed > 0.25) {
+      return {
+        state: SOULS_CHARACTER_STATES.WALK,
+        locomotionState: 'walk',
+        normalizedTime: 0,
+        playbackRate: 1.0,
+        blendSeconds: 0.16,
+        loop: true,
+        moveSpeed: Number(horizontalSpeed.toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    return {
+      state: SOULS_CHARACTER_STATES.IDLE,
+      locomotionState: 'idle',
+      normalizedTime: 0,
+      playbackRate: 1.0,
+      blendSeconds: 0.18,
+      loop: true,
+      moveSpeed: 0,
+      landingSeverity: null,
+    };
+  }
+
   return {
     player,
     worldSave,
@@ -2265,6 +2746,7 @@ export function createWastelandCombatSimulation(options = {}) {
     getPrologueSnapshot: () => prologueDirector.getSnapshot(),
     getOpticsSnapshot: () => opticsSpotter.getSnapshot(),
     getTraversalSnapshot: () => traversalController.getSnapshot(),
+    getPlayerAnimationIntent,
     getInventorySnapshot: () => lootManager.getInventoryList(),
     getExplorationProgress,
     getNearestScavengePromptNode: () => nearestScavengePromptNode,

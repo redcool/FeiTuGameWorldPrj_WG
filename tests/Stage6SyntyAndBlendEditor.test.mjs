@@ -216,7 +216,7 @@ test('CharacterSocketSystem 显式挂点解析、矩阵数学与 WebGL2/WebGPU �
   assert.ok(Math.abs(rightMatrix[0] - 0) < 1e-5 && Math.abs(rightMatrix[1] - 1) < 1e-5);
   assert.ok(Math.abs(rightMatrix[4] - 1) < 1e-5 && Math.abs(rightMatrix[5] - 0) < 1e-5);
   assert.ok(Math.abs(rightMatrix[10] - -1) < 1e-5);
-  assert.ok(Math.abs(rightMatrix[12] - -0.075) < 1e-5);
+  assert.ok(Math.abs(rightMatrix[12] - -0.068) < 1e-5);
 
   // 校验热调挂点偏移并导出 JSON
   registry.updateSocketTransform('Socket_Hand_R', { offset: [-0.08, 0.03, -0.02] });

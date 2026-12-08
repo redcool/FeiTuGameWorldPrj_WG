@@ -16,6 +16,7 @@ import {
   STEELBONE_PROLOGUE_NPCS,
 } from '../sim/SteelboneVillageBlueprint.js';
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
+import { groundObjectToFloorY } from '../../vendor/FTEngine/character-controller/index.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -42,22 +43,33 @@ export function buildSteelboneVillageVisuals({
   // 全村静态长方体共享单份单位立方体几何体，配合按材质分桶 InstancedMesh 彻底压低 DrawCalls 与几何体占用
   const unitBoxGeometry = trackGeo(new THREE.BoxGeometry(1, 1, 1));
 
-  // 符合 ArtDirector 低饱和规范的钢骨村本地材质集（零高饱和霓虹）
+  // 符合 ArtDirector 低饱和规范的钢骨村本地材质集（提亮室内地坪与混凝土漫反射，避免室内发暗）
   const villageMats = {
     bunkerConcrete: trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x8d908b, roughness: 0.88, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({ color: 0x9b9a92, roughness: 0.86, metalness: 0.05 })
     ),
     clinicWall: trackMat(
-      new THREE.MeshStandardMaterial({ color: 0xa39e93, roughness: 0.86, metalness: 0.04 })
+      new THREE.MeshStandardMaterial({ color: 0xa6a298, roughness: 0.86, metalness: 0.04 })
     ),
     workshopMetal: trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x5c6268, roughness: 0.72, metalness: 0.36 })
+      new THREE.MeshStandardMaterial({ color: 0x626970, roughness: 0.72, metalness: 0.34 })
+    ),
+    watchtowerSteel: trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x525a62, roughness: 0.66, metalness: 0.38 })
     ),
     agedWood: trackMat(
       new THREE.MeshStandardMaterial({ color: 0x8a7154, roughness: 0.88, metalness: 0.05 })
     ),
     interiorFloor: trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x62605b, roughness: 0.9, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ color: 0x7d7971, roughness: 0.9, metalness: 0.04 })
+    ),
+    npcContactShadow: trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x0b0d0f,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+      })
     ),
     plazaDirt: trackMat(
       new THREE.MeshStandardMaterial({ color: 0x7c766b, roughness: 0.95, metalness: 0.02 })
@@ -252,7 +264,7 @@ export function buildSteelboneVillageVisuals({
     B02: { key: 'workshopMetal', mat: villageMats.workshopMetal },
     B03: { key: 'bunkerConcrete', mat: villageMats.bunkerConcrete },
     B04: { key: 'clinicWall', mat: villageMats.clinicWall },
-    B05: { key: 'darkSteel', mat: sharedMaterials.darkSteel },
+    B05: { key: 'watchtowerSteel', mat: villageMats.watchtowerSteel },
   };
 
   for (const spec of STEELBONE_BUILDINGS) {
@@ -313,12 +325,13 @@ export function buildSteelboneVillageVisuals({
         });
       }
 
-      // 门洞过梁 & 破窗窗台入桶合批
+      // 门洞过梁 & 破窗窗台入桶合批（厚度内收 0.02m 且顶面下移 0.02m，彻底消除墙柱/屋顶共面 Z-fighting 闪烁）
       for (const op of spec.openings) {
         const isNS = op.side === 'north' || op.side === 'south';
-        const lintelHeight = Math.max(0.4, heightY - 2.85);
-        const lintelW = isNS ? op.width : spec.wallThickness;
-        const lintelD = isNS ? spec.wallThickness : op.width;
+        const lintelHeight = Math.max(0.36, heightY - 2.85 - 0.02);
+        const insetThickness = Math.max(0.12, spec.wallThickness - 0.02);
+        const lintelW = isNS ? Math.max(0.2, op.width - 0.02) : insetThickness;
+        const lintelD = isNS ? insetThickness : Math.max(0.2, op.width - 0.02);
         const lintelX =
           op.side === 'west'
             ? spec.outerBox.minX + spec.wallThickness * 0.5
@@ -334,7 +347,7 @@ export function buildSteelboneVillageVisuals({
 
         queueStaticBox(wallBatch.key, wallBatch.mat, {
           x: lintelX,
-          y: heightY - lintelHeight * 0.5,
+          y: heightY - 0.02 - lintelHeight * 0.5,
           z: lintelZ,
           sx: lintelW,
           sy: lintelHeight,
@@ -373,12 +386,11 @@ export function buildSteelboneVillageVisuals({
           deck.receiveShadow = true;
           roofGroup.add(deck);
 
-          // 4 段废车牌围栏胸墙合批为单 DrawCall InstancedMesh
+          // 3 段废车牌低护栏合批为单 DrawCall InstancedMesh（北缘开放便于远眺标定与高台自由跃落）
           const railSpecs = [
-            [centerX, 4.1, spec.outerBox.maxZ, widthX, 1.0, 0.16],
-            [centerX, 4.1, spec.outerBox.minZ, widthX, 1.0, 0.16],
-            [spec.outerBox.maxX, 4.1, centerZ, 0.16, 1.0, depthZ],
-            [spec.outerBox.minX, 4.1, centerZ + 1.8, 0.16, 1.0, depthZ - 3.6],
+            [centerX, 3.96, spec.outerBox.minZ, widthX, 0.72, 0.14],
+            [spec.outerBox.maxX, 3.96, centerZ, 0.14, 0.72, depthZ],
+            [spec.outerBox.minX, 3.96, centerZ + 2.2, 0.14, 0.72, depthZ - 4.4],
           ];
           const railInstanced = new THREE.InstancedMesh(
             unitBoxGeometry,
@@ -455,9 +467,6 @@ export function buildSteelboneVillageVisuals({
         safeSign.position.set(53.4, 0, 59.5);
         buildingGroup.add(safeSign);
       }
-      const b01Lamp = new THREE.PointLight(0xf5d6a8, 2.2, 16, 1.5);
-      b01Lamp.position.set(50, 3.1, 68);
-      buildingGroup.add(b01Lamp);
     } else if (spec.buildingId === 'B02') {
       const repairsSign = sharedVillageAssets?.cloneSyntyProp('propSignRepairs', { scale: 0.9 });
       if (repairsSign) {
@@ -465,13 +474,6 @@ export function buildSteelboneVillageVisuals({
         repairsSign.rotation.y = Math.PI * 0.5;
         buildingGroup.add(repairsSign);
       }
-      const b02Lamp = new THREE.PointLight(0xf0b06a, 1.8, 15, 1.5);
-      b02Lamp.position.set(26, 3.4, 52);
-      buildingGroup.add(b02Lamp);
-    } else if (spec.buildingId === 'B03') {
-      const b03Lamp = new THREE.PointLight(0x9ab0c4, 1.5, 15, 1.5);
-      b03Lamp.position.set(74, 3.4, 54);
-      buildingGroup.add(b03Lamp);
     } else if (spec.buildingId === 'B04') {
       queueStaticBox(
         'clinicCross',
@@ -485,17 +487,36 @@ export function buildSteelboneVillageVisuals({
         { x: 32, y: 3.25, z: spec.outerBox.maxZ + 0.08, sx: 0.32, sy: 1.1, sz: 0.12 },
         { castShadow: false, receiveShadow: false }
       );
-      const b04Lamp = new THREE.PointLight(0xa6d1c2, 1.4, 14, 1.5);
-      b04Lamp.position.set(32, 3.1, 28);
-      buildingGroup.add(b04Lamp);
     }
 
-    // 室内装饰与实心障碍物（程序化障碍全部合批进 InstancedMesh）
+    // 统一遍历蓝图 spec.ambientLights 生成明亮柔和的室内顶灯，消除前厅/死角昏暗
+    if (Array.isArray(spec.ambientLights)) {
+      for (const lightSpec of spec.ambientLights) {
+        const ptLight = new THREE.PointLight(
+          lightSpec.colorHex ?? 0xf5d6a8,
+          lightSpec.intensity ?? 1.8,
+          lightSpec.distance ?? 13,
+          1.4
+        );
+        ptLight.position.set(
+          lightSpec.localPos.x,
+          lightSpec.localPos.y,
+          lightSpec.localPos.z
+        );
+        buildingGroup.add(ptLight);
+      }
+    }
+
+    // 室内装饰与实心障碍物（每根承重柱严格保留 1 个干净无重叠的单体 Cube，底 >= 0.085m 且顶 <= heightY - 0.05m 彻底根治 Z-fighting 闪烁）
     for (const obs of spec.interiorObstacles) {
       const ow = Math.max(0.2, obs.maxX - obs.minX);
-      const oh = Math.max(0.4, obs.maxY - obs.minY);
       const od = Math.max(0.2, obs.maxZ - obs.minZ);
+      const baseY = Math.max(0.085, Number(obs.minY || 0));
+      const maxAllowTopY = Math.max(baseY + 0.25, heightY - 0.05);
+      const topY = Math.min(maxAllowTopY, Math.max(baseY + 0.25, Number(obs.maxY || 1.0)));
+      const oh = Math.max(0.2, topY - baseY);
       const ox = (obs.minX + obs.maxX) * 0.5;
+      const oy = (baseY + topY) * 0.5;
       const oz = (obs.minZ + obs.maxZ) * 0.5;
 
       let placedProp = null;
@@ -507,23 +528,31 @@ export function buildSteelboneVillageVisuals({
         placedProp = sharedVillageAssets?.cloneSyntyProp('propShelf', { scale: 0.95 });
       }
       if (placedProp) {
-        placedProp.position.set(ox, 0.08, oz);
+        placedProp.position.set(ox, 0.085, oz);
         buildingGroup.add(placedProp);
       } else {
         const obsBatchKey = obs.id.includes('frame')
           ? 'mechExoFrame'
-          : obs.id.includes('shelf')
-            ? 'rustMetal'
-            : 'agedWood';
+          : obs.id.includes('pillar')
+            ? spec.buildingId === 'B05'
+              ? 'watchtowerSteel'
+              : 'bunkerConcrete'
+            : obs.id.includes('shelf')
+              ? 'rustMetal'
+              : 'agedWood';
         const obsMat =
           obsBatchKey === 'mechExoFrame'
             ? sharedMaterials.mechExoFrame
-            : obsBatchKey === 'rustMetal'
-              ? sharedMaterials.rustMetal
-              : villageMats.agedWood;
+            : obsBatchKey === 'watchtowerSteel'
+              ? villageMats.watchtowerSteel
+              : obsBatchKey === 'bunkerConcrete'
+                ? villageMats.bunkerConcrete
+                : obsBatchKey === 'rustMetal'
+                  ? sharedMaterials.rustMetal
+                  : villageMats.agedWood;
         queueStaticBox(obsBatchKey, obsMat, {
           x: ox,
-          y: oh * 0.5 + 0.08,
+          y: oy,
           z: oz,
           sx: ow,
           sy: oh,
@@ -812,38 +841,54 @@ export function buildSteelboneVillageVisuals({
   }
   chunkGroup.add(eastExitGatePivot);
 
-  // 6.6) 钢骨村核心短对话 NPC（50 骨 Synty 经 FTEngine cloneSkinnedHierarchy 深拷贝；张远/石头严格受 FLAG_ZHANGYUAN_ARRIVED 门控）
+  // 6.6) 钢骨村核心短对话 NPC（50 骨 LOD0 双面 Synty + HumanoidAnimationClipPlayer 真实待机动画 + groundObjectToFloorY 精确贴地 + 接触阴影）
+  const npcContactShadowGeo = trackGeo(new THREE.CircleGeometry(0.46, 12));
+  npcContactShadowGeo.rotateX(-Math.PI * 0.5);
   const npcVisuals = new Map();
   for (const npcSpec of STEELBONE_PROLOGUE_NPCS) {
     const npcGroup = new THREE.Group();
-    npcGroup.position.set(npcSpec.localPosition.x, npcSpec.localPosition.y || 0, npcSpec.localPosition.z);
+    const floorY = npcSpec.localPosition.y || 0;
+    npcGroup.position.set(npcSpec.localPosition.x, floorY, npcSpec.localPosition.z);
     npcGroup.rotation.y = npcSpec.rotationY || 0;
     npcGroup.visible = !npcSpec.requiresFlag;
 
     let animator = null;
+    const idleVariant = npcSpec.npcId === 'npc_zhou_chief' || npcSpec.npcId === 'npc_chen_doc' ? 'villagerIdle' : 'idle';
     const skinnedNpc = sharedVillageAssets?.cloneSkinnedCharacter(
       npcSpec.modelKey,
-      npcSpec.atlasKey
+      npcSpec.atlasKey,
+      { idleState: idleVariant }
     );
     if (skinnedNpc) {
       npcGroup.add(skinnedNpc.root);
+      // 调用 FTEngine v0.0.1.7 groundObjectToFloorY 将角色脚底严格对齐地面高度 floorY（零漂浮悬空）
+      groundObjectToFloorY(skinnedNpc.root, 0, { threeNamespace: THREE });
       animator = skinnedNpc.animator;
     } else {
-      // 无商业素材洁净低模人形（共享 unitBoxGeometry，不投射阴影守住 DrawCall 预算）
+      // 无商业素材洁净低模人形（共享 unitBoxGeometry，底面 y=0 严格贴地）
       const torsoMat =
         npcSpec.npcId === 'npc_zhang_yuan'
           ? sharedMaterials.rustMetal
           : npcSpec.npcId === 'npc_chen_doc'
             ? villageMats.clinicWall
             : sharedMaterials.survivorGear;
+      const legs = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+      legs.position.y = 0.36;
+      legs.scale.set(0.36, 0.72, 0.22);
       const body = new THREE.Mesh(unitBoxGeometry, torsoMat);
-      body.position.y = 0.92;
-      body.scale.set(0.48, 1.24, 0.28);
+      body.position.y = 1.06;
+      body.scale.set(0.48, 0.72, 0.28);
       const head = new THREE.Mesh(unitBoxGeometry, sharedMaterials.skinTone);
-      head.position.y = 1.68;
+      head.position.y = 1.58;
       head.scale.set(0.28, 0.28, 0.28);
-      npcGroup.add(body, head);
+      npcGroup.add(legs, body, head);
+      groundObjectToFloorY(npcGroup, floorY, { threeNamespace: THREE });
     }
+
+    // 轻量化脚底接触阴影贴片，增强视觉接地感
+    const contactShadow = new THREE.Mesh(npcContactShadowGeo, villageMats.npcContactShadow);
+    contactShadow.position.y = 0.025;
+    npcGroup.add(contactShadow);
 
     // 短发女流民怀抱灰瞳婴儿石头轻量化襁褓（仅随张远抵达显现）
     if (npcSpec.npcId === 'npc_traveler_woman') {
@@ -894,9 +939,10 @@ export function buildSteelboneVillageVisuals({
   }
 
   /**
-   * 每帧同步 5 栋建筑屋顶/二层消隐、B01/B04 门扇旋开角、15 处容器翻盖与品质锁扣呼吸灯。
+   * 每帧同步 5 栋建筑屋顶/二层消隐、B01/B04 门扇旋开角、15 处容器翻盖、品质锁扣与 NPC 真实待机动画。
    */
-  function updateVisuals(elapsedSeconds, simulation, atmosphere) {
+  function updateVisuals(elapsedSeconds, simulation, atmosphere, deltaSeconds = 0.016) {
+    const safeDelta = Math.min(0.05, Math.max(0.001, Number(deltaSeconds || 0.016)));
     const hiddenSet = new Set(atmosphere?.roofHiddenBuildingIds || []);
     const playerY = Number(simulation.player.position.y || 0);
     for (const [buildingId, visual] of buildingVisuals.entries()) {
@@ -968,12 +1014,16 @@ export function buildSteelboneVillageVisuals({
         !npcVis.requiresFlag || Boolean(simulation.worldSave?.flags?.[npcVis.requiresFlag]);
       npcVis.group.visible = visible;
       if (visible && npcVis.animator) {
-        npcVis.animator.update(0.016, { moveSpeed: 0 });
+        npcVis.animator.update(safeDelta, { moveSpeed: 0 });
       }
     }
   }
 
   function dispose() {
+    for (const npcVis of npcVisuals.values()) {
+      npcVis.animator?.dispose?.();
+    }
+    npcVisuals.clear();
     for (const geo of disposableGeometries) {
       geo.dispose();
     }

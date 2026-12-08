@@ -1,8 +1,9 @@
-// ThirdPersonFollowCamera.js — Switch《重装机兵 Xeno：重生》风格第三人称背后相机构件（纯数学无 DOM 依赖 + 可选 DOM 输入绑定）。
+// ThirdPersonFollowCamera.js — 魂系（艾尔登法环级）& Xeno 第三人称背后相机构件（纯数学无 DOM 依赖 + 可选 DOM 输入绑定）。
 // 职责：
-//   1. 支持 exploration（背后探索：徒步 / 3.35m 机甲高度平滑插值）、tactical_orbit（回合战术环绕）、part_aim_closeup（军迷部位瞄准特写）三态无缝切换。
-//   2. 支持可注入障碍防穿墙拉近回调（Wall Pullback）：遇墙瞬间平滑拉近、离开后缓动回弹，严禁卡死或穿透墙体。
-//   3. 输出与相机朝向对齐的平面前后/左右单位向量，便于业务层直接实现背后视角相对镜头移动。
+//   1. 紧盯角色躯干中心、默认 followDamping=0 / orbitDamping=0 / shoulderOffset=0 根治 3D 眩晕。
+//   2. 鼠标滚轮平滑拉近拉远并记忆玩家 desiredDistance，支持徒步/机甲高度过渡及三态无缝切换。
+//   3. 进建筑/障碍物遮挡采用 5 射线球体近似（[角色 → 碰撞物 → 摄影机]）：遇阻 1 帧即时切入角色侧碰撞点（pullInDamping=0），离开遮挡后平滑恢复防抖动，近距极限输出主角淡出提示防穿模。
+//   4. 输出与相机朝向对齐的平面前后/左右单位向量，并原生支持 world-streaming 100m 原点漂移（applyOriginShift）。
 
 const TWO_PI = Math.PI * 2;
 
@@ -15,18 +16,18 @@ export const CAMERA_RIG_MODES = Object.freeze({
 export const CAMERA_MOUNT_PRESETS = Object.freeze({
   on_foot: Object.freeze({
     pivotHeight: 1.55,
-    shoulderOffset: 0.48,
+    shoulderOffset: 0.0,
     distance: 5.2,
-    minDistance: 2.4,
-    maxDistance: 10.5,
+    minDistance: 2.2,
+    maxDistance: 12.0,
     defaultPitch: 0.24,
     fovDegrees: 54,
   }),
   mech: Object.freeze({
     pivotHeight: 3.35,
-    shoulderOffset: 0.95,
+    shoulderOffset: 0.0,
     distance: 9.2,
-    minDistance: 4.5,
+    minDistance: 4.0,
     maxDistance: 18.0,
     defaultPitch: 0.28,
     fovDegrees: 58,
@@ -38,14 +39,18 @@ export const CAMERA_MODE_DEFAULTS = Object.freeze({
     distanceScale: 1.0,
     pitchOffset: 0.0,
     shoulderScale: 1.0,
+    extraShoulderOffset: 0.0,
+    lookAheadMeters: 0.0,
     fovDelta: 0,
-    followDamping: 10.5,
-    orbitDamping: 14.0,
+    followDamping: 0.0,
+    orbitDamping: 0.0,
   }),
   [CAMERA_RIG_MODES.TACTICAL_ORBIT]: Object.freeze({
     distanceScale: 1.55,
     pitchOffset: 0.28,
     shoulderScale: 0.0,
+    extraShoulderOffset: 0.0,
+    lookAheadMeters: 0.0,
     fovDelta: -4,
     followDamping: 7.5,
     orbitDamping: 10.0,
@@ -53,7 +58,9 @@ export const CAMERA_MODE_DEFAULTS = Object.freeze({
   [CAMERA_RIG_MODES.PART_AIM_CLOSEUP]: Object.freeze({
     distanceScale: 0.48,
     pitchOffset: -0.06,
-    shoulderScale: 1.25,
+    shoulderScale: 1.0,
+    extraShoulderOffset: 0.48,
+    lookAheadMeters: 1.8,
     fovDelta: -16,
     followDamping: 13.0,
     orbitDamping: 16.0,
@@ -72,7 +79,9 @@ function sanitizeNumber(value, fallback) {
 }
 
 function dampValue(currentValue, targetValue, dampingLambda, deltaSeconds) {
-  if (deltaSeconds <= 0 || dampingLambda <= 0) return currentValue;
+  // dampingLambda <= 0 表示零滞后直随（根治 3D 眩晕；绝不能返回 currentValue 导致相机冻结！）
+  if (dampingLambda <= 0) return targetValue;
+  if (deltaSeconds <= 0) return currentValue;
   const factor = 1 - Math.exp(-dampingLambda * deltaSeconds);
   return currentValue + (targetValue - currentValue) * factor;
 }
@@ -84,7 +93,9 @@ function wrapRadians(angleRadians) {
 }
 
 function dampAngle(currentAngle, targetAngle, dampingLambda, deltaSeconds) {
-  if (deltaSeconds <= 0 || dampingLambda <= 0) return wrapRadians(currentAngle);
+  // dampingLambda <= 0 表示零滞后直随，直接贴合目标轨道角
+  if (dampingLambda <= 0) return wrapRadians(targetAngle);
+  if (deltaSeconds <= 0) return wrapRadians(currentAngle);
   const delta = wrapRadians(targetAngle - currentAngle);
   const factor = 1 - Math.exp(-dampingLambda * deltaSeconds);
   return wrapRadians(currentAngle + delta * factor);
@@ -106,6 +117,28 @@ export function createThirdPersonCameraConfig(options = {}) {
     1.45
   );
 
+  const rawWallMargin =
+    options.collisionMarginMeters !== undefined
+      ? options.collisionMarginMeters
+      : options.wallMarginMeters;
+  const wallMarginMeters = clampNumber(sanitizeNumber(rawWallMargin, 0.25), 0.05, 2.0);
+  const rawPullIn =
+    options.pullInDamping !== undefined ? options.pullInDamping : options.pullbackInDamping;
+  const pullInDamping = rawPullIn !== undefined ? Math.max(0, sanitizeNumber(rawPullIn, 0)) : 0;
+  const rawPullOut =
+    options.pullOutDamping !== undefined ? options.pullOutDamping : options.pullbackOutDamping;
+  const pullOutDamping = Math.max(0, sanitizeNumber(rawPullOut, 6.0));
+  const nearHideDistanceMeters = clampNumber(
+    sanitizeNumber(options.nearHideDistanceMeters, 0.85),
+    0.3,
+    2.2
+  );
+  const nearFadeStartDistanceMeters = clampNumber(
+    sanitizeNumber(options.nearFadeStartDistanceMeters, Math.max(1.15, nearHideDistanceMeters + 0.3)),
+    nearHideDistanceMeters + 0.05,
+    3.5
+  );
+
   return Object.freeze({
     initialMode: Object.values(CAMERA_RIG_MODES).includes(options.initialMode)
       ? options.initialMode
@@ -113,15 +146,46 @@ export function createThirdPersonCameraConfig(options = {}) {
     initialMountPreset: mountPresetKey,
     minPitchRadians,
     maxPitchRadians,
-    wallMarginMeters: clampNumber(sanitizeNumber(options.wallMarginMeters, 0.35), 0.05, 2.0),
+    wallMarginMeters,
+    collisionMarginMeters: wallMarginMeters,
+    collisionProbeRadiusMeters: clampNumber(
+      sanitizeNumber(options.collisionProbeRadiusMeters, 0.22),
+      0,
+      0.75
+    ),
+    enableMultiRaySphereApprox: options.enableMultiRaySphereApprox !== false,
     minPullbackDistanceMeters: clampNumber(
-      sanitizeNumber(options.minPullbackDistanceMeters, 0.85),
+      sanitizeNumber(options.minPullbackDistanceMeters, 0.6),
       0.25,
       3.0
     ),
-    pullbackInDamping: Math.max(1, sanitizeNumber(options.pullbackInDamping, 24.0)),
-    pullbackOutDamping: Math.max(0.5, sanitizeNumber(options.pullbackOutDamping, 6.0)),
-    mountTransitionDamping: Math.max(0.5, sanitizeNumber(options.mountTransitionDamping, 7.0)),
+    pullbackInDamping: pullInDamping,
+    pullInDamping,
+    pullbackOutDamping: pullOutDamping,
+    pullOutDamping,
+    wallRecoveryDelaySeconds: clampNumber(
+      sanitizeNumber(options.wallRecoveryDelaySeconds, 0.05),
+      0,
+      0.5
+    ),
+    zoomDamping: Math.max(0, sanitizeNumber(options.zoomDamping, 0)),
+    nearFadeStartDistanceMeters,
+    nearHideDistanceMeters,
+    mountTransitionDamping: Math.max(0, sanitizeNumber(options.mountTransitionDamping, 7.0)),
+    followDampingOverride:
+      options.followDamping !== undefined ? Math.max(0, sanitizeNumber(options.followDamping, 0)) : null,
+    orbitDampingOverride:
+      options.orbitDamping !== undefined ? Math.max(0, sanitizeNumber(options.orbitDamping, 0)) : null,
+    shoulderOffsetOverride:
+      options.shoulderOffset !== undefined ? sanitizeNumber(options.shoulderOffset, 0) : null,
+    lookAheadMetersOverride:
+      options.lookAheadMeters !== undefined ? sanitizeNumber(options.lookAheadMeters, 0) : null,
+    minDistanceOverride:
+      options.minDistance !== undefined ? Math.max(0.5, sanitizeNumber(options.minDistance, baseMount.minDistance)) : null,
+    maxDistanceOverride:
+      options.maxDistance !== undefined ? Math.max(1.0, sanitizeNumber(options.maxDistance, baseMount.maxDistance)) : null,
+    initialDistanceOverride:
+      options.distance !== undefined ? Math.max(0.5, sanitizeNumber(options.distance, baseMount.distance)) : null,
     traumaDecayRate: Math.max(0.2, sanitizeNumber(options.traumaDecayRate, 2.6)),
     maxShakeOffsetMeters: clampNumber(sanitizeNumber(options.maxShakeOffsetMeters, 0.22), 0, 1.0),
     initialYawRadians: sanitizeNumber(options.initialYawRadians, 0),
@@ -146,10 +210,26 @@ export function createThirdPersonFollowCamera(options = {}) {
   let currentMode = config.initialMode;
   let activeMountPresetName = config.initialMountPreset;
   let targetMountProfile = { ...CAMERA_MOUNT_PRESETS[activeMountPresetName] };
+  if (config.minDistanceOverride !== null) {
+    targetMountProfile.minDistance = config.minDistanceOverride;
+  }
+  if (config.maxDistanceOverride !== null) {
+    targetMountProfile.maxDistance = Math.max(
+      targetMountProfile.minDistance + 0.5,
+      config.maxDistanceOverride
+    );
+  }
 
   let currentPivotHeight = targetMountProfile.pivotHeight;
   let currentShoulderOffset = targetMountProfile.shoulderOffset;
-  let desiredBaseDistance = targetMountProfile.distance;
+  let desiredBaseDistance = clampNumber(
+    config.initialDistanceOverride !== null
+      ? config.initialDistanceOverride
+      : targetMountProfile.distance,
+    targetMountProfile.minDistance,
+    targetMountProfile.maxDistance
+  );
+  let smoothedDesiredDistance = desiredBaseDistance;
   let currentFovDegrees = targetMountProfile.fovDegrees;
 
   let targetYawRadians = wrapRadians(config.initialYawRadians);
@@ -157,9 +237,11 @@ export function createThirdPersonFollowCamera(options = {}) {
   let targetPitchRadians = config.initialPitchRadians;
   let currentPitchRadians = targetPitchRadians;
 
-  // 实际渲染视距（受墙体防穿墙拉近影响）
+  // 实际渲染视距（受墙体防穿墙拉近影响）与遮挡防抖计时器
   let currentDistance = desiredBaseDistance;
   let isWallPullbackActive = false;
+  let lastWallBlockedDistance = null;
+  let wallClearElapsedSeconds = config.wallRecoveryDelaySeconds;
 
   const currentPivotPosition = { x: 0, y: currentPivotHeight, z: 0 };
   const currentLookAtPosition = { x: 0, y: currentPivotHeight, z: 0 };
@@ -188,41 +270,99 @@ export function createThirdPersonFollowCamera(options = {}) {
     );
   }
 
-  function resolveWallPullbackDistance(pivotPosition, desiredCamPosition, desiredDistance) {
-    if (!wallCollisionResolver) {
-      return { blocked: false, allowedDistance: desiredDistance };
-    }
-    const rawResult = wallCollisionResolver(pivotPosition, desiredCamPosition, desiredDistance);
+  function extractHitDistance(rawResult) {
     if (rawResult === null || rawResult === undefined || rawResult === false) {
-      return { blocked: false, allowedDistance: desiredDistance };
+      return null;
     }
     if (typeof rawResult === 'number') {
-      if (!Number.isFinite(rawResult) || rawResult >= desiredDistance) {
-        return { blocked: false, allowedDistance: desiredDistance };
-      }
-      return {
-        blocked: true,
-        allowedDistance: clampNumber(
-          rawResult - config.wallMarginMeters,
-          config.minPullbackDistanceMeters,
-          desiredDistance
-        ),
-      };
+      return Number.isFinite(rawResult) && rawResult >= 0 ? rawResult : null;
     }
     if (typeof rawResult === 'object' && rawResult.hit && Number.isFinite(rawResult.hitDistance)) {
-      if (rawResult.hitDistance >= desiredDistance) {
-        return { blocked: false, allowedDistance: desiredDistance };
-      }
-      return {
-        blocked: true,
-        allowedDistance: clampNumber(
-          rawResult.hitDistance - config.wallMarginMeters,
-          config.minPullbackDistanceMeters,
-          desiredDistance
-        ),
-      };
+      return rawResult.hitDistance >= 0 ? rawResult.hitDistance : null;
     }
-    return { blocked: false, allowedDistance: desiredDistance };
+    return null;
+  }
+
+  function resolveWallPullbackDistance(
+    pivotPosition,
+    desiredCamPosition,
+    desiredDistance,
+    rightAxisXZ,
+    pitchRadians
+  ) {
+    if (!wallCollisionResolver) {
+      return { blocked: false, allowedDistance: desiredDistance, hitDistance: null };
+    }
+
+    // 构造与视线正交的球体近似探针基底（中心 + ±right + ±up 共 5 条圆锥射线，防止门框/墙角擦边穿模）
+    const probeOffsets = [{ r: 0, u: 0 }];
+    const probeRadius = config.collisionProbeRadiusMeters;
+    if (config.enableMultiRaySphereApprox && probeRadius > 1e-4) {
+      probeOffsets.push(
+        { r: probeRadius, u: 0 },
+        { r: -probeRadius, u: 0 },
+        { r: 0, u: probeRadius },
+        { r: 0, u: -probeRadius }
+      );
+    }
+
+    const rx = rightAxisXZ ? rightAxisXZ.x : 1;
+    const rz = rightAxisXZ ? rightAxisXZ.z : 0;
+    const fx = Math.sin(currentYawRadians);
+    const fz = Math.cos(currentYawRadians);
+    const sinP = Math.sin(pitchRadians);
+    const cosP = Math.cos(pitchRadians);
+    // 与视线方向 (-fx*cosP, sinP, -fz*cosP) 正交的相机上轴
+    const ux = fx * sinP;
+    const uy = cosP;
+    const uz = fz * sinP;
+
+    let closestHitDistance = null;
+    for (const offset of probeOffsets) {
+      // 起点用 0.35 倍半径偏移防胸口嵌墙误报，终点用 1.0 倍半径覆盖近裁剪面球体体积
+      const originOffsetR = offset.r * 0.35;
+      const originOffsetU = offset.u * 0.35;
+      const probeOrigin = {
+        x: pivotPosition.x + rx * originOffsetR + ux * originOffsetU,
+        y: pivotPosition.y + uy * originOffsetU,
+        z: pivotPosition.z + rz * originOffsetR + uz * originOffsetU,
+      };
+      const probeTarget = {
+        x: desiredCamPosition.x + rx * offset.r + ux * offset.u,
+        y: desiredCamPosition.y + uy * offset.u,
+        z: desiredCamPosition.z + rz * offset.r + uz * offset.u,
+      };
+      const probeLen = Math.hypot(
+        probeTarget.x - probeOrigin.x,
+        probeTarget.y - probeOrigin.y,
+        probeTarget.z - probeOrigin.z
+      );
+      const rawResult = wallCollisionResolver(
+        probeOrigin,
+        probeTarget,
+        Math.max(desiredDistance, probeLen)
+      );
+      const hitDist = extractHitDistance(rawResult);
+      if (hitDist !== null && hitDist < desiredDistance) {
+        if (closestHitDistance === null || hitDist < closestHitDistance) {
+          closestHitDistance = hitDist;
+        }
+      }
+    }
+
+    if (closestHitDistance === null) {
+      return { blocked: false, allowedDistance: desiredDistance, hitDistance: null };
+    }
+
+    return {
+      blocked: true,
+      hitDistance: closestHitDistance,
+      allowedDistance: clampNumber(
+        closestHitDistance - config.collisionMarginMeters,
+        config.minPullbackDistanceMeters,
+        desiredDistance
+      ),
+    };
   }
 
   /**
@@ -306,7 +446,7 @@ export function createThirdPersonFollowCamera(options = {}) {
   }
 
   /**
-   * 按增量缩放探索视距（正值拉远，负值拉近）。
+   * 按增量缩放探索视距（正值拉远，负值拉近），并记忆玩家期望距离 desiredDistance。
    * @param {number} deltaDistanceMeters - 视距增量（米）。
    */
   function zoomByDelta(deltaDistanceMeters) {
@@ -315,6 +455,22 @@ export function createThirdPersonFollowCamera(options = {}) {
       targetMountProfile.minDistance,
       targetMountProfile.maxDistance
     );
+  }
+
+  /**
+   * 直接设定玩家期望视距（自动限幅到当前挂载档案 [minDistance, maxDistance]）。
+   * @param {number} distanceMeters - 目标视距（米）。
+   */
+  function setDesiredDistance(distanceMeters) {
+    desiredBaseDistance = clampNumber(
+      sanitizeNumber(distanceMeters, desiredBaseDistance),
+      targetMountProfile.minDistance,
+      targetMountProfile.maxDistance
+    );
+  }
+
+  function getDesiredDistance() {
+    return desiredBaseDistance;
   }
 
   /**
@@ -359,19 +515,22 @@ export function createThirdPersonFollowCamera(options = {}) {
    * @param {number} offsetZ - Z 偏移。
    */
   function applyOriginShift(offsetX, offsetY, offsetZ) {
-    currentPivotPosition.x += offsetX;
-    currentPivotPosition.y += offsetY;
-    currentPivotPosition.z += offsetZ;
-    currentLookAtPosition.x += offsetX;
-    currentLookAtPosition.y += offsetY;
-    currentLookAtPosition.z += offsetZ;
-    currentCameraPosition.x += offsetX;
-    currentCameraPosition.y += offsetY;
-    currentCameraPosition.z += offsetZ;
+    const dx = sanitizeNumber(offsetX, 0);
+    const dy = sanitizeNumber(offsetY, 0);
+    const dz = sanitizeNumber(offsetZ, 0);
+    currentPivotPosition.x += dx;
+    currentPivotPosition.y += dy;
+    currentPivotPosition.z += dz;
+    currentLookAtPosition.x += dx;
+    currentLookAtPosition.y += dy;
+    currentLookAtPosition.z += dz;
+    currentCameraPosition.x += dx;
+    currentCameraPosition.y += dy;
+    currentCameraPosition.z += dz;
     if (modeFocusOverride) {
-      modeFocusOverride.x += offsetX;
-      modeFocusOverride.y += offsetY;
-      modeFocusOverride.z += offsetZ;
+      modeFocusOverride.x += dx;
+      modeFocusOverride.y += dy;
+      modeFocusOverride.z += dz;
     }
   }
 
@@ -391,7 +550,12 @@ export function createThirdPersonFollowCamera(options = {}) {
       config.mountTransitionDamping,
       safeDelta
     );
-    const targetShoulder = targetMountProfile.shoulderOffset * modeSpec.shoulderScale;
+    const baseShoulder =
+      config.shoulderOffsetOverride !== null
+        ? config.shoulderOffsetOverride
+        : targetMountProfile.shoulderOffset;
+    const targetShoulder =
+      baseShoulder * modeSpec.shoulderScale + (modeSpec.extraShoulderOffset || 0);
     currentShoulderOffset = dampValue(
       currentShoulderOffset,
       targetShoulder,
@@ -406,6 +570,11 @@ export function createThirdPersonFollowCamera(options = {}) {
       safeDelta
     );
 
+    const effectiveFollowDamping =
+      config.followDampingOverride !== null ? config.followDampingOverride : modeSpec.followDamping;
+    const effectiveOrbitDamping =
+      config.orbitDampingOverride !== null ? config.orbitDampingOverride : modeSpec.orbitDamping;
+
     const effectiveTargetPitch =
       modePitchOverride !== null
         ? modePitchOverride
@@ -419,13 +588,13 @@ export function createThirdPersonFollowCamera(options = {}) {
     currentYawRadians = dampAngle(
       currentYawRadians,
       effectiveTargetYaw,
-      modeSpec.orbitDamping,
+      effectiveOrbitDamping,
       safeDelta
     );
     currentPitchRadians = dampValue(
       currentPitchRadians,
       effectiveTargetPitch,
-      modeSpec.orbitDamping,
+      effectiveOrbitDamping,
       safeDelta
     );
 
@@ -443,19 +612,19 @@ export function createThirdPersonFollowCamera(options = {}) {
       currentPivotPosition.x = dampValue(
         currentPivotPosition.x,
         desiredPivotX,
-        modeSpec.followDamping,
+        effectiveFollowDamping,
         safeDelta
       );
       currentPivotPosition.y = dampValue(
         currentPivotPosition.y,
         desiredPivotY,
-        modeSpec.followDamping,
+        effectiveFollowDamping,
         safeDelta
       );
       currentPivotPosition.z = dampValue(
         currentPivotPosition.z,
         desiredPivotZ,
-        modeSpec.followDamping,
+        effectiveFollowDamping,
         safeDelta
       );
     }
@@ -473,7 +642,14 @@ export function createThirdPersonFollowCamera(options = {}) {
       z: currentPivotPosition.z + rightZ * currentShoulderOffset,
     };
 
-    const desiredDistance = computeEffectiveTargetDistance();
+    const rawTargetDistance = computeEffectiveTargetDistance();
+    smoothedDesiredDistance = dampValue(
+      smoothedDesiredDistance,
+      rawTargetDistance,
+      config.zoomDamping,
+      safeDelta
+    );
+    const desiredDistance = smoothedDesiredDistance;
     const cosPitch = Math.cos(currentPitchRadians);
     const sinPitch = Math.sin(currentPitchRadians);
 
@@ -487,24 +663,53 @@ export function createThirdPersonFollowCamera(options = {}) {
       z: shoulderPivot.z + offsetUnitZ * desiredDistance,
     };
 
+    // 障碍检测始终从主角躯干中心 currentPivotPosition 发起，采用 5 射线球体近似确保遇墙 1 帧立刻停在阻挡物角色一侧（零穿墙）
+    const rayDistance = Math.hypot(
+      desiredCameraPosition.x - currentPivotPosition.x,
+      desiredCameraPosition.y - currentPivotPosition.y,
+      desiredCameraPosition.z - currentPivotPosition.z
+    );
     const wallResult = resolveWallPullbackDistance(
-      shoulderPivot,
+      currentPivotPosition,
       desiredCameraPosition,
-      desiredDistance
+      Math.max(desiredDistance, rayDistance),
+      { x: rightX, z: rightZ },
+      currentPitchRadians
     );
     isWallPullbackActive = wallResult.blocked;
+    lastWallBlockedDistance = wallResult.hitDistance;
 
-    // 遇墙用高阻尼瞬间拉近防穿墙，离开墙体用舒缓阻尼回弹防镜头突兀抽搐
-    const distanceDamping =
-      wallResult.allowedDistance < currentDistance
-        ? config.pullbackInDamping
-        : config.pullbackOutDamping;
-    currentDistance = dampValue(
-      currentDistance,
-      wallResult.allowedDistance,
-      distanceDamping,
-      safeDelta
-    );
+    // 遇墙立即钳制到阻挡物靠近主角的一侧（绝不允许残留穿墙帧）；离开墙体后经短暂防抖再按 pullOutDamping 平滑恢复视距
+    if (wallResult.blocked) {
+      wallClearElapsedSeconds = 0;
+      const clampedTarget = Math.min(desiredDistance, wallResult.allowedDistance);
+      currentDistance =
+        config.pullInDamping <= 0
+          ? clampedTarget
+          : Math.min(
+              clampedTarget,
+              dampValue(currentDistance, clampedTarget, config.pullInDamping, safeDelta)
+            );
+    } else if (desiredDistance < currentDistance) {
+      // 玩家滚轮主动拉近或切换特写时立即响应，不受遮挡恢复延迟阻滞
+      wallClearElapsedSeconds = config.wallRecoveryDelaySeconds;
+      currentDistance = dampValue(
+        currentDistance,
+        desiredDistance,
+        config.zoomDamping > 0 ? config.zoomDamping : config.pullOutDamping,
+        safeDelta
+      );
+    } else {
+      wallClearElapsedSeconds += safeDelta;
+      if (wallClearElapsedSeconds >= config.wallRecoveryDelaySeconds) {
+        currentDistance = dampValue(
+          currentDistance,
+          desiredDistance,
+          config.pullOutDamping,
+          safeDelta
+        );
+      }
+    }
 
     // 计算零漂移创伤微震偏移
     let shakeOffsetX = 0;
@@ -523,32 +728,50 @@ export function createThirdPersonFollowCamera(options = {}) {
     currentCameraPosition.z =
       shoulderPivot.z + offsetUnitZ * currentDistance + rightZ * shakeOffsetX;
 
-    // 计算注视点：部位瞄准/战术覆盖优先，否则略向角色前方延伸 2.2m 增强背后视角纵深视野
+    // 计算注视点：默认严格盯紧主角躯干中心（零偏心旋转眩晕），战术/部位特写模式支持覆盖焦点或前眺
     const activeFocus = targetState?.aimTarget || modeFocusOverride;
-    const desiredLookAtX = activeFocus ? activeFocus.x : shoulderPivot.x + forwardX * 2.2;
-    const desiredLookAtY = activeFocus ? activeFocus.y : shoulderPivot.y - 0.15;
-    const desiredLookAtZ = activeFocus ? activeFocus.z : shoulderPivot.z + forwardZ * 2.2;
+    const effectiveLookAhead =
+      config.lookAheadMetersOverride !== null
+        ? config.lookAheadMetersOverride
+        : modeSpec.lookAheadMeters || 0;
+    const desiredLookAtX = activeFocus
+      ? activeFocus.x
+      : shoulderPivot.x + forwardX * effectiveLookAhead;
+    const desiredLookAtY = activeFocus ? activeFocus.y : shoulderPivot.y;
+    const desiredLookAtZ = activeFocus
+      ? activeFocus.z
+      : shoulderPivot.z + forwardZ * effectiveLookAhead;
 
+    const lookAtDamping = effectiveFollowDamping <= 0 ? 0 : effectiveFollowDamping * 1.25;
     currentLookAtPosition.x = dampValue(
       currentLookAtPosition.x,
       desiredLookAtX,
-      modeSpec.followDamping * 1.25,
+      lookAtDamping,
       safeDelta
     );
     currentLookAtPosition.y = dampValue(
       currentLookAtPosition.y,
       desiredLookAtY,
-      modeSpec.followDamping * 1.25,
+      lookAtDamping,
       safeDelta
     );
     currentLookAtPosition.z = dampValue(
       currentLookAtPosition.z,
       desiredLookAtZ,
-      modeSpec.followDamping * 1.25,
+      lookAtDamping,
       safeDelta
     );
 
     return getSnapshot(forwardX, forwardZ, rightX, rightZ);
+  }
+
+  function computeCharacterOpacityHint() {
+    if (currentDistance <= config.nearHideDistanceMeters) return 0;
+    if (currentDistance >= config.nearFadeStartDistanceMeters) return 1;
+    const span = Math.max(1e-4, config.nearFadeStartDistanceMeters - config.nearHideDistanceMeters);
+    return Number(
+      clampNumber((currentDistance - config.nearHideDistanceMeters) / span, 0, 1).toFixed(4)
+    );
   }
 
   function getSnapshot(
@@ -557,17 +780,22 @@ export function createThirdPersonFollowCamera(options = {}) {
     rightX = -Math.cos(currentYawRadians),
     rightZ = Math.sin(currentYawRadians)
   ) {
+    const characterOpacityHint = computeCharacterOpacityHint();
     return {
       mode: currentMode,
       mountPreset: activeMountPresetName,
       yawRadians: currentYawRadians,
       pitchRadians: currentPitchRadians,
       currentDistance,
+      desiredDistance: computeEffectiveTargetDistance(),
       desiredBaseDistance,
       currentPivotHeight,
       currentShoulderOffset,
       currentFovDegrees,
       isWallPullbackActive,
+      wallBlockedDistance: lastWallBlockedDistance,
+      characterOpacityHint,
+      shouldHideCharacter: currentDistance < config.nearHideDistanceMeters,
       traumaLevel,
       cameraPosition: { ...currentCameraPosition },
       lookAtPosition: { ...currentLookAtPosition },
@@ -611,6 +839,8 @@ export function createThirdPersonFollowCamera(options = {}) {
     setMode,
     rotateByDelta,
     zoomByDelta,
+    setDesiredDistance,
+    getDesiredDistance,
     setOrbitAngles,
     addTraumaShake,
     setWallCollisionResolver,
@@ -622,17 +852,19 @@ export function createThirdPersonFollowCamera(options = {}) {
 }
 
 /**
- * 可选浏览器 DOM 轨道输入绑定器（支持鼠标拖拽/右键旋转、滚轮缩放、触屏单指旋转/双指捏合缩放与失焦防卡键）。
+ * 可选浏览器 DOM 轨道输入绑定器（支持鼠标拖拽/右键旋转、滚轮平滑缩放 desiredDistance、触屏单指旋转/双指捏合缩放与失焦防卡键，默认零右键弹窗）。
  * @param {HTMLElement} domElement - 目标渲染画布元素。
  * @param {object} cameraController - 由 createThirdPersonFollowCamera 创建的控制器。
- * @param {{ yawSensitivity?: number, pitchSensitivity?: number, zoomSensitivity?: number, requireRightButton?: boolean }} [options] - 灵敏度配置。
+ * @param {{ yawSensitivity?: number, pitchSensitivity?: number, zoomSensitivity?: number, requireRightButton?: boolean, allowContextMenu?: boolean }} [options] - 灵敏度配置。
  * @returns {{ dispose: () => void }} 销毁解绑句柄。
  */
-export function attachCameraOrbitInput(domElement, cameraController, options = {}) {
+export function attachThirdPersonCameraInput(domElement, cameraController, options = {}) {
   const yawSensitivity = sanitizeNumber(options.yawSensitivity, 0.0055);
   const pitchSensitivity = sanitizeNumber(options.pitchSensitivity, 0.0042);
   const zoomSensitivity = sanitizeNumber(options.zoomSensitivity, 0.006);
   const requireRightButton = Boolean(options.requireRightButton ?? false);
+  // 默认一律屏蔽画布原生右键菜单（避免左/右键自由拖拽旋转时误弹浏览器菜单），仅在显式 allowContextMenu: true 时放行
+  const allowContextMenu = Boolean(options.allowContextMenu ?? false);
 
   const activePointers = new Map();
   let previousPinchDistance = 0;
@@ -684,7 +916,7 @@ export function attachCameraOrbitInput(domElement, cameraController, options = {
   }
 
   function onContextMenu(event) {
-    if (requireRightButton) {
+    if (!allowContextMenu) {
       event.preventDefault();
     }
   }
@@ -719,3 +951,8 @@ export function attachCameraOrbitInput(domElement, cameraController, options = {
     },
   };
 }
+
+/**
+ * 向后兼容旧版导出名（完全等价于 attachThirdPersonCameraInput）。
+ */
+export const attachCameraOrbitInput = attachThirdPersonCameraInput;

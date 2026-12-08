@@ -31,10 +31,11 @@ export class WastelandSceneRenderer {
     this.simulation = simulation;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xb7bcbd);
-    this.scene.fog = new THREE.FogExp2(0xb7bcbd, 0.0068);
+    this.scene.background = new THREE.Color(0xbfc3c0);
+    this.scene.fog = new THREE.FogExp2(0xbfc3c0, 0.0058);
 
-    this.camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.2, 340);
+    // 抬升 near 0.2 -> 0.35 提升近中景 Z-buffer 精度 1.75x，配合单体柱根治墙柱 Z-fighting
+    this.camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.35, 320);
     this.renderer = new THREE.WebGLRenderer({
       canvas: canvasElement,
       antialias: true,
@@ -43,11 +44,27 @@ export class WastelandSceneRenderer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.1;
 
-    // 接入 FTEngine/character-camera-rig 第三人称背后相机（wallCollisionResolver 绑定至既有建筑射线回拉）
+    // 接入 FTEngine v0.0.1.7 魂系第三人称摄影机：
+    //   1. followDamping=0 / orbitDamping=0 / shoulderOffset=0 紧盯主角躯干中心根治 3D 眩晕；
+    //   2. 滚轮丝滑缩放 desiredBaseDistance ∈ [2.4m, 11.5m] 并永久记忆；
+    //   3. 5 射线球体近似防穿墙 + pullInDamping=0 遇阻 1 帧瞬切角色侧碰撞点，离开遮挡后平滑恢复。
     this.followCamera = createThirdPersonFollowCamera({
       mountPreset: 'on_foot',
+      followDamping: 0,
+      orbitDamping: 0,
+      shoulderOffset: 0,
+      pullInDamping: 0,
+      pullOutDamping: 6.0,
+      distance: 5.2,
+      minDistance: 2.4,
+      maxDistance: 11.5,
+      collisionProbeRadiusMeters: 0.22,
+      collisionMarginMeters: 0.25,
+      minPullbackDistanceMeters: 0.6,
+      nearFadeStartDistanceMeters: 1.15,
+      nearHideDistanceMeters: 0.85,
       initialYawRadians: 0,
       initialPitchRadians: 0.34,
       wallCollisionResolver: (pivot, desired, desiredDist) => {
@@ -55,17 +72,18 @@ export class WastelandSceneRenderer {
         const dy = desired.y - pivot.y;
         const dz = desired.z - pivot.z;
         const len = Math.hypot(dx, dy, dz);
-        if (len < 1e-4) return desiredDist;
-        return this.simulation.buildingSystem.computeCameraPullbackDistance(
+        if (len < 1e-4) return null;
+        return this.simulation.buildingSystem.raycastCameraObstruction(
           pivot,
           { x: dx / len, y: dy / len, z: dz / len },
           desiredDist
         );
       },
     });
+    this.activeCameraMountKey = 'on_foot';
     this.cameraOrbitYawRadians = 0;
     this.cameraOrbitPitchRadians = 0.34;
-    this.cameraDistanceMeters = 6.2;
+    this.cameraDistanceMeters = 5.2;
     this.cameraLookCurrent = new THREE.Vector3(50, 1.5, 50);
     this.shakeTrauma = 0;
     this.shakeClockSeconds = 0;
@@ -246,10 +264,20 @@ export class WastelandSceneRenderer {
         }
       }
 
-      // 林川暗红披风同步绑定至背部挂点 Socket_Back（Spine_03），翻滚与倒地时自然贴背无悬空
+      // 林川暗红披风同步绑定至背部挂点 Socket_Back（Spine_03），改用梯形双面哑光布片告别僵硬厚板砖（QA C-04）
       const backSocket = this.playerSocketRegistry.getSocket('Socket_Back');
       if (backSocket) {
-        const cloakGeometry = new THREE.BoxGeometry(0.42, 0.68, 0.03);
+        const cloakGeometry = new THREE.PlaneGeometry(0.46, 0.72, 2, 4);
+        const posAttr = cloakGeometry.attributes.position;
+        for (let vi = 0; vi < posAttr.count; vi += 1) {
+          const x = posAttr.getX(vi);
+          const y = posAttr.getY(vi);
+          const tDown = Math.max(0, Math.min(1, (0.36 - y) / 0.72));
+          // 上窄下宽且下摆沿 -Z（世界背向）微扬 14cm，贴合双肩自然垂坠无穿胸
+          posAttr.setX(vi, x * (0.76 + tDown * 0.44));
+          posAttr.setZ(vi, -tDown * 0.14);
+        }
+        cloakGeometry.computeVertexNormals();
         const cloakAttachment = attachMeshToActorGpuSocket(
           THREE,
           this.playerBoneActor,
@@ -329,7 +357,12 @@ export class WastelandSceneRenderer {
         emissiveIntensity: 0.95,
         roughness: 0.35,
       }),
-      crimsonCloak: new THREE.MeshStandardMaterial({ color: 0xb62822, roughness: 0.78, metalness: 0.05 }),
+      crimsonCloak: new THREE.MeshStandardMaterial({
+        color: 0xb62822,
+        roughness: 0.88,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      }),
       survivorGear: new THREE.MeshStandardMaterial({ color: 0x4b5346, roughness: 0.76, metalness: 0.12 }),
       skinTone: new THREE.MeshStandardMaterial({ color: 0xd8b191, roughness: 0.72 }),
       mechExoFrame: new THREE.MeshStandardMaterial({
@@ -345,11 +378,11 @@ export class WastelandSceneRenderer {
   }
 
   setupLighting() {
-    this.hemisphereLight = new THREE.HemisphereLight(0xd6dfe6, 0x7b746a, 0.82);
+    this.hemisphereLight = new THREE.HemisphereLight(0xdce4ea, 0x847a6e, 0.88);
     this.scene.add(this.hemisphereLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xf6f2e8, 1.4);
-    this.sunLight.position.set(36, 54, -28);
+    this.sunLight = new THREE.DirectionalLight(0xf7eedb, 1.45);
+    this.sunLight.position.set(42, 46, -26);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = 2048;
     this.sunLight.shadow.mapSize.height = 2048;
@@ -360,17 +393,18 @@ export class WastelandSceneRenderer {
     this.sunLight.shadow.camera.right = shadowBound;
     this.sunLight.shadow.camera.top = shadowBound;
     this.sunLight.shadow.camera.bottom = -shadowBound;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // 反向无阴影柔光补光，避免暗钢装甲与废墟背光面陷入死黑
-    const fillLight = new THREE.DirectionalLight(0xb8c8d8, 0.5);
-    fillLight.position.set(-30, 26, 35);
+    // 反向无阴影柔光补光，避免暗钢装甲与背光墙面陷入死黑
+    const fillLight = new THREE.DirectionalLight(0xb9cad9, 0.62);
+    fillLight.position.set(-34, 28, 32);
     this.scene.add(fillLight);
 
-    // 主角胸前冷白手电筒（进入 B03/B04 暗室且 blend >= 0.45 时滞回自动亮起，38° 锥角 / 18m 射程）
-    this.playerFlashlight = new THREE.SpotLight(0xf5faff, 0, 18, (38 * Math.PI) / 180, 0.45, 1.4);
+    // 主角胸前微暖探照辅助光（进入室内已不压暗场景亮度，改为柔和氛围扫光消除惨白圆斑）
+    this.playerFlashlight = new THREE.SpotLight(0xfff6e5, 0, 14, (44 * Math.PI) / 180, 0.65, 1.4);
     this.playerFlashlight.castShadow = false;
     this.scene.add(this.playerFlashlight);
     this.scene.add(this.playerFlashlight.target);
@@ -972,10 +1006,23 @@ export class WastelandSceneRenderer {
     const scaledPitch = deltaPitchRadians * scale;
     this.cameraOrbitYawRadians -= scaledYaw;
     this.cameraOrbitPitchRadians = Math.max(
-      -0.32,
-      Math.min(1.05, this.cameraOrbitPitchRadians + scaledPitch)
+      -0.35,
+      Math.min(1.18, this.cameraOrbitPitchRadians + scaledPitch)
     );
     this.followCamera?.rotateByDelta(-scaledYaw, scaledPitch);
+  }
+
+  zoomCameraByDelta(deltaMeters) {
+    if (!this.followCamera) {
+      return this.cameraDistanceMeters;
+    }
+    const nextDist = this.followCamera.zoomByDelta(deltaMeters);
+    this.cameraDistanceMeters = nextDist;
+    return nextDist;
+  }
+
+  getCameraSnapshot() {
+    return this.followCamera?.getSnapshot() || null;
   }
 
   getCameraOrbitYawRadians() {
@@ -1052,12 +1099,12 @@ export class WastelandSceneRenderer {
         sharedVillageAssets: this.sharedVillageAssets,
       });
     } else if (theme === 'highway') {
-      // 区块 (1,0)：废墟柏油公路与废车阵（无商业素材时废车合批为单 InstancedMesh）
+      // 区块 (1,0)：废墟柏油公路与废车阵（顶面严格压齐至 y=+0.01m 防止角色脚踝与爆桶穿地，QA S-02）
       const highwayStrip = new THREE.Mesh(
         this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.asphalt
       );
-      highwayStrip.position.set(50, 0.06, 50);
+      highwayStrip.position.set(50, -0.05, 50);
       highwayStrip.scale.set(chunkSize, 0.12, 16);
       highwayStrip.receiveShadow = true;
       group.add(highwayStrip);
@@ -1105,12 +1152,12 @@ export class WastelandSceneRenderer {
       );
       placeSyntyProp('propRubble', 46, 0.08, 42, 0.9, 1.6, false);
     } else if (theme === 'qingyan') {
-      // 区块 (2,0)：青岩镇西入口废墟建筑群（汽修厂、五金店、破损商铺）
+      // 区块 (2,0)：青岩镇西入口废墟建筑群（路面顶面严格压齐 y=+0.01m）
       const streetStrip = new THREE.Mesh(
         this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.asphalt
       );
-      streetStrip.position.set(50, 0.06, 50);
+      streetStrip.position.set(50, -0.05, 50);
       streetStrip.scale.set(chunkSize, 0.12, 14);
       group.add(streetStrip);
 
@@ -1154,12 +1201,12 @@ export class WastelandSceneRenderer {
         group.add(bldInstanced);
       }
     } else if (theme === 'baihe_boss') {
-      // 区块 (2,1)：白河断桥前哨 Boss 试炼场
+      // 区块 (2,1)：白河断桥前哨 Boss 试炼场（桥面顶面严格压齐至 y=+0.01m，根治 QA S-02 主角小腿与爆桶半埋穿地）
       const bridgeDeck = new THREE.Mesh(
         this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.concrete
       );
-      bridgeDeck.position.set(50, 0.22, 52);
+      bridgeDeck.position.set(50, -0.215, 52);
       bridgeDeck.scale.set(26, 0.45, 74);
       bridgeDeck.receiveShadow = true;
       group.add(bridgeDeck);
@@ -1169,16 +1216,16 @@ export class WastelandSceneRenderer {
       placeSyntyPropInstanced(
         'propContainer',
         [
-          [32, 0.45, 42, 0.1, 1.0],
-          [68, 0.45, 46, -0.15, 1.0],
+          [32, 0.01, 42, 0.1, 1.0],
+          [68, 0.01, 46, -0.15, 1.0],
         ],
         { castShadow: false }
       );
       placeSyntyPropInstanced(
         'propBarricadeConcrete',
         [
-          [44, 0.45, 36, 0.05, 1.2],
-          [56, 0.45, 36, -0.05, 1.2],
+          [44, 0.01, 36, 0.05, 1.2],
+          [56, 0.01, 36, -0.05, 1.2],
         ],
         { castShadow: false }
       );
@@ -1214,7 +1261,7 @@ export class WastelandSceneRenderer {
         })
       );
       arenaRing.rotation.x = -Math.PI / 2;
-      arenaRing.position.set(50, 0.5, 58);
+      arenaRing.position.set(50, 0.04, 58);
       group.add(arenaRing);
     } else {
       // 外围荒原区块点缀风化废墟立柱与碎石（商业碎石与回退岩石均统一合批为单 InstancedMesh，零散射 DrawCall 膨胀）
@@ -1510,35 +1557,24 @@ export class WastelandSceneRenderer {
 
   updateZoneAtmosphereAndVillage(deltaSeconds) {
     const atmosphere = this.simulation.getAtmosphereSnapshot();
-    const blend = atmosphere.blendFactor;
     const outdoor = atmosphere.outdoor;
-    const indoor = atmosphere.indoorTarget;
 
-    // 1) 室内外雾效、天空背景、日光与半球光 0.6s 平滑阻尼插值
-    this.atmosphereFogColorTemp
-      .setHex(outdoor.fogColorHex)
-      .lerp(this.atmosphereIndoorColorTemp.setHex(indoor.fogColorHex), blend);
+    // 1) 严格落实「进入室内不再改变场景亮度」红线（决策 #29 项 #11 / QA S-01）：
+    //    室内外保持完全一致的日光强度、半球光强度与轻量空气雾，彻底终结进屋漆黑炭窟体验。
+    this.atmosphereFogColorTemp.setHex(outdoor.fogColorHex);
     this.scene.background.copy(this.atmosphereFogColorTemp);
     this.scene.fog.color.copy(this.atmosphereFogColorTemp);
-    this.scene.fog.density =
-      outdoor.fogDensity + (indoor.fogDensity - outdoor.fogDensity) * blend;
+    this.scene.fog.density = outdoor.fogDensity;
 
-    this.sunLight.intensity =
-      outdoor.sunIntensity + (indoor.sunIntensity - outdoor.sunIntensity) * blend;
-
-    this.atmosphereSkyColorTemp
-      .setHex(outdoor.hemiSkyHex)
-      .lerp(this.atmosphereIndoorColorTemp.setHex(indoor.hemiSkyHex), blend);
-    this.atmosphereGroundColorTemp
-      .setHex(outdoor.hemiGroundHex)
-      .lerp(this.atmosphereIndoorColorTemp.setHex(indoor.hemiGroundHex), blend);
+    this.sunLight.intensity = outdoor.sunIntensity;
+    this.atmosphereSkyColorTemp.setHex(outdoor.hemiSkyHex);
+    this.atmosphereGroundColorTemp.setHex(outdoor.hemiGroundHex);
     this.hemisphereLight.color.copy(this.atmosphereSkyColorTemp);
     this.hemisphereLight.groundColor.copy(this.atmosphereGroundColorTemp);
-    this.hemisphereLight.intensity =
-      outdoor.hemiIntensity + (indoor.hemiIntensity - outdoor.hemiIntensity) * blend;
+    this.hemisphereLight.intensity = outdoor.hemiIntensity;
 
-    // 2) 主角胸前冷白手电随滞回开关柔和渐亮/渐熄
-    const targetFlashlight = atmosphere.flashlightActive ? 4.4 : 0;
+    // 2) 主角胸前微暖探照辅助光随滞回开关柔和渐亮/渐熄（降级为柔和扫光，不打刺眼白斑）
+    const targetFlashlight = atmosphere.flashlightActive ? 1.45 : 0;
     this.currentFlashlightIntensity +=
       (targetFlashlight - this.currentFlashlightIntensity) * Math.min(1, deltaSeconds * 10);
     this.playerFlashlight.intensity = this.currentFlashlightIntensity;
@@ -1558,9 +1594,14 @@ export class WastelandSceneRenderer {
     );
     this.playerFlashlight.target.updateMatrixWorld();
 
-    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开、东门解锁与 15 处容器翻盖/锁扣灯效
+    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开、东门解锁、15 处容器与 NPC 真实待机动画
     if (this.steelboneVillageHandle) {
-      this.steelboneVillageHandle.updateVisuals(this.elapsedSeconds, this.simulation, atmosphere);
+      this.steelboneVillageHandle.updateVisuals(
+        this.elapsedSeconds,
+        this.simulation,
+        atmosphere,
+        deltaSeconds
+      );
     }
 
     // 4) 同步村外 4 区块 L3 警示油桶显隐
@@ -1571,22 +1612,29 @@ export class WastelandSceneRenderer {
 
   updatePlayerVisual(deltaSeconds) {
     const player = this.simulation.player;
+    const animIntent = this.simulation.getPlayerAnimationIntent();
     this.playerRig.root.position.set(player.position.x, player.position.y, player.position.z);
     this.playerRig.root.rotation.y = player.facingYawRadians;
     this.playerRig.mechExosuitGroup.visible = player.isPilotingMech;
 
     const speed = Math.hypot(player.velocity.x, player.velocity.z);
     if (this.playerBoneActor) {
-      // 基于真实战斗剪辑（AttackLight / AttackHeavy / Roll / HitReact / Death）驱动 GPU 多动作混合树：
-      // 1. 进入单次战斗动作时精确归零并按模拟进度同步采样时间，保证挥刀命中帧、翻滚无敌帧与画面 100% 对齐；
-      // 2. 武器与披风全部由 GPU 直驱挂点渲染，此处不再执行 CPU decompose，也不再硬转 bodyPivot。
+      // 基于 SharedAssets 13 组零膝扭魂系动作库（Idle/Walk/Run/AttackLight/AttackLight2/AttackHeavy/Roll/Climb/Fall/Land/HitReact/Death）
+      // 驱动 GPU BoneTexture 多动作混合树，并与 SoulsCharacterController 标准化 animationIntent 100% 对齐。
       const isRolling = player.actionState === PLAYER_ACTION_STATES.ROLL;
+      const isClimbing = player.actionState === PLAYER_ACTION_STATES.CLIMB;
+      const isFalling = player.actionState === PLAYER_ACTION_STATES.FALL;
+      const isLanding = player.actionState === PLAYER_ACTION_STATES.LAND;
       const isLightAttacking = player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT;
       const isHeavyAttacking = player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
       const isStaggered = player.actionState === PLAYER_ACTION_STATES.STAGGER;
       const isDead = player.actionState === PLAYER_ACTION_STATES.DEAD;
-      const isCombatAction = isRolling || isLightAttacking || isHeavyAttacking || isStaggered || isDead;
-      const isMoving = speed > 0.25 && !isCombatAction;
+      const isSpecialAction =
+        isRolling || isClimbing || isFalling || isLanding || isLightAttacking || isHeavyAttacking || isStaggered || isDead;
+      const isMoving = speed > 0.25 && !isSpecialAction;
+      const hasClip = (clipName) => this.playerBoneActor.getClipDurationSeconds(clipName) > 0;
+      const activeLightClip =
+        player.attackComboStep === 2 && hasClip('AttackLight2') ? 'AttackLight2' : 'AttackLight';
 
       const enteredNewAction =
         player.actionState !== this.previousPlayerActionState ||
@@ -1594,9 +1642,10 @@ export class WastelandSceneRenderer {
         player.actionElapsedSeconds < this.previousPlayerActionElapsedSeconds - 0.02;
 
       if (enteredNewAction) {
-        if (isLightAttacking) this.playerBoneActor.setLayerPlayTime('AttackLight', 0);
+        if (isLightAttacking) this.playerBoneActor.setLayerPlayTime(activeLightClip, 0);
         if (isHeavyAttacking) this.playerBoneActor.setLayerPlayTime('AttackHeavy', 0);
         if (isRolling) this.playerBoneActor.setLayerPlayTime('Roll', 0);
+        if (isLanding && hasClip('Land')) this.playerBoneActor.setLayerPlayTime('Land', 0);
         if (isStaggered) this.playerBoneActor.setLayerPlayTime('HitReact', 0);
         if (isDead) this.playerBoneActor.setLayerPlayTime('Death', 0);
       }
@@ -1605,21 +1654,30 @@ export class WastelandSceneRenderer {
       this.previousPlayerActionElapsedSeconds = player.actionElapsedSeconds;
 
       const targetWeights = {
-        Idle: !isMoving && !isCombatAction ? 1 : 0,
+        Idle: !isMoving && !isSpecialAction ? 1 : 0,
         Walk: isMoving && speed <= 4.5 ? 1 : 0,
         Run: isMoving && speed > 4.5 && !player.isPilotingMech ? 1 : 0,
-        Sprint: isMoving && speed > 4.5 && player.isPilotingMech ? 1 : 0,
-        AttackLight: isLightAttacking ? 1 : 0,
+        Sprint: isMoving && speed > 4.5 && player.isPilotingMech ? (hasClip('Sprint') ? 1 : 0) : 0,
+        AttackLight: isLightAttacking && activeLightClip === 'AttackLight' ? 1 : 0,
+        AttackLight2: isLightAttacking && activeLightClip === 'AttackLight2' ? 1 : 0,
         AttackHeavy: isHeavyAttacking ? 1 : 0,
         Roll: isRolling ? 1 : 0,
+        Climb: isClimbing && hasClip('Climb') ? 1 : 0,
+        Fall: isFalling && hasClip('Fall') ? 1 : 0,
+        Land: isLanding && hasClip('Land') ? 1 : 0,
         HitReact: isStaggered ? 1 : 0,
         Death: isDead ? 1 : 0,
+        CombatIdle: 0,
         Crouch: 0,
         Jump: 0,
       };
+      // 若机甲加速未含独立 Sprint 剪辑则平滑复用 Run
+      if (isMoving && speed > 4.5 && player.isPilotingMech && !hasClip('Sprint')) {
+        targetWeights.Run = 1;
+      }
 
-      // 单次战斗动作首帧即干脆切入满权重，避免 0.24s 受击或 0.38s 快斩被过渡拖慢；移动态保持柔和过渡
-      const blendFadeRate = isCombatAction ? 1 : Math.min(1, deltaSeconds * 12);
+      // 单次战斗/攀爬/下落动作首帧即干脆切入满权重，移动态保持柔和过渡
+      const blendFadeRate = isSpecialAction ? 1 : Math.min(1, deltaSeconds * 12);
       for (const layer of this.playerBoneActor.blendState.layers) {
         const targetWeight = targetWeights[layer.clipName] ?? 0;
         const nextWeight =
@@ -1629,7 +1687,7 @@ export class WastelandSceneRenderer {
         setBlendLayerWeight(this.playerBoneActor.blendState, layer.layerId, nextWeight);
       }
 
-      // 将单次动作剪辑严格锁定到玩法状态时长，确保挥砍、翻滚与受击起止干净完整
+      // 将单次动作剪辑严格锁定到玩法状态时长，确保挥砍、翻滚与落地起止干净完整
       const syncClipToActionProgress = (clipName) => {
         const clipDuration = this.playerBoneActor.getClipDurationSeconds(clipName);
         if (clipDuration > 0 && player.actionDurationSeconds > 0.01) {
@@ -1643,14 +1701,22 @@ export class WastelandSceneRenderer {
       );
       this.playerBoneActor.update(deltaSeconds);
 
-      if (isLightAttacking) {
-        syncClipToActionProgress('AttackLight');
+      if (isClimbing && hasClip('Climb')) {
+        // 梯子攀爬严格按 SoulsCharacterController animationIntent.normalizedTime 驱动：上爬正播、下爬倒播、静止定帧！
+        const climbDuration = this.playerBoneActor.getClipDurationSeconds('Climb');
+        this.playerBoneActor.setLayerPlayTime('Climb', (animIntent.normalizedTime % 1) * climbDuration);
+        this.playerBoneActor.syncUniformsNow();
+      } else if (isLightAttacking) {
+        syncClipToActionProgress(activeLightClip);
         this.playerBoneActor.syncUniformsNow();
       } else if (isHeavyAttacking) {
         syncClipToActionProgress('AttackHeavy');
         this.playerBoneActor.syncUniformsNow();
       } else if (isRolling) {
         syncClipToActionProgress('Roll');
+        this.playerBoneActor.syncUniformsNow();
+      } else if (isLanding && hasClip('Land')) {
+        syncClipToActionProgress('Land');
         this.playerBoneActor.syncUniformsNow();
       } else if (isStaggered) {
         syncClipToActionProgress('HitReact');
@@ -1660,6 +1726,31 @@ export class WastelandSceneRenderer {
       // 真实骨骼动作已承载全部躯干旋转与倒地姿态，bodyPivot 保持单位零变换
       this.playerRig.bodyPivot.rotation.set(0, 0, 0);
       this.playerRig.bodyPivot.position.set(0, 0, 0);
+    } else if (player.actionState === PLAYER_ACTION_STATES.CLIMB) {
+      // --no-commercial 程序化回退：交替抓杠攀爬姿态（随 climbAnimPhase 驱动，停梯即定帧）
+      const climbWave = Math.sin(player.climbAnimPhase * Math.PI * 2);
+      this.playerRig.bodyPivot.rotation.set(0.08, 0, 0);
+      this.playerRig.bodyPivot.position.y = 0;
+      this.playerRig.rightArmPivot.rotation.x = -2.1 + climbWave * 0.55;
+      this.playerRig.leftArmPivot.rotation.x = -2.1 - climbWave * 0.55;
+      this.playerRig.leftLeg.rotation.x = -0.35 + climbWave * 0.45;
+      this.playerRig.rightLeg.rotation.x = -0.35 - climbWave * 0.45;
+    } else if (player.actionState === PLAYER_ACTION_STATES.FALL) {
+      // --no-commercial 程序化回退：空中下落双臂张开微扬 + 屈膝
+      this.playerRig.bodyPivot.rotation.set(-0.12, 0, 0);
+      this.playerRig.bodyPivot.position.y = 0;
+      this.playerRig.rightArmPivot.rotation.x = -1.65;
+      this.playerRig.leftArmPivot.rotation.x = -1.55;
+      this.playerRig.leftLeg.rotation.x = -0.42;
+      this.playerRig.rightLeg.rotation.x = 0.25;
+    } else if (player.actionState === PLAYER_ACTION_STATES.LAND) {
+      // --no-commercial 程序化回退：触地屈膝缓冲起身
+      const landT = Math.min(1, player.actionElapsedSeconds / Math.max(0.08, player.actionDurationSeconds));
+      const crouch = Math.sin(landT * Math.PI);
+      this.playerRig.bodyPivot.rotation.set(crouch * 0.25, 0, 0);
+      this.playerRig.bodyPivot.position.y = -crouch * 0.22;
+      this.playerRig.leftLeg.rotation.x = crouch * 0.35;
+      this.playerRig.rightLeg.rotation.x = -crouch * 0.2;
     } else if (player.actionState === PLAYER_ACTION_STATES.ROLL) {
       const rollProgress = Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds));
       this.playerRig.bodyPivot.rotation.x = rollProgress * Math.PI * 2;
@@ -1929,15 +2020,12 @@ export class WastelandSceneRenderer {
     }
     this.playerRig.root.visible = true;
 
-    // 2) 常规背后第三人称视角：由 FTEngine/character-camera-rig ThirdPersonFollowCamera 统一驱动
+    // 2) 常规背后第三人称视角：由 FTEngine v0.0.1.7 魂系摄影机统一驱动（仅切换徒步/机甲时改挂载预设，完整保留玩家滚轮缩放视距！）
     const mountKey = this.simulation.player.isPilotingMech ? 'mech' : 'on_foot';
-    const desiredArmMeters = atmosphere?.targetCameraArmMeters ?? (mountKey === 'mech' ? 9.2 : 6.2);
-    this.cameraDistanceMeters +=
-      (desiredArmMeters - this.cameraDistanceMeters) * Math.min(1, deltaSeconds * 6);
-    this.followCamera.setMountState(mountKey, {
-      distance: this.cameraDistanceMeters,
-      fovDegrees: 54,
-    });
+    if (mountKey !== this.activeCameraMountKey) {
+      this.activeCameraMountKey = mountKey;
+      this.followCamera.setMountState(mountKey);
+    }
 
     // 若已锁定敌人，柔和偏向敌人方向以便观察红蓝前摇
     const lockedEnemy = this.simulation.player.lockedEnemySpawnId
@@ -1958,6 +2046,9 @@ export class WastelandSceneRenderer {
     const camSnap = this.followCamera.update(deltaSeconds, {
       position: { x: playerPos.x, y: playerPos.y || 0, z: playerPos.z },
     });
+    this.cameraDistanceMeters = camSnap.currentDistance;
+    // 狭小室内极限拉近时自动隐藏主角防后脑勺穿模
+    this.playerRig.root.visible = !camSnap.shouldHideCharacter;
     this.cameraLookCurrent.set(
       camSnap.lookAtPosition.x,
       camSnap.lookAtPosition.y,
@@ -1967,6 +2058,7 @@ export class WastelandSceneRenderer {
   }
 
   getRenderMetrics() {
+    const camSnap = this.followCamera?.getSnapshot() || null;
     return {
       drawCalls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
@@ -1974,6 +2066,7 @@ export class WastelandSceneRenderer {
       totalVfxBursts: this.totalVfxBursts,
       totalShakeTriggers: this.totalShakeTriggers,
       syntyLoaded: this.syntyCatalog.hasSyntyAssets,
+      soulsActionPackLoaded: this.syntyCatalog.hasSharedSoulsAnims,
       sharedVillageAssets: this.sharedVillageAssets.getSummary(),
       steelboneInstancedBatches: this.steelboneVillageHandle
         ? {
@@ -1982,6 +2075,22 @@ export class WastelandSceneRenderer {
           }
         : null,
       boneTextureSummary: this.syntyCatalog.getBoneTextureSummary(),
+      lightingSnapshot: {
+        sunIntensity: this.sunLight.intensity,
+        hemiIntensity: this.hemisphereLight.intensity,
+        fogDensity: this.scene.fog.density,
+      },
+      cameraSnapshot: camSnap
+        ? {
+            currentDistance: Number(camSnap.currentDistance.toFixed(3)),
+            desiredDistance: Number(camSnap.desiredDistance.toFixed(3)),
+            desiredBaseDistance: Number(camSnap.desiredBaseDistance.toFixed(3)),
+            isWallPullbackActive: camSnap.isWallPullbackActive,
+            shouldHideCharacter: camSnap.shouldHideCharacter,
+            followDamping: this.followCamera.config.followDampingOverride,
+            orbitDamping: this.followCamera.config.orbitDampingOverride,
+          }
+        : null,
     };
   }
 }

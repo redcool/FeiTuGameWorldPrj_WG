@@ -3,3 +3,5 @@
 export * from './ThirdPersonFollowCamera.js';
 export * from './SkinnedModelCloner.js';
 export * from './BipedalMechAnimator.js';
+export * from './WalkableSurfaceResolver.js';
+export * from './HumanoidAnimationClipPlayer.js';

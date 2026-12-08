@@ -22,7 +22,8 @@ export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
     socketId: 'Socket_Hand_R',
     displayName: '右手武器挂点',
     boneKeywords: ['Hand_R', 'RightHand', 'Wrist_R'],
-    offset: [-0.075, 0.025, -0.015],
+    // 按 AssetDev 毫米级实测审计修正（weapon_machete.glb 握把落点误差 < 0.5mm，精准入掌心）
+    offset: [-0.068, 0.026, -0.063],
     rotationDegrees: [180, 0, -90],
     scale: [1, 1, 1],
   }),
@@ -30,7 +31,8 @@ export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
     socketId: 'Socket_Hand_L',
     displayName: '左手装备挂点',
     boneKeywords: ['Hand_L', 'LeftHand', 'Wrist_L'],
-    offset: [0.075, -0.025, 0.015],
+    // 按 AssetDev 毫米级实测审计修正（weapon_wrench.glb 握把落点误差 < 0.5mm，精准入掌心）
+    offset: [0.067, -0.024, 0.089],
     rotationDegrees: [0, 0, 90],
     scale: [1, 1, 1],
   }),
@@ -38,8 +40,9 @@ export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
     socketId: 'Socket_Back',
     displayName: '背部挂点',
     boneKeywords: ['Spine_03', 'UpperChest', 'Spine_02'],
-    offset: [-0.32, 0.2, 0],
-    rotationDegrees: [90, 14, -90],
+    // 对齐 Synty 50 骨 Spine_03 局部轴（+X=背向 -Z_world，+Y=向上 +Y_world，+Z=肩宽 +X_world）
+    offset: [0.19, -0.22, 0],
+    rotationDegrees: [0, -90, 0],
     scale: [1, 1, 1],
   }),
   Socket_Chest: Object.freeze({

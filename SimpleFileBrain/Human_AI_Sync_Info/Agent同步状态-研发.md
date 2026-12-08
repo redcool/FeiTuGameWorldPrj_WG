@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.0.0`**，待 `PM_Ops` 验收后统一提交推送）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.1.0`**，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 验收后统一提交推送）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.2 / v0.0.1.3`（已离线同步 `character-camera-rig` 与 `traversal-optics-kit` 至 `vendor/FTEngine/`）
+> - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.7`（已离线同步 `character-camera-rig` / `character-controller` / `traversal-optics-kit` / `prefab-assembly` 至 `vendor/FTEngine/`）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -101,9 +101,16 @@
   4. **Phase 0 零成本联机防债预留**：新增 `src/sim/WorldSaveSchema.js` 拆清 `WorldSave`（确定性合规随机世界名如 `断桥-810`）与 `HeroProfile`（`MIL-06` `10.0kg` 负重上限），接入 `IControlInput` + `entitiesById` + `controlledEntityId` 路由与 `playerUid` 独立宝箱 RNG 盐值。
   5. **全量验证与 `T-20261207-025` P0 退修止血闭环（2026-12-07 20:37）**：修复 `WastelandSceneRenderer.js` `followCamera.applyOriginShift(x, y||0, z)` 漏传 `offsetY` 导致的跨区块漂移相机 `Z=NaN` 灰屏缺陷并全仓巡检所有 `.applyOriginShift(` 调用点；新增 `TC-PROLOGUE-05` 连续漂移相机有限值与三参静态守门单测（全库 **28/28 PASS，322ms**）；村外荒原 `propRubble ×5` 及公路/青岩/白河重复静态道具统一合批为 `InstancedMesh` 并精简次级阴影，将传送 `废墟公路`（漂移 1，12 块）与 `白河Boss`（漂移 2，11 块）实机 DrawCalls 由 `194~204` 压降至 **`39 / 38`**（`--no-commercial` 为 **`28 / 33`**）；望远镜开镜 `z-index: 35` + `#game-root.optics-active` 自动淡隐非光学四角 HUD 消除文字透出；`qa-automation-toolkit gate` **0 违规（90 文件）**、`smoke` 双模式×双视口×2 轮显存采样全绿（`SharedAssets` `DC=87/79`、`--no-commercial` `DC=102/88`，FPS `59.9~60`，显存稳态，0 报错/0 HTTP>=400/`0px` 溢出/`Blur=true`），无头 Chromium 连续漂移截图目检废车/断桥/四足 Boss 与纯矢量望远镜画面全部通过。
 
-## 3. 下一步计划（`v0.3.0.0+` 演进待命）
+- **`v0.2.1.0`（2026-12-08 工单 `T-GW-20261208-001`：决策 #29 Phase 2 魂系相机/角色控制器与九项实机体验根治 + QA P0 止血完工，待 `PM_Ops_FeiTuGameWorld` / `QA_FeiTuGameWorld` 复测统提）**：
+  1. **同步 `FTEngine v0.0.1.7` 与魂系摄影机 3 项根治**：`tools/sync-ft-engine.mjs` 离线同步 `character-camera-rig` / `character-controller` / `traversal-optics-kit` / `prefab-assembly`（21 文件）；`WastelandSceneRenderer.js` 配置 `ThirdPersonFollowCamera` `followDamping=0 / orbitDamping=0 / shoulderOffset=0 / pullInDamping=0`，在 `main.js` 绑定 `{ passive: false }` 鼠标滚轮 `[2.4m, 11.5m]` 缩放且不每帧覆盖用户视距；`BuildingCollisionAndZoneSystem.js` 新增全量 `raycastCameraObstruction` 覆盖全建筑墙段、承重柱、关闭门扇与屋顶板，命中遮挡 1 帧切入角色侧碰撞点（实测 B01 室内 `5.5m → 1.538m` 零穿墙）。
+  2. **角色腿部/武器手心/NPC 3 项根治**：`SyntyAssetCatalogLoader.js` 在 `SharedAssets` 模式下加载与 `souls-action-pack` 100% 同源的 50 骨 LOD0 主角 `SM_Chr_Hunter_Male_01.glb` 与敌兵 `SM_Chr_Soldier_Male_01.glb`（去除违和现代 `POLICE` 警服），烘焙 13 组 `0.00°` 膝盖轴扭动作并启用 `THREE.DoubleSide`；`CharacterSocketSystem.js` 校准 `Socket_Hand_R`（`[-0.068, 0.026, -0.063]`）与 `Socket_Hand_L`（`[0.067, -0.024, 0.089]`）达 `<0.5mm` 掌心握持，并对齐 `Socket_Back` 背部自然垂坠双面红披风；`SharedVillageAssetLoader.js` 与 `SteelboneVillageBuilder.js` 将全部 6 名村民 NPC 切为 LOD0 + `DoubleSide`、替换王大爷为废土漫游者、接入 `HumanoidAnimationClipPlayer` 播放真实 `idle` / `villagerIdle` 告别 A-Pose，并以 `groundObjectToFloorY` 精确贴地 + 接触阴影消除悬浮。
+  3. **动作与魂系控制器 3 项根治**：`WastelandCombatSimulation.js` 接入 `FTEngine v0.0.1.7` `RollVelocityCurve`（前 `0~52%` 满速冲刺+无敌帧、后 `86~100%` 水平速度严格归 `0` 彻底根治翻滚滑步）与 `0.18s` 魂系输入缓冲，并补齐广场篝火 Prefab 碰撞体；输出标准化 `animationIntent` 驱动 `Climb`（上爬正播/下爬倒播/静止定帧）、重力离地 `FALL`（`g=22.0m/s²`、开放 B05 二层北缘可自然走落）与分级触地 `LAND`（`anim_fall_loop.glb` / `anim_land.glb`），`--no-commercial` 同步补齐程序化攀爬/下落/落地姿态。
+  4. **场景 2 项根治与 QA `v0.2.0.0` P0 止血**：`B01`/`B05` 承重柱改为单块无重叠 Cube（顶低于顶板 `0.06m`）、门过梁内收 `0.02m`、`B04` 隔墙退让 `0.02m`、`camera.near` 抬至 `0.35` 根治 Z-fighting；室内外亮度严格恒定（`sun=1.45 / hemi=0.88 / fog=0.0058`）并遍历渲染 `spec.ambientLights`；同步根治 QA P0 缺陷：`hunter_0_0` 迁至东南外缘 + 出生广场 15m 安全区（驻留 2s 保持 `100/100 HP`）、修复 `ApocalypseHudController.js` `candidate.preview` 解包消除爬梯+望远镜 `Uncaught` 死锁、压齐白河断桥/公路地坪至 `y=+0.01m` 并用 `groundObjectToFloorY` 贴齐 L3 爆桶、统一 Boss 正典名「白河断桥 · 轻机枪猎头」、修复 `390×844` 竖屏望远镜按钮重叠与叙事字幕透出。
+  5. **全量验证绿灯**：新增 `tests/SoulsCameraAndNineFixes.test.mjs`，全库 `node --check` 49/49 零错、`node --test` **33/33 PASS（395ms）**、`ComplianceGateScanner gate` **0 违规（149 文件）**、正常/`--no-commercial` 双模式 × 双视口无头冒烟全绿（DC `89/80` & `97/90`、0 报错、0 HTTP>=400、0 溢出、`+0/+0` 显存、`startGame.bat` 纯 CRLF）、8 张实机高清截图落盘 `tmp/v0210-selfcheck/` 逐张目检通过、0 残留进程、0 自行 Git。
 
-1. **待 `PM_Ops` 复测并统一提交推送 `FeiTuGameWorld v0.2.0.0`**。
+## 3. 下一步计划（`v0.2.2.0+` 演进待命）
+
+1. **待 `PM_Ops_FeiTuGameWorld` 初验并派 `QA_FeiTuGameWorld` 终验后单口提交推送 `FeiTuGameWorld v0.2.1.0`**。
 2. **`v0.3.0.0` 四主角与本地 2P 同屏**：基于 Phase 0 `WorldSave / HeroProfile / IControlInput / entitiesById` 承接林川/苏晴/雷暴/小七同队切换、协战 AI 与 `1280×800` 本地 2P 同屏双视口。
 3. **`v0.4.0.0+` 高速载具与平行世界联机**：承接 `120km/h` 高速 CCD、喷气飞行、`MIL-05` 超视距巨炮实战与 4+ 人命名相位世界联机。
 

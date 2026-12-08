@@ -13,6 +13,7 @@ import {
   PLAYER_COLLISION_RADIUS_METERS,
   STEELBONE_BUILDINGS,
   STEELBONE_EAST_EXIT_GATE,
+  STEELBONE_PLAZA_OBSTACLES,
 } from './SteelboneVillageBlueprint.js';
 
 const ZONE_HYSTERESIS_SECONDS = 0.3;
@@ -91,9 +92,10 @@ export function createBuildingCollisionAndZoneSystem() {
   const doorsByOpeningId = new Map();
   // 持久记录已开启/已解锁门扇，跨区块重加载后保持预期状态（TC-IO-05）
   const persistentOpenDoorIds = new Set();
-  // 东村口门控大门（受 FLAG_VILLAGE_EXIT_UNLOCKED 控制）与村外可攀爬观测台
+  // 东村口门控大门（受 FLAG_VILLAGE_EXIT_UNLOCKED 控制）、广场 Prefab 障碍与村外可攀爬观测台
   let eastExitGateUnlocked = false;
   let eastExitGateRuntime = null;
+  let plazaObstaclesRuntime = [];
   /** @type {Map<string, object>} */
   const exteriorPlatformsByChunk = new Map();
 
@@ -193,12 +195,16 @@ export function createBuildingCollisionAndZoneSystem() {
         z: STEELBONE_EAST_EXIT_GATE.interactPoint.z + oz,
       },
     };
+
+    // 加载广场 Prefab 静态碰撞体（如篝火石圈，随原点漂移同步平移）
+    plazaObstaclesRuntime = STEELBONE_PLAZA_OBSTACLES.map((obs) => cloneBoxWithOffset(obs, ox, oz));
   }
 
   function unloadSteelboneChunk() {
     buildingsById.clear();
     doorsByOpeningId.clear();
     eastExitGateRuntime = null;
+    plazaObstaclesRuntime = [];
   }
 
   function registerExteriorPlatform(chunkKey, platformBox, renderOrigin) {
@@ -221,6 +227,9 @@ export function createBuildingCollisionAndZoneSystem() {
       eastExitGateRuntime.interactPoint.x += deltaX;
       eastExitGateRuntime.interactPoint.z += deltaZ;
       translateBoxInPlace(eastExitGateRuntime.blockingBox, deltaX, deltaZ);
+    }
+    for (const obs of plazaObstaclesRuntime) {
+      translateBoxInPlace(obs, deltaX, deltaZ);
     }
     for (const platform of exteriorPlatformsByChunk.values()) {
       translateBoxInPlace(platform, deltaX, deltaZ);
@@ -266,11 +275,61 @@ export function createBuildingCollisionAndZoneSystem() {
   }
 
   /**
+   * 探针查询给定 (x, z, currentY) 脚下的可达地面高度 floorY（供魂系重力/离地 FALL/坡道贴合使用）。
+   */
+  function resolveWalkableFloorY(x, z, currentY = 0, stepHeightMeters = 0.65) {
+    let bestFloorY = 0;
+
+    // 1) 村外可攀爬变电站/集装箱顶部
+    for (const extPlatform of exteriorPlatformsByChunk.values()) {
+      const insideExt =
+        x >= extPlatform.minX &&
+        x <= extPlatform.maxX &&
+        z >= extPlatform.minZ &&
+        z <= extPlatform.maxZ;
+      if (insideExt && currentY >= extPlatform.floorY - Math.max(1.1, stepHeightMeters)) {
+        if (extPlatform.floorY > bestFloorY) {
+          bestFloorY = extPlatform.floorY;
+        }
+      }
+    }
+
+    // 2) B05 哨塔西斜坡与二层开放哨台 (floorY = 3.56m)
+    const b05 = buildingsById.get('B05');
+    if (b05 && b05.upperPlatform) {
+      const up = b05.upperPlatform;
+      const ramp = up.rampBox;
+      const inRamp = x >= ramp.minX && x <= ramp.maxX && z >= ramp.minZ && z <= ramp.maxZ;
+      const inUpperXZ = x >= up.minX && x <= up.maxX && z >= up.minZ && z <= up.maxZ;
+
+      if (inRamp && currentY >= -0.1) {
+        const t = clampScalar(
+          (x - ramp.startX) / Math.max(0.1, ramp.endX - ramp.startX),
+          0,
+          1
+        );
+        const rampY = ramp.startY + (ramp.endY - ramp.startY) * t;
+        if (rampY <= currentY + Math.max(0.85, stepHeightMeters) && rampY > bestFloorY) {
+          bestFloorY = rampY;
+        }
+      }
+      if (inUpperXZ && currentY >= up.floorY - 1.35) {
+        if (up.floorY > bestFloorY) {
+          bestFloorY = up.floorY;
+        }
+      }
+    }
+
+    return bestFloorY;
+  }
+
+  /**
    * 求解角色或敌人在建筑群中的 2.5D 碰撞（含 B05 斜坡与二层哨台高度），采用 2 次迭代切向滑移防卡死。
    */
   function resolveEntityMovement(entityPosition, radius = PLAYER_COLLISION_RADIUS_METERS, options = {}) {
     const isRolling = Boolean(options.isRolling);
     const isEnemy = Boolean(options.isEnemy);
+    const allowFreeFall = Boolean(options.allowFreeFall);
 
     // 1) 若处于攀爬/翻越中（y 由梯子状态机接管）则跳过地面高度重置
     if (options.isClimbing) {
@@ -286,13 +345,15 @@ export function createBuildingCollisionAndZoneSystem() {
           entityPosition.z >= extPlatform.minZ &&
           entityPosition.z <= extPlatform.maxZ;
         if (insideExt && entityPosition.y >= extPlatform.floorY - 1.1) {
-          entityPosition.y = extPlatform.floorY;
+          if (!allowFreeFall || entityPosition.y <= extPlatform.floorY + 0.35) {
+            entityPosition.y = extPlatform.floorY;
+          }
           return;
         }
       }
     }
 
-    // 1.2) 若启用 B05 二层哨台/斜坡高度，先更新 entityPosition.y
+    // 1.2) 若启用 B05 二层哨台/斜坡高度，检查是否位于斜坡或二层甲板
     let onUpperDeck = false;
     const b05 = buildingsById.get('B05');
     if (b05 && b05.upperPlatform && !isEnemy) {
@@ -311,30 +372,40 @@ export function createBuildingCollisionAndZoneSystem() {
 
       if (inRamp && entityPosition.y >= 0) {
         const t = clampScalar((entityPosition.x - ramp.startX) / Math.max(0.1, ramp.endX - ramp.startX), 0, 1);
-        entityPosition.y = ramp.startY + (ramp.endY - ramp.startY) * t;
+        const rampY = ramp.startY + (ramp.endY - ramp.startY) * t;
+        if (!allowFreeFall || Math.abs(entityPosition.y - rampY) <= 0.85 || entityPosition.y < rampY) {
+          entityPosition.y = rampY;
+        }
         if (entityPosition.y > 2.0) {
           onUpperDeck = true;
         }
       } else if (inUpperXZ && entityPosition.y >= 2.2) {
-        entityPosition.y = up.floorY;
+        if (!allowFreeFall || entityPosition.y <= up.floorY + 0.35) {
+          entityPosition.y = up.floorY;
+        }
         onUpperDeck = true;
-      } else {
+      } else if (!allowFreeFall) {
         entityPosition.y = 0;
       }
     }
 
-    // 2) 若在 B05 二层开放哨台，仅约束外圈护栏（留出西侧斜坡入口 z∈[21.3, 23.6]）
+    // 2) 若在 B05 二层开放哨台：允许从北缘（开放跳台）及西侧斜坡/铁梯口自然走落触发真实重力 FALL（根治 QA G-04 高台空气墙卡死），仅挡东侧与南侧低护栏
     if (onUpperDeck && b05 && b05.upperPlatform) {
       const up = b05.upperPlatform;
       const margin = radius + 0.15;
       if (entityPosition.x > up.maxX - margin) entityPosition.x = up.maxX - margin;
       if (entityPosition.z < up.minZ + margin) entityPosition.z = up.minZ + margin;
-      if (entityPosition.z > up.maxZ - margin) entityPosition.z = up.maxZ - margin;
-      const atRampExit =
-        entityPosition.z >= up.rampBox.minZ - 0.2 && entityPosition.z <= up.rampBox.maxZ + 1.1;
-      if (!atRampExit && entityPosition.x < up.minX + margin) {
+      // 北缘 (maxZ) 与西侧斜坡/铁梯口开放，支持直接走落/翻滚跃下体验下落与落地动作
+      const atWestOpening =
+        entityPosition.z >= up.rampBox.minZ - 0.3 && entityPosition.z <= up.rampBox.maxZ + 2.4;
+      if (!atWestOpening && entityPosition.x < up.minX + margin) {
         entityPosition.x = up.minX + margin;
       }
+      return;
+    }
+
+    // 2.2) 若处于明显离地空中下落状态（y > 2.4m），跳过地面层矮障碍/内墙碰撞避免半空卡墙
+    if (allowFreeFall && entityPosition.y > 2.4) {
       return;
     }
 
@@ -343,9 +414,18 @@ export function createBuildingCollisionAndZoneSystem() {
       resolveCircleVsAabbXZ(entityPosition, radius, eastExitGateRuntime.blockingBox);
     }
 
+    // 2.55) 广场 Prefab 障碍（如篝火石圈）
+    for (const plazaObs of plazaObstaclesRuntime) {
+      if ((entityPosition.y || 0) < (plazaObs.maxY ?? 2.0)) {
+        resolveCircleVsAabbXZ(entityPosition, radius, plazaObs);
+      }
+    }
+
     // 2.6) 村外观测台底箱体碰撞（站在地面时不可穿入变电站/集装箱）
     for (const extPlatform of exteriorPlatformsByChunk.values()) {
-      resolveCircleVsAabbXZ(entityPosition, radius, extPlatform);
+      if ((entityPosition.y || 0) < extPlatform.floorY - 0.5) {
+        resolveCircleVsAabbXZ(entityPosition, radius, extPlatform);
+      }
     }
 
     // 3) 地面层：2 次迭代切向滑出全部墙体、关闭门扇与室内障碍 AABB
@@ -593,26 +673,80 @@ export function createBuildingCollisionAndZoneSystem() {
   }
 
   /**
-   * 相机射线防穿墙回拉（TC-IO-04）：使用 FTCommonTools/core-math/intersectRayAndAabb3D 检测视角臂是否穿墙。
+   * 纯射线遮挡检测（供 FTEngine v0.0.1.7 ThirdPersonFollowCamera 5 射线球体近似防穿墙调用）：
+   * 检测 [角色躯干 -> 期望摄影机] 之间全部墙体、关闭门扇、室内承重柱/隔墙、未消隐屋顶与村外观测台，
+   * 命中时返回最近碰撞距离 hitDistance（由相机控制器 1 帧即时切至角色侧碰撞点，绝不穿墙/隔墙看角色）。
    */
-  function computeCameraPullbackDistance(lookOrigin, cameraDirectionUnit, desiredDistanceMeters) {
-    let safeDistance = desiredDistanceMeters;
-    const minPullbackMeters = 1.45;
+  function raycastCameraObstruction(lookOrigin, cameraDirectionUnit, maxDistanceMeters) {
+    let closestHitDistance = null;
+
+    const testBox = (box) => {
+      if (!box) return;
+      const limit = closestHitDistance !== null ? closestHitDistance : maxDistanceMeters;
+      const hit = intersectRayAndAabb3D(lookOrigin, cameraDirectionUnit, box, limit);
+      if (hit.hit && hit.distance > 0.08 && hit.distance < limit) {
+        closestHitDistance = hit.distance;
+      }
+    };
 
     for (const building of buildingsById.values()) {
-      // 若屋顶消隐建筑已进入室内，仅对实心墙体与未消隐掩体（如 B01）做相机回拉
-      if (building.hideRoofWhenInside && activeBuildingId === building.buildingId && blendFactor >= ROOF_HIDE_BLEND_THRESHOLD) {
-        continue;
-      }
+      // 1) 所有建筑实心围墙无论室内外一律参与相机遮挡检测（彻底修复进屋被墙/门楣遮挡）
       for (const wallSeg of building.wallSegments) {
-        const hit = intersectRayAndAabb3D(lookOrigin, cameraDirectionUnit, wallSeg, safeDistance);
-        if (hit.hit && hit.distance > 0.25 && hit.distance - 0.35 < safeDistance) {
-          safeDistance = Math.max(minPullbackMeters, hit.distance - 0.35);
+        testBox(wallSeg);
+      }
+      // 2) 室内承重柱、隔墙与高货架（height >= 1.3m）参与相机遮挡检测，防镜头卡在柱后
+      for (const obs of building.interiorObstacles) {
+        if ((obs.maxY - obs.minY) >= 1.3) {
+          testBox(obs);
         }
+      }
+      // 3) 关闭/旋开中的门扇
+      for (const door of building.openings) {
+        if (door.doorBox && isDoorBlocking(door, false)) {
+          testBox(door.doorBox);
+        }
+      }
+      // 4) 未消隐的屋顶板（如 B01 覆土掩体永久顶板，或玩家在室外看向屋顶时）
+      const isRoofHidden =
+        building.hideRoofWhenInside &&
+        activeBuildingId === building.buildingId &&
+        blendFactor >= ROOF_HIDE_BLEND_THRESHOLD;
+      if (!isRoofHidden && building.outerBox) {
+        const roofSlabBox = {
+          minX: building.outerBox.minX - 0.25,
+          maxX: building.outerBox.maxX + 0.25,
+          minY: building.outerBox.maxY - 0.05,
+          maxY: building.outerBox.maxY + 0.42,
+          minZ: building.outerBox.minZ - 0.25,
+          maxZ: building.outerBox.maxZ + 0.25,
+        };
+        testBox(roofSlabBox);
       }
     }
 
-    return safeDistance;
+    // 5) 锁定态东村口隔离门与村外实体观测台箱体
+    if (eastExitGateRuntime && !eastExitGateUnlocked && eastExitGateRuntime.blockingBox) {
+      testBox(eastExitGateRuntime.blockingBox);
+    }
+    for (const extPlatform of exteriorPlatformsByChunk.values()) {
+      testBox(extPlatform);
+    }
+
+    return closestHitDistance !== null
+      ? { hit: true, hitDistance: closestHitDistance }
+      : null;
+  }
+
+  /**
+   * 相机射线防穿墙回拉（兼容既有调用）：基于 raycastCameraObstruction 返回安全视距。
+   */
+  function computeCameraPullbackDistance(lookOrigin, cameraDirectionUnit, desiredDistanceMeters) {
+    const minPullbackMeters = 0.6;
+    const result = raycastCameraObstruction(lookOrigin, cameraDirectionUnit, desiredDistanceMeters);
+    if (!result || !result.hit) {
+      return desiredDistanceMeters;
+    }
+    return Math.max(minPullbackMeters, Math.min(desiredDistanceMeters, result.hitDistance - 0.25));
   }
 
   function getAtmosphereSnapshot() {
@@ -649,10 +783,12 @@ export function createBuildingCollisionAndZoneSystem() {
     isEastExitGateUnlocked: () => eastExitGateUnlocked,
     getEastExitGate: () => eastExitGateRuntime,
     translateAllByOffset,
+    resolveWalkableFloorY,
     resolveEntityMovement,
     findNearestInteractableDoor,
     tryInteractDoor,
     update,
+    raycastCameraObstruction,
     computeCameraPullbackDistance,
     getAtmosphereSnapshot,
     getAllBuildings: () => Array.from(buildingsById.values()),

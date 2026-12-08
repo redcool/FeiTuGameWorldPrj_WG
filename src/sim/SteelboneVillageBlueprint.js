@@ -8,20 +8,34 @@
 export const STEELBONE_CHUNK_KEY = '0,0';
 export const PLAYER_COLLISION_RADIUS_METERS = 0.45;
 
-/** 室外基准气候（钢骨村 / 旧国道 / 青岩室外，对齐 ArtDirector §3.2 地域 1）。 */
+/** 室外基准气候（钢骨村 / 旧国道 / 青岩室外，进屋严格保持同级亮度不压暗）。 */
 export const OUTDOOR_STEELBONE_ATMOSPHERE = Object.freeze({
   zoneId: 'outdoor_steelbone',
   displayName: '钢骨村室外广场',
-  fogColorHex: 0xb7bcbd,
-  fogDensity: 0.0068,
-  sunIntensity: 1.4,
-  hemiSkyHex: 0xd6dfe6,
-  hemiGroundHex: 0x7b746a,
-  hemiIntensity: 0.82,
-  cameraArmMeters: 6.2,
+  fogColorHex: 0xbfc3c0,
+  fogDensity: 0.0058,
+  sunIntensity: 1.45,
+  hemiSkyHex: 0xdce4ea,
+  hemiGroundHex: 0x847a6e,
+  hemiIntensity: 0.88,
+  cameraArmMeters: 5.2,
   flashlightEnabled: false,
   hideRoofWhenBlended: false,
 });
+
+/** 广场静态 Prefab 障碍碰撞体（遵循第 20 条 Prefab 规范：篝火石圈自带实体碰撞，防翻滚穿火）。 */
+export const STEELBONE_PLAZA_OBSTACLES = Object.freeze([
+  Object.freeze({
+    id: 'plaza_bonfire_pit',
+    label: '广场篝火石圈',
+    minX: 45.75,
+    maxX: 47.85,
+    minY: 0,
+    maxY: 1.25,
+    minZ: 51.75,
+    maxZ: 53.85,
+  }),
+]);
 
 /**
  * 依据建筑外框与开口定义，生成精确的墙体碰撞与渲染段列表（保证所有门洞/破窗与几何 100% 一致）。
@@ -146,9 +160,9 @@ export const STEELBONE_BUILDINGS = Object.freeze([
       openings,
       wallSegments: buildPerimeterWallSegments('B01', outerBox, 0.8, 3.8, openings),
       interiorObstacles: [
-        // 中轴对称 2 根 1.0x1.0m 承重柱（柱距 4.0m，距两侧内墙各 2.2m）
-        { id: 'B01_pillar_west', label: '承重柱', minX: 47.0, maxX: 48.0, minY: 0, maxY: 3.8, minZ: 65.5, maxZ: 66.5 },
-        { id: 'B01_pillar_east', label: '承重柱', minX: 52.0, maxX: 53.0, minY: 0, maxY: 3.8, minZ: 65.5, maxZ: 66.5 },
+        // 中轴对称 2 根单块无重叠承重柱（高度 3.66m 顶面 3.74m < 3.80m 屋顶板，根治共面 Z-fighting 闪烁）
+        { id: 'B01_pillar_west', label: '承重柱', minX: 47.12, maxX: 47.88, minY: 0.08, maxY: 3.74, minZ: 65.62, maxZ: 66.38 },
+        { id: 'B01_pillar_east', label: '承重柱', minX: 52.12, maxX: 52.88, minY: 0.08, maxY: 3.74, minZ: 65.62, maxZ: 66.38 },
         // 东墙翻倒行军床（矮障碍，距柱子与北侧通道均 >= 2.2m）
         { id: 'B01_bunk_1', label: '翻倒行军床', minX: 53.8, maxX: 55.1, minY: 0, maxY: 0.7, minZ: 62.2, maxZ: 64.4 },
       ],
@@ -158,20 +172,20 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         atmosphere: {
           zoneId: 'zone_B01',
           displayName: '防辐射地窖室内',
-          fogColorHex: 0x1b2226,
-          fogDensity: 0.032,
-          sunIntensity: 0.15,
-          hemiSkyHex: 0x24323a,
-          hemiGroundHex: 0x101417,
-          hemiIntensity: 0.22,
-          cameraArmMeters: 3.6,
+          fogColorHex: 0xbfc3c0,
+          fogDensity: 0.0058,
+          sunIntensity: 1.45,
+          hemiSkyHex: 0xdce4ea,
+          hemiGroundHex: 0x847a6e,
+          hemiIntensity: 0.88,
+          cameraArmMeters: 4.8,
           flashlightEnabled: true,
           hideRoofWhenBlended: false,
         },
       },
       ambientLights: [
-        { colorHex: 0xf59e0b, intensity: 1.8, distance: 12, localPos: { x: 50, y: 3.2, z: 63.5 } },
-        { colorHex: 0x68b884, intensity: 1.3, distance: 11, localPos: { x: 50, y: 3.2, z: 72.5 } },
+        { colorHex: 0xf7cfa0, intensity: 2.1, distance: 14, localPos: { x: 50, y: 3.35, z: 63.5 } },
+        { colorHex: 0xf2ba78, intensity: 1.9, distance: 14, localPos: { x: 50, y: 3.35, z: 71.5 } },
       ],
     });
   })(),
@@ -229,20 +243,20 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         atmosphere: {
           zoneId: 'zone_B02',
           displayName: '旧车床修械棚',
-          fogColorHex: 0x252b2e,
-          fogDensity: 0.016,
-          sunIntensity: 0.45,
-          hemiSkyHex: 0x38434a,
-          hemiGroundHex: 0x1e201f,
-          hemiIntensity: 0.42,
-          cameraArmMeters: 4.6,
+          fogColorHex: 0xbfc3c0,
+          fogDensity: 0.0058,
+          sunIntensity: 1.45,
+          hemiSkyHex: 0xdce4ea,
+          hemiGroundHex: 0x847a6e,
+          hemiIntensity: 0.88,
+          cameraArmMeters: 5.0,
           flashlightEnabled: false,
           hideRoofWhenBlended: true,
         },
       },
       ambientLights: [
-        { colorHex: 0xf59e0b, intensity: 2.0, distance: 14, localPos: { x: 27.5, y: 3.8, z: 52.0 } },
-        { colorHex: 0x38bdf8, intensity: 1.6, distance: 10, localPos: { x: 22.8, y: 2.4, z: 54.5 } },
+        { colorHex: 0xf5c78e, intensity: 2.0, distance: 15, localPos: { x: 27.2, y: 4.1, z: 52.0 } },
+        { colorHex: 0x7cd4f8, intensity: 1.35, distance: 10, localPos: { x: 22.4, y: 2.8, z: 54.2 } },
       ],
     });
   })(),
@@ -300,19 +314,20 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         atmosphere: {
           zoneId: 'zone_B03',
           displayName: '废品零件库室内',
-          fogColorHex: 0x23282b,
-          fogDensity: 0.022,
-          sunIntensity: 0.32,
-          hemiSkyHex: 0x3b454c,
-          hemiGroundHex: 0x1a1d1f,
-          hemiIntensity: 0.32,
-          cameraArmMeters: 4.2,
+          fogColorHex: 0xbfc3c0,
+          fogDensity: 0.0058,
+          sunIntensity: 1.45,
+          hemiSkyHex: 0xdce4ea,
+          hemiGroundHex: 0x847a6e,
+          hemiIntensity: 0.88,
+          cameraArmMeters: 4.8,
           flashlightEnabled: true,
           hideRoofWhenBlended: true,
         },
       },
       ambientLights: [
-        { colorHex: 0xd6dfe6, intensity: 1.4, distance: 10, localPos: { x: 74.0, y: 3.1, z: 59.5 } },
+        { colorHex: 0xe2e8ec, intensity: 1.7, distance: 13, localPos: { x: 70.8, y: 3.5, z: 54.0 } },
+        { colorHex: 0xf0c48d, intensity: 1.6, distance: 13, localPos: { x: 76.5, y: 3.5, z: 54.0 } },
       ],
     });
   })(),
@@ -360,28 +375,29 @@ export const STEELBONE_BUILDINGS = Object.freeze([
       openings,
       wallSegments: buildPerimeterWallSegments('B04', outerBox, 0.6, 3.6, openings),
       interiorObstacles: [
-        // L 形内隔墙（高 2.4m 防镜头遮挡，东侧留宽 3.0m 通道）
-        { id: 'B04_partition_wall', label: '诊所内隔墙', minX: 26.6, maxX: 34.4, minY: 0, maxY: 2.4, minZ: 27.9, maxZ: 28.4 },
+        // L 形内隔墙（西端内缩 0.02m 避开西内墙 26.60 共面 Z-fighting，高 2.4m 防镜头遮挡）
+        { id: 'B04_partition_wall', label: '诊所内隔墙', minX: 26.62, maxX: 34.4, minY: 0.08, maxY: 2.4, minZ: 27.9, maxZ: 28.4 },
       ],
       zoneVolume: {
         interiorBox: { minX: 26.4, maxX: 37.6, minY: 0, maxY: 3.6, minZ: 23.4, maxZ: 32.6 },
         bufferMarginMeters: 1.5,
         atmosphere: {
           zoneId: 'zone_B04',
-          displayName: '废弃诊所暗室',
-          fogColorHex: 0x1a2420,
-          fogDensity: 0.026,
-          sunIntensity: 0.22,
-          hemiSkyHex: 0x2a3b33,
-          hemiGroundHex: 0x121916,
-          hemiIntensity: 0.28,
-          cameraArmMeters: 4.0,
+          displayName: '废弃诊所室内',
+          fogColorHex: 0xbfc3c0,
+          fogDensity: 0.0058,
+          sunIntensity: 1.45,
+          hemiSkyHex: 0xdce4ea,
+          hemiGroundHex: 0x847a6e,
+          hemiIntensity: 0.88,
+          cameraArmMeters: 4.8,
           flashlightEnabled: true,
           hideRoofWhenBlended: true,
         },
       },
       ambientLights: [
-        { colorHex: 0x67b26f, intensity: 1.5, distance: 11, localPos: { x: 31.8, y: 2.8, z: 25.8 } },
+        { colorHex: 0xe4f0ea, intensity: 1.8, distance: 12, localPos: { x: 32.0, y: 3.2, z: 30.5 } },
+        { colorHex: 0x9cd4b2, intensity: 1.55, distance: 12, localPos: { x: 31.5, y: 3.1, z: 25.5 } },
       ],
     });
   })(),
@@ -416,17 +432,17 @@ export const STEELBONE_BUILDINGS = Object.freeze([
       openings,
       wallSegments: buildPerimeterWallSegments('B05', outerBox, 0.5, 3.2, openings),
       interiorObstacles: [
-        // 中央 1.2x1.2m 钢架核心柱（四周绕柱净宽 >= 3.8m）
-        { id: 'B05_center_pillar', label: '钢架核心柱', minX: 75.4, maxX: 76.6, minY: 0, maxY: 3.2, minZ: 25.4, maxZ: 26.6 },
+        // 中央单块钢架核心柱（顶面 3.14m < 3.20m 二层底板，零共面闪烁）
+        { id: 'B05_center_pillar', label: '钢架核心柱', minX: 75.56, maxX: 76.44, minY: 0.08, maxY: 3.14, minZ: 25.56, maxZ: 26.44 },
       ],
-      // 西侧外接斜坡（精确对齐 steelbone_watchtower.forma: x∈[64.8, 70.8], z∈[21.5, 23.3]）与二层开放哨台 y=3.56m
+      // 西侧外接斜坡（z∈[21.2, 23.2] 与 z=24.8 铁梯留足 1.6m 净距）与二层开放哨台 y=3.56m
       upperPlatform: {
         minX: 70.9,
         maxX: 81.1,
         minZ: 20.9,
         maxZ: 31.1,
         floorY: 3.56,
-        rampBox: { minX: 64.8, maxX: 71.1, minZ: 21.3, maxZ: 23.6, startX: 64.8, endX: 70.8, startY: 0, endY: 3.56 },
+        rampBox: { minX: 64.8, maxX: 71.1, minZ: 21.2, maxZ: 23.2, startX: 64.8, endX: 70.8, startY: 0, endY: 3.56 },
       },
       zoneVolume: {
         interiorBox: { minX: 71.3, maxX: 80.7, minY: 0, maxY: 2.6, minZ: 21.3, maxZ: 30.7 },
@@ -434,19 +450,19 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         atmosphere: {
           zoneId: 'zone_B05',
           displayName: '村口岗哨底层',
-          fogColorHex: 0x2a3035,
-          fogDensity: 0.018,
-          sunIntensity: 0.42,
-          hemiSkyHex: 0x454e55,
-          hemiGroundHex: 0x1c1f22,
-          hemiIntensity: 0.36,
-          cameraArmMeters: 4.2,
+          fogColorHex: 0xbfc3c0,
+          fogDensity: 0.0058,
+          sunIntensity: 1.45,
+          hemiSkyHex: 0xdce4ea,
+          hemiGroundHex: 0x847a6e,
+          hemiIntensity: 0.88,
+          cameraArmMeters: 4.8,
           flashlightEnabled: false,
           hideRoofWhenBlended: true,
         },
       },
       ambientLights: [
-        { colorHex: 0xff281e, intensity: 1.7, distance: 10, localPos: { x: 76.0, y: 2.7, z: 26.0 } },
+        { colorHex: 0xf5c284, intensity: 1.9, distance: 12, localPos: { x: 76.0, y: 2.85, z: 25.8 } },
       ],
     });
   })(),
@@ -724,10 +740,10 @@ export const STEELBONE_LADDERS = Object.freeze([
     id: 'B05_WEST_LADDER',
     chunkKey: STEELBONE_CHUNK_KEY,
     displayName: 'B05 哨塔锈蚀铁梯',
-    basePos: Object.freeze({ x: 70.65, y: 0, z: 23.8 }),
-    topPos: Object.freeze({ x: 70.65, y: 3.56, z: 23.8 }),
-    topExitPos: Object.freeze({ x: 72.1, y: 3.56, z: 23.8 }),
-    bottomExitPos: Object.freeze({ x: 69.5, y: 0, z: 23.8 }),
+    basePos: Object.freeze({ x: 70.65, y: 0, z: 24.8 }),
+    topPos: Object.freeze({ x: 70.65, y: 3.56, z: 24.8 }),
+    topExitPos: Object.freeze({ x: 72.1, y: 3.56, z: 24.8 }),
+    bottomExitPos: Object.freeze({ x: 69.5, y: 0, z: 24.8 }),
     facingYawRadians: Math.PI * 0.5,
     entryRadiusMeters: 1.65,
   }),

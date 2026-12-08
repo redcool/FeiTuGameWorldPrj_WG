@@ -8,7 +8,25 @@ import {
   bakeBoneTextureFromThreeSkinnedMesh,
   createBoneDataTexture,
 } from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
+import { sanitizeAnimationClipForSkeleton } from '../../vendor/FTEngine/character-camera-rig/HumanoidAnimationClipPlayer.js';
 import { computeBoneSocketOffsetMatrices } from './ThreeMultiClipBlendAdapter.js';
+
+// SharedAssets 魂系 13 组零膝扭动作库（0.00° 膝盖轴扭，覆盖待机/步跑/轻重斩/翻滚/爬梯/下落/落地/受击/死亡）
+export const SOULS_ACTION_PACK_CLIP_SPECS = Object.freeze([
+  { clipName: 'Idle', url: './shared-assets/animations/souls-action-pack/anim_idle.glb' },
+  { clipName: 'Walk', url: './shared-assets/animations/souls-action-pack/anim_walk.glb' },
+  { clipName: 'Run', url: './shared-assets/animations/souls-action-pack/anim_run.glb' },
+  { clipName: 'CombatIdle', url: './shared-assets/animations/souls-action-pack/anim_combat_idle.glb' },
+  { clipName: 'AttackLight', url: './shared-assets/animations/souls-action-pack/anim_attack_light_1.glb' },
+  { clipName: 'AttackLight2', url: './shared-assets/animations/souls-action-pack/anim_attack_light_2.glb' },
+  { clipName: 'AttackHeavy', url: './shared-assets/animations/souls-action-pack/anim_attack_heavy.glb' },
+  { clipName: 'Roll', url: './shared-assets/animations/souls-action-pack/anim_roll_forward.glb' },
+  { clipName: 'Climb', url: './shared-assets/animations/souls-action-pack/anim_ladder_climb.glb' },
+  { clipName: 'Fall', url: './shared-assets/animations/souls-action-pack/anim_fall_loop.glb' },
+  { clipName: 'Land', url: './shared-assets/animations/souls-action-pack/anim_land.glb' },
+  { clipName: 'HitReact', url: './shared-assets/animations/souls-action-pack/anim_hit_react.glb' },
+  { clipName: 'Death', url: './shared-assets/animations/souls-action-pack/anim_death.glb' },
+]);
 
 export const SYNTY_STATIC_ASSET_KEYS = Object.freeze({
   weaponMachete: './assets/models/synty/weapon_machete.glb',
@@ -34,6 +52,12 @@ export const SYNTY_CHARACTER_URLS = Object.freeze({
   enemyBoss: './assets/models/synty/enemy_boss.glb',
 });
 
+// 与 SharedAssets/animations/souls-action-pack/ 骨架 100% 原生一致的 50 骨 LOD0 角色网格（零膝扭、无现代 POLICE 警服）
+export const SHARED_SOULS_CHARACTER_URLS = Object.freeze({
+  heroLinChuan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
+  enemyHunter: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.glb',
+});
+
 export const SYNTY_ATLAS_URL = './assets/textures/synty/apocalypse_atlas.png';
 
 /**
@@ -55,6 +79,7 @@ export class SyntyAssetCatalogLoader {
     this.textureLoader = new THREE.TextureLoader();
 
     this.hasSyntyAssets = false;
+    this.hasSharedSoulsAnims = false;
     this.sharedAtlasTexture = null;
     this.sharedApocalypseMaterial = null;
 
@@ -74,10 +99,12 @@ export class SyntyAssetCatalogLoader {
   async loadIfPresent() {
     // 优先读取开发服务器提供的 /__asset-availability.json（HTTP 200），在洁净克隆或 --no-commercial 模式下实现严格零 404 探测；
     // 若运行在普通静态托管环境（无此接口），再回退至单次 HEAD 探测。
+    let hasSharedAssets = false;
     try {
       const availabilityResponse = await fetch('./__asset-availability.json', { cache: 'no-store' });
       if (availabilityResponse.ok) {
         const availability = await availabilityResponse.json();
+        hasSharedAssets = Boolean(availability?.hasSharedAssets && !availability?.commercialDisabled);
         if (!availability?.hasSyntyAtlas) {
           return false;
         }
@@ -98,37 +125,91 @@ export class SyntyAssetCatalogLoader {
       this.sharedAtlasTexture.colorSpace = THREE.SRGBColorSpace;
       this.sharedAtlasTexture.needsUpdate = true;
 
+      // 按 AssetDev 腿部/破面审计 §1.2 与 Prefab 第 20 条规范显式开启 DoubleSide，杜绝低模裤管/衣摆背面剔除透空
       this.sharedApocalypseMaterial = new THREE.MeshStandardMaterial({
         map: this.sharedAtlasTexture,
         roughness: 0.78,
         metalness: 0.08,
+        side: THREE.DoubleSide,
       });
 
-      // 并行加载主角、敌人角色与全部静态道具/武器 GLB
-      const [heroGltf, hunterGltf, bossGltf] = await Promise.all([
-        this.loadGltfOptional(SYNTY_CHARACTER_URLS.heroLinChuan),
-        this.loadGltfOptional(SYNTY_CHARACTER_URLS.enemyHunter),
+      // 并行加载主角、敌人角色与 SharedAssets 13 组零膝扭魂系动作库；
+      // 当 SharedAssets 就绪时，主角与人形敌人统一加载与 souls-action-pack 骨架 Rest Pose 100% 同源的 50 骨 LOD0 模型，
+      // 彻底根治跨导出骨架 Rest 轴不一致导致的肢体折叠扭曲，并顺带替换敌兵违和现代警服。
+      const heroUrl = hasSharedAssets
+        ? SHARED_SOULS_CHARACTER_URLS.heroLinChuan
+        : SYNTY_CHARACTER_URLS.heroLinChuan;
+      const hunterUrl = hasSharedAssets
+        ? SHARED_SOULS_CHARACTER_URLS.enemyHunter
+        : SYNTY_CHARACTER_URLS.enemyHunter;
+
+      const [sharedHeroGltf, sharedHunterGltf, bossGltf, soulsPackClips] = await Promise.all([
+        this.loadGltfOptional(heroUrl),
+        this.loadGltfOptional(hunterUrl),
         this.loadGltfOptional(SYNTY_CHARACTER_URLS.enemyBoss),
+        hasSharedAssets ? this.loadSoulsActionPackClips() : Promise.resolve([]),
       ]);
+
+      const heroGltf =
+        sharedHeroGltf ||
+        (heroUrl !== SYNTY_CHARACTER_URLS.heroLinChuan
+          ? await this.loadGltfOptional(SYNTY_CHARACTER_URLS.heroLinChuan)
+          : null);
+      const hunterGltf =
+        sharedHunterGltf ||
+        (hunterUrl !== SYNTY_CHARACTER_URLS.enemyHunter
+          ? await this.loadGltfOptional(SYNTY_CHARACTER_URLS.enemyHunter)
+          : null);
+      const usingSharedHeroSkeleton = Boolean(sharedHeroGltf && hasSharedAssets);
 
       if (heroGltf) {
         const heroSkinnedMesh = extractFirstMeshByPredicate(heroGltf.scene, (mesh) => mesh.isSkinnedMesh);
-        if (heroSkinnedMesh && heroGltf.animations && heroGltf.animations.length > 0) {
+        if (heroSkinnedMesh) {
           heroGltf.scene.updateMatrixWorld(true);
-          this.boneTextureAtlas = bakeBoneTextureFromThreeSkinnedMesh(
-            THREE,
-            heroSkinnedMesh,
-            heroGltf.animations,
-            {
-              animationRoot: heroGltf.scene,
-              sampleFrameRate: 30,
-              precision: 'float16',
-              nonLoopingClipNames: ['Jump', 'AttackLight', 'AttackHeavy', 'Roll', 'HitReact', 'Death'],
+          const mergedClipsByName = new Map();
+          for (const legacyClip of heroGltf.animations || []) {
+            mergedClipsByName.set(legacyClip.name, legacyClip);
+          }
+          let appliedSoulsCount = 0;
+          if (usingSharedHeroSkeleton) {
+            for (const entry of soulsPackClips) {
+              const sanitized = sanitizeAnimationClipForSkeleton(entry.clip, heroGltf.scene, {
+                stripHorizontalRootMotion: true,
+              });
+              if (sanitized.clip) {
+                sanitized.clip.name = entry.clipName;
+                mergedClipsByName.set(entry.clipName, sanitized.clip);
+                appliedSoulsCount += 1;
+              }
             }
-          );
-          this.boneDataTexture = createBoneDataTexture(THREE, this.boneTextureAtlas);
-          this.heroBoneSocketOffsetMatrices = computeBoneSocketOffsetMatrices(THREE, heroSkinnedMesh);
-          this.heroSkinnedGeometry = heroSkinnedMesh.geometry;
+          }
+          this.hasSharedSoulsAnims = appliedSoulsCount > 0;
+          const orderedClips = Array.from(mergedClipsByName.values());
+          if (orderedClips.length > 0) {
+            this.boneTextureAtlas = bakeBoneTextureFromThreeSkinnedMesh(
+              THREE,
+              heroSkinnedMesh,
+              orderedClips,
+              {
+                animationRoot: heroGltf.scene,
+                sampleFrameRate: 30,
+                precision: 'float16',
+                nonLoopingClipNames: [
+                  'Jump',
+                  'AttackLight',
+                  'AttackLight2',
+                  'AttackHeavy',
+                  'Roll',
+                  'Land',
+                  'HitReact',
+                  'Death',
+                ],
+              }
+            );
+            this.boneDataTexture = createBoneDataTexture(THREE, this.boneTextureAtlas);
+            this.heroBoneSocketOffsetMatrices = computeBoneSocketOffsetMatrices(THREE, heroSkinnedMesh);
+            this.heroSkinnedGeometry = heroSkinnedMesh.geometry;
+          }
         }
       }
 
@@ -215,6 +296,25 @@ export class SyntyAssetCatalogLoader {
     return new Promise((resolve, reject) => {
       this.textureLoader.load(url, resolve, undefined, reject);
     });
+  }
+
+  async loadSoulsActionPackClips() {
+    const loaded = [];
+    const batchSize = 5;
+    for (let i = 0; i < SOULS_ACTION_PACK_CLIP_SPECS.length; i += batchSize) {
+      const slice = SOULS_ACTION_PACK_CLIP_SPECS.slice(i, i + batchSize);
+      const results = await Promise.all(
+        slice.map(async (spec) => {
+          const gltf = await this.loadGltfOptional(spec.url);
+          const clip = gltf?.animations?.[0] || null;
+          return clip ? { clipName: spec.clipName, clip } : null;
+        })
+      );
+      for (const item of results) {
+        if (item) loaded.push(item);
+      }
+    }
+    return loaded;
   }
 
   async loadGltfOptional(url) {

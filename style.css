@@ -509,12 +509,13 @@ body,
   pointer-events: none;
 }
 
-/* 开镜态临时淡隐非光学四角 HUD，防止常规面板/按钮文字透出望远镜暗角 */
+/* 开镜态临时淡隐非光学四角 HUD 与顶栏字幕，彻底消除常规文字透出望远镜视野（QA U-02） */
 #game-root.optics-active .vitals-panel,
 #game-root.optics-active .prologue-tracker,
 #game-root.optics-active .economy-panel,
 #game-root.optics-active .weapon-panel,
 #game-root.optics-active .region-banner,
+#game-root.optics-active .narrative-subtitle,
 #game-root.optics-active .scavenge-prompt {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -777,6 +778,19 @@ body,
     padding: 6px 12px;
     font-size: 12px;
     max-width: calc(100vw - 20px);
+  }
+
+  /* 竖屏 390x844 拉开望远镜读数框与底部变焦控制栏间距，根治 QA U-01 按钮重压文字 */
+  .optics-readout {
+    bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 20px);
+    padding: 6px 10px;
+  }
+
+  .optics-controls-bar {
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 20px);
+    gap: 6px;
   }
 
   .weapon-panel {

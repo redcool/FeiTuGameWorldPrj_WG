@@ -76,6 +76,18 @@ let previousPointerX = 0;
 let previousPointerY = 0;
 
 canvasElement.addEventListener('contextmenu', (event) => event.preventDefault());
+// 鼠标滚轮拉近拉远第三人称视距（2.4m ~ 11.5m，passive: false 阻断页面滚动）
+canvasElement.addEventListener(
+  'wheel',
+  (event) => {
+    event.preventDefault();
+    if (simulation.getOpticsSnapshot().isActive) {
+      return;
+    }
+    sceneRenderer.zoomCameraByDelta(event.deltaY * 0.006);
+  },
+  { passive: false }
+);
 canvasElement.addEventListener('pointerdown', (event) => {
   audioController.unlock();
   if (event.button === 0) {
@@ -161,7 +173,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.0.0',
+  version: '0.2.1.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -176,7 +188,7 @@ window.__FEITU_DEBUG__ = {
   logger,
   getStateSummary() {
     return {
-      version: '0.2.0.0',
+      version: '0.2.1.0',
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
       heroProfile: simulation.heroProfile,
@@ -185,6 +197,8 @@ window.__FEITU_DEBUG__ = {
       logicalPosition: simulation.getPlayerLogicalPosition(),
       playerHealth: simulation.player.health,
       playerEnergy: simulation.player.energy,
+      playerActionState: simulation.player.actionState,
+      animationIntent: simulation.getPlayerAnimationIntent(),
       alloyBalance: simulation.player.highEntropyAlloyBalance,
       isPilotingMech: simulation.player.isPilotingMech,
       activeEnemyCount: simulation.activeEnemies.size,

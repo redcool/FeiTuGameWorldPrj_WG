@@ -1,20 +1,24 @@
 # 项目看板 — 「废土中的正义」（`FeiTuGameWorld`）
 
-> 维护者：`PM_Ops_FeiTuGameWorld` · 更新日期：2026-12-08 · 对应代码仓：`../../`（当前基线 **v0.2.0.0 (`66b7cb8`)**）  
-> 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档、6 份历史工单、7 份策划案与 4 份 QA 报告**
+> 维护者：`PM_Ops_FeiTuGameWorld` · 更新日期：2026-12-08 · 对应代码仓：`../../`（当前已验收发布版本 **`v0.2.1.0`**，单口推送至 `origin/main`）  
+> 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档、6 份历史工单、7 份策划案与 4 份 QA 报告，并圆满完成首航 5 席闭环（驱动 `ad_208081ee` `GOAL_SATISFIED`）**
 
-## 1. 5 席小队状态表（MoE 稀疏激活 · 随时开工）
+## 1. 5 席小队状态表（FT 联邦按需激活 · 随时开工）
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 就绪待命 | 已继承项目基线 v0.2.0.0 (`66b7cb8`)，唯一出口对接中台 `PM_Ops` | `inbox-PM_Ops_FeiTuGameWorld.md` |
-| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 就绪待命 | 已继承 7 份专属设计案 + 中台公共 H3/军迷/相机规范索引 | `inbox-Designer_FeiTuGameWorld.md` |
-| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 就绪待命 | 已继承中台 3 份废土视觉总圣经 + `SharedAssets` 182 条目索引 | `inbox-Art_FeiTuGameWorld.md` |
-| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 就绪待命 | 已原样继承原 `FeiTuGameWorld` 全部同步记忆、6 份历史工单与旧收件箱 | `inbox-Dev_FeiTuGameWorld.md` |
-| `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ 就绪待命 | 已继承 4 份历史复测报告 + 全工作室通用刁钻检查表 | `inbox-QA_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 首航收官（`v0.2.1.0`） | 全 5 单验收闭环（均分 96.4），已单口推送 `v0.2.1.0` 并 `GOAL_SATISFIED` 停机待命 | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已验收（`003` 97分） | 已交付 `GameDesign/GW_MVP持续完善规划与迭代拆单清单.md`（`GD-GW-MVP-001`，19 条拆单） | `inbox-Designer_FeiTuGameWorld.md` |
+| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 已验收（`004` 95分） | 已交付 `ArtDirection/GW_MVP视觉UI与特效打磨清单.md`（`ART-GW-MVP-001`） | `inbox-Art_FeiTuGameWorld.md` |
+| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 已验收发布（`001` 96分） | `v0.2.1.0` 九项体验根治 + QA 4 项 P0 止血已通过独立终验并发布 | `inbox-Dev_FeiTuGameWorld.md` |
+| `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ 已验收（`002` 96 / `005` 98） | 已完成 `v0.2.0.0` 19 帧体检与 `v0.2.1.0` 19 帧终验（11/11 硬门禁 + 4/4 P0 销号） | `inbox-QA_FeiTuGameWorld.md` |
 
-## 2. 本项目新工单追踪表（自 MoE 独立建制起）
+## 2. 本项目新工单追踪表（自 FT 联邦独立建制起）
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| （历史工单已归档至 `Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/inherited_tickets/`，待派首单） | - | - | - | - |
+| `T-GW-20261208-001` | `[DONE]`（**96分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #29 Phase 2：**`v0.2.1.0`** 魂系零眩晕滚轮防穿墙相机 + 角色腿部/武器/NPC 根治 + 翻滚防滑步/爬梯/下落 + 室内零闪烁保亮度 + QA 4 项 P0 止血（33/33 PASS / gate 0 违规） |
+| `T-GW-20261208-002` | `[DONE]`（**96分 ✅**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 决策 #30：首轮连续截屏全维度体验体检（`v0.2.0.0` 19 帧目检 · 检出 11 P0 / 10 P1 / 5 P2，已验收通过） |
+| `T-GW-20261208-003` | `[DONE]`（**97分 ✅**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #30：策划领航首单——制定 `FeiTuGameWorld` MVP 持续完善规划与 `v0.2.1→v0.3.0` 迭代拆单清单（`GD-GW-MVP-001`，已验收通过） |
+| `T-GW-20261208-004` | `[DONE]`（**95分 ✅**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #30：艺术首单——输出 `FeiTuGameWorld` MVP 视觉、光照（进屋不降亮度）、UI 与特效打磨清单（`ART-GW-MVP-001`，已验收通过） |
+| `T-GW-20261208-005` | `[DONE]`（**98分 ✅ 准予发版**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #29/#30 终验：`v0.2.1.0` 九项实机硬门禁（11/11 PASS）+ 上轮 4 项 P0 止血回归（4/4 销号）+ 双模式双视口连续截屏终验（19 帧全绿） |

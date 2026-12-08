@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { EXTERIOR_WORLD_POIS } from '../sim/SteelboneVillageBlueprint.js';
+import { groundObjectToFloorY } from '../../vendor/FTEngine/character-controller/index.js';
 
 /**
  * 为指定村外区块构建 L1/L2/L3 场景丰度几何体并返回可卸载与更新句柄。
@@ -249,9 +250,12 @@ export function buildExteriorChunkPois({
   if (Array.isArray(poiSpec.l3ExplosiveBarrels)) {
     for (const bSpec of poiSpec.l3ExplosiveBarrels) {
       const root = new THREE.Group();
-      root.position.set(bSpec.localX, 0, bSpec.localZ);
+      // 略抬 0.015m 与贴齐 y=0.01 的公路/断桥顶面齐平，根治 QA S-02 爆桶半埋成井盖缺陷
+      root.position.set(bSpec.localX, 0.015, bSpec.localZ);
       const syntyBarrel = sharedVillageAssets?.cloneSyntyProp('propBarrelWarning', { scale: 1.0 });
       if (syntyBarrel) {
+        // SM_Prop_Barrel_Warning_01 原点位于桶身中部，调用 groundObjectToFloorY 严格将桶底贴齐地表，根治半埋成井盖（QA S-02）
+        groundObjectToFloorY(syntyBarrel, 0, { threeNamespace: THREE });
         root.add(syntyBarrel);
       } else {
         const cyl = new THREE.Mesh(barrelGeo, barrelMat);

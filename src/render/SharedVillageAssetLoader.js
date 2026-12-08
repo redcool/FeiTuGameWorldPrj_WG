@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   cloneSkinnedHierarchy,
-  createBipedalMechAnimator,
+  createHumanoidAnimationClipPlayer,
   diagnoseSkinnedRig,
 } from '../../vendor/FTEngine/character-camera-rig/index.js';
 
@@ -50,13 +50,20 @@ const SYNTY_PROP_GLB_PATHS = Object.freeze({
   propShelf: './shared-assets/glb/synty-apocalypse/SM_Prop_Shelf_01_Combined.glb',
 });
 
+// 严守 Prefab 第 20 条规范与 QA C-02/C-05 根治：近景村民 NPC 一律采用 LOD0 完整网格（杜绝 LOD1 减面破洞）并去除现代蓝警服
 const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
-  chrZhouChief: './shared-assets/glb/characters/SM_Chr_Homeless_Male_01.lod1.glb',
-  chrLuoSmith: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.lod1.glb',
-  chrWangGuard: './shared-assets/glb/characters/SM_Chr_Sheriff_Male_01.lod1.glb',
-  chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.lod1.glb',
-  chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.lod1.glb',
-  chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.lod1.glb',
+  chrZhouChief: './shared-assets/glb/characters/SM_Chr_Homeless_Male_01.glb',
+  chrLuoSmith: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
+  chrWangGuard: './shared-assets/glb/characters/SM_Chr_Wanderer_Male_01.glb',
+  chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.glb',
+  chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.glb',
+  chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
+});
+
+// NPC 真实待机动画库（来自 souls-action-pack 零膝扭待机 + synty-locomotion 放松待机，彻底告别僵硬 A-Pose）
+const SHARED_NPC_IDLE_ANIM_PATHS = Object.freeze({
+  idle: './shared-assets/animations/souls-action-pack/anim_idle.glb',
+  villagerIdle: './shared-assets/animations/synty-locomotion/anim_idle_relaxed.glb',
 });
 
 export class SharedVillageAssetLoader {
@@ -81,6 +88,8 @@ export class SharedVillageAssetLoader {
     this.syntyScenes = new Map();
     /** @type {Map<string, THREE.Object3D>} */
     this.characterScenes = new Map();
+    /** @type {Record<string, THREE.AnimationClip>} */
+    this.npcAnimationClips = {};
   }
 
   async loadIfAvailable() {
@@ -106,6 +115,7 @@ export class SharedVillageAssetLoader {
           map: tex,
           roughness: isMech ? 0.62 : 0.86,
           metalness: isMech ? 0.45 : 0.08,
+          side: THREE.DoubleSide,
         });
         this.atlasMaterials.set(key, mat);
       })
@@ -165,6 +175,12 @@ export class SharedVillageAssetLoader {
         const gltf = await this.gltfLoader.loadAsync(url);
         if (gltf?.scene) {
           this.characterScenes.set(key, gltf.scene);
+        }
+      }),
+      this.loadEntriesInBatches(Object.entries(SHARED_NPC_IDLE_ANIM_PATHS), 2, async ([stateKey, url]) => {
+        const gltf = await this.gltfLoader.loadAsync(url);
+        if (gltf?.animations?.[0]) {
+          this.npcAnimationClips[stateKey] = gltf.animations[0];
         }
       }),
     ]);
@@ -351,14 +367,15 @@ export class SharedVillageAssetLoader {
   }
 
   /**
-   * 严格通过 FTEngine/character-camera-rig/SkinnedModelCloner 深拷贝 50 骨 Synty NPC 并绑定呼吸/待机步态驱动器。
+   * 严格通过 FTEngine/character-camera-rig/SkinnedModelCloner 深拷贝 50 骨 LOD0 Synty NPC，
+   * 并接入 HumanoidAnimationClipPlayer 播放真实零膝扭待机动画（无商业动画时自动回退自然程序化呼吸，告别僵硬 A-Pose）。
    */
-  cloneSkinnedCharacter(key, atlasKey = 'apoc01') {
+  cloneSkinnedCharacter(key, atlasKey = 'apoc01', options = {}) {
     const source = this.characterScenes.get(key);
     if (!source) {
       return null;
     }
-    const cloned = cloneSkinnedHierarchy(source, THREE);
+    const cloned = cloneSkinnedHierarchy(source, { threeNamespace: THREE });
     const diagnosis = diagnoseSkinnedRig(cloned);
     if (!diagnosis.healthy) {
       return null;
@@ -368,12 +385,25 @@ export class SharedVillageAssetLoader {
       if (child.isMesh) {
         if (targetMat) {
           child.material = targetMat;
+        } else if (child.material) {
+          child.material.side = THREE.DoubleSide;
         }
         child.castShadow = false;
         child.receiveShadow = true;
       }
     });
-    const animator = createBipedalMechAnimator(cloned, { rigKind: 'humanoid_50' });
+    const hasClips = Object.keys(this.npcAnimationClips).length > 0;
+    const defaultIdleState =
+      options.idleState && this.npcAnimationClips[options.idleState]
+        ? options.idleState
+        : 'idle';
+    const animator = createHumanoidAnimationClipPlayer(cloned, {
+      threeNamespace: THREE,
+      clips: hasClips ? this.npcAnimationClips : null,
+      defaultIdleState,
+    });
+    // 首帧立即推进一次待机姿势，确保后续 groundObjectToFloorY 在自然站立姿态下精确量测脚底
+    animator.update(0.016, { moveSpeed: 0 });
     return { root: cloned, animator };
   }
 
@@ -385,6 +415,7 @@ export class SharedVillageAssetLoader {
       formaLoadedCount: this.formaScenes.size,
       syntyPropLoadedCount: this.syntyScenes.size,
       characterLoadedCount: this.characterScenes.size,
+      npcClipCount: Object.keys(this.npcAnimationClips).length,
     };
   }
 }
