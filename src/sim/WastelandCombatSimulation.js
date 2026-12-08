@@ -31,6 +31,7 @@ import {
   STEELBONE_CHUNK_KEY,
   STEELBONE_CONTAINERS,
   STEELBONE_LADDERS,
+  STEELBONE_LIVING_PROPS,
   STEELBONE_MEMORIAL_POINT,
   STEELBONE_OPTICS_TARGETS,
   STEELBONE_PROLOGUE_NPCS,
@@ -184,9 +185,13 @@ export function createWastelandCombatSimulation(options = {}) {
   const activeScavengeNodes = new Map();
   const activeVillageContainers = new Map();
   const activeVillageNpcs = new Map();
+  const activeLivingProps = new Map();
+  const visitedLivingPropIds = new Set();
   const activeExplosiveBarrels = new Map();
   const explodedBarrelIds = new Set();
   const activeShelters = new Map();
+  let lastDamagedEnemySpawnId = null;
+  let lastDamagedEnemyTimerSeconds = 0;
   let activeMemorialPoint = null;
   let activeBossZone = null;
   let b03AmbushTriggered = false;
@@ -375,6 +380,10 @@ export function createWastelandCombatSimulation(options = {}) {
       npc.position.x += offsetX;
       npc.position.z += offsetZ;
     }
+    for (const prop of activeLivingProps.values()) {
+      prop.position.x += offsetX;
+      prop.position.z += offsetZ;
+    }
     if (activeMemorialPoint) {
       activeMemorialPoint.position.x += offsetX;
       activeMemorialPoint.position.z += offsetZ;
@@ -466,6 +475,19 @@ export function createWastelandCombatSimulation(options = {}) {
             x: renderOrigin.x + npcSpec.localPosition.x,
             y: npcSpec.localPosition.y || 0,
             z: renderOrigin.z + npcSpec.localPosition.z,
+          },
+        });
+      }
+
+      activeLivingProps.clear();
+      for (const propSpec of STEELBONE_LIVING_PROPS) {
+        activeLivingProps.set(propSpec.propId, {
+          ...propSpec,
+          chunkKey: chunkInfo.key,
+          position: {
+            x: renderOrigin.x + propSpec.localPosition.x,
+            y: propSpec.localPosition.y || 0,
+            z: renderOrigin.z + propSpec.localPosition.z,
           },
         });
       }
@@ -696,6 +718,7 @@ export function createWastelandCombatSimulation(options = {}) {
         buildingSystem.unloadSteelboneChunk();
         activeVillageContainers.clear();
         activeVillageNpcs.clear();
+        activeLivingProps.clear();
         activeMemorialPoint = null;
         for (const spotSpec of STEELBONE_OPTICS_TARGETS) {
           opticsSpotter.unregisterSpottableTarget(spotSpec.targetId);
@@ -718,7 +741,8 @@ export function createWastelandCombatSimulation(options = {}) {
       chunkSizeMeters,
       loadRadiusChunks: 1,
       unloadRadiusChunks: 2,
-      originShiftThresholdMeters: 75,
+      // SP-17：将原点漂移滞回阈值由 75m 调至 96m，确保钢骨村内部（含 B05 哨塔与东门 x<=93）不提前触发原点漂移，出村踏上公路即平滑整格漂移
+      originShiftThresholdMeters: 96,
       minChunkX: -2,
       maxChunkX: 2,
       minChunkZ: -2,
@@ -944,7 +968,7 @@ export function createWastelandCombatSimulation(options = {}) {
     return true;
   }
 
-  function applyDamageToEnemy(enemy, attackPower) {
+  function applyDamageToEnemy(enemy, attackPower, hitMeta = {}) {
     if (!enemy || enemy.state === ENEMY_COMBAT_STATES.DEAD) {
       return false;
     }
@@ -952,11 +976,17 @@ export function createWastelandCombatSimulation(options = {}) {
     const damageAmount = calculateCombatDamage(attackPower, enemy.defencePower);
     enemy.health = Math.max(0, enemy.health - damageAmount);
     enemy.hitFlashSeconds = 0.16;
+    if (!enemy.isBoss) {
+      lastDamagedEnemySpawnId = enemy.spawnId;
+      lastDamagedEnemyTimerSeconds = 6.0;
+    }
 
     emit('enemyDamaged', {
       enemy,
       damageAmount,
       remainingHealth: enemy.health,
+      wasFrontShieldDeflect: Boolean(hitMeta.wasFrontShieldDeflect),
+      isWeakBackHit: Boolean(hitMeta.isWeakBackHit),
       position: { ...enemy.position },
     });
 
@@ -1348,6 +1378,60 @@ export function createWastelandCombatSimulation(options = {}) {
     return { triggered: true, kind: 'npc', npc, line, storyEvent };
   }
 
+  function findNearestInteractableLivingProp() {
+    let bestProp = null;
+    let bestDistSq = 2.6 * 2.6;
+    for (const prop of activeLivingProps.values()) {
+      if (Math.abs((player.position.y || 0) - (prop.position.y || 0)) > 1.6) {
+        continue;
+      }
+      const maxR = prop.interactRadiusMeters || 2.6;
+      const distSq = horizontalDistanceSquared(player.position, prop.position);
+      if (
+        distSq <= Math.min(bestDistSq, maxR * maxR) &&
+        buildingSystem.hasLineOfSightBetweenPoints(player.position, prop.position)
+      ) {
+        bestDistSq = distSq;
+        bestProp = prop;
+      }
+    }
+    return bestProp;
+  }
+
+  function interactWithLivingProp(propId) {
+    const prop = activeLivingProps.get(propId);
+    if (!prop) {
+      return { triggered: false, reason: 'prop_not_found' };
+    }
+    const firstVisit = !visitedLivingPropIds.has(prop.propId);
+    visitedLivingPropIds.add(prop.propId);
+
+    if (prop.effectKind === 'gong_chime') {
+      player.energy = Math.min(player.maxEnergy, player.energy + (firstVisit ? 25 : 10));
+    } else if (prop.effectKind === 'herb_heal') {
+      player.health = Math.min(player.maxHealth, player.health + (firstVisit ? 25 : 8));
+    } else if (prop.effectKind === 'bread_meal') {
+      player.health = Math.min(player.maxHealth, player.health + (firstVisit ? 15 : 5));
+      player.energy = Math.min(player.maxEnergy, player.energy + (firstVisit ? 30 : 15));
+    } else if (prop.effectKind === 'optics_tripod') {
+      if (!opticsSpotter.getSnapshot().isActive) {
+        toggleOpticsMode();
+      }
+    }
+
+    emit('livingPropInteracted', {
+      prop,
+      firstVisit,
+      position: { ...prop.position },
+    });
+    emit('narrativeToast', {
+      title: prop.narrativeTitle || prop.displayName,
+      message: prop.narrativeMessage,
+      tone: prop.tone || 'info',
+    });
+    return { triggered: true, kind: 'living_prop', prop, firstVisit };
+  }
+
   function interactWithMemorial() {
     const outcome = prologueDirector.recordMemorialSalute();
     emit('narrativeToast', {
@@ -1503,6 +1587,11 @@ export function createWastelandCombatSimulation(options = {}) {
         return { triggered: false, kind: 'container', reason: 'opening_in_progress', container: nearestContainer };
       }
       return { kind: 'container', ...tryOpenVillageContainer(nearestContainer.containerId) };
+    }
+
+    const nearestLivingProp = findNearestInteractableLivingProp();
+    if (nearestLivingProp) {
+      return interactWithLivingProp(nearestLivingProp.propId);
     }
 
     if (nearestScavengePromptNode && !nearestScavengePromptNode.isLooted) {
@@ -1694,7 +1783,9 @@ export function createWastelandCombatSimulation(options = {}) {
         }
       }
       let effectiveAttackPower = attackPower;
-      // B05 MK-4 轮式防御机器人：正面钢板减伤 40%，绕背核心弱点 ×1.8 增伤
+      let wasFrontShieldDeflect = false;
+      let isWeakBackHit = false;
+      // B05 MK-4 轮式防御机器人：正面钢板减伤 40%（触发冷铁跳弹特效），绕背核心弱点 ×1.8 增伤
       if (enemy.hasFrontArmorShield && distance > 0.05) {
         const enemyForwardX = Math.sin(enemy.facingYawRadians);
         const enemyForwardZ = Math.cos(enemy.facingYawRadians);
@@ -1703,11 +1794,13 @@ export function createWastelandCombatSimulation(options = {}) {
         const facingDot = toPlayerX * enemyForwardX + toPlayerZ * enemyForwardZ;
         if (facingDot > 0.25) {
           effectiveAttackPower = Math.max(1, Math.round(attackPower * 0.6));
+          wasFrontShieldDeflect = true;
         } else if (facingDot < -0.25) {
           effectiveAttackPower = Math.round(attackPower * 1.8);
+          isWeakBackHit = true;
         }
       }
-      applyDamageToEnemy(enemy, effectiveAttackPower);
+      applyDamageToEnemy(enemy, effectiveAttackPower, { wasFrontShieldDeflect, isWeakBackHit });
     }
 
     // L3 战术交互：挥砍命中村外红色警示油桶触发范围爆炸清怪
@@ -2465,6 +2558,7 @@ export function createWastelandCombatSimulation(options = {}) {
       };
     } else {
       const container = findNearestInteractableContainer();
+      const nearestLivingProp = findNearestInteractableLivingProp();
       if (container) {
         const rarityMeta =
           LOOT_RARITY_META[container.visualTierHint] || LOOT_RARITY_META.COMMON;
@@ -2505,6 +2599,15 @@ export function createWastelandCombatSimulation(options = {}) {
             progress: 0,
           };
         }
+      } else if (nearestLivingProp) {
+        activeInteractionPrompt = {
+          kind: 'living_prop',
+          id: nearestLivingProp.propId,
+          promptText: nearestLivingProp.interactPrompt || `[E] 检查 ${nearestLivingProp.displayName}`,
+          disabled: false,
+          rarityColorHex: '#D8A24A',
+          progress: 0,
+        };
       } else if (nearestScavengePromptNode) {
         activeInteractionPrompt = {
           kind: 'legacy_scavenge',
@@ -2543,6 +2646,12 @@ export function createWastelandCombatSimulation(options = {}) {
     // 严格钳制单帧步长 <= 0.05s（TC-IO-03：防主线程卡顿大 dt 穿透 0.45m 建筑墙体）
     const safeDelta = Math.min(0.05, Math.max(0, Number(deltaSeconds || 0)));
     simulationTick += 1;
+    if (lastDamagedEnemyTimerSeconds > 0) {
+      lastDamagedEnemyTimerSeconds = Math.max(0, lastDamagedEnemyTimerSeconds - safeDelta);
+      if (lastDamagedEnemyTimerSeconds <= 0) {
+        lastDamagedEnemySpawnId = null;
+      }
+    }
     updatePlayer(safeDelta, input);
     worldStreaming.updateTrackedRenderPosition(player.position);
     buildingSystem.update(safeDelta, player.position);
@@ -2580,6 +2689,46 @@ export function createWastelandCombatSimulation(options = {}) {
       b03AmbushTriggered,
       b02WorkbenchVisited,
       b05TowerOutlookUnlocked,
+    };
+  }
+
+  function getTargetEnemyHudStatus() {
+    const targetId = player.lockedEnemySpawnId || lastDamagedEnemySpawnId;
+    if (!targetId) return null;
+    const enemy = activeEnemies.get(targetId);
+    if (!enemy || enemy.state === ENEMY_COMBAT_STATES.DEAD || enemy.isBoss) {
+      return null;
+    }
+    const distanceMeters = Math.hypot(
+      enemy.position.x - player.position.x,
+      enemy.position.z - player.position.z
+    );
+    if (distanceMeters > 26 && player.lockedEnemySpawnId !== targetId) {
+      return null;
+    }
+    return {
+      spawnId: enemy.spawnId,
+      displayName: enemy.displayName,
+      health: enemy.health,
+      maxHealth: enemy.maxHealth,
+      hasFrontArmorShield: Boolean(enemy.hasFrontArmorShield),
+      isLocked: player.lockedEnemySpawnId === enemy.spawnId,
+      state: enemy.state,
+    };
+  }
+
+  function getActiveObjectiveWaypoint() {
+    const wp = prologueDirector.getActiveObjectiveWaypoint();
+    if (!wp || !wp.logicalPosition) return null;
+    const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
+    const dx = wp.logicalPosition.x - playerLogical.x;
+    const dz = wp.logicalPosition.z - playerLogical.z;
+    const distanceMeters = Math.hypot(dx, dz);
+    const bearingRadians = Math.atan2(dx, dz);
+    return {
+      ...wp,
+      distanceMeters: Number(distanceMeters.toFixed(1)),
+      bearingRadians,
     };
   }
 
@@ -2755,6 +2904,8 @@ export function createWastelandCombatSimulation(options = {}) {
     activeScavengeNodes,
     activeVillageContainers,
     activeVillageNpcs,
+    activeLivingProps,
+    visitedLivingPropIds,
     activeExplosiveBarrels,
     getActiveMemorialPoint: () => activeMemorialPoint,
     activeShelters,
@@ -2772,6 +2923,7 @@ export function createWastelandCombatSimulation(options = {}) {
     trySpotOpticsAtForward,
     spotOpticsTargetById,
     interactWithNpc,
+    interactWithLivingProp,
     interactWithMemorial,
     detonateExplosiveBarrel,
     tryInteractNearest,
@@ -2783,6 +2935,8 @@ export function createWastelandCombatSimulation(options = {}) {
     trySelectDeathOption,
     teleportPlayerToLogicalPosition,
     getActiveBossStatus,
+    getTargetEnemyHudStatus,
+    getActiveObjectiveWaypoint,
     getActiveInteractionPrompt: () => activeInteractionPrompt,
     getAtmosphereSnapshot: () => buildingSystem.getAtmosphereSnapshot(),
     getPrologueSnapshot: () => prologueDirector.getSnapshot(),

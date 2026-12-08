@@ -12,6 +12,12 @@ import {
 } from '../sim/WastelandCombatSimulation.js';
 import { setBlendLayerWeight } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
 import { createThirdPersonFollowCamera } from '../../vendor/FTEngine/character-camera-rig/index.js';
+import {
+  createIsolatedUnitWeatheringMaterial,
+  createSharedVfxPool,
+  mountSharedVfxPoolToThree,
+} from '../../vendor/FTEngine/vfx-runtime/index.js';
+import { probeWebGpuDrivenReadiness } from '../../vendor/FTEngine/gpu-driven-render/index.js';
 import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
 import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
 import {
@@ -145,6 +151,17 @@ export class WastelandSceneRenderer {
     this.slashArcPool = this.createSlashArcPool();
     this.shockwaveRingPool = this.createShockwaveRingPool();
 
+    // v0.2.2.0 接入 FTEngine v0.0.1.9 SharedVfxPool（零运行期分配 5 池预分配）与 WebGPU GPU-Driven 就绪探针
+    this.sharedVfxPool = createSharedVfxPool({
+      additiveSparkCapacity: 120,
+      deflectDebrisCapacity: 40,
+      smokePuffCapacity: 36,
+      beamMeshCapacity: 6,
+      ringAndPillarCapacity: 10,
+    });
+    this.sharedVfxMount = mountSharedVfxPoolToThree(THREE, this.sharedVfxPool, this.scene);
+    this.gpuDrivenProbe = probeWebGpuDrivenReadiness();
+
     this.syncInitialLoadedChunks();
     this.bindSimulationEvents();
     this.startOptionalSyntyAssetUpgrade();
@@ -200,6 +217,7 @@ export class WastelandSceneRenderer {
       this.scene.remove(visual.root);
       visual.socketAttachments?.forEach((attachment) => attachment.dispose());
       visual.boneActor?.dispose();
+      visual.dispose?.();
       const upgraded = this.createEnemyVisualRig(enemy);
       this.scene.add(upgraded.root);
       this.enemyVisuals.set(enemyId, upgraded);
@@ -323,6 +341,7 @@ export class WastelandSceneRenderer {
       this.scene.remove(visual.root);
       visual.socketAttachments?.forEach((attachment) => attachment.dispose());
       visual.boneActor?.dispose();
+      visual.dispose?.();
       const upgraded = this.createEnemyVisualRig(enemy);
       this.scene.add(upgraded.root);
       this.enemyVisuals.set(enemyId, upgraded);
@@ -446,21 +465,22 @@ export class WastelandSceneRenderer {
     torso.castShadow = true;
     proceduralBodyGroup.add(torso);
 
+    // SP-15：收窄程序化回退背包厚度，将红披风自然垂覆于背包外侧（不再半遮/穿插红披风）
     const backpack = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, 0.52, 0.24),
+      new THREE.BoxGeometry(0.34, 0.44, 0.14),
       this.sharedMaterials.rustMetal
     );
-    backpack.position.set(0, 1.16, -0.24);
+    backpack.position.set(0, 1.16, -0.18);
     backpack.castShadow = true;
     proceduralBodyGroup.add(backpack);
 
     // 《废土中的正义》林川标志性暗红披风（Synty 与程序化外观均保留）
     const cloak = new THREE.Mesh(
-      new THREE.BoxGeometry(0.52, 0.86, 0.05),
+      new THREE.BoxGeometry(0.48, 0.84, 0.04),
       this.sharedMaterials.crimsonCloak
     );
-    cloak.position.set(0, 0.98, -0.24);
-    cloak.rotation.x = 0.14;
+    cloak.position.set(0, 0.96, -0.28);
+    cloak.rotation.x = 0.08;
     cloak.castShadow = true;
     bodyPivot.add(cloak);
 
@@ -584,15 +604,43 @@ export class WastelandSceneRenderer {
     const socketAttachments = [];
     let boneActor = null;
     let enemyVisorMaterial = visorMaterial;
+    // v0.2.2.0：接入 FTEngine WastelandMechWeathering 独立受击闪白与四参废土做旧（复用共享贴图、独立 Uniform 绝不串闪其他单位）
+    const weatheringController = createIsolatedUnitWeatheringMaterial(bodyMaterial, {
+      threeNamespace: THREE,
+      desatStrength: 0.35,
+      grimeHeight: enemy.isBoss ? 1.1 : 0.65,
+      rimIntensity: 0.24,
+    });
+    const weatheredBodyMaterial = weatheringController.material;
+    // 若加载了 Forma 共享顶点色烘焙网格，则为单只怪派生独立做旧闪白材质壳（0 额外贴图、共享 programCacheKey）
+    let formaWeatheringController = null;
+    const attachFormaWithWeathering = (formaScene) => {
+      if (!formaScene) return;
+      formaWeatheringController = createIsolatedUnitWeatheringMaterial(
+        this.sharedVillageAssets.sharedFormaBakedMaterial,
+        {
+          threeNamespace: THREE,
+          desatStrength: 0.28,
+          grimeHeight: enemy.isBoss ? 1.1 : 0.55,
+          rimIntensity: 0.22,
+        }
+      );
+      formaScene.traverse((child) => {
+        if (child.isMesh) {
+          child.material = formaWeatheringController.material;
+        }
+      });
+      root.add(formaScene);
+    };
 
     if (enemy.isBoss) {
       // 白河断桥正典 Boss（ID=2001）：严格采用四足蜘蛛轻机枪猎头（禁止双足人形替代）
       const formaBoss = this.sharedVillageAssets?.cloneFormaScene('formaLmgHunter');
       if (formaBoss) {
         formaBoss.scale.setScalar(1.15);
-        root.add(formaBoss);
+        attachFormaWithWeathering(formaBoss);
       } else {
-        const abdomen = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.72, 1.55), bodyMaterial);
+        const abdomen = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.72, 1.55), weatheredBodyMaterial);
         abdomen.position.y = 1.45;
         abdomen.castShadow = true;
         root.add(abdomen);
@@ -621,7 +669,7 @@ export class WastelandSceneRenderer {
       // 辐射蟑螂（ID=1003）：优先挂载 Forma 水密 rad_cockroach.glb，缺失时程序化低模回退
       const formaRoach = this.sharedVillageAssets?.cloneFormaScene('formaRadCockroach');
       if (formaRoach) {
-        root.add(formaRoach);
+        attachFormaWithWeathering(formaRoach);
       } else {
         bodyMaterial.color.setHex(0x4a4332);
         const carapace = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.74), bodyMaterial);
@@ -681,7 +729,7 @@ export class WastelandSceneRenderer {
       // 残损探测犬 / 钢牙猎犬（ID=1002）：优先挂载 Forma 水密 rusted_scout_drone.glb，缺失时程序化低模回退
       const formaDrone = this.sharedVillageAssets?.cloneFormaScene('formaRustedScoutDrone');
       if (formaDrone) {
-        root.add(formaDrone);
+        attachFormaWithWeathering(formaDrone);
       } else {
         const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 1.36), bodyMaterial);
         chassis.position.y = 0.72;
@@ -851,13 +899,21 @@ export class WastelandSceneRenderer {
 
     return {
       root,
-      bodyMaterial,
+      bodyMaterial: weatheredBodyMaterial,
       visorMaterial: enemyVisorMaterial,
+      weatheringController,
+      formaWeatheringController,
       animatedParts,
       boneActor,
       socketAttachments,
       previousEnemyState: null,
       baseBodyColor: bodyMaterial.color.clone(),
+      dispose() {
+        weatheringController.dispose();
+        formaWeatheringController?.dispose();
+        bodyMaterial.dispose();
+        visorMaterial.dispose();
+      },
     };
   }
 
@@ -1561,6 +1617,7 @@ export class WastelandSceneRenderer {
         this.scene.remove(visual.root);
         visual.socketAttachments?.forEach((attachment) => attachment.dispose());
         visual.boneActor?.dispose();
+        visual.dispose?.();
         this.enemyVisuals.delete(enemyId);
       }
     }
@@ -1595,6 +1652,11 @@ export class WastelandSceneRenderer {
         renderTranslationOffset.y || 0,
         renderTranslationOffset.z
       );
+      this.sharedVfxPool?.applyOriginShift(
+        renderTranslationOffset.x,
+        renderTranslationOffset.y || 0,
+        renderTranslationOffset.z
+      );
       for (const particle of this.sparkPool.particles) {
         if (particle.alive) {
           particle.position.x += renderTranslationOffset.x;
@@ -1622,27 +1684,58 @@ export class WastelandSceneRenderer {
       }
     });
 
-    this.simulation.on('enemyDamaged', ({ enemy, position }) => {
-      this.spawnSparkBurst(
-        { x: position.x, y: enemy.isBoss ? 1.8 : 1.2, z: position.z },
-        0xffa828,
-        0x36d8ff,
-        enemy.isBoss ? 28 : 20,
-        6.5
-      );
-      this.addCameraShakeTrauma(enemy.isBoss ? 0.36 : 0.26);
+    this.simulation.on('enemyDamaged', ({ enemy, position, wasFrontShieldDeflect, isWeakBackHit }) => {
+      const hitPos = { x: position.x, y: enemy.isBoss ? 1.8 : 1.2, z: position.z };
+      const visual = this.enemyVisuals.get(enemy.spawnId);
+      // 独立受击闪白（仅闪中弹单位，严禁串闪同图集其他单位）
+      visual?.weatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.45 : 1.0);
+      visual?.formaWeatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.45 : 1.0);
+
+      if (wasFrontShieldDeflect) {
+        // MK-4 正面重钢板：走冷铁跳弹碎屑（与有效命中金橙火花视觉区分）
+        this.sharedVfxPool?.emitDeflectZeroDamage({ position: hitPos, normal: { x: 0, y: 0.4, z: 1 } });
+      } else {
+        this.spawnSparkBurst(
+          hitPos,
+          isWeakBackHit ? 0xffe86b : 0xffa828,
+          0x36d8ff,
+          enemy.isBoss || isWeakBackHit ? 28 : 20,
+          6.5
+        );
+        if (isWeakBackHit || enemy.isBoss) {
+          this.sharedVfxPool?.emitPartBreakBurst({ position: hitPos });
+        }
+      }
+      this.addCameraShakeTrauma(enemy.isBoss ? 0.36 : wasFrontShieldDeflect ? 0.14 : 0.26);
     });
 
     this.simulation.on('enemyDied', ({ enemy, position }) => {
-      this.spawnSparkBurst(
-        { x: position.x, y: 1.2, z: position.z },
-        0xff5518,
-        0xffe46b,
-        enemy.isBoss ? 44 : 28,
-        8.2
-      );
+      const hitPos = { x: position.x, y: 1.2, z: position.z };
+      this.spawnSparkBurst(hitPos, 0xff5518, 0xffe46b, enemy.isBoss ? 44 : 28, 8.2);
       this.spawnGroundShockwaveRing(position, 0xff6228, enemy.isBoss ? 6.4 : 4.2);
+      this.sharedVfxPool?.emitPartBreakBurst({ position: hitPos });
+      this.sharedVfxPool?.emitDamageSmoke({ position: hitPos, anchorKey: enemy.spawnId });
       this.addCameraShakeTrauma(enemy.isBoss ? 0.65 : 0.44);
+    });
+
+    this.simulation.on('mechStateChanged', ({ isPilotingMech }) => {
+      this.sharedVfxPool?.emitMechDeployPillar({
+        position: { ...this.simulation.player.position },
+        isMount: Boolean(isPilotingMech),
+      });
+    });
+
+    this.simulation.on('livingPropInteracted', ({ prop, position }) => {
+      const pos = { x: position.x, y: (position.y || 0) + 0.9, z: position.z };
+      if (prop.effectKind === 'gong_chime') {
+        this.spawnGroundShockwaveRing(position, 0xd8a24a, 3.8);
+        this.spawnSparkBurst(pos, 0xffe08a, 0xd8a24a, 14, 4.2);
+        this.addCameraShakeTrauma(0.16);
+      } else if (prop.effectKind === 'bread_meal') {
+        this.spawnSparkBurst(pos, 0xff9a38, 0xffe28a, 16, 3.5);
+      } else if (prop.effectKind === 'herb_heal') {
+        this.spawnSparkBurst(pos, 0x67b26f, 0xbef5c4, 14, 3.2);
+      }
     });
 
     this.simulation.on('playerDamaged', ({ position }) => {
@@ -1719,14 +1812,14 @@ export class WastelandSceneRenderer {
     });
 
     this.simulation.on('barrelExploded', ({ position }) => {
-      this.spawnSparkBurst(
-        { x: position.x, y: (position.y || 0) + 1.0, z: position.z },
-        0xff5518,
-        0xffd24a,
-        42,
-        8.8
-      );
+      const blastPos = { x: position.x, y: (position.y || 0) + 1.0, z: position.z };
+      this.spawnSparkBurst(blastPos, 0xff5518, 0xffd24a, 42, 8.8);
       this.spawnGroundShockwaveRing(position, 0xff5a1f, 6.5);
+      this.sharedVfxPool?.emitAmmoHit({
+        ammoType: 'HE',
+        origin: { x: blastPos.x, y: blastPos.y + 0.5, z: blastPos.z },
+        target: blastPos,
+      });
       this.addCameraShakeTrauma(0.55);
     });
   }
@@ -1796,13 +1889,14 @@ export class WastelandSceneRenderer {
     );
     this.playerFlashlight.target.updateMatrixWorld();
 
-    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开、东门解锁、15 处容器与 NPC 真实待机动画
+    // 3) 驱动钢骨村屋顶消隐、防爆门/暗门旋开、东门解锁、15 处容器、动态篝火微粒与 NPC 真实待机动画
     if (this.steelboneVillageHandle) {
       this.steelboneVillageHandle.updateVisuals(
         this.elapsedSeconds,
         this.simulation,
         atmosphere,
-        deltaSeconds
+        deltaSeconds,
+        this.sharedVfxPool
       );
     }
 
@@ -2058,6 +2152,8 @@ export class WastelandSceneRenderer {
       visual.root.rotation.x = 0;
       visual.root.position.set(enemy.position.x, 0, enemy.position.z);
       visual.root.rotation.y = enemy.facingYawRadians;
+      visual.weatheringController?.update(deltaSeconds);
+      visual.formaWeatheringController?.update(deltaSeconds);
 
       if (visual.boneActor) {
         const isChasing = enemy.state === ENEMY_COMBAT_STATES.CHASE;
@@ -2236,6 +2332,12 @@ export class WastelandSceneRenderer {
         slot.material.uniforms.uOpacity.value = Math.pow(1 - progress, 1.45) * 0.86;
       }
     }
+
+    // 同步推进 FTEngine v0.0.1.9 SharedVfxPool（全预分配零运行时分配）
+    if (this.sharedVfxPool && this.sharedVfxMount) {
+      this.sharedVfxPool.update(deltaSeconds);
+      this.sharedVfxMount.sync();
+    }
   }
 
   updateCameraWithMicroShake(deltaSeconds) {
@@ -2315,6 +2417,9 @@ export class WastelandSceneRenderer {
           }
         : null,
       boneTextureSummary: this.syntyCatalog.getBoneTextureSummary(),
+      vfxPoolAudit: this.sharedVfxMount?.getMemoryAudit?.() || null,
+      vfxPoolStats: this.sharedVfxPool?.getStats?.() || null,
+      gpuDrivenProbe: this.gpuDrivenProbe || null,
       lightingSnapshot: {
         sunIntensity: this.sunLight.intensity,
         hemiIntensity: this.hemisphereLight.intensity,

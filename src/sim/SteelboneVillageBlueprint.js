@@ -895,7 +895,8 @@ export const STEELBONE_OPTICS_TARGETS = Object.freeze([
     targetId: 'spot_zhangyuan_party',
     label: '东废墟蹒跚旅行者（张远一行三人）',
     threatTag: 'traveler',
-    localPosition: Object.freeze({ x: 168, y: 1.4, z: 30 }),
+    // SP-21：同步北移至 (168, 1.4, 38)，与东废墟三人剪影重合且彻底绕开东门门柱，B05 全哨台 5× 视野零遮挡
+    localPosition: Object.freeze({ x: 168, y: 1.4, z: 38 }),
     narrativeHint: '【发现旅行者】林川：「来人了。三个，没带家伙，怀里抱着个娃。」王大爷：「放进栅栏口，叫陈姐！」请下塔汇合！',
   }),
 ]);
@@ -909,6 +910,101 @@ export const STEELBONE_MEMORIAL_POINT = Object.freeze({
   localPosition: Object.freeze({ x: 50.0, y: 0, z: 86.2 }),
   interactRadiusMeters: 3.0,
 });
+
+/**
+ * v0.2.2.0 钢骨村 4 件烟火气共用 Forma 小件（严格遵守 Prefab 第 20 条规范：每件自带碰撞体 AABB、程序化回退与轻量正典彩蛋交互）。
+ */
+export const STEELBONE_LIVING_PROPS = Object.freeze([
+  Object.freeze({
+    propId: 'PROP_WARNING_GONG',
+    displayName: '王大爷车牌警戒锣',
+    formaKey: 'formaWarningGong',
+    interactPrompt: '[E] 敲响王大爷车牌警戒锣',
+    localPosition: Object.freeze({ x: 69.4, y: 0, z: 28.0 }),
+    rotationY: -Math.PI * 0.5,
+    interactRadiusMeters: 2.6,
+    colliderBox: Object.freeze({
+      id: 'living_prop_warning_gong',
+      minX: 69.05,
+      maxX: 69.75,
+      minY: 0,
+      maxY: 1.55,
+      minZ: 27.4,
+      maxZ: 28.6,
+    }),
+    effectKind: 'gong_chime',
+    narrativeTitle: '车牌警戒锣',
+    // SP-23：文案数值与真实恢复量 +25 严格一致
+    narrativeMessage: '旧车牌焊成的村口警钟发出沉闷回响——王大爷摆手：「非敌袭别乱敲，省得吓着里头的娃！」（精力恢复 +25）',
+    tone: 'warning',
+  }),
+  Object.freeze({
+    propId: 'PROP_HERB_RACK',
+    displayName: '陈姐诊所晒药架',
+    formaKey: 'formaHerbRack',
+    interactPrompt: '[E] 检查陈姐晒药架（草药包补给）',
+    localPosition: Object.freeze({ x: 36.6, y: 0, z: 34.4 }),
+    rotationY: 0,
+    interactRadiusMeters: 2.6,
+    colliderBox: Object.freeze({
+      id: 'living_prop_herb_rack',
+      minX: 35.95,
+      maxX: 37.25,
+      minY: 0,
+      maxY: 1.65,
+      minZ: 34.05,
+      maxZ: 34.75,
+    }),
+    effectKind: 'herb_heal',
+    narrativeTitle: '陈姐晒药架',
+    narrativeMessage: '捆着苦艾与防辐射草药：陈姐留话「外头擦伤先按住出血点，别拿脏布缠！」（生命恢复 +25）',
+    tone: 'safe',
+  }),
+  Object.freeze({
+    propId: 'PROP_BREAD_OVEN',
+    displayName: '丁兰广场烤饼炉',
+    formaKey: 'formaBreadOven',
+    interactPrompt: '[E] 检查丁兰烤饼炉（温热杂粮饼）',
+    localPosition: Object.freeze({ x: 44.2, y: 0, z: 50.2 }),
+    rotationY: 0.45,
+    interactRadiusMeters: 2.6,
+    colliderBox: Object.freeze({
+      id: 'living_prop_bread_oven',
+      minX: 43.8,
+      maxX: 44.6,
+      minY: 0,
+      maxY: 1.8,
+      minZ: 49.8,
+      maxZ: 50.6,
+    }),
+    effectKind: 'bread_meal',
+    narrativeTitle: '丁兰烤饼炉',
+    narrativeMessage: '油桶炉膛留着暗红炭火与焦香麦饼：「带上两块干粮，北边风硬，别空腹赶路。」（生命 +15 · 精力 +30）',
+    tone: 'safe',
+  }),
+  Object.freeze({
+    propId: 'PROP_SCOPE_TRIPOD',
+    displayName: 'B05 哨塔望远镜三脚架',
+    formaKey: 'formaScopeTripod',
+    interactPrompt: '[E] 借用哨塔三脚架望远镜远眺',
+    localPosition: Object.freeze({ x: 78.6, y: 3.56, z: 29.0 }),
+    rotationY: Math.PI * 0.5,
+    interactRadiusMeters: 2.5,
+    colliderBox: Object.freeze({
+      id: 'living_prop_scope_tripod',
+      minX: 78.2,
+      maxX: 79.0,
+      minY: 3.56,
+      maxY: 5.09,
+      minZ: 28.6,
+      maxZ: 29.4,
+    }),
+    effectKind: 'optics_tripod',
+    narrativeTitle: '哨塔三脚架望远镜',
+    narrativeMessage: '三脚架已稳固对准东废墟走廊，按 [Z] 切 5× 变焦、[F] 标定东侧远景目标！',
+    tone: 'rare',
+  }),
+]);
 
 /**
  * 村外 4 区块（1,0 公路 / 2,0 青岩西 / 2,1 白河断桥 / -1,0 西郊废铁沟）三层 POI 去单一化配置。

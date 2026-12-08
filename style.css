@@ -210,9 +210,99 @@ body,
   text-align: center;
 }
 
+/* SP-18 / GD-GW-MVP-001：紧凑目标方向指南针条（实时箭头旋转 + 距离 + 建筑/目标名，新手零迷路） */
+.objective-compass {
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(390px, calc(100vw - 700px));
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+  border-color: rgba(216, 162, 74, 0.72);
+  background: rgba(16, 18, 20, 0.88);
+  z-index: 22;
+}
+
+.compass-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #f6d57a;
+  flex-shrink: 0;
+  transition: transform 0.08s linear;
+}
+
+.compass-bearing {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #f6d57a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.compass-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ft-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* SP-16：普通敌兵锁定/受击目标血条（桌面端位于底部中央与 Boss 血条互斥互补，绝不与顶部叙事字幕重叠） */
+.enemy-target-bar {
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, calc(100vw - 48px));
+  padding: 6px 12px 8px;
+  pointer-events: none;
+  border-color: #c75146;
+  z-index: 26;
+}
+
+.enemy-target-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.enemy-target-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe2b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.enemy-target-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  background: rgba(216, 162, 74, 0.22);
+  border: 1px solid #d8a24a;
+  color: #ffe28c;
+  flex-shrink: 0;
+}
+
+.enemy-target-track {
+  height: 15px;
+}
+
+.enemy-target-track .bar-label {
+  font-size: 10px;
+}
+
 /* 顶部非阻塞叙事/事件字幕条（SP-09：高对比深底清晰文字，消除手机端淡出白雾底感） */
 .narrative-subtitle {
-  top: calc(74px + env(safe-area-inset-top, 0px));
+  top: calc(100px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   max-width: min(560px, calc(100vw - 32px));
@@ -317,6 +407,22 @@ body,
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* SP-16：开发者调试与传送抽屉（默认折叠，点击「调试 ▾」按需展开） */
+.debug-actions-drawer {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(156, 136, 104, 0.45);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.debug-toggle-btn {
+  margin-left: auto;
+  color: #cfc6b4;
+  border-color: #6b6459;
 }
 
 .apoc-mini-btn {
@@ -642,6 +748,8 @@ body,
 #game-root.optics-active .economy-panel,
 #game-root.optics-active .weapon-panel,
 #game-root.optics-active .region-banner,
+#game-root.optics-active .objective-compass,
+#game-root.optics-active .enemy-target-bar,
 #game-root.optics-active .narrative-subtitle,
 #game-root.optics-active .loot-toast,
 #game-root.optics-active .scavenge-prompt,
@@ -801,12 +909,17 @@ body,
     padding: 7px 18px;
   }
 
+  .objective-compass {
+    top: calc(136px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 32px);
+  }
+
   .region-title {
     font-size: 15px;
   }
 
   .narrative-subtitle {
-    top: calc(140px + env(safe-area-inset-top, 0px));
+    top: calc(172px + env(safe-area-inset-top, 0px));
   }
 }
 
@@ -873,19 +986,32 @@ body,
   .mech-status,
   .perf-metrics,
   .quick-actions-row,
+  .debug-actions-drawer,
   .weapon-panel,
   .world-carry {
     display: none;
   }
 
-  /* SP-02：手机端保留紧凑单行任务目标胶囊，不藏任务且零遮挡、零横向溢出 */
+  .objective-compass {
+    top: calc(120px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 20px);
+    padding: 3px 10px;
+  }
+
+  .enemy-target-bar {
+    top: calc(152px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: min(260px, calc(100vw - 24px));
+  }
+
+  /* SP-02 & SP-19：手机端保留紧凑单行任务目标胶囊，下移至 86px 与左顶 .vitals-panel(底80px) 留足 6px 净距，零重叠零横向溢出 */
   .prologue-tracker {
     display: flex;
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
-    top: calc(74px + env(safe-area-inset-top, 0px));
+    top: calc(86px + env(safe-area-inset-top, 0px));
     left: calc(10px + env(safe-area-inset-left, 0px));
     right: calc(10px + env(safe-area-inset-right, 0px));
     width: auto;
@@ -911,18 +1037,18 @@ body,
   }
 
   .region-banner {
-    top: calc(112px + env(safe-area-inset-top, 0px));
+    top: calc(150px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 20px);
-    padding: 5px 14px;
+    padding: 4px 12px;
   }
 
   .region-title {
-    font-size: 13px;
+    font-size: 12px;
     letter-spacing: 0.4px;
   }
 
   .narrative-subtitle {
-    top: calc(150px + env(safe-area-inset-top, 0px));
+    top: calc(184px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 20px);
     padding: 6px 10px;
     flex-direction: column;

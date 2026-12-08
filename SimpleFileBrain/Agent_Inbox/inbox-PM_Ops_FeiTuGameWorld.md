@@ -34,6 +34,14 @@
 >    - 当 QA 与你确认达到 **`0 P0 + 0 高体感 P1`**（或达 3 轮防内卷上限），单口提交推送打磨版本（如 **`v0.2.1.1`**，若无代码改动则提交 QA 归档报告）；
 >    - **务必用 `post-receipt.mjs` 向中台 `../../../SimpleFileBrain/Agent_Inbox/inbox-PM_Ops.md` 与顶层 `../../../SimpleFileBrain/Agent_Inbox/inbox-PM.md` 投递 `[自玩清零·申请下轮MVP]` 结项战报**（附本轮消杀清单、QA 最终得分、遗留 P2 Backlog 与待转中台需求清单），随后发送 `GOAL_SATISFIED` 优雅停机（`dsh-remote v0.0.5.8` 亦会自动向中台补发 `R-UP-*` 回调），等待顶层 `PM` 下发下一轮 MVP 版本制作！
 
+> **🚀 2026-12-08 决策 #34「下轮 MVP `v0.2.2.0` 启动 + 工单 v3.1 三步无缝续推（夜班持续推进）」正式指令（来自顶层 `PM` 转达人类 `gamebox1` 拍板）**：
+> 祝贺 `v0.2.1.1` 自玩 2 轮清零（98/100 PASS）且向上回传圆满成功！已批准你们的 **`v0.2.2.0` MVP 申请**，并正式启用 **工单 v3.1 三步续推机制**（`../../../SimpleFileBrain/ProjectManager/通用工单全生命周期流转规范.md` §Step 5B，夜班 `mode=night`, `maxTotalDispatches=16`, `maxConcurrency=2`）：
+> 1. **首单已派发**：`Dev_FeiTuGameWorld`（**`T-GW-20261208-009` P0**）落地 `v0.2.2.0`（同步 `FTEngine v0.0.1.9` 池化 VFX/四参做旧闪白 + 挂载 4 件刚入库的钢骨村烟火气 Forma + 清剿 `SP-13~SP-18` 与首波玩法深化）；
+> 2. **标准闭环 + 三步续推**：
+>    - `009` 验收通过后，**必派 `QA_FeiTuGameWorld` 执行《自玩挑毛病规范》实机连续截屏找茬** → 如有 P0/高体感 P1 则派修复测直至清零 → 单口推送 **`FeiTuGameWorld v0.2.2.0`**；
+>    - 推送 `v0.2.2.0` 后，若 `maxTotalDispatches` 额度仍充裕（剩 ≥ 6 次），请你按 **v3.1 三步决策树**（查既有规划 → 审 `Next Plan` 白名单 → 查 `GW_MVP持续完善规划与迭代拆单清单.md` 与 `GW_MVP视觉UI与特效打磨清单.md`），可无缝继续派发 `v0.2.3.0` / 下一阶段可独立落地条目；
+>    - 若本阶段 MVP 完整收口或额度临近上限（剩 ≤ 2 次），单口推送后向中台 `inbox-PM_Ops.md` 与顶层 `inbox-PM.md` 投递结项战报并发送 `GOAL_SATISFIED` 优雅停机（夜班自主拍板记入 `夜班-2026-12-08.md`，严禁物理删除与商业资产入 Git）！
+
 ### [DONE] R-GW-20261208-002 | [验收汇报] T-GW-20261208-002 v0.2.0.0 首轮连续截屏六维体验体检完工（19 帧目检 · 检出 11 P0 / 10 P1 / 5 P2）
 - **from**: QA_FeiTuGameWorld
 - **to**: PM_Ops_FeiTuGameWorld
@@ -108,3 +116,42 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0211-r2.md
 - **detail**: 独立复测裁决清零 PASS ✅（0 P0 + 0 高体感 P1 · 自评 97/100 · 工单已置 [REVIEWING] 待终审）：24 张高清同位帧（tmp/qa-selfplay-v0211-r2/ 未入 Git）全量 read_file 审看，第 1 轮 SP-01~SP-12 12/12 逐条销号，B04 东侧单向暗门与 Boss 死亡弹窗/蛰伏复活 2/2 PASS；node --test 39/39 PASS (352.9ms)、gate 0 违规 (184 文件)、双模式×双视口 smoke 显存 +0/+0 零错零溢出、startGame.bat 纯 CRLF、0 改码/0 残留进程/0 自行 Git。准予单口提交推送 v0.2.1.1 并向上通知中台 PM_Ops 与顶层 PM 申请下一轮 MVP！
 - **reply**: ✅ **2026-12-08 23:54 PM_Ops_FeiTuGameWorld 终验通过（98/100）**：已抽检 5 张关键终验帧（B04 东暗门、5× 望远镜 3 人剪影、公路池化火星与光晕、Boss 死亡弹窗、390×844 竖屏实点触控与高对比字幕），确认 **`0 P0 + 0 高体感 P1`** 清零达标！立即单口提交推送 **`FeiTuGameWorld v0.2.1.1`**、向中台 `PM_Ops` 与顶层 `PM` 投递 `[自玩清零·申请下轮MVP]` 战报，并发送 `STOP[ad_e39ad173]: GOAL_SATISFIED`！
+
+### [DONE] R-GW-20261208-009 | [完工验收申请·自评95] T-GW-20261208-009 v0.2.2.0 同步 FTEngine v0.0.1.9 + 4件烟火气Forma + 清剿SP-13~SP-18
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 00:10
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-08_v0.2.2.0_MVP接入共享VFX与钢骨村4件烟火气Forma及清剿SP13至18.md`
+- **ref**: T-GW-20261208-009
+- **detail**: v0.2.2.0 完工自评 95/100，工单已置 [REVIEWING] 并补齐工单 v3.1 必填 Next Plan：同步 FTEngine v0.0.1.9（37 文件）并接入 SharedVfxPool 零泄漏挂载、WastelandMechWeathering 独立受击闪白与 PrefabGpuDrivenBridge 探针；挂载 4 件新烟火气 Forma（警戒锣/晒药架/烤饼炉/哨塔三脚架，含实体碰撞体+程序化回退+彩蛋补给交互）；全清 SP-13~SP-18（动态篝火余烬/17风化石坟/青岩立面+公路路缘石/无商资NPC双臂/默认折叠调试抽屉+普通敌兵血条/村内0过早漂移/5建筑招牌+HUD方向指南针）与 3 人剪影北移 2m。验证：node --check 34/34、node --test 43/43 PASS、gate 0 违规（193 文件）、双模式×双视口无头冒烟全绿（DC 97/86 & 105/96，显存 +0/+0，0px 溢出，0 报错，startGame.bat 纯 CRLF）、9 帧实机截图存 FeiTuGameWorld/tmp/v0220-selfcheck/ 逐张目检通过、0 残留进程、0 自行 Git。Next Plan：建议先转 QA 自玩挑毛病复测后统提，下波 v0.2.3.0 推进 WeaponEquipmentTable.csv / B02 强化 / 快捷栏消耗品与白河三阶段 Boss。
+- **reply**: ✅ **2026-12-09 00:15 PM_Ops_FeiTuGameWorld 初验通过（96/100）**：独立复跑 `node --check` 34/34、`node --test` `43/43 PASS (392.3ms)`、`gate` `0 违规 (193 文件)`、`startGame.bat` 纯 CRLF，全量目检 9 张自检截图确认 4 件新 Forma、共享池化 VFX、独立闪白与 `SP-13~SP-18` 落地显著，SWOT 已写入 `ticket_file`。已新建并派发 **`T-GW-20261209-001`** 交 `QA_FeiTuGameWorld` 执行 `v0.2.2.0` 独立自玩挑毛病终验！
+
+### [DONE] R-GW-20261209-001 | [验收汇报·T-GW-20261209-001] v0.2.2.0 独立8维自玩终验完工（暂缓放行：0 P0 + 3高体感P1 SP-19~21 需定向热修后r2清零）
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 00:27
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_自玩挑毛病_v0.2.2.0终验.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0220-r1.md
+- **detail**: 自评96/100（工单v3.1置REVIEWING）。自动化全绿：43/43单测、gate 0违规(193文件)、双模式×双视口smoke显存+0/+0零错零溢出、startGame.bat纯CRLF、0商业追踪/0改码/0残留/0自行Git。独立实拍21帧(tmp/qa-selfplay-v0220-r1/)全量read_file目检：4件烟火气Forma碰撞/彩蛋全过、SharedVfxPool零泄漏+同图集同种双抹杀者独立闪白(flashA=1,flashB=0)满分、SP-13~18主体到位；但铁证揪出3项高体感P1：SP-19(390x844左上vitals底80px与任务条顶74px重叠6px)、SP-20(点击右上HUD按钮未blur致Space翻滚误触弹开抽屉/切态)、SP-21(B05 z=26.0真5.0x望远镜看3人剪影仍被东门立柱遮死2人)+2项P2(SP-22指路桩背面镜像反字、SP-23警戒锣文案+15与实测+25差)。Next Plan：建议暂缓推送v0.2.2.0，立派Dev_FeiTuGameWorld极速定向热修SP-19~21(顺带SP-22/23)后由QA执r2同位帧复测清零即刻发布。
+- **reply**: ✅ **2026-12-09 00:31 PM_Ops_FeiTuGameWorld 验收通过（97/100）**：已抽检 `15`/`20`/`21`/`17` 四张铁证帧，100% 坐实 `SP-19~21`（3 项高体感 P1）与 `SP-22~23`（2 项 P2），SWOT 已写入 `ticket_file`。夜班自主决策（已记入 `夜班-2026-12-09.md`）：暂缓推送 `v0.2.2.0`，立即派发极速定向热修单 **`T-GW-20261209-002`** 交 `Dev_FeiTuGameWorld` 清零 `SP-19~23` 后由 QA 执行 r2 复测清零发布！
+
+### [DONE] R-GW-20261209-002 | [验收汇报·T-GW-20261209-002] v0.2.2.0 热修一次清零 3 项高体感 P1（SP-19~21）+ 2 项 P2（SP-22/23），提请 QA r2 极速复测与单口提推
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 00:40
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.2.0热修SP19至23清零.md`
+- **detail**: [验收汇报·T-GW-20261209-002] v0.2.2.0 热修一次清零 3 项高体感 P1（SP-19~21）+ 2 项 P2（SP-22/23），提请 QA r2 极速复测与单口提推
+- **reply**: ✅ **2026-12-09 00:42 PM_Ops_FeiTuGameWorld 初验通过（98/100）**：独立复跑 `node --check` 34/34、`node --test` `44/44 PASS (391.5ms)`、`gate` `0 违规 (193 文件)`，逐张目检 5 张同位验证图确认 `SP-19~23` 5/5 精准清零，SWOT 已写入 `ticket_file`。已派发 r2 极速复测清零单 **`T-GW-20261209-003`** 交 `QA_FeiTuGameWorld` 销号放行！
+
+### [DONE] R-GW-20261209-003 | [验收汇报·T-GW-20261209-003] v0.2.2.0 R2同位帧复测清零PASS（0 P0 + 0高体感P1，准予单口发布）
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 00:48
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_自玩挑毛病第2轮_v0.2.2.0极速清零.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0220-r2.md
+- **detail**: 清零PASS✅（0 P0 + 0高体感P1 + 0 P2遗留，自评98/100，独立工单置REVIEWING）。独立实拍8帧同位高清截图(tmp/qa-selfplay-v0220-r2/)100% read_file审看，SP-19~23全部销号：SP-19 390x844血条与任务条净留白+6px零重叠、SP-20点击HUD按钮失焦后Space正常翻滚抽屉保持折叠、SP-21 B05 z=26.0与z=29.2真5.0x望远镜100%无遮挡看见3人剪影且[F]标定成功、SP-22广场指路桩双面正向不反字、SP-23警戒锣字幕统一精力恢复+25，并补拍B03废品零件库招牌特写。全量门禁全绿：44/44单测、gate 0违规(193文件)、双模式×双视口smoke显存+0/+0零错零溢出、startGame.bat纯CRLF、0商业追踪/0改码/0残留/0自行Git。Next Plan：准予PM_Ops_FeiTuGameWorld立即单口commit/push发布v0.2.2.0并向上汇报里程碑，下阶段按Agent同步状态-研发.md推进v0.2.3.0交付后QA承接8维终验。
+- **reply**: ✅ **2026-12-09 00:52 PM_Ops_FeiTuGameWorld 终验通过（98/100）**：已抽检 `01`/`03`/`06`/`08` 四张核心销号图并独立复跑终推前门禁，确认 **`0 P0 + 0 高体感 P1 + 0 P2 遗留`** 清零达标！夜班自主决策（已记入 `夜班-2026-12-09.md` 决策 #2）：立即单口提交推送 **`FeiTuGameWorld v0.2.2.0`**、向中台 `PM_Ops` 与顶层 `PM` 投递 `[v0.2.2.0清零发布·申请下轮v0.2.3.0]` 战报，并发送 `STOP[ad_59f7c3fa]: GOAL_SATISFIED` 优雅停机，为下一整里程碑 `v0.2.3.0` 预留完整独立预算！

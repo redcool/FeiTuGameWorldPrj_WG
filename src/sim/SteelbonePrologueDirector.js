@@ -235,11 +235,76 @@ export function createSteelbonePrologueDirector(worldSave) {
     }
   }
 
+  /**
+   * 返回当前学习关/启程阶段的 3D 目标导引锚点（供 HUD 方向罗盘与距离提示零迷路引导，SP-18 / GD-GW-MVP-001）。
+   */
+  function getActiveObjectiveWaypoint() {
+    switch (stage) {
+      case PROLOGUE_STAGES.STAGE_1_EXPLORE_LOOT:
+        return {
+          buildingTag: 'B01',
+          label: 'B01 周村长棚屋 · 防爆门',
+          logicalPosition: { x: 50, y: 0, z: 60 },
+        };
+      case PROLOGUE_STAGES.STAGE_2_TALK_LOADOUT:
+        return {
+          buildingTag: 'B02',
+          label: 'B02 罗拓修械棚',
+          logicalPosition: { x: 32, y: 0, z: 52 },
+        };
+      case PROLOGUE_STAGES.STAGE_3_ROLL_COMBAT:
+        return {
+          buildingTag: 'B03',
+          label: 'B03 废品库外院（演练探测犬）',
+          logicalPosition: { x: 82.5, y: 0, z: 42 },
+        };
+      case PROLOGUE_STAGES.STAGE_4_CLIMB_OPTICS:
+        return !completedActions.climbTower
+          ? {
+              buildingTag: 'B05',
+              label: 'B05 哨塔锈蚀铁梯',
+              logicalPosition: { x: 70.65, y: 0, z: 29.2 },
+            }
+          : {
+              buildingTag: 'B05 塔顶',
+              label: '东废墟方向 [V] 望远镜标定',
+              logicalPosition: { x: 168, y: 1.4, z: 38 },
+            };
+      case PROLOGUE_STAGES.STAGE_5_ARRIVAL_DEPART:
+        if (!worldSave.flags.FLAG_SHITOU_RESCUED) {
+          return {
+            buildingTag: '东村口',
+            label: '东门 · 张远与灰瞳石头',
+            logicalPosition: { x: 85.6, y: 0, z: 25.2 },
+          };
+        }
+        if (!worldSave.flags.FLAG_OILCLOTH_RECEIVED) {
+          return {
+            buildingTag: 'B01',
+            label: 'B01 门前 · 周村长',
+            logicalPosition: { x: 52.8, y: 0, z: 58.6 },
+          };
+        }
+        return {
+          buildingTag: '村后石坟',
+          label: '林烈石碑（17 座石坟）',
+          logicalPosition: { x: 50, y: 0, z: 86.2 },
+        };
+      default:
+        return {
+          buildingTag: '废墟公路',
+          label: '东出村口 · 废墟公路与白河断桥',
+          logicalPosition: { x: 148, y: 0, z: 50 },
+        };
+    }
+  }
+
   function getSnapshot() {
     const doneCount = Object.values(completedActions).filter(Boolean).length;
     return {
       stage,
       objectiveText: getObjectiveSummary(),
+      activeWaypoint: getActiveObjectiveWaypoint(),
       completedActions: { ...completedActions },
       completedActionCount: doneCount,
       totalActionCount: 7,
@@ -261,6 +326,7 @@ export function createSteelbonePrologueDirector(worldSave) {
     recordTowerClimbed,
     recordOpticsSpot,
     recordMemorialSalute,
+    getActiveObjectiveWaypoint,
     getSnapshot,
   };
 }

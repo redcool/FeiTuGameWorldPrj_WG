@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.2.1.1)</title>
+  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.2.2.0)</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
@@ -55,9 +55,30 @@
       <div id="hud-prologue-objective" class="prologue-objective">① 推开 B01 周村长棚屋防爆门并搜刮应急补给箱 [E]</div>
     </section>
 
-    <!-- 顶部中央：轻魂类探索区域横幅 -->
+    <!-- 顶部中央：轻魂类探索区域横幅 + 目标方向指南针（SP-18 / GD-GW-MVP-001）+ 常规敌兵锁敌血条（SP-16） -->
     <section id="hud-region-banner" class="apoc-panel region-banner">
       <div id="hud-region-title" class="region-title">钢骨村 · 03 号掩体聚落区</div>
+    </section>
+
+    <div id="hud-objective-compass" class="apoc-panel objective-compass" aria-live="polite">
+      <span id="hud-compass-arrow" class="compass-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <polygon points="12,2 20,20 12,15 4,20" />
+        </svg>
+      </span>
+      <span id="hud-compass-bearing" class="compass-bearing">正前 · 10m</span>
+      <span id="hud-compass-label" class="compass-label">B01 周村长棚屋 · 防爆门</span>
+    </div>
+
+    <section id="hud-enemy-target-bar" class="apoc-panel enemy-target-bar hidden" aria-live="polite">
+      <div class="enemy-target-header">
+        <span id="hud-enemy-target-name" class="enemy-target-name">敌方单位</span>
+        <span id="hud-enemy-target-badge" class="enemy-target-badge">锁定</span>
+      </div>
+      <div class="bar-track enemy-target-track">
+        <div id="hud-enemy-target-fill" class="bar-fill health-fill" style="width: 100%"></div>
+        <span id="hud-enemy-target-hp" class="bar-label">60 / 60</span>
+      </div>
     </section>
 
     <!-- 顶部非阻塞叙事/事件字幕条 -->
@@ -89,6 +110,10 @@
           <span id="btn-toggle-mute-label">音效</span>
         </button>
         <button id="btn-toggle-optics" class="apoc-mini-btn accent" type="button">望远镜</button>
+        <button id="btn-toggle-debug-drawer" class="apoc-mini-btn debug-toggle-btn" type="button" aria-expanded="false">调试 ▾</button>
+      </div>
+      <!-- SP-16：开发者调试与传送按钮默认折叠收纳，保持主玩家经济面板清爽聚焦 -->
+      <div id="debug-actions-drawer" class="debug-actions-drawer hidden">
         <button id="btn-mech-arena" class="apoc-mini-btn" type="button">演武场</button>
         <button id="btn-warp-shelter" class="apoc-mini-btn" type="button">钢骨村</button>
         <button id="btn-warp-highway" class="apoc-mini-btn" type="button">废墟公路</button>

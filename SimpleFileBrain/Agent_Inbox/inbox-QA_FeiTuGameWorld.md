@@ -41,3 +41,21 @@
 - **completed_at**: 2026-12-08 23:46
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-08_自玩挑毛病第2轮_v0.2.1.1复测清零.md`
 - **reply**: **清零 PASS ✅（`0 P0 + 0 高体感 P1` · 准予推送 `v0.2.1.1` 并申请下轮 MVP · 自评 `97/100`，独立工单置 `[REVIEWING]` 待终审）**：独立实拍 24 帧（`tmp/qa-selfplay-v0211-r2/`）全量 `read_file` 审看，`SP-01 ~ SP-12` 12/12 同位帧销号 + B04 单向暗门 & Boss 死亡蛰伏复活 2/2 PASS；`node --test` 39/39 PASS、`gate` 0 违规 (184 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0211-r2.md`，已用 `post-receipt.mjs` 投递 `R-GW-20261208-008`。
+
+### [DONE] T-GW-20261209-001 | [P0·决策#34终验] v0.2.2.0 独立 8 维自玩挑毛病与清零终验（4件烟火气Forma / 共享VFX独立闪白 / SP-13~18 / 双模式双视口）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 00:15
+- **completed_at**: 2026-12-09 00:26
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_自玩挑毛病_v0.2.2.0终验.md`
+- **reply**: 已完工自评（96/100，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 终审）· **裁决：暂缓放行（自动化门禁全绿，但实机揪出 `0 P0 + 3 高体感 P1 + 2 P2` 需极速定向热修后复测清零）**。独立复跑 `43/43` 单测、`gate` 0 违规 (193 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF；实拍 21 张高清截图（`tmp/qa-selfplay-v0220-r1/`）100% `read_file` 目检，确认 4 件新 Forma 碰撞/彩蛋、`SharedVfxPool` 零泄漏与同种同图集双抹杀者独立闪白（`flashA=1, flashB=0`）全绿，但实锤 3 项高体感 P1：`SP-19`（390×844 左上 `vitals` 与任务条 6px 重叠）、`SP-20`（点击右上 HUD 按钮后按 `Space` 翻滚误触按钮弹开抽屉/切态）、`SP-21`（B05 `z=26.0` 真 `5.0×` 望远镜看 3 人剪影仍被东门立柱遮死 2 人）及 2 项 P2（`SP-22` 指路桩背面镜像反字、`SP-23` 警戒锣文案 `+15` vs 实测 `+25`）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0220-r1.md`，0 改码/0 残留/0 自行 Git，已通过 `post-receipt.mjs` 原子投递 `R-GW-20261209-001`（含 `Next Plan`）。
+
+### [DONE] T-GW-20261209-003 | [P0·决策#34 R2清零] v0.2.2.0 同位帧极速复测清零（销号 SP-19~23 + 补拍 B03 招牌 + 发行门禁放行）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 00:42
+- **completed_at**: 2026-12-09 00:48
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_自玩挑毛病第2轮_v0.2.2.0极速清零.md`
+- **reply**: **清零 PASS ✅（`0 P0 + 0 高体感 P1` · 准予单口推送 `v0.2.2.0` · 自评 `98/100`，独立工单置 `[REVIEWING]` 待终审）**：独立实拍 8 张高清同位截图（`tmp/qa-selfplay-v0220-r2/`）100% `read_file` 审看，`SP-19 ~ SP-23` 5/5 铁证销号（`SP-19` `390×844` `+6px` 净留白 0 重叠、`SP-20` 点按钮失焦后 `Space` 翻滚零误触、`SP-21` B05 `z=26.0` & `z=29.2` 真 `5.0×` 3 人剪影 100% 无遮挡+`[F]` 标定成功、`SP-22` 双面正向不反字、`SP-23` 警戒锣「精力恢复 +25」对齐）并补拍 `B03 废品零件库` 招牌；全量复跑 `44/44` 单测、`gate` 0 违规 (193 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 商业追踪/0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0220-r2.md`，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-003`（含 `Next Plan`）。

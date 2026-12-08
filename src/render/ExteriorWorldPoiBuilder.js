@@ -104,7 +104,7 @@ export function buildExteriorChunkPois({
     }
   }
 
-  // 青岩六层残楼骨架（L1）
+  // SP-14：青岩六层残楼骨架（L1）—— 补齐转角承重柱、逐层窗洞深色内凹与残缺楼板挑檐，告别光秃纯灰长方体
   if (poiSpec.l1RuinTower) {
     const t = poiSpec.l1RuinTower;
     queueBox('concrete', sharedMaterials.concrete, {
@@ -115,7 +115,51 @@ export function buildExteriorChunkPois({
       sy: t.height,
       sz: t.depth,
     });
-    // 顶部残缺楼板剪影
+    // 四角外凸结构柱 + 逐层水平挑檐楼板线 + 暗色破碎窗框带（全量合批零新增 DC）
+    for (const sx of [-t.width * 0.5, t.width * 0.5]) {
+      for (const sz of [-t.depth * 0.5, t.depth * 0.5]) {
+        queueBox('darkSteel', sharedMaterials.darkSteel, {
+          x: t.x + sx,
+          y: t.height * 0.5,
+          z: t.z + sz,
+          sx: 0.72,
+          sy: t.height + 0.4,
+          sz: 0.72,
+        });
+      }
+    }
+    for (let floorIdx = 1; floorIdx <= 5; floorIdx += 1) {
+      const fy = floorIdx * 3.1;
+      // 层间混凝土挑檐腰线
+      queueBox('rustMetal', sharedMaterials.rustMetal, {
+        x: t.x,
+        y: fy,
+        z: t.z,
+        sx: t.width + 0.42,
+        sy: 0.28,
+        sz: t.depth + 0.42,
+      });
+      // 西/南立面深色破窗框（面向废墟公路方向最醒目）
+      for (let wIdx = -1; wIdx <= 1; wIdx += 1) {
+        queueBox('darkSteel', sharedMaterials.darkSteel, {
+          x: t.x - t.width * 0.5 - 0.08,
+          y: fy - 1.45,
+          z: t.z + wIdx * 2.8,
+          sx: 0.14,
+          sy: 1.55,
+          sz: 1.45,
+        });
+        queueBox('darkSteel', sharedMaterials.darkSteel, {
+          x: t.x + wIdx * 3.2,
+          y: fy - 1.45,
+          z: t.z - t.depth * 0.5 - 0.08,
+          sx: 1.65,
+          sy: 1.55,
+          sz: 0.14,
+        });
+      }
+    }
+    // 顶部残缺斜塌楼板剪影与外露钢筋
     queueBox('darkSteel', sharedMaterials.darkSteel, {
       x: t.x - t.width * 0.25,
       y: t.height + 1.4,
@@ -124,6 +168,15 @@ export function buildExteriorChunkPois({
       sy: 2.8,
       sz: t.depth * 0.5,
       rz: 0.14,
+    });
+    queueBox('rustMetal', sharedMaterials.rustMetal, {
+      x: t.x + t.width * 0.24,
+      y: t.height + 1.2,
+      z: t.z - 1.5,
+      sx: 0.18,
+      sy: 2.6,
+      sz: 0.18,
+      rz: -0.22,
     });
   }
 
@@ -169,10 +222,50 @@ export function buildExteriorChunkPois({
     reconGlint.position.set(148, 34, -110);
     chunkGroup.add(reconGlint);
 
-    // SP-10：逻辑坐标 (168, 0, 30) 对应区块 1,0 局部 (68, 0, 30) —— 3 名蹒跚接近的废土旅行者（张远 + 随行男流民 + 怀抱婴儿女流民）
+    // v0.2.2.0 热修（SP-21）：北移至区块 1,0 局部 (68, 0, 38)（世界 168, 0, 38）—— 确保 B05 哨台全平台 z∈[25.5,29.5] 5.0× 望远镜均彻底避开东门立柱，完整看清 3 名废土旅行者
     travelerPartyGroup = new THREE.Group();
     travelerPartyGroup.name = 'zhangyuan_distant_party';
-    travelerPartyGroup.position.set(68, 0, 30);
+    travelerPartyGroup.position.set(68, 0, 38);
+
+    // SP-14：废墟公路两侧补齐分段混凝土路缘石、碎石墩与荒野枯草过渡（全量入桶合批，零新增 DC）
+    for (let cx = 8; cx <= 92; cx += 12) {
+      queueBox('concrete', sharedMaterials.concrete, {
+        x: cx,
+        y: 0.14,
+        z: 41.6,
+        sx: 5.2,
+        sy: 0.26,
+        sz: 0.42,
+        ry: ((cx % 24) === 8 ? 0.04 : -0.05),
+      });
+      queueBox('concrete', sharedMaterials.concrete, {
+        x: cx + 4,
+        y: 0.14,
+        z: 58.4,
+        sx: 4.8,
+        sy: 0.26,
+        sz: 0.42,
+        ry: ((cx % 24) === 8 ? -0.05 : 0.04),
+      });
+      queueBox('bunkerGrass', sharedMaterials.bunkerGrass, {
+        x: cx + 2,
+        y: 0.2,
+        z: 39.2,
+        sx: 0.85,
+        sy: 0.4,
+        sz: 0.65,
+        ry: cx * 0.3,
+      });
+      queueBox('bunkerGrass', sharedMaterials.bunkerGrass, {
+        x: cx - 1,
+        y: 0.2,
+        z: 60.8,
+        sx: 0.9,
+        sy: 0.42,
+        sz: 0.7,
+        ry: cx * 0.5,
+      });
+    }
 
     const silhouetteCoatMat = trackMat(
       new THREE.MeshStandardMaterial({ color: 0x3b342d, roughness: 0.9, metalness: 0.05 })

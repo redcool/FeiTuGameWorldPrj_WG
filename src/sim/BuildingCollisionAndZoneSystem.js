@@ -14,6 +14,7 @@ import {
   STEELBONE_BUILDINGS,
   STEELBONE_EAST_EXIT_GATE,
   STEELBONE_EAST_GATE_WINGS,
+  STEELBONE_LIVING_PROPS,
   STEELBONE_PLAZA_OBSTACLES,
 } from './SteelboneVillageBlueprint.js';
 
@@ -197,10 +198,11 @@ export function createBuildingCollisionAndZoneSystem() {
       },
     };
 
-    // 加载广场 Prefab 静态碰撞体与东门南北隔离翼墙（随原点漂移同步平移）
+    // 加载广场 Prefab 静态碰撞体、东门南北隔离翼墙与 4 件烟火气小件碰撞体（随原点漂移同步平移）
     plazaObstaclesRuntime = [
       ...STEELBONE_PLAZA_OBSTACLES.map((obs) => cloneBoxWithOffset(obs, ox, oz)),
       ...STEELBONE_EAST_GATE_WINGS.map((wing) => cloneBoxWithOffset(wing, ox, oz)),
+      ...STEELBONE_LIVING_PROPS.map((prop) => cloneBoxWithOffset(prop.colliderBox, ox, oz)),
     ];
   }
 
@@ -408,6 +410,12 @@ export function createBuildingCollisionAndZoneSystem() {
       if (!atWestRampOpening && !atWestLadderOpening && entityPosition.x < up.minX + margin) {
         entityPosition.x = up.minX + margin;
       }
+      // B05 二层平台专属 Prefab 碰撞体（如三脚架望远镜 minY>=2.5）防穿模
+      for (const plazaObs of plazaObstaclesRuntime) {
+        if ((plazaObs.minY ?? 0) >= 2.2) {
+          resolveCircleVsAabbXZ(entityPosition, radius, plazaObs);
+        }
+      }
       return;
     }
 
@@ -421,9 +429,12 @@ export function createBuildingCollisionAndZoneSystem() {
       resolveCircleVsAabbXZ(entityPosition, radius, eastExitGateRuntime.blockingBox);
     }
 
-    // 2.55) 广场 Prefab 障碍（如篝火石圈）
+    // 2.55) 广场 Prefab 障碍（如篝火石圈、地面烟火气小件与东门翼墙，按 minY/maxY 分层防误撞二层三脚架）
     for (const plazaObs of plazaObstaclesRuntime) {
-      if ((entityPosition.y || 0) < (plazaObs.maxY ?? 2.0)) {
+      const entityY = entityPosition.y || 0;
+      const obsMinY = plazaObs.minY ?? 0;
+      const obsMaxY = plazaObs.maxY ?? 2.0;
+      if (entityY + 1.4 > obsMinY && entityY < obsMaxY) {
         resolveCircleVsAabbXZ(entityPosition, radius, plazaObs);
       }
     }
@@ -799,7 +810,8 @@ export function createBuildingCollisionAndZoneSystem() {
       return false;
     }
     for (const plazaObs of plazaObstaclesRuntime) {
-      if ((plazaObs.maxY - plazaObs.minY) >= 1.5 && isBlockedByBox(plazaObs)) {
+      // 仅对东门隔离翼墙做视线阻断，避免 4 件烟火气交互小件被自身碰撞盒误挡无法弹出交互提示
+      if (plazaObs.id && plazaObs.id.startsWith('east_gate_wing') && isBlockedByBox(plazaObs)) {
         return false;
       }
     }

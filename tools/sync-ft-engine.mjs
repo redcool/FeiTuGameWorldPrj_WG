@@ -1,4 +1,4 @@
-// sync-ft-engine.mjs — 单向同步 FTEngine 跨项目 L3 运行期构件（character-camera-rig / traversal-optics-kit）至 vendor/FTEngine。
+// sync-ft-engine.mjs — 单向同步 FTEngine v0.0.1.9 跨项目 L3 运行期构件（含 vfx-runtime 与 gpu-driven-render）至 vendor/FTEngine。
 // 遵循离线零 CDN、零盘符硬编码纪律，确保独立克隆与跨端打包壳（WebBundlePackager）零断链。
 
 import fs from 'node:fs';
@@ -15,6 +15,8 @@ const SYNC_MODULES = Object.freeze([
   'character-controller',
   'traversal-optics-kit',
   'prefab-assembly',
+  'vfx-runtime',
+  'gpu-driven-render',
 ]);
 
 if (!fs.existsSync(sourceEngineRoot)) {

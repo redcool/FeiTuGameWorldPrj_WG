@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.1.1`** 自玩挑毛病全量消杀完工，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 复测统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.2.0`** MVP 迭代完工，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 复测统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.7`（已离线同步 `character-camera-rig` / `character-controller` / `traversal-optics-kit` / `prefab-assembly` 至 `vendor/FTEngine/`）
+> - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.9`（已离线同步 6 模块 37 文件至 `vendor/FTEngine/`，含 `vfx-runtime` 与 `gpu-driven-render`）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -113,9 +113,16 @@
   2. **10 项高体感 P1 全清（`SP-03 ~ SP-12`）**：相机防穿墙 `minPullbackDistanceMeters` 提至 `1.2m` / `nearHideDistanceMeters` 降至 `0.55m`（B01 靠门转身零隐身）；B03 辐射蟑螂迁入宽道 + 探测犬迁至 `(82.5, 42.0)` 且与村民保持 `>=2.2m` 排斥；东门张远/女流民西退避门柱 + 补齐南北实体混凝土钢筋翼墙；提亮 `formaWatchtower` 烘焙顶点色 + `B05_WEST_LADDER` 北移 `z=29.2` 距西斜坡 `6.0m`；B02 龙门钢架/工业车床台与 B03 三层镂空钢架全量合批替换纯色大块；VFX 全面池化升级为速度拉伸火星线 + 6 槽渐变刀光丝带 + 6 槽柔边冲击波环；望远镜开镜隐藏 `.loot-toast` + 深底 3 行清晰字幕；`1,0` 挂 3 人远景旅行者剪影并南移变电站清视线 + 张远改沧桑皮甲流民外观；背部红披风改 4×8 贴肩曲面 + 翻滚动态收束防穿脊；林烈碑解锁东门后自动隐藏提示且学习进度封口 `7/7`。
   3. **全量验证绿灯**：新增 `tests/SelfPlayV0211Regression.test.mjs`，全仓 `node --check` 33/33 零错、`node --test` **39/39 PASS**、`gate` **0 违规（184 文件）**、正常/`--no-commercial` 双模式 × 双视口无头冒烟全绿（DC `88/80` & `97/90`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 纯 CRLF），12 张实机对比截图落盘 `tmp/v0211-selfcheck/` 逐张目检通过，0 残留进程，0 自行 Git。
 
-## 3. 下一步计划（`v0.2.2.0+` 演进待命）
+- **`v0.2.2.0`（2026-12-09 工单 `T-GW-20261208-009`：同步 `FTEngine v0.0.1.9` + 4 件烟火气 Forma + 清剿 `SP-13~SP-18` 与首波玩法深化完工，待 `PM_Ops_FeiTuGameWorld` 验收统提）**：
+  1. **同步 `FTEngine v0.0.1.9` 与共享 VFX/做旧接入**：升级 `tools/sync-ft-engine.mjs` 同步 6 模块 37 文件至 `vendor/FTEngine/`；主渲染器接入 `SharedVfxPool` 零泄漏挂载器（`zeroRuntimeLeakVerified=true`）、`WastelandMechWeathering` 单单位独立受击闪白（绝不串闪同图集单位）与 `probeWebGpuDrivenReadiness` 探针。
+  2. **接入 4 件钢骨村烟火气共用 Forma 与彩蛋交互**：挂载 `steelbone_warning_gong.glb`（敲锣回响音效+回精力）、`steelbone_herb_rack.glb`（晒药架回血）、`steelbone_bread_oven.glb`（烤饼炉回血回精）与 `steelbone_scope_tripod.glb`（B05 塔顶三脚架直开望远镜），每件均配备分层实体 AABB 碰撞与 `--no-commercial` 程序化回退。
+  3. **全清 `SP-13~SP-18` 与引导深化**：升级动态三层跳动篝火与余烬、17 座风化石坟、青岩 6 层残楼窗洞立面与公路路缘石、无商资 NPC 双臂与背包比例、默认折叠调试抽屉与底部中央普通敌兵目标血条、钢骨村内 0 过早原点漂移（阈值 `96m`）、5 栋建筑 CanvasTexture 世界招牌 + 广场指路桩 + HUD 实时目标方向指南针，3 人远景剪影北移 2m。
+  4. **全量验证绿灯**：新增 `tests/MvpV0220Regression.test.mjs`，全仓 `node --check` 34/34、`node --test` **43/43 PASS**、`gate` **0 违规（193 文件）**、双模式 × 双视口无头冒烟全绿（DC `97/86` & `105/96`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 纯 CRLF），9 帧双模式实机截图落盘 `tmp/v0220-selfcheck/` 逐张目检通过，0 残留进程，0 自行 Git。
+  5. **`T-GW-20261209-002` 热修极速清零（`SP-19 ~ SP-23`，2026-12-09 00:40 `[REVIEWING]`）**：针对 QA r1 报告一次性清零 3 项高体感 P1（`SP-19` 手机 `390×844` 任务条下移至 `86px` 与血条净距 `+6px` 零重叠、`SP-20` HUD 按钮点击统一 `blur()` + 全局 `keydown` 阻止 `Space/Enter` 误触按钮、`SP-21` 东废墟 3 人剪影与 `spot_zhangyuan_party` 同步北移至 `(168, 1.4, 38)` 实拍 B05 `z=26.0` & `z=29.2` 真 `5.0×` 望远镜 100% 无遮挡）及 2 项 P2（`SP-22` 广场指路桩背靠背双面 `FrontSide` ±0.025m 防背面镜像 + 左右安全留白、`SP-23` 警戒锣字幕统一为「精力恢复 +25」）；新增 `TC-V0220-05` 回归单测后全库 **44/44 PASS（378.8ms）**、`gate` 0 违规（193 文件）、双模式冒烟全绿（DC `98/87` & `106/97`，显存 `+0/+0`，`0px` 溢出，0 报错）、5 张同位验证图存 `tmp/v0220-hotfix-selfcheck/` 逐张目检通过，已投递回执 `R-GW-20261209-002` 待 QA r2 终验与 PM 单口提推。
 
-1. **待 `PM_Ops_FeiTuGameWorld` 初验并派 `QA_FeiTuGameWorld` 终验后单口提交推送 `FeiTuGameWorld v0.2.1.1`**。
+## 3. 下一步计划（`v0.2.3.0+` 演进待命）
+
+1. **待 `PM_Ops_FeiTuGameWorld` 初验并派 `QA_FeiTuGameWorld` 自玩复测后单口提交推送 `FeiTuGameWorld v0.2.2.0`**；下波 `v0.2.3.0` 承接 `WeaponEquipmentTable.csv`、B02 车床强化、快捷栏消耗品与白河断桥三阶段轻机枪猎头 Boss 战。
 2. **`v0.3.0.0` 四主角与本地 2P 同屏**：基于 Phase 0 `WorldSave / HeroProfile / IControlInput / entitiesById` 承接林川/苏晴/雷暴/小七同队切换、协战 AI 与 `1280×800` 本地 2P 同屏双视口。
 3. **`v0.4.0.0+` 高速载具与平行世界联机**：承接 `120km/h` 高速 CCD、喷气飞行、`MIL-05` 超视距巨炮实战与 4+ 人命名相位世界联机。
 

@@ -14,6 +14,7 @@ import {
   STEELBONE_EAST_GATE_WINGS,
   STEELBONE_GRAVE_POSITIONS,
   STEELBONE_LADDERS,
+  STEELBONE_LIVING_PROPS,
   STEELBONE_PROLOGUE_NPCS,
 } from '../sim/SteelboneVillageBlueprint.js';
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
@@ -31,6 +32,7 @@ export function buildSteelboneVillageVisuals({
 }) {
   const disposableGeometries = [];
   const disposableMaterials = [];
+  const disposableTextures = [];
 
   const trackGeo = (geo) => {
     disposableGeometries.push(geo);
@@ -39,6 +41,10 @@ export function buildSteelboneVillageVisuals({
   const trackMat = (mat) => {
     disposableMaterials.push(mat);
     return mat;
+  };
+  const trackTex = (tex) => {
+    disposableTextures.push(tex);
+    return tex;
   };
 
   // 全村静态长方体共享单份单位立方体几何体，配合按材质分桶 InstancedMesh 彻底压低 DrawCalls 与几何体占用
@@ -170,16 +176,49 @@ export function buildSteelboneVillageVisuals({
     stoneRing.castShadow = true;
     bonfireGroup.add(stoneRing);
   }
-  const emberCore = new THREE.Mesh(
-    trackGeo(new THREE.ConeGeometry(0.42, 0.72, 6)),
-    villageMats.bonfireEmber
+  const emberOuterMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xe86a24,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
   );
-  emberCore.position.y = 0.42;
+  const emberMidMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xffa638,
+      transparent: true,
+      opacity: 0.86,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const emberCoreMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xfff0a8,
+      transparent: true,
+      opacity: 0.94,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+
+  // SP-13：三层跳动动态焰火（外焰橙红 + 中焰琥珀 + 炽白内芯），告别纯黄静态圆锥
+  const flameOuter = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.46, 0.88, 7)), emberOuterMat);
+  flameOuter.position.y = 0.48;
+  bonfireGroup.add(flameOuter);
+  const flameMid = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.32, 0.74, 7)), emberMidMat);
+  flameMid.position.set(0.05, 0.45, -0.04);
+  bonfireGroup.add(flameMid);
+  const emberCore = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.18, 0.56, 6)), emberCoreMat);
+  emberCore.position.set(-0.04, 0.4, 0.03);
   bonfireGroup.add(emberCore);
-  const bonfireLight = new THREE.PointLight(0xe8964a, 2.2, 14, 1.6);
+  const bonfireLight = new THREE.PointLight(0xe8964a, 2.4, 15, 1.5);
   bonfireLight.position.set(0, 1.35, 0);
   bonfireGroup.add(bonfireLight);
   chunkGroup.add(bonfireGroup);
+  let bonfireEmberAccumulator = 0;
 
   // 广场褪色警戒布条与铁皮风标（正典口径：序章撤去过早 719 红旗，沿用重钢落地底座 + 4.4m 落地旗杆杜绝悬空）
   const flagX = 53.8;
@@ -982,26 +1021,228 @@ export function buildSteelboneVillageVisuals({
     }
   }
 
-  // 6) 村后 17 座石坟纪念带 + 林烈衣冠冢深红系带（全部进入按材质 InstancedMesh 合批）
+  // 6) SP-13：村后 17 座风化倾斜石坟纪念带 + 碎石堆/底座/枯草簇 + 林烈衣冠冢深红系带（全量合批零新增 DC）
   for (const grave of STEELBONE_GRAVE_POSITIONS) {
-    const heightScale = grave.isLinLieCenotaph ? 1.45 : 0.92 + (grave.index % 3) * 0.1;
+    const heightScale = grave.isLinLieCenotaph ? 1.52 : 0.88 + (grave.index % 4) * 0.09;
+    const tiltZ = grave.isLinLieCenotaph ? 0.02 : (((grave.index * 7) % 5) - 2) * 0.065;
+    const tiltX = grave.isLinLieCenotaph ? -0.02 : (((grave.index * 5) % 3) - 1) * 0.05;
+    const yawY = (((grave.index * 3) % 5) - 2) * 0.09;
+    // 石碑主身
     queueStaticBox('graveStone', villageMats.graveStone, {
       x: grave.x,
-      y: 0.58 * heightScale,
+      y: 0.56 * heightScale,
       z: grave.z,
-      sx: 0.75 * (grave.isLinLieCenotaph ? 1.2 : 1.0),
-      sy: 1.15 * heightScale,
-      sz: 0.28,
-      ry: ((grave.index % 5) - 2) * 0.06,
-      rz: ((grave.index % 3) - 1) * 0.03,
+      sx: 0.72 * (grave.isLinLieCenotaph ? 1.28 : 1.0),
+      sy: 1.12 * heightScale,
+      sz: 0.24,
+      rx: tiltX,
+      ry: yawY,
+      rz: tiltZ,
     });
+    // 风化碎石堆基座（消除光秃水泥块直接插地感）
+    queueStaticBox('bunkerConcrete', villageMats.bunkerConcrete, {
+      x: grave.x,
+      y: 0.1,
+      z: grave.z + 0.06,
+      sx: grave.isLinLieCenotaph ? 1.45 : 1.05,
+      sy: 0.2,
+      sz: grave.isLinLieCenotaph ? 0.92 : 0.68,
+      ry: yawY * 0.5,
+    });
+    // 旁侧风化小石块与低饱和枯草簇
+    const sideSign = grave.index % 2 === 0 ? 1 : -1;
+    queueStaticBox('graveStone', villageMats.graveStone, {
+      x: grave.x + sideSign * 0.56,
+      y: 0.14,
+      z: grave.z - 0.34,
+      sx: 0.34,
+      sy: 0.24,
+      sz: 0.28,
+      ry: yawY + 0.4,
+      rz: 0.14 * sideSign,
+    });
+    if (grave.index % 2 === 0 || grave.isLinLieCenotaph) {
+      queueStaticBox(
+        'bunkerGrass',
+        sharedMaterials.bunkerGrass,
+        {
+          x: grave.x - sideSign * 0.62,
+          y: 0.16,
+          z: grave.z + 0.38,
+          sx: 0.42,
+          sy: 0.32,
+          sz: 0.32,
+          ry: grave.index * 0.7,
+          rz: 0.18 * sideSign,
+        },
+        { castShadow: false, receiveShadow: true }
+      );
+    }
   }
+  // 林烈衣冠冢深红布带与前祭石
   queueStaticBox(
     'crimsonCloak',
     sharedMaterials.crimsonCloak,
-    { x: 50, y: 1.18, z: 87.5, sx: 0.95, sy: 0.16, sz: 0.34 },
+    { x: 50, y: 1.24, z: 87.5, sx: 1.02, sy: 0.18, sz: 0.32 },
     { castShadow: false, receiveShadow: false }
   );
+  queueStaticBox(
+    'crimsonCloak',
+    sharedMaterials.crimsonCloak,
+    { x: 50.48, y: 0.96, z: 87.38, sx: 0.14, sy: 0.48, sz: 0.08, rz: -0.14 },
+    { castShadow: false, receiveShadow: false }
+  );
+
+  // 6.2) v0.2.2.0 钢骨村 4 件烟火气共用 Forma 小件（车牌警戒锣 / 晒药架 / 烤饼炉 / 哨塔三脚架望远镜，缺失时洁净程序化回退）
+  const livingPropVisuals = new Map();
+  for (const propSpec of STEELBONE_LIVING_PROPS) {
+    const propGroup = new THREE.Group();
+    const px = propSpec.localPosition.x;
+    const py = propSpec.localPosition.y || 0;
+    const pz = propSpec.localPosition.z;
+    const ry = propSpec.rotationY || 0;
+    propGroup.position.set(px, py, pz);
+    propGroup.rotation.y = ry;
+
+    const formaProp = sharedVillageAssets?.cloneFormaScene(propSpec.formaKey);
+    if (formaProp) {
+      groundObjectToFloorY(formaProp, 0, { threeNamespace: THREE });
+      propGroup.add(formaProp);
+    } else if (propSpec.propId === 'PROP_WARNING_GONG') {
+      // 程序化回退：双木柱 + 横梁 + 车牌警锣
+      queueStaticBox('agedWood', villageMats.agedWood, { x: px, y: 0.75, z: pz - 0.46, sx: 0.1, sy: 1.5, sz: 0.1 });
+      queueStaticBox('agedWood', villageMats.agedWood, { x: px, y: 0.75, z: pz + 0.46, sx: 0.1, sy: 1.5, sz: 0.1 });
+      queueStaticBox('agedWood', villageMats.agedWood, { x: px, y: 1.48, z: pz, sx: 0.12, sy: 0.1, sz: 1.12 });
+      queueStaticBox('amberPlate', villageMats.amberPlate, { x: px, y: 0.94, z: pz, sx: 0.06, sy: 0.56, sz: 0.72 });
+    } else if (propSpec.propId === 'PROP_HERB_RACK') {
+      // 程序化回退：晒药钢管架 + 草药束
+      queueStaticBox('workshopMetal', villageMats.workshopMetal, { x: px - 0.58, y: 0.8, z: pz, sx: 0.08, sy: 1.6, sz: 0.08 });
+      queueStaticBox('workshopMetal', villageMats.workshopMetal, { x: px + 0.58, y: 0.8, z: pz, sx: 0.08, sy: 1.6, sz: 0.08 });
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: px, y: 1.42, z: pz, sx: 1.24, sy: 0.06, sz: 0.06 });
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: px, y: 0.88, z: pz, sx: 1.24, sy: 0.06, sz: 0.06 });
+      for (const hx of [-0.36, 0, 0.36]) {
+        queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, { x: px + hx, y: 1.16, z: pz, sx: 0.18, sy: 0.4, sz: 0.16 });
+      }
+    } else if (propSpec.propId === 'PROP_BREAD_OVEN') {
+      // 程序化回退：油桶烤饼炉 + 烟囱 + 炉膛炭火
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: px, y: 0.48, z: pz, sx: 0.62, sy: 0.96, sz: 0.62, ry });
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: px, y: 1.38, z: pz, sx: 0.14, sy: 0.84, sz: 0.14, ry });
+      queueStaticBox('amberPlate', villageMats.amberPlate, { x: px, y: 0.42, z: pz + 0.28, sx: 0.28, sy: 0.24, sz: 0.1, ry });
+    } else if (propSpec.propId === 'PROP_SCOPE_TRIPOD') {
+      // 程序化回退：B05 塔顶望远镜三脚架
+      const tripodStem = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+      tripodStem.position.set(0, 0.68, 0);
+      tripodStem.scale.set(0.1, 1.36, 0.1);
+      const scopeTube = new THREE.Mesh(unitBoxGeometry, villageMats.workshopMetal);
+      scopeTube.position.set(0, 1.42, 0.08);
+      scopeTube.scale.set(0.14, 0.14, 0.62);
+      propGroup.add(tripodStem, scopeTube);
+    }
+
+    chunkGroup.add(propGroup);
+    livingPropVisuals.set(propSpec.propId, {
+      propId: propSpec.propId,
+      group: propGroup,
+      hasForma: Boolean(formaProp),
+    });
+  }
+
+  // 6.3) SP-18：钢骨村 5 栋建筑高对比工业喷漆标识牌 + 广场中央方向指路桩（共享单张 512×256 CanvasTexture 图集，零额外 DC 爆炸且 unload 彻底释放）
+  const createSignAtlasTexture = () => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const labels = [
+      { code: 'B01', title: '03号掩体 · 周村长棚屋', accent: '#67B26F' },
+      { code: 'B02', title: '旧车床修械棚 · 罗拓', accent: '#38BDF8' },
+      { code: 'B03', title: '废品零件库', accent: '#D8A24A' },
+      { code: 'B04', title: '废弃诊所 · 村医陈姐', accent: '#E06055' },
+      { code: 'B05', title: '东村口瞭望哨塔', accent: '#F2C14E' },
+      { code: '东门', title: '← B02修械  ↑ B01掩体  B05哨塔 →', accent: '#D8A24A', compact: true },
+    ];
+    const rowH = 85;
+    // SP-22：增加左右安全留白 padding 并按 maxWidth 自适应，彻底杜绝牌面文字右端贴边裁切
+    const titleStartX = 110;
+    const rightPaddingPx = 22;
+    const maxTitleWidth = 512 - titleStartX - rightPaddingPx;
+    labels.forEach((item, idx) => {
+      const y0 = idx * rowH;
+      ctx.fillStyle = '#1b1d20';
+      ctx.fillRect(0, y0, 512, rowH - 2);
+      ctx.fillStyle = item.accent;
+      ctx.fillRect(0, y0, 12, rowH - 2);
+      ctx.strokeStyle = '#6f6557';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2, y0 + 2, 508, rowH - 6);
+      ctx.fillStyle = item.accent;
+      ctx.font = 'bold 28px sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.code, 26, y0 + rowH * 0.5, 76);
+      ctx.fillStyle = '#f2ede2';
+      ctx.font = item.compact ? 'bold 23px sans-serif' : 'bold 25px sans-serif';
+      ctx.fillText(item.title, titleStartX, y0 + rowH * 0.5, maxTitleWidth);
+    });
+    const tex = trackTex(new THREE.CanvasTexture(canvas));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  const signAtlasTex = createSignAtlasTexture();
+  if (signAtlasTex) {
+    // SP-22：采用 FrontSide 单面材质，广场指路桩改用背靠背两片 FrontSide 牌面（±0.025m 间隙、背面旋转 PI），根治背面镜像反字与 Z-fighting
+    const signMat = trackMat(
+      new THREE.MeshBasicMaterial({ map: signAtlasTex, side: THREE.FrontSide })
+    );
+    const signPlacements = [
+      { row: 0, x: 50.0, y: 3.35, z: 59.92, ry: Math.PI, w: 2.5, h: 0.52 },
+      { row: 1, x: 33.12, y: 4.18, z: 52.0, ry: Math.PI * 0.5, w: 2.5, h: 0.52 },
+      { row: 2, x: 67.88, y: 3.45, z: 54.0, ry: -Math.PI * 0.5, w: 2.3, h: 0.5 },
+      { row: 3, x: 35.1, y: 2.92, z: 33.12, ry: 0, w: 2.3, h: 0.5 },
+      { row: 4, x: 70.85, y: 2.95, z: 26.0, ry: -Math.PI * 0.5, w: 2.4, h: 0.5 },
+      { row: 5, x: 51.8, y: 1.92, z: 52.4, ry: Math.PI, w: 2.2, h: 0.44, doubleFaced: true },
+    ];
+    // 广场指路桩钢柱入桶合批（柱顶停于牌底 y=1.70m，避免铁柱贯穿文字正面）
+    queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+      x: 51.8,
+      y: 0.85,
+      z: 52.4,
+      sx: 0.1,
+      sy: 1.7,
+      sz: 0.1,
+    });
+    for (const sp of signPlacements) {
+      const geo = trackGeo(new THREE.PlaneGeometry(sp.w, sp.h));
+      const uvAttr = geo.attributes.uv;
+      const vTop = 1 - (sp.row * 85 + 2) / 512;
+      const vBot = 1 - ((sp.row + 1) * 85 - 2) / 512;
+      uvAttr.setXY(0, 0, vTop);
+      uvAttr.setXY(1, 1, vTop);
+      uvAttr.setXY(2, 0, vBot);
+      uvAttr.setXY(3, 1, vBot);
+      uvAttr.needsUpdate = true;
+      if (sp.doubleFaced) {
+        const halfGap = 0.025;
+        const normalX = Math.sin(sp.ry);
+        const normalZ = Math.cos(sp.ry);
+        const frontMesh = new THREE.Mesh(geo, signMat);
+        frontMesh.position.set(sp.x + normalX * halfGap, sp.y, sp.z + normalZ * halfGap);
+        frontMesh.rotation.y = sp.ry;
+        const backMesh = new THREE.Mesh(geo, signMat);
+        backMesh.position.set(sp.x - normalX * halfGap, sp.y, sp.z - normalZ * halfGap);
+        backMesh.rotation.y = sp.ry + Math.PI;
+        chunkGroup.add(frontMesh, backMesh);
+      } else {
+        const mesh = new THREE.Mesh(geo, signMat);
+        mesh.position.set(sp.x, sp.y, sp.z);
+        mesh.rotation.y = sp.ry;
+        chunkGroup.add(mesh);
+      }
+    }
+  }
 
   // 6.5) 东村口门控隔离栅栏（绑定 FLAG_VILLAGE_EXIT_UNLOCKED：解锁后自动滑开释放出村通路）+ 南北实体钢筋围栏翼墙（SP-05）
   for (const wing of STEELBONE_EAST_GATE_WINGS) {
@@ -1086,23 +1327,34 @@ export function buildSteelboneVillageVisuals({
       groundObjectToFloorY(skinnedNpc.root, 0, { threeNamespace: THREE });
       animator = skinnedNpc.animator;
     } else {
-      // 无商业素材洁净低模人形（共享 unitBoxGeometry，底面 y=0 严格贴地）
+      // SP-15：无商业素材洁净低模人形补齐双腿、双臂与肩部比例，彻底告别缺双臂竖柱
       const torsoMat =
         npcSpec.npcId === 'npc_zhang_yuan'
           ? sharedMaterials.rustMetal
           : npcSpec.npcId === 'npc_chen_doc'
             ? villageMats.clinicWall
             : sharedMaterials.survivorGear;
-      const legs = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
-      legs.position.y = 0.36;
-      legs.scale.set(0.36, 0.72, 0.22);
+      const leftLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+      leftLeg.position.set(-0.12, 0.36, 0);
+      leftLeg.scale.set(0.16, 0.72, 0.2);
+      const rightLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+      rightLeg.position.set(0.12, 0.36, 0);
+      rightLeg.scale.set(0.16, 0.72, 0.2);
       const body = new THREE.Mesh(unitBoxGeometry, torsoMat);
       body.position.y = 1.06;
-      body.scale.set(0.48, 0.72, 0.28);
+      body.scale.set(0.46, 0.7, 0.26);
+      const leftArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
+      leftArm.position.set(-0.32, 1.04, 0.02);
+      leftArm.rotation.z = 0.08;
+      leftArm.scale.set(0.14, 0.62, 0.16);
+      const rightArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
+      rightArm.position.set(0.32, 1.04, 0.02);
+      rightArm.rotation.z = -0.08;
+      rightArm.scale.set(0.14, 0.62, 0.16);
       const head = new THREE.Mesh(unitBoxGeometry, sharedMaterials.skinTone);
       head.position.y = 1.58;
       head.scale.set(0.28, 0.28, 0.28);
-      npcGroup.add(legs, body, head);
+      npcGroup.add(leftLeg, rightLeg, body, leftArm, rightArm, head);
       groundObjectToFloorY(npcGroup, floorY, { threeNamespace: THREE });
     }
 
@@ -1162,7 +1414,13 @@ export function buildSteelboneVillageVisuals({
   /**
    * 每帧同步 5 栋建筑屋顶/二层消隐、B01/B04 门扇旋开角、15 处容器翻盖、品质锁扣与 NPC 真实待机动画。
    */
-  function updateVisuals(elapsedSeconds, simulation, atmosphere, deltaSeconds = 0.016) {
+  function updateVisuals(
+    elapsedSeconds,
+    simulation,
+    atmosphere,
+    deltaSeconds = 0.016,
+    sharedVfxPool = null
+  ) {
     const safeDelta = Math.min(0.05, Math.max(0.001, Number(deltaSeconds || 0.016)));
     const hiddenSet = new Set(atmosphere?.roofHiddenBuildingIds || []);
     const playerY = Number(simulation.player.position.y || 0);
@@ -1220,7 +1478,35 @@ export function buildSteelboneVillageVisuals({
       }
     }
 
-    bonfireLight.intensity = 2.0 + Math.sin(elapsedSeconds * 7.5) * 0.28;
+    // SP-13：篝火三层焰火动态呼吸跳动 + 周期性通过 SharedVfxPool 升起暖色余烬火星
+    const flickerA = Math.sin(elapsedSeconds * 11.5) * 0.12 + Math.sin(elapsedSeconds * 19.3) * 0.06;
+    const flickerB = Math.cos(elapsedSeconds * 13.7) * 0.11;
+    flameOuter.scale.set(1 + flickerA * 0.4, 1 + flickerA * 1.15, 1 - flickerB * 0.4);
+    flameMid.scale.set(1 - flickerB * 0.5, 1 + flickerB * 1.25, 1 + flickerA * 0.4);
+    emberCore.scale.set(1 + flickerA * 0.3, 0.96 + Math.abs(flickerB) * 1.1, 1 + flickerB * 0.3);
+    bonfireLight.intensity = 2.25 + flickerA * 1.8;
+    if (sharedVfxPool) {
+      bonfireEmberAccumulator += safeDelta;
+      if (bonfireEmberAccumulator >= 0.22) {
+        bonfireEmberAccumulator = 0;
+        const bx = chunkGroup.position.x + 46.8 + (Math.sin(elapsedSeconds * 5.3) * 0.24);
+        const bz = chunkGroup.position.z + 52.8 + (Math.cos(elapsedSeconds * 4.7) * 0.24);
+        sharedVfxPool.spawnSpark({
+          x: bx,
+          y: 0.72,
+          z: bz,
+          vx: Math.sin(elapsedSeconds * 3.1) * 0.45,
+          vy: 1.85 + Math.abs(flickerA) * 1.8,
+          vz: Math.cos(elapsedSeconds * 2.9) * 0.45,
+          gravity: -0.45,
+          drag: 0.985,
+          lifetime: 0.75,
+          scaleStart: 0.62,
+          scaleEnd: 0.08,
+          colorHex: 0xffb347,
+        });
+      }
+    }
 
     // 东村口隔离大门滑开动画
     const gateUnlocked = simulation.buildingSystem.isEastExitGateUnlocked();
@@ -1251,8 +1537,13 @@ export function buildSteelboneVillageVisuals({
     for (const mat of disposableMaterials) {
       mat.dispose();
     }
+    for (const tex of disposableTextures) {
+      tex.dispose();
+    }
     disposableGeometries.length = 0;
     disposableMaterials.length = 0;
+    disposableTextures.length = 0;
+    livingPropVisuals.clear();
     buildingVisuals.clear();
     doorVisuals.clear();
     containerVisuals.clear();
@@ -1262,6 +1553,7 @@ export function buildSteelboneVillageVisuals({
     buildingVisuals,
     doorVisuals,
     containerVisuals,
+    livingPropVisuals,
     npcVisuals,
     eastExitGatePivot,
     bonfireLight,

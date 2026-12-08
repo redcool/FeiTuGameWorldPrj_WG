@@ -72,6 +72,7 @@ function bindTouchEdgeButton(buttonId, queueField) {
     event.preventDefault();
     event.stopPropagation();
     audioController.unlock();
+    buttonEl.blur?.();
     inputGuard.edgePressQueue[queueField] = true;
   };
   buttonEl.addEventListener('pointerdown', trigger);
@@ -90,6 +91,7 @@ if (scavengePromptButton) {
     event.preventDefault();
     event.stopPropagation();
     audioController.unlock();
+    scavengePromptButton.blur?.();
     inputGuard.edgePressQueue.interactPressed = true;
   };
   scavengePromptButton.addEventListener('pointerdown', triggerInteract);
@@ -98,6 +100,18 @@ if (scavengePromptButton) {
 window.addEventListener('keydown', (event) => {
   audioController.unlock();
   const code = event.code;
+
+  // SP-20：游戏动作键（尤其 Space 翻滚 / Enter）禁止触发处于聚焦态的非输入型 HUD 按钮，防误弹调试抽屉或切态
+  const activeEl = document.activeElement;
+  const activeTag = activeEl?.tagName || '';
+  const isTextInput =
+    activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || Boolean(activeEl?.isContentEditable);
+  if (!isTextInput && (code === 'Space' || code === 'Enter')) {
+    if (activeTag === 'BUTTON' || activeTag === 'A') {
+      activeEl.blur?.();
+    }
+    event.preventDefault();
+  }
 
   // 死亡弹窗打开时支持 1 / 2 快捷选定方案
   const deathState = simulation.getDeathDecisionState();
@@ -241,7 +255,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.1.1',
+  version: '0.2.2.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -257,7 +271,7 @@ window.__FEITU_DEBUG__ = {
   logger,
   getStateSummary() {
     return {
-      version: '0.2.1.1',
+      version: '0.2.2.0',
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
       heroProfile: simulation.heroProfile,

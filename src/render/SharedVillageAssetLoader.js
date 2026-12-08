@@ -27,6 +27,11 @@ const FORMA_GLB_PATHS = Object.freeze({
   formaRustedScoutDrone: './shared-assets/glb/forma/rusted_scout_drone.glb',
   formaRadCockroach: './shared-assets/glb/forma/rad_cockroach.glb',
   formaLmgHunter: './shared-assets/glb/forma/lmg_hunter_quadruped.glb',
+  // v0.2.2.0 钢骨村 4 件烟火气共用 Forma 小件
+  formaWarningGong: './shared-assets/glb/forma/steelbone_warning_gong.glb',
+  formaHerbRack: './shared-assets/glb/forma/steelbone_herb_rack.glb',
+  formaBreadOven: './shared-assets/glb/forma/steelbone_bread_oven.glb',
+  formaScopeTripod: './shared-assets/glb/forma/steelbone_scope_tripod.glb',
 });
 
 const SYNTY_PROP_GLB_PATHS = Object.freeze({

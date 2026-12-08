@@ -15,6 +15,17 @@ export class ApocalypseHudController {
     this.mechStatusElement = document.getElementById('hud-mech-status');
     this.regionBannerElement = document.getElementById('hud-region-banner');
     this.regionTitleElement = document.getElementById('hud-region-title');
+    this.objectiveCompassElement = document.getElementById('hud-objective-compass');
+    this.compassArrowElement = document.getElementById('hud-compass-arrow');
+    this.compassBearingElement = document.getElementById('hud-compass-bearing');
+    this.compassLabelElement = document.getElementById('hud-compass-label');
+    this.enemyTargetBarElement = document.getElementById('hud-enemy-target-bar');
+    this.enemyTargetNameElement = document.getElementById('hud-enemy-target-name');
+    this.enemyTargetBadgeElement = document.getElementById('hud-enemy-target-badge');
+    this.enemyTargetFillElement = document.getElementById('hud-enemy-target-fill');
+    this.enemyTargetHpElement = document.getElementById('hud-enemy-target-hp');
+    this.debugDrawerButton = document.getElementById('btn-toggle-debug-drawer');
+    this.debugDrawerElement = document.getElementById('debug-actions-drawer');
     this.narrativeSubtitleElement = document.getElementById('hud-narrative-subtitle');
     this.narrativeTitleElement = document.getElementById('hud-narrative-title');
     this.narrativeTextElement = document.getElementById('hud-narrative-text');
@@ -66,7 +77,22 @@ export class ApocalypseHudController {
   }
 
   bindButtons() {
-    this.muteButtonElement?.addEventListener('click', () => {
+    // SP-20：统一在 HUD 任意 <button> 点击后主动 blur 交还焦点，彻底杜绝随后按 Space 翻滚误触发按钮点击
+    const bindHudClick = (element, handler) => {
+      element?.addEventListener('click', (event) => {
+        handler(event);
+        event.currentTarget?.blur?.();
+      });
+    };
+
+    this.gameRootElement?.addEventListener('click', (event) => {
+      const clickedBtn = event.target?.closest?.('button');
+      if (clickedBtn) {
+        clickedBtn.blur();
+      }
+    });
+
+    bindHudClick(this.muteButtonElement, () => {
       this.audioController.unlock();
       const muted = this.audioController.toggleMute();
       if (this.muteButtonLabelElement) {
@@ -74,48 +100,55 @@ export class ApocalypseHudController {
       }
     });
 
-    this.deathPrimaryButton?.addEventListener('click', () => {
+    bindHudClick(this.deathPrimaryButton, () => {
       if (this.boundDeathOptions[0]) {
         this.simulation.trySelectDeathOption(this.boundDeathOptions[0].option);
       }
     });
 
-    this.deathSecondaryButton?.addEventListener('click', () => {
+    bindHudClick(this.deathSecondaryButton, () => {
       if (this.boundDeathOptions[1]) {
         this.simulation.trySelectDeathOption(this.boundDeathOptions[1].option);
       }
     });
 
-    document.getElementById('btn-toggle-optics')?.addEventListener('click', () => {
+    bindHudClick(this.debugDrawerButton, () => {
+      if (!this.debugDrawerElement) return;
+      const isHidden = this.debugDrawerElement.classList.toggle('hidden');
+      this.debugDrawerButton.setAttribute('aria-expanded', String(!isHidden));
+      this.debugDrawerButton.textContent = isHidden ? '调试 ▾' : '调试 ▴';
+    });
+
+    bindHudClick(document.getElementById('btn-toggle-optics'), () => {
       this.audioController.unlock();
       this.simulation.toggleOpticsMode();
     });
-    document.getElementById('btn-mech-arena')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-mech-arena'), () => {
       this.audioController.unlock();
       this.simulation.enterMechTestingArena();
     });
-    document.getElementById('btn-optics-zoom')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-optics-zoom'), () => {
       this.audioController.unlock();
       this.simulation.cycleOpticsZoom();
     });
-    document.getElementById('btn-optics-spot')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-optics-spot'), () => {
       this.audioController.unlock();
       const forwardDir = this.sceneRenderer?.getCameraForwardDirection?.() || null;
       this.simulation.trySpotOpticsAtForward(forwardDir);
     });
-    document.getElementById('btn-optics-exit')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-optics-exit'), () => {
       if (this.simulation.getOpticsSnapshot().isActive) {
         this.simulation.toggleOpticsMode();
       }
     });
 
-    document.getElementById('btn-warp-shelter')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-warp-shelter'), () => {
       this.simulation.teleportPlayerToLogicalPosition({ x: 50, y: 0, z: 50 });
     });
-    document.getElementById('btn-warp-highway')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-warp-highway'), () => {
       this.simulation.teleportPlayerToLogicalPosition({ x: 148, y: 0, z: 50 });
     });
-    document.getElementById('btn-warp-boss')?.addEventListener('click', () => {
+    bindHudClick(document.getElementById('btn-warp-boss'), () => {
       this.simulation.teleportPlayerToLogicalPosition({ x: 250, y: 0, z: 140 });
     });
   }
@@ -429,6 +462,72 @@ export class ApocalypseHudController {
         this.hitVignetteAlpha = Math.max(0, this.hitVignetteAlpha - deltaSeconds * 1.9);
       }
       this.hitVignetteElement.style.opacity = this.hitVignetteAlpha.toFixed(3);
+    }
+
+    // SP-18 / GD-GW-MVP-001：实时更新目标方向指南针（相对相机朝向旋转箭头 + 相对方位与距离）
+    const waypoint = this.simulation.getActiveObjectiveWaypoint?.() || null;
+    if (this.objectiveCompassElement && waypoint) {
+      const camYaw = this.sceneRenderer?.getCameraOrbitYawRadians?.() ?? player.facingYawRadians;
+      let relAngle = waypoint.bearingRadians - camYaw;
+      while (relAngle > Math.PI) relAngle -= Math.PI * 2;
+      while (relAngle < -Math.PI) relAngle += Math.PI * 2;
+      // 屏幕坐标系箭头顺时针旋转：+relAngle 向左转、-relAngle 向右转（Three.js yaw 右手系 +Y 逆时针）
+      const arrowDeg = (-relAngle * 180) / Math.PI;
+      if (this.compassArrowElement) {
+        this.compassArrowElement.style.transform = `rotate(${arrowDeg.toFixed(1)}deg)`;
+      }
+      const absDeg = Math.abs(arrowDeg);
+      const dirWord =
+        absDeg <= 25
+          ? '正前'
+          : absDeg >= 155
+            ? '后方'
+            : arrowDeg > 0
+              ? absDeg < 65
+                ? '右前'
+                : absDeg < 115
+                  ? '右侧'
+                  : '右后'
+              : absDeg < 65
+                ? '左前'
+                : absDeg < 115
+                  ? '左侧'
+                  : '左后';
+      if (this.compassBearingElement) {
+        this.compassBearingElement.textContent = `${dirWord} · ${Math.round(waypoint.distanceMeters)}m`;
+      }
+      if (this.compassLabelElement) {
+        this.compassLabelElement.textContent = waypoint.label;
+      }
+    }
+
+    // SP-16：常规敌兵锁定/受击头顶血条（与白河 Boss 底部血条互斥互补）
+    const targetEnemy = this.simulation.getTargetEnemyHudStatus?.() || null;
+    if (this.enemyTargetBarElement) {
+      if (targetEnemy && !this.simulation.getActiveBossStatus()) {
+        this.enemyTargetBarElement.classList.remove('hidden');
+        const hpRatio = Math.max(0, Math.min(1, targetEnemy.health / Math.max(1, targetEnemy.maxHealth)));
+        if (this.enemyTargetNameElement) {
+          this.enemyTargetNameElement.textContent = targetEnemy.displayName;
+        }
+        if (this.enemyTargetBadgeElement) {
+          this.enemyTargetBadgeElement.textContent = targetEnemy.isLocked
+            ? targetEnemy.hasFrontArmorShield
+              ? '已锁定 · 绕背破甲'
+              : '已锁定 [Q]'
+            : targetEnemy.hasFrontArmorShield
+              ? '正面厚甲'
+              : '交战中';
+        }
+        if (this.enemyTargetFillElement) {
+          this.enemyTargetFillElement.style.width = `${(hpRatio * 100).toFixed(1)}%`;
+        }
+        if (this.enemyTargetHpElement) {
+          this.enemyTargetHpElement.textContent = `${Math.round(targetEnemy.health)} / ${targetEnemy.maxHealth}`;
+        }
+      } else {
+        this.enemyTargetBarElement.classList.add('hidden');
+      }
     }
 
     // Boss 专属血条
