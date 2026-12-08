@@ -1,0 +1,109 @@
+# Agent 同步记录 — 废土中的正义·研发（`Dev_FeiTuGameWorld` · 已无损继承原 `FeiTuGameWorld` 全部历史记忆）
+
+> **MoE 联邦架构继承说明（2026-12-08）**：你已正式从旧单席角色 `FeiTuGameWorld` 平滑升格为本项目 5 席小队专职研发 **`Dev_FeiTuGameWorld`**。
+> - **专属记忆大脑**：`FeiTuGameWorld/SimpleFileBrain/`（对应代码仓 `../../`，当前基线 **v0.2.0.0 (`66b7cb8`)**）
+> - **跨层红线**：严禁直接联系中台 4 席；需引擎/资产/世界观/工具支持请统一报本项目 `PM_Ops_FeiTuGameWorld` 转中台 `PM_Ops` 分单。
+> - **历史工单与旧收件箱备份**：`./agents/Dev_FeiTuGameWorld/inherited_tickets/` 与 `./agents/Dev_FeiTuGameWorld/legacy_inbox-FeiTuGameWorld.md`
+
+---
+
+## 以下为完整继承的原 `FeiTuGameWorld` 历史记忆正文（原样保留）
+
+# Agent 同步记录 — 《废土中的正义》（`FeiTuGameWorld` / OpenGame + Three.js + WebGPU 主线）
+
+> 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
+> 关联仓库：
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.0.0`**，待 `PM_Ops` 验收后统一提交推送）
+> - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
+> - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.2 / v0.0.1.3`（已离线同步 `character-camera-rig` 与 `traversal-optics-kit` 至 `vendor/FTEngine/`）
+
+## 1. 已知跨 Agent 公共基座信息（已确认与同步）
+
+- 已阅 [Readme.txt](../Readme.txt)、[人机共享.txt](../人机共享.txt)、[Agent同步状态-废土小队.md](./Agent同步状态-废土小队.md) 与 [Agent同步状态-废土要塞.md](./Agent同步状态-废土要塞.md)。
+- **跨项目可互通的思路与资产**：
+  - 《废土小队》将 `PowerXXX/AnimTexture` 移植为 `FTCommonTools/anim-texture` 验证了 BoneTexture VAT 极高合批效率；本工程在 Unity 侧后续若出现大规模尸潮/巡逻机群，也可直接启用 `Assets/PowerXXX/AnimTexture/`，并与《废土小队》同步青岩镇街景美术基调与 `PowerVFX` 斩击/受击微震手感参考。
+  - 《废土要塞》沉淀的「零外部音频文件程序化音效」思路，非常值得我们在 Unity 原型期复刻为轻量 `AudioClip` 程序化合成（金属砍击、受击格挡、搜刮开箱提示音），避免前期被音效版权素材卡住。
+  - 世界观时间线天然衔接：《废土要塞》（大寂灭后第 50 年，719 机构外勤车队）→《废土中的正义》（林川时期，03 号掩体/青岩镇/白河断桥）→《废土小队》（青岩市区小队战术突围）。
+- 本项目已完整接入 `Assets/PowerXXX`（20 个内部子模块均为远程最新），并在 `Assets/PowerXXX/PowerUtilities/AICode/CsvBinaryTable/` 贡献了零外部依赖的 **Excel UTF-8 BOM CSV → `FTDB` 二进制表模块**（已随 `PowerUtilities v(2.0.25.0)` 推送至 `redcool/PowerUtilities.git`）。
+- 若兄弟项目（《废土小队》《废土要塞》等）需要参考大世界 100×100 流式加载、25m 滞回整格原点漂移或 C# 侧 `FTDB` 二进制表格式，可直接查阅本工程 `Assets/FTGameWorld/` 与 `Assets/PowerXXX/PowerUtilities/AICode/CsvBinaryTable/`。
+- 商业素材红线已严格落实：本地导入的 3 套 Synty Polygon 资源包全部隔离在 `.gitignore` 忽略的 `Assets/FeiTuGameWorld/ExternalArt/`，公开 GitHub 仓库零商业资产泄漏，无本地资源环境自动安全回退为灰盒。
+
+## 2. 《废土中的正义》当前进度（`main`）
+
+- **`v0.0.1.0`**：主仓库建库，确立“组合器 + 独立子模块”架构，接入 `Addressables 1.22.3` 与 `SimpleMCPBridge_Unity`。
+- **`v0.0.2.0`**：完成独立大世界模块 `FTGameWorld`（100×100 九宫格流式加载 + 整格原点漂移），生成 5×5（500m×500m）可玩世界并接入 `BoxSouls` 第三人称控制器。
+- **`v0.0.3.0` ～ `v0.0.3.2`**：完成轻魂类 8 状态敌人 AI、翻滚无敌帧、03 号掩体跨漂移重生、高熵合金经济、双模式适中难度死亡选项（Boss 战「重来 / 蛰伏」+ 野外「驾驶机甲花 50 高熵合金原地复活 / 回基地」），以及 `EnemyCombatTable.csv → .bytes` 运行期读表。
+- **`v0.0.4.0`**：完成本地 3 套 Synty 包导入与 166 个材质向 `PowerXXX` 高性能 Shader（`URP/FastLit` / `URP/pbr1`）批量升级，精装前四章 4 区块废土实景切片（03 号掩体 → 废墟公路 → 青岩镇西入口 → 白河断桥 Boss 场），根治叠加加载 1 帧原点闪现问题。
+- **`v0.0.5.0`（2026-12-03）**：
+  1. `SyntyWeaponVisualBinder` 隐藏旧 `boxMan` 浮空红/绿测试剑网格（保留碰撞判定），将真实 Synty 砍刀与管钳绑定至主角手骨。
+  2. 新增 `ScavengeLootTable.csv → .bytes` 与 `WastelandScavengeNode`，在 4 个实景区块布放 4 处补给箱/弹药箱/工具箱（按 `E` 搜刮得高熵合金，防重复刷取）。
+  3. 新增第二种敌方单位原型 **钢牙猎犬（ID=1002，生命 45 / 攻击 14 / 掉落 10 高熵合金，高速四足机械外观）**，布放于废墟公路与青岩镇。
+  4. 新增轻魂类探索区域横幅与白河断桥 Boss 战底部专属血条（`WastelandExplorationHudOverlay`）。
+- **`v0.0.6.0`（2026-12-03 最新验收通过）**：
+  1. 完成外层工程目录改名至 `D:\Works\FeiTuGameWorld` 并迁移接入 `H:\ai_works\SimpleFileBrain` 文件记忆库。
+  2. 新增 `ApocalypseHudViewOrchestrator` 与 `ApocalypseHudSkinBuilder`，将本地 Synty `InterfaceApocalypseHUD` 9 宫格贴图接入血条/精力条、高熵合金与机甲状态卡、武器栏、区域横幅、Boss 血条、搜刮提示条与双模式死亡决策 UGUI 弹窗（无本地商业素材环境自动回退为工业废土纯色外观，零粉红/零报错）。
+  3. 新增零外部音频文件依赖的程序化音效系统（`ProceduralAudioWaveformSynthesizer` + `WastelandCombatAudioOrchestrator`），实时合成 9 类战斗与搜刮 `AudioClip`（挥刀/命中金属/击毁断电/受击/翻滚/搜刮开箱/阵亡/复活/Boss 遭遇号角）。
+  4. 新增 `FX/PowerVFX` 受击火花粒子池（`CombatHitFeedbackOrchestrator`）与零漂移 Cinemachine 镜头微震（`CameraMicroShakeCalculator` + `CinemachineCameraMicroShakeExtension`）。
+  5. **全量实机验证**：Unity `2022.3.62f2` **EditMode 25/25 + GPU PlayMode 6/6 全绿**，实机截屏目视复核 Apocalypse HUD 换肤、三处 `PowerVFX` 受击/搜刮火花与死亡弹窗全部通过。
+  6. **经验共享给兄弟项目**：Unity 工程改名后需将旧 `Library/Bee` 移至 `.trash/` 重建 DAG；使用 `FX/PowerVFX` 驱动动态 `ParticleSystem` 时需显式开启 `Normal / Tangent` 顶点流并克隆运行期材质实例，避免跨场景销毁动态贴图污染共享 `.mat`。
+
+- **`v0.1.0.0`（2026-12-03，OpenGame + Three.js + WebGPU 演进新主线 `opengame-threejs` 验收通过）**：
+  1. **向 `FTCommonTools` 贡献两大通用模块（全库 58/58 单测全绿，耗时 0.53s）**：
+     - **`world-streaming`（新增模块）**：零引擎耦合的 100×100 九宫格流式规划 + 25m 滞回双精度整格原点漂移编排器（4/4 单测通过），可供全部废土大世界项目复用。
+     - **`anim-texture/MultiClipBlendTree.js`（N 动作 GPU 混合扩展）**：响应「预烘焙 BoneTexture + 多动作 GPU 混合」方向，支持最高 16 动作同步采样、归一化权重混合、上下半身骨骼遮罩，并同步生成 WebGL2 GLSL 与 WebGPU WGSL 混合算子（3/3 单测通过）。
+  2. **落地 `H:\aiworks\openGamePrj\FeiTuGameWorld` 轻魂 3C 实机 POC**：
+     - 完整同步 `FTCommonTools` 全部 9 个运行期模块与本地 Three.js r170（零 CDN 离线可跑），复用同一份 `EnemyCombatTable.csv` / `ScavengeLootTable.csv`。
+     - 实现纯逻辑轻魂 3C（翻滚无敌帧、轻重斩击连段、目标锁定、机甲外骨骼切换）、8 状态敌人 AI（天启抹杀者 1001 / 钢牙猎犬 1002 / 白河 Boss 2001）、5×5 流式布景与原点漂移、池化 3D 火花/斩击弧光/冲击波环/创伤微震镜、`WebAudioMixer` 9 类音效及 Apocalypse 切角 DOM HUD + 双模式死亡弹窗。
+  3. **实机验收**：Node 纯逻辑全链路单测 **4/4 全绿（84ms）**；真实浏览器 `1280×720` WebGL 验收 **0 控制台/页面报错**（DrawCall 25~48），目视复核林川机甲红披风、白河断桥试炼场、Boss 血条与 Apocalypse HUD 全部通过。
+
+- **`v0.1.1.0`（2026-12-03 夜班自主推进验收通过）**：
+  1. **Synty Apocalypse 商业资产声明式管线与隔离接入**：新增 `tools/synty-assets.manifest.json` 与 `tools/export-synty-assets.mjs`（对接 `FTCommonTools/unitypackage-fbx-glb-pipeline`），本地批量导出 18 个 GLB（3 角色含 6 动作重定向 + 15 武器/建筑/废车/断桥道具）与共享图集至 `.gitignore` 隔离目录（公开仓库零商业素材泄漏，无本地包时自动回退程序化低模）。
+  2. **GPU BoneTexture 多动作混合与精确挂点/动态阴影**：实现 `ThreeMultiClipBlendAdapter.js` 与 `SyntyAssetCatalogLoader.js`，主游戏主角与人形敌人均接入 `MultiClipBlendTree` GPU 蒙皮（`150×260` Float16 贴图，304.7 KB，6 动作共享一张贴图）；预计算 `(boneInverses[i] * bindMatrix)^-1` 补偿矩阵实现左右手砍刀/管钳零漂浮挂载，并挂载共享 `uniformBag` 的 `MeshDepthMaterial` 深度通道蒙皮彻底消除 T-pose 影子。
+  3. **内置 Web 版 GPU BoneTexture 多动作混合与纹理检查器（`tools/anim-blend-editor.html`）**：支持 10 路并发动作权重滑条、5 组预设、全身/上半身骨骼遮罩一键切换、2D BoneTexture 矩阵热力图与实时采样扫描线、`uMultiClipBlendSlots` / GLSL / WGSL 代码检视、以及 `.ftat` 与预设 JSON 导出（从主游戏右上角 `🎛 动作混合器` 直达）。
+  4. **全量实机验证**：Node 单测 **7/7 全绿（115ms）**；主游戏（`http://127.0.0.1:4173/`，28~37 DC）与动作混合编辑器（`http://127.0.0.1:4173/tools/anim-blend-editor.html`，60 FPS / 5 DC）均达成 **0 控制台/页面错误**，实机截图目视复核动态阴影、手部武器挂点、白河 Boss 试炼场与 2D 贴图热力图全部通过。
+  5. **经验共享给兄弟项目**：Three.js r170 的 `MeshDepthMaterial` 将 `#include <beginnormal_vertex>` 包在 `#ifdef USE_DISPLACEMENTMAP` 内，给自定义 GPU 蒙皮深度材质注入着色器时必须在 `#include <begin_vertex>` 单段求值；BoneTexture 挂点还原需右乘 `(boneInverses[i] * bindMatrix)^-1` 才能消除 BindPose 偏移。
+- **`v0.1.1.1`（2026-12-04 GPU BoneTexture 蒙皮与跑动循环热修验收通过）**：
+  1. **升级 `FTCommonTools/unitypackage-fbx-glb-pipeline/fbx_to_glb_exporter.py`**：新增 `referenceTposeFbx`（如 `PolygonSyntyCharacter.fbx`）T-Pose 世界增量精确重定向（`R_target_world(t) = R_src_anim(t) @ R_ref_T^-1 @ R_target_T`）与 0 帧直写关键帧，彻底消除旧版 Synty 角色（FBX 7200）与 Base Locomotion（FBX 7500）之间 90°~280° 骨骼 Roll 轴向错位导致的胸腔/四肢扭曲（50/50 骨骼精确对齐，所有 6 剪辑 `t[0]=0.000`）。
+  2. **升级 `FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js`**：自动裁切外部 glTF 非零首帧时间窗、循环剪辑采用 `[start, end)` 半开区间采样消除首尾重复帧卡顿、单次剪辑显式 `LoopOnce + clampWhenFinished`；`WastelandSceneRenderer.js` 跑动时 `Idle` 严格归 `0` 并加入平滑过渡。
+  3. **实机验证**：`FTCommonTools` **59/59** + `FeiTuGameWorld` **7/7** 单测全绿；动作混合编辑器近景与主游戏 2.5s 连续跑动/白河 Boss 截图复核 **0 报错**，蒙皮彻底端正、跑动循环零卡顿。
+
+- **`v0.1.1.2`（2026-12-04 战斗 5 动作重定向 + 显式 GPU 直驱挂点系统验收通过）**：
+  1. **升级 `FTCommonTools/unitypackage-fbx-glb-pipeline/fbx_to_glb_exporter.py`**：支持按剪辑覆盖 `referenceTposeFbx`、兼容 3ds Max Biped 空对象（`EMPTY`）层级骨架（内置 `synty_from_rpg_biped` 映射）、自动身高比例缩放 `hipsHeightScale` 与水平根运动剥离 `stripHorizontalRootMotion`（`FTCommonTools` 59/59 单测全绿）。
+  2. **接入 `RPG Character Mecanim Animation Pack 7.2.1` 真实战斗 5 动作**：为主角与人形敌人补齐 `AttackLight`、`AttackHeavy`、`Roll`、`HitReact`、`Death`（总计 11 剪辑共享单张 `150×363~369` Float16 BoneTexture），单次动作严格同步玩法时长并彻底移除旧版 `bodyPivot` 硬转 360° 翻滚与硬倾倒凑合代码；同时修复 `weapon_machete.glb` / `weapon_wrench.glb` 为 `mergeParts: true` 完整保留护手与附件。
+  3. **落地显式挂点表与 WebGL2/WebGPU 双轨 GPU 挂点系统（`src/render/CharacterSocketSystem.js`）**：暴露 `Socket_Hand_R` / `Socket_Hand_L` / `Socket_Back` / `Socket_Chest` / `Socket_Head`；WebGL2 通过单骨骼顶点着色器直驱武器/披风/目镜与深度阴影通道（零 CPU `decompose`、零帧差，兼顾 SteamDeck）；同步提供 16 字节对齐挂点矩阵缓冲与 WebGPU WGSL `@compute` 批量挂点算子。
+  4. **升级 Web 动作混合检查器（`tools/anim-blend-editor.html`）**：支持 12 路混合、5 组战斗一键预设、单帧进度拖动检视（`0%~100%`）、双手 GPU 挂点偏移/旋转热调与 JSON 导出、以及 `WGSL Compute 挂点` 代码检视页。
+  5. **沉淀跨项目蓝图**：在 `SimpleFileBrain/宽基组件化引擎与工具链开发计划.md` 输出完整 4 层架构、13 大模块、田字 2×2、内存对齐、减面/物理破碎 VAT 工具链与 WebGL2/WebGPU 双轨计划，供新会话组件引擎 Agent 直接开工。
+  6. **全量验证**：`FeiTuGameWorld` **8/8** + `FTCommonTools` **59/59** 单测全绿；浏览器实机逐帧截屏目视复核待机握持、轻斩、重劈、45% 团身前滚翻、受击硬直、90% 平躺倒地、敌人手部砍刀与头部目镜，均达成 **0 控制台错误**。
+
+- **`v0.1.1.3`（2026-12-06 工单 `T-20261205-023` & `T-20261204-003` 稳定性与底座同步收尾，待 PM 统一提推）**：
+  1. **防切屏卡键与视口修正**：新增零 DOM 依赖的 `src/core/WindowInputGuard.js` 并接入 `src/main.js`，监听 `window` `blur`、`document` `visibilitychange(hidden=true)` 与 `pointercancel`，自动清空 `heldKeyCodes`、`edgePressQueue` 与 `isOrbitDragging`；同时修正 `main.js` 视口模式 `mode: 'fill' → 'expand'`，消除 SteamDeck/竖屏潜在拉伸。
+  2. **相对路径治理**：将 `tools/export-synty-assets.mjs` 中硬编码的绝对路径改为基于项目根的 `path.resolve(projectRoot, '..', 'FTCommonTools')`，`--validate-only` 与自动化无硬编码盘符守卫单测全绿。
+  3. **同步 `FTCommonTools v0.0.1.9`（`91ce3e7`）与 `SharedAssets` 挂载**：全量同步 12 个运行期模块至 `vendor/FTCommonTools/`（含 M1.1 `core-math` + `world-streaming` 田字 2×2、M1.2 `data-memory` 16B 对齐缓冲与 `ResourceRegistry` LRU、`static-dev-server`）；升级 `tools/dev-server.mjs` 接入 `StaticAssetMount.js`（零拷贝挂载 `/shared-assets/*`、支持 `--no-commercial` 洁净回退验证与 `/__asset-availability.json`），同步升级 `SyntyAssetCatalogLoader.js` 与 `AnimBlendEditorApp.js` 消除缺资产时的 `HEAD` 404 控制台噪声。
+  4. **全量自检**：新增 `tests/StabilityAndSyncGuard.test.mjs`，全量单测 **12/12 PASS（153ms）**；53 个 JS/MJS `node --check` 0 错；`dev-server.mjs` 正常与 `--no-commercial` 双模式 HTTP 实测均通过；`git ls-files` 商业资产追踪计数 **0**。
+
+- **`v0.1.2.0`（2026-12-06 工单 `T-20261206-023`「钢骨村第 3 棒」玩法与双模式实装完工，待 PM/QA 复测统提）**：
+  1. **钢骨村 · 03 号掩体聚落区（5 栋可进建筑与防卡死室内外无缝切换）**：新增纯逻辑 `src/sim/SteelboneVillageBlueprint.js` 与 `src/sim/BuildingCollisionAndZoneSystem.js`，将出生区块 `0,0` 升级为钢骨村（`B01` 03 号掩体安全屋、`B02` 东风-07 停机工坊、`B03` 废品零件库、`B04` 废弃诊所、`B05` 东村口车牌瞭望岗哨 + 出生广场篝火/719 深红窄旗 + 村后 17 座石坟 `InstancedMesh`）；实装 2.5D AABB 切向滑移碰撞、`dt<=0.05s` 防穿墙、`B01` 1.1s 不可重入防爆门旋开、`B04` 东侧单向内锁暗门、`B03` 北侧破窗翻越、`B05` 西侧斜坡登顶 `3.56m` 二层及 `tower_floor_2` 进门消隐、`ZoneAtmosphereVolume` `0.3s` 滞回 + `0.6s` 阻尼雾效/光照/手电开关、相机防穿墙回拉及 `onOriginShifted` 完整平移。
+  2. **15 处室内探索点与 4 档确定性防 SL 随机奖励系统**：新增 `content/data/LootRewardTable.csv`（4 档白/绿/蓝/紫 18 条，每档与 4 风险池权重严格 = 100）并集成至 `tools/build-data.mjs` 编译链；补充 `EnemyCombatTable.csv` 辐射蟑螂 `1003` 与 MK-4 轮式防御机器人 `1004`（正面减伤 40% / 绕背 `×1.8`）；新增 `src/sim/DeterministicLootSystem.js`（零 `Math.random()`，调用 `FTCommonTools/core-math/DeterministicRandomGenerator.js` 派生容器子流天然防 SL、容器状态机防重复拾取、连开 3 空/白箱保底升蓝 `+25` 合金），接入全部 15 处具名交互点（`B01` 终端休整、`B02` 东风-07 整备台、`B03` 中排箱猎犬伏击、`B05` 哨台视野解锁）。
+  3. **零拷贝挂载 `SharedAssets` + `--no-commercial` 零 404 程序化回退 + 跨端 HUD**：新增 `src/render/SharedVillageAssetLoader.js` 与 `src/render/SteelboneVillageBuilder.js`，在 `SharedAssets` 模式零拷贝加载全部 3 件 `Forma` 水密标志件 + 19 件 Synty 废土道具/家具 + WebP 图集（`flipY=false` + `THREE.SRGBColorSpace`，严禁引用 `06_B`），在 `--no-commercial` 模式通过 `/__asset-availability.json` 跳过全部商业请求 100% 自动回退 ArtDirector 低饱和程序化建筑/门扇/翻盖宝箱；升级 `index.html` / `style.css` / `ApocalypseHudController.js` 全面消除 Emoji 改用内联 SVG、新增品质色条奖励卡片 `#hud-loot-toast` 与非阻塞叙事字幕，并彻底修复 `390×844` 竖屏顶栏防撞车与 0 横向溢出。
+  4. **全量验证绿灯**：新增 `tests/SteelboneVillageAndLoot.test.mjs`，全量单测 **20/20 PASS（180ms）**、全仓 26 份 JS/MJS `node --check` 0 错、`git ls-files` 商业媒体 = `0`；`FTCommonTools/qa-automation-toolkit` `gate`（0 违规 / 79 文件）与 `smoke` 正常/`--no-commercial` 双模式 × 双视口（`1280×800` & `390×844`）全 PASS（FPS `59.9~60`、0 ConsoleErr、0 PageErr、0 HTTP>=400、横向溢出 `0px`）；独立 E2E CDP 验证双模式 `B01` 防爆门、`B03` 屋顶消隐/手电/开箱奖励/猎犬伏击及 `390×844` 顶栏零碰撞全部 PASS。
+
+- **`v0.1.2.1`（2026-12-06 工单 `T-20261206-036`：`startGame.bat` 一键启动 + QA 三项 P3 收尾 + 同步 `FTCommonTools v0.0.1.14`，待 `PM_Ops` 验收统提）**：
+  1. **补齐根目录 `startGame.bat`（端口 `5171`）与升级 `tools/dev-server.mjs`**：新增双击即玩 `startGame.bat`（`chcp 65001`、`cd /d "%~dp0"`、`where node`、`FT_PORT=5171`）；`dev-server.mjs` 支持 `--port <N>`、遇 `EADDRINUSE` 自动 `+1` 顺延与 `--open` 监听就绪自动打开浏览器。
+  2. **收尾 QA 三项 P3 微调与性能合批**：① 719 深红窄旗统一改用重钢底座 + 4.4m 落地旗杆 + 顶横臂锚固，消除 `SharedAssets` 模式悬空；② 右上 `.economy-panel` 扩宽至 `336px` 并精简性能行为 `Shared(3F/19S)`，`1280×800` 实测零省略号截断；③ 钢骨村全村静态墙柱/过梁/地坪/村道/障碍/底座/废车/石坟按材质分桶合批为 `InstancedMesh`（12 批合批 75~102 实例）并复用外围区块几何体与岩石/废车/桥墩合批，双模式俯瞰 DrawCalls 分别由 `201/197 → 162/154` 与 `196/192 → 119/113`（Geometries `660 → 406` / `658 → 230`），2 轮显存净增严格 `+0 / +0`。
+  3. **同步 `FTCommonTools v0.0.1.14`**：全量同步 12 个运行期模块，拉齐 `anim-texture` M2.1（`SocketRegistry.js` + `BoneSpringPhysics.js`）。
+  4. **全量验证**：Node 单测 **23/23 PASS（307ms）**、全仓 26 份 JS/MJS `node --check` 0 错、`qa-automation-toolkit` `gate` **0 违规 / 87 文件**、`smoke` 双模式 × 双视口 × 2 轮显存采样全 PASS（FPS `60`、0 报错、0 HTTP>=400、0 溢出、`+0/+0` 显存）。（已于 `ac2e483` 验收推送远端）
+- **圆桌会议 `M-20261207-002` 第 4 顺位实查定调完成（2026-12-07，工单 `T-20261207-010`）**：已基于 `v0.1.2.1`（`ac2e483`）、`FTEngine v0.0.1.2`（`character-camera-rig`）、`GD-GW-NET-001` 与 `SharedAssets` 182 条目完成 Q4 实查发言（含 5Why/SWOT/最优落地方案），明确 `v0.2.0.0` 将以 `tools/sync-ft-engine.mjs` 同步 `vendor/FTEngine/`、拆分 `SteelbonePrologueDirector.js` 与 `ExteriorWorldPoiBuilder.js` 落地 3~5 分钟 7 动作学习关、哨塔铁梯攀爬 + 内联 SVG 三档望远镜标定（埋 `MIL-05` 接口）+ 张远/石头 60s 启程 + 村外 4 区块 L1/L2/L3 `InstancedMesh` 合批与四足猎头 Boss 正典换装，95%+ 复用既有 182 件库存（仅向 `AssetDev` 提报 2 件非阻塞轻量 `Forma` 增量：`rusty_iron_ladder.glb`、`high_voltage_pylon_broken.glb`），零改动业务代码等待 `PM_Ops` 收敛会议并派发 `v0.2.0.0` 研发工单。
+
+- **`v0.2.0.0`（2026-12-07 工单 `T-20261207-023`：钢骨村 7 动作学习关、哨塔攀爬望远镜标定启程与村外 4 区块首波去单一化完工，待 `PM_Ops` 验收统提）**：
+  1. **`FTEngine v0.0.1.2 / v0.0.1.3` 离线同步与底座平滑替换**：新增 `tools/sync-ft-engine.mjs` 将 `character-camera-rig` 与 `traversal-optics-kit` 单向同步至 `vendor/FTEngine/`（零 CDN、零盘符硬编码）；主渲染器接入 `ThirdPersonFollowCamera`（防穿墙回拉 + `applyOriginShift` 同步）与 `cloneSkinnedHierarchy` / `diagnoseSkinnedRig` / `createBipedalMechAnimator`；序章严格锁定纯徒步，71 骨东风-07 试驾迁至独立「演武场」按钮或出村解锁。
+  2. **钢骨村 3~5 分钟 7 动作快节奏学习关**：新增纯逻辑 `src/sim/SteelbonePrologueDirector.js`，完成 `B01` 周村长棚屋 / `B02` 旧车床修械棚正典轻换标、撤去过早 719 深红窄旗改挂褪色警戒布条与铁皮风标、`B05` 垂直锈蚀铁梯（`y: 0→3.56m`、`Shift` 速降）、纯内联 SVG `1×/2.5×/5×` 望远镜（零 `backdrop-filter`，输出标准 `MIL-05` 观测标定包）、张远一行（含灰瞳婴儿石头）仅在望远镜标定后现身、17 座石坟林烈碑前沉默致意解锁东村口隔离门（`SM_Prop_Wall_Quarantine_Gate_01.glb`）。
+  3. **村外 4 区块首波去单一化与 Forma 顶点色烘焙合批**：新增 `src/render/ExteriorWorldPoiBuilder.js`，落地 `1,0` / `2,0` / `2,1` / `-1,0` 三层 `InstancedMesh` POI（倾斜断折高压电塔、青岩 6 层残楼空壳、白河坍塌高架、可攀爬变电站/集装箱观测台、L3 可引爆红色警示油桶 `65` 点破甲范围伤害）；换装 50 骨村民/张远、`forma/rusted_scout_drone.glb`、`forma/rad_cockroach.glb` 与正典四足 `forma/lmg_hunter_quadruped.glb`，并将 6 件零贴图 Forma GLB 在加载期烘焙合并为 1~2 个共享 `BufferGeometry`，俯瞰 DrawCall 大幅压降至 `96/87`（远优于 `≤ 160` 预算）。
+  4. **Phase 0 零成本联机防债预留**：新增 `src/sim/WorldSaveSchema.js` 拆清 `WorldSave`（确定性合规随机世界名如 `断桥-810`）与 `HeroProfile`（`MIL-06` `10.0kg` 负重上限），接入 `IControlInput` + `entitiesById` + `controlledEntityId` 路由与 `playerUid` 独立宝箱 RNG 盐值。
+  5. **全量验证与 `T-20261207-025` P0 退修止血闭环（2026-12-07 20:37）**：修复 `WastelandSceneRenderer.js` `followCamera.applyOriginShift(x, y||0, z)` 漏传 `offsetY` 导致的跨区块漂移相机 `Z=NaN` 灰屏缺陷并全仓巡检所有 `.applyOriginShift(` 调用点；新增 `TC-PROLOGUE-05` 连续漂移相机有限值与三参静态守门单测（全库 **28/28 PASS，322ms**）；村外荒原 `propRubble ×5` 及公路/青岩/白河重复静态道具统一合批为 `InstancedMesh` 并精简次级阴影，将传送 `废墟公路`（漂移 1，12 块）与 `白河Boss`（漂移 2，11 块）实机 DrawCalls 由 `194~204` 压降至 **`39 / 38`**（`--no-commercial` 为 **`28 / 33`**）；望远镜开镜 `z-index: 35` + `#game-root.optics-active` 自动淡隐非光学四角 HUD 消除文字透出；`qa-automation-toolkit gate` **0 违规（90 文件）**、`smoke` 双模式×双视口×2 轮显存采样全绿（`SharedAssets` `DC=87/79`、`--no-commercial` `DC=102/88`，FPS `59.9~60`，显存稳态，0 报错/0 HTTP>=400/`0px` 溢出/`Blur=true`），无头 Chromium 连续漂移截图目检废车/断桥/四足 Boss 与纯矢量望远镜画面全部通过。
+
+## 3. 下一步计划（`v0.3.0.0+` 演进待命）
+
+1. **待 `PM_Ops` 复测并统一提交推送 `FeiTuGameWorld v0.2.0.0`**。
+2. **`v0.3.0.0` 四主角与本地 2P 同屏**：基于 Phase 0 `WorldSave / HeroProfile / IControlInput / entitiesById` 承接林川/苏晴/雷暴/小七同队切换、协战 AI 与 `1280×800` 本地 2P 同屏双视口。
+3. **`v0.4.0.0+` 高速载具与平行世界联机**：承接 `120km/h` 高速 CCD、喷气飞行、`MIL-05` 超视距巨炮实战与 4+ 人命名相位世界联机。
+
