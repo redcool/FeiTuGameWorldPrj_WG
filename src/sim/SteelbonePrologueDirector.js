@@ -180,10 +180,24 @@ export function createSteelbonePrologueDirector(worldSave) {
       };
     }
 
+    if (worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED) {
+      return {
+        unlockedExit: false,
+        alreadyUnlocked: true,
+        title: '东村口已开放',
+        message: '东村口钢筋栅栏已打开，沿废墟公路向青岩镇与白河断桥启程！',
+        tone: 'safe',
+      };
+    }
+
     worldSave.flags.FLAG_SHITOU_RESCUED = true;
     worldSave.flags.FLAG_OILCLOTH_RECEIVED = true;
     worldSave.flags.FLAG_MEMORIAL_SALUTED = true;
     worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED = true;
+    // SP-12：辞坟启程即标志钢骨村 7 项基础学习闭环封口（7/7），防止 HUD 长期卡在 4/7 或 5/7
+    for (const actionKey of Object.keys(completedActions)) {
+      completedActions[actionKey] = true;
+    }
     arrivalCueIndex = 3;
     recomputeStage();
 
@@ -217,7 +231,7 @@ export function createSteelbonePrologueDirector(worldSave) {
         }
         return '⑤ 前往村后 17 座石坟林烈碑前致意 [E]，开启东村口大门启程！';
       default:
-        return '已启程：沿废墟公路向青岩镇与白河断桥探索（全村与村外 4 区块自由探索）';
+        return '学习完成 7/7 · 东门已开，沿废墟公路向青岩镇与白河断桥启程！';
     }
   }
 

@@ -157,7 +157,9 @@ export function buildExteriorChunkPois({
     });
   }
 
-  // 东北天际烟柱与高空银灰巡航机微光点（仅在 1,0 区块远景挂载，供 B05 望远镜观测）
+  // 东北天际烟柱、高空银灰巡航机微光点与东废墟张远一行三人剪影（仅在 1,0 区块远景挂载，供 B05 5× 望远镜观测 SP-10）
+  let travelerPartyGroup = null;
+  const travelerFigures = [];
   if (chunkKey === '1,0') {
     const smokeCol = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(2.8, 5.2, 34, 8)), smokeMat);
     smokeCol.position.set(148, 17, -110);
@@ -166,6 +168,54 @@ export function buildExteriorChunkPois({
     const reconGlint = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(1.1, 0)), glintMat);
     reconGlint.position.set(148, 34, -110);
     chunkGroup.add(reconGlint);
+
+    // SP-10：逻辑坐标 (168, 0, 30) 对应区块 1,0 局部 (68, 0, 30) —— 3 名蹒跚接近的废土旅行者（张远 + 随行男流民 + 怀抱婴儿女流民）
+    travelerPartyGroup = new THREE.Group();
+    travelerPartyGroup.name = 'zhangyuan_distant_party';
+    travelerPartyGroup.position.set(68, 0, 30);
+
+    const silhouetteCoatMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x3b342d, roughness: 0.9, metalness: 0.05 })
+    );
+    const silhouetteScarfMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: 0x9c4b34, roughness: 0.85, metalness: 0.04 })
+    );
+    const silhouetteSwaddleMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.88, metalness: 0.02 })
+    );
+
+    const memberSpecs = [
+      { id: 'zhangyuan', dx: -1.1, dz: -0.2, height: 1.84, phase: 0.0, coat: silhouetteScarfMat, hasBaby: false },
+      { id: 'companion', dx: 0.7, dz: -1.3, height: 1.76, phase: 2.1, coat: silhouetteCoatMat, hasBaby: false },
+      { id: 'woman_baby', dx: 0.9, dz: 1.2, height: 1.66, phase: 4.2, coat: silhouetteCoatMat, hasBaby: true },
+    ];
+    for (const member of memberSpecs) {
+      const fig = new THREE.Group();
+      fig.position.set(member.dx, 0, member.dz);
+      fig.rotation.y = -Math.PI * 0.5;
+      const scaleH = member.height / 1.75;
+
+      const legs = new THREE.Mesh(unitBox, sharedMaterials.darkSteel);
+      legs.position.y = 0.42 * scaleH;
+      legs.scale.set(0.42, 0.84 * scaleH, 0.28);
+      const torso = new THREE.Mesh(unitBox, member.coat);
+      torso.position.y = 1.14 * scaleH;
+      torso.scale.set(0.58, 0.74 * scaleH, 0.36);
+      const head = new THREE.Mesh(unitBox, sharedMaterials.skinTone);
+      head.position.y = 1.66 * scaleH;
+      head.scale.set(0.32, 0.32, 0.32);
+      fig.add(legs, torso, head);
+
+      if (member.hasBaby) {
+        const baby = new THREE.Mesh(unitBox, silhouetteSwaddleMat);
+        baby.position.set(0, 1.12 * scaleH, 0.28);
+        baby.scale.set(0.36, 0.22, 0.22);
+        fig.add(baby);
+      }
+      travelerPartyGroup.add(fig);
+      travelerFigures.push({ group: fig, baseX: member.dx, baseZ: member.dz, phase: member.phase });
+    }
+    chunkGroup.add(travelerPartyGroup);
   }
 
   // 2) L2 可攀爬变电站 / 集装箱观测台（复用 FTEngine LadderAnchor）
@@ -274,18 +324,34 @@ export function buildExteriorChunkPois({
     }
   }
 
+  function syncTravelerParty(elapsedSeconds, worldSave) {
+    if (!travelerPartyGroup) return;
+    const arrived = Boolean(worldSave?.flags?.FLAG_ZHANGYUAN_ARRIVED);
+    travelerPartyGroup.visible = !arrived;
+    if (!arrived) {
+      for (const fig of travelerFigures) {
+        const stride = Math.sin(elapsedSeconds * 3.2 + fig.phase);
+        fig.group.position.y = Math.abs(stride) * 0.08;
+        fig.group.rotation.z = stride * 0.07;
+      }
+    }
+  }
+
   function dispose() {
     for (const g of disposableGeometries) g.dispose();
     for (const m of disposableMaterials) m.dispose();
     disposableGeometries.length = 0;
     disposableMaterials.length = 0;
     barrelVisuals.clear();
+    travelerFigures.length = 0;
   }
 
   return {
     chunkKey,
     barrelVisuals,
+    travelerPartyGroup,
     syncBarrels,
+    syncTravelerParty,
     dispose,
   };
 }

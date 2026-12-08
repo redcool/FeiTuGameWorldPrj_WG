@@ -24,6 +24,8 @@ import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 
 const SPARK_POOL_CAPACITY = 160;
+const SLASH_ARC_POOL_CAPACITY = 6;
+const SHOCKWAVE_RING_POOL_CAPACITY = 6;
 
 export class WastelandSceneRenderer {
   constructor(canvasElement, simulation) {
@@ -62,9 +64,10 @@ export class WastelandSceneRenderer {
       maxDistance: 11.5,
       collisionProbeRadiusMeters: 0.22,
       collisionMarginMeters: 0.25,
-      minPullbackDistanceMeters: 0.6,
-      nearFadeStartDistanceMeters: 1.15,
-      nearHideDistanceMeters: 0.85,
+      // SP-03：室内靠门/近墙回拉保底 1.2m，隐身阈值降至 0.55m，彻底杜绝室内小角度旋转主角消失变第一人称
+      minPullbackDistanceMeters: 1.2,
+      nearFadeStartDistanceMeters: 0.75,
+      nearHideDistanceMeters: 0.55,
       initialYawRadians: 0,
       initialPitchRadians: 0.34,
       wallCollisionResolver: (pivot, desired, desiredDist) => {
@@ -96,6 +99,12 @@ export class WastelandSceneRenderer {
     this.scavengeVisuals = new Map();
     this.activeRings = [];
     this.activeSlashArcs = [];
+    this.vfxTempMatrix = new THREE.Matrix4();
+    this.vfxTempScale = new THREE.Vector3();
+    this.vfxTempQuat = new THREE.Quaternion();
+    this.vfxTempDir = new THREE.Vector3();
+    this.vfxZAxis = new THREE.Vector3(0, 0, 1);
+    this.lastCloakMode = '';
     this.totalVfxBursts = 0;
     this.elapsedSeconds = 0;
 
@@ -132,6 +141,9 @@ export class WastelandSceneRenderer {
 
     this.sparkPool = this.createInstancedSparkPool();
     this.scene.add(this.sparkPool.mesh);
+
+    this.slashArcPool = this.createSlashArcPool();
+    this.shockwaveRingPool = this.createShockwaveRingPool();
 
     this.syncInitialLoadedChunks();
     this.bindSimulationEvents();
@@ -264,18 +276,22 @@ export class WastelandSceneRenderer {
         }
       }
 
-      // 林川暗红披风同步绑定至背部挂点 Socket_Back（Spine_03），改用梯形双面哑光布片告别僵硬厚板砖（QA C-04）
+      // SP-11：林川暗红披风紧贴双肩并沿脊背自然垂坠（4×8 曲面布片 + 翻滚期动态收束，告别 45° 僵硬厚板与翻滚穿脊柱）
       const backSocket = this.playerSocketRegistry.getSocket('Socket_Back');
       if (backSocket) {
-        const cloakGeometry = new THREE.PlaneGeometry(0.46, 0.72, 2, 4);
+        const cloakGeometry = new THREE.PlaneGeometry(0.42, 0.70, 4, 8);
         const posAttr = cloakGeometry.attributes.position;
         for (let vi = 0; vi < posAttr.count; vi += 1) {
           const x = posAttr.getX(vi);
           const y = posAttr.getY(vi);
-          const tDown = Math.max(0, Math.min(1, (0.36 - y) / 0.72));
-          // 上窄下宽且下摆沿 -Z（世界背向）微扬 14cm，贴合双肩自然垂坠无穿胸
-          posAttr.setX(vi, x * (0.76 + tDown * 0.44));
-          posAttr.setZ(vi, -tDown * 0.14);
+          const tDown = Math.max(0, Math.min(1, (0.35 - y) / 0.70));
+          const xNorm = x / 0.21;
+          // 领口贴肩收窄（0.70），下摆自然微放（1.06），双肩弧形包覆 + 柔和竖褶，无大幅后翘
+          posAttr.setX(vi, x * (0.70 + tDown * 0.36));
+          const shoulderWrapZ = 0.035 * (1 - tDown) - 0.038 * xNorm * xNorm * (1 - tDown * 0.5);
+          const gentleDrapeZ = -0.015 - tDown * 0.055;
+          const clothPleatZ = Math.sin(xNorm * Math.PI * 1.5) * 0.012 * tDown;
+          posAttr.setZ(vi, shoulderWrapZ + gentleDrapeZ + clothPleatZ);
         }
         cloakGeometry.computeVertexNormals();
         const cloakAttachment = attachMeshToActorGpuSocket(
@@ -897,8 +913,16 @@ export class WastelandSceneRenderer {
   }
 
   createInstancedSparkPool() {
-    const geometry = new THREE.OctahedronGeometry(0.14, 0);
-    const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    // SP-08：速度拉伸细长炽热火花线（沿 +Z 拉伸，AdditiveBlending 告别浮空塑料大菱形块）
+    const geometry = new THREE.CylinderGeometry(0.015, 0.004, 1.0, 4);
+    geometry.rotateX(Math.PI * 0.5);
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.94,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
     const mesh = new THREE.InstancedMesh(geometry, material, SPARK_POOL_CAPACITY);
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -925,6 +949,166 @@ export class WastelandSceneRenderer {
     return { mesh, particles, cursor: 0 };
   }
 
+  /**
+   * SP-08：全池化斜角渐变刀光丝带（预分配 6 槽，零运行期 Geometry/Material 分配，+0/+0 显存增量）。
+   */
+  createSlashArcPool() {
+    const segs = 24;
+    const innerR = 0.95;
+    const outerR = 2.35;
+    const startAngle = -Math.PI * 0.48;
+    const sweepAngle = Math.PI * 0.96;
+    const positions = new Float32Array((segs + 1) * 2 * 3);
+    const uvs = new Float32Array((segs + 1) * 2 * 2);
+    const indices = [];
+
+    for (let i = 0; i <= segs; i += 1) {
+      const u = i / segs;
+      const theta = startAngle + u * sweepAngle;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      // 略微拱起的弧面使轻/重斩在第三人称视角下层次更锐利
+      const archY = Math.sin(u * Math.PI) * 0.14;
+      const vi = i * 2;
+      positions[vi * 3] = cosT * innerR;
+      positions[vi * 3 + 1] = archY * 0.4;
+      positions[vi * 3 + 2] = sinT * innerR;
+      uvs[vi * 2] = u;
+      uvs[vi * 2 + 1] = 0;
+
+      positions[(vi + 1) * 3] = cosT * outerR;
+      positions[(vi + 1) * 3 + 1] = archY;
+      positions[(vi + 1) * 3 + 2] = sinT * outerR;
+      uvs[(vi + 1) * 2] = u;
+      uvs[(vi + 1) * 2 + 1] = 1;
+
+      if (i < segs) {
+        const a = vi;
+        const b = vi + 1;
+        const c = vi + 2;
+        const d = vi + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+
+    const sharedGeometry = new THREE.BufferGeometry();
+    sharedGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    sharedGeometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    sharedGeometry.setIndex(indices);
+
+    const slots = [];
+    for (let i = 0; i < SLASH_ARC_POOL_CAPACITY; i += 1) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(0xffe08a) },
+          uCoreColor: { value: new THREE.Color(0xfffaf0) },
+          uProgress: { value: 0 },
+          uOpacity: { value: 0 },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform vec3 uCoreColor;
+          uniform float uProgress;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          void main() {
+            float headEdge = smoothstep(0.0, 0.22, vUv.x) * pow(max(0.0, 1.0 - vUv.x), 1.45);
+            float radialBlade = smoothstep(0.08, 0.88, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
+            float sweepMask = smoothstep(uProgress * 0.55 - 0.15, uProgress * 0.55 + 0.35, vUv.x);
+            float alpha = headEdge * radialBlade * (0.45 + 0.55 * sweepMask) * uOpacity;
+            if (alpha < 0.01) discard;
+            vec3 col = mix(uColor, uCoreColor, smoothstep(0.65, 0.94, vUv.y));
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(sharedGeometry, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      this.scene.add(mesh);
+      slots.push({
+        mesh,
+        material: mat,
+        alive: false,
+        ageSeconds: 0,
+        lifetimeSeconds: 0.22,
+        baseScale: 1,
+      });
+    }
+    return { sharedGeometry, slots, cursor: 0 };
+  }
+
+  /**
+   * SP-08：全池化柔边径向冲击波光环（预分配 6 槽，尖锐外缘 + 柔化羽化内尾，彻底淘汰平涂橙色圆环，零运行期显存分配）。
+   */
+  createShockwaveRingPool() {
+    const sharedGeometry = new THREE.PlaneGeometry(2, 2);
+    sharedGeometry.rotateX(-Math.PI / 2);
+
+    const slots = [];
+    for (let i = 0; i < SHOCKWAVE_RING_POOL_CAPACITY; i += 1) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(0xff9b38) },
+          uProgress: { value: 0 },
+          uOpacity: { value: 0 },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uProgress;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          void main() {
+            float r = length(vUv * 2.0 - 1.0);
+            if (r > 1.0) discard;
+            float outerRim = smoothstep(0.62, 0.90, r) * (1.0 - smoothstep(0.90, 1.0, r));
+            float innerGlow = smoothstep(0.32, 0.88, r) * (1.0 - smoothstep(0.88, 0.98, r)) * 0.32;
+            float intensity = outerRim + innerGlow;
+            float alpha = intensity * uOpacity;
+            if (alpha < 0.01) discard;
+            vec3 hotRim = mix(uColor, vec3(1.0, 0.96, 0.86), outerRim * 0.55);
+            gl_FragColor = vec4(hotRim, alpha);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(sharedGeometry, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      this.scene.add(mesh);
+      slots.push({
+        mesh,
+        material: mat,
+        alive: false,
+        ageSeconds: 0,
+        lifetimeSeconds: 0.42,
+        maxRadius: 4.2,
+      });
+    }
+    return { sharedGeometry, slots, cursor: 0 };
+  }
+
   spawnSparkBurst(worldPosition, primaryHex, secondaryHex, count = 20, speed = 6.2) {
     const primaryColor = new THREE.Color(primaryHex);
     const secondaryColor = new THREE.Color(secondaryHex);
@@ -942,7 +1126,7 @@ export class WastelandSceneRenderer {
       slot.alive = true;
       slot.ageSeconds = 0;
       slot.lifetimeSeconds = 0.24 + Math.random() * 0.26;
-      slot.scale = 0.7 + Math.random() * 0.9;
+      slot.scale = 0.75 + Math.random() * 0.85;
       slot.position.set(worldPosition.x, worldPosition.y ?? 1.1, worldPosition.z);
       slot.velocity.set(
         Math.cos(azimuth) * Math.cos(elevation) * burstSpeed,
@@ -960,37 +1144,43 @@ export class WastelandSceneRenderer {
     this.totalVfxBursts += 1;
   }
 
-  spawnSlashArcEffect(position, yawRadians, isHeavyAttack) {
-    const innerRadius = isHeavyAttack ? 1.55 : 1.15;
-    const outerRadius = isHeavyAttack ? 3.2 : 2.5;
-    const geometry = new THREE.RingGeometry(innerRadius, outerRadius, 20, 1, -Math.PI * 0.42, Math.PI * 0.84);
-    geometry.rotateX(-Math.PI / 2);
-    const material = new THREE.MeshBasicMaterial({
-      color: isHeavyAttack ? 0xff7b28 : 0xffe08a,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.78,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(position.x, 1.18, position.z);
-    mesh.rotation.y = yawRadians - Math.PI / 2;
-    this.scene.add(mesh);
-    this.activeSlashArcs.push({ mesh, ageSeconds: 0, lifetimeSeconds: 0.2 });
+  spawnSlashArcEffect(position, yawRadians, isHeavyAttack, comboStep = 1) {
+    const pool = this.slashArcPool;
+    const slot = pool.slots[pool.cursor];
+    pool.cursor = (pool.cursor + 1) % SLASH_ARC_POOL_CAPACITY;
+
+    slot.alive = true;
+    slot.ageSeconds = 0;
+    slot.lifetimeSeconds = isHeavyAttack ? 0.26 : 0.20;
+    slot.baseScale = isHeavyAttack ? 1.32 : 1.02;
+
+    slot.mesh.position.set(position.x, (position.y || 0) + 1.16, position.z);
+    // 按轻击连段/重斩差异化倾斜刀光倾角，增强三维斩击立体感
+    const tiltRad = isHeavyAttack ? 0.46 : comboStep === 2 ? -0.32 : 0.28;
+    slot.mesh.rotation.set(tiltRad, yawRadians - Math.PI * 0.5, 0, 'YXZ');
+    slot.mesh.scale.setScalar(slot.baseScale);
+    slot.material.uniforms.uColor.value.setHex(isHeavyAttack ? 0xff6a24 : 0xffe08a);
+    slot.material.uniforms.uProgress.value = 0;
+    slot.material.uniforms.uOpacity.value = isHeavyAttack ? 0.92 : 0.82;
+    slot.mesh.visible = true;
   }
 
   spawnGroundShockwaveRing(worldPosition, colorHex, maxRadius = 4.2) {
-    const geometry = new THREE.RingGeometry(0.4, 0.72, 28);
-    geometry.rotateX(-Math.PI / 2);
-    const material = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.85,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(worldPosition.x, 0.08, worldPosition.z);
-    this.scene.add(mesh);
-    this.activeRings.push({ mesh, ageSeconds: 0, lifetimeSeconds: 0.42, maxRadius });
+    const pool = this.shockwaveRingPool;
+    const slot = pool.slots[pool.cursor];
+    pool.cursor = (pool.cursor + 1) % SHOCKWAVE_RING_POOL_CAPACITY;
+
+    slot.alive = true;
+    slot.ageSeconds = 0;
+    slot.lifetimeSeconds = 0.42;
+    slot.maxRadius = maxRadius;
+
+    slot.mesh.position.set(worldPosition.x, (worldPosition.y || 0) + 0.08, worldPosition.z);
+    slot.mesh.scale.setScalar(0.55);
+    slot.material.uniforms.uColor.value.setHex(colorHex);
+    slot.material.uniforms.uProgress.value = 0;
+    slot.material.uniforms.uOpacity.value = 0.86;
+    slot.mesh.visible = true;
   }
 
   addCameraShakeTrauma(amount) {
@@ -1411,10 +1601,22 @@ export class WastelandSceneRenderer {
           particle.position.z += renderTranslationOffset.z;
         }
       }
+      for (const slot of this.slashArcPool.slots) {
+        if (slot.alive) {
+          slot.mesh.position.x += renderTranslationOffset.x;
+          slot.mesh.position.z += renderTranslationOffset.z;
+        }
+      }
+      for (const slot of this.shockwaveRingPool.slots) {
+        if (slot.alive) {
+          slot.mesh.position.x += renderTranslationOffset.x;
+          slot.mesh.position.z += renderTranslationOffset.z;
+        }
+      }
     });
 
-    this.simulation.on('weaponSwing', ({ isHeavyAttack, position, facingYawRadians }) => {
-      this.spawnSlashArcEffect(position, facingYawRadians, isHeavyAttack);
+    this.simulation.on('weaponSwing', ({ isHeavyAttack, comboStep, position, facingYawRadians }) => {
+      this.spawnSlashArcEffect(position, facingYawRadians, isHeavyAttack, comboStep || 1);
       if (isHeavyAttack) {
         this.spawnGroundShockwaveRing(position, 0xff9b38, 3.6);
       }
@@ -1604,9 +1806,10 @@ export class WastelandSceneRenderer {
       );
     }
 
-    // 4) 同步村外 4 区块 L3 警示油桶显隐
+    // 4) 同步村外 4 区块 L3 警示油桶显隐与 1,0 远景张远三人剪影（SP-10）
     for (const poiHandle of this.exteriorPoiHandles.values()) {
       poiHandle.syncBarrels(this.simulation.activeExplosiveBarrels);
+      poiHandle.syncTravelerParty?.(this.elapsedSeconds, this.simulation.worldSave);
     }
   }
 
@@ -1721,6 +1924,34 @@ export class WastelandSceneRenderer {
       } else if (isStaggered) {
         syncClipToActionProgress('HitReact');
         this.playerBoneActor.syncUniformsNow();
+      }
+
+      // SP-11：翻滚期动态收束背部暗红披风紧贴肩背，杜绝硬木板斜插穿透脊柱；跑动时轻幅贴背摆动
+      const backCloakAttachment = this.playerSocketAttachments.get('Socket_Back');
+      if (backCloakAttachment) {
+        const nextCloakMode = isRolling ? 'roll' : isMoving ? 'move' : 'idle';
+        if (nextCloakMode !== this.lastCloakMode) {
+          this.lastCloakMode = nextCloakMode;
+          if (isRolling) {
+            backCloakAttachment.updateSocketTransform({
+              offset: [0.125, -0.16, 0],
+              rotationDegrees: [0, -90, 0],
+              scale: [0.84, 0.46, 0.84],
+            });
+          } else if (isMoving) {
+            backCloakAttachment.updateSocketTransform({
+              offset: [0.155, -0.24, 0],
+              rotationDegrees: [0, -90, 0],
+              scale: [1, 1, 1],
+            });
+          } else {
+            backCloakAttachment.updateSocketTransform({
+              offset: [0.145, -0.24, 0],
+              rotationDegrees: [0, -90, 0],
+              scale: [1, 1, 1],
+            });
+          }
+        }
       }
 
       // 真实骨骼动作已承载全部躯干旋转与倒地姿态，bodyPivot 保持单位零变换
@@ -1939,9 +2170,11 @@ export class WastelandSceneRenderer {
   }
 
   updateVfxPools(deltaSeconds) {
-    const dummyMatrix = new THREE.Matrix4();
-    const dummyScale = new THREE.Vector3();
-    const dummyQuaternion = new THREE.Quaternion();
+    const dummyMatrix = this.vfxTempMatrix;
+    const dummyScale = this.vfxTempScale;
+    const dummyQuaternion = this.vfxTempQuat;
+    const tempDir = this.vfxTempDir;
+    const zAxis = this.vfxZAxis;
     const pool = this.sparkPool;
 
     for (let index = 0; index < SPARK_POOL_CAPACITY; index += 1) {
@@ -1960,40 +2193,47 @@ export class WastelandSceneRenderer {
       particle.velocity.y -= 13.5 * deltaSeconds;
       particle.position.addScaledVector(particle.velocity, deltaSeconds);
       const fadeRatio = 1 - particle.ageSeconds / particle.lifetimeSeconds;
-      const size = particle.scale * fadeRatio;
-      dummyScale.set(size, size, size);
+      const velSpeed = particle.velocity.length();
+      if (velSpeed > 0.05) {
+        tempDir.copy(particle.velocity).multiplyScalar(1 / velSpeed);
+        dummyQuaternion.setFromUnitVectors(zAxis, tempDir);
+      } else {
+        dummyQuaternion.identity();
+      }
+      const radiusScale = particle.scale * (0.45 + fadeRatio * 0.65);
+      const streakLength = Math.max(0.16, Math.min(0.58, velSpeed * 0.055)) * fadeRatio;
+      dummyScale.set(radiusScale, radiusScale, streakLength);
       dummyMatrix.compose(particle.position, dummyQuaternion, dummyScale);
       pool.mesh.setMatrixAt(index, dummyMatrix);
     }
     pool.mesh.instanceMatrix.needsUpdate = true;
 
-    for (let index = this.activeSlashArcs.length - 1; index >= 0; index -= 1) {
-      const arc = this.activeSlashArcs[index];
-      arc.ageSeconds += deltaSeconds;
-      if (arc.ageSeconds >= arc.lifetimeSeconds) {
-        this.scene.remove(arc.mesh);
-        arc.mesh.geometry.dispose();
-        arc.mesh.material.dispose();
-        this.activeSlashArcs.splice(index, 1);
+    for (const slot of this.slashArcPool.slots) {
+      if (!slot.alive) continue;
+      slot.ageSeconds += deltaSeconds;
+      if (slot.ageSeconds >= slot.lifetimeSeconds) {
+        slot.alive = false;
+        slot.mesh.visible = false;
       } else {
-        const progress = arc.ageSeconds / arc.lifetimeSeconds;
-        arc.mesh.material.opacity = (1 - progress) * 0.8;
-        arc.mesh.scale.setScalar(1 + progress * 0.25);
+        const progress = slot.ageSeconds / slot.lifetimeSeconds;
+        slot.material.uniforms.uProgress.value = progress;
+        slot.material.uniforms.uOpacity.value = Math.pow(1 - progress, 1.35) * 0.88;
+        slot.mesh.scale.setScalar(slot.baseScale * (1 + progress * 0.22));
       }
     }
 
-    for (let index = this.activeRings.length - 1; index >= 0; index -= 1) {
-      const ring = this.activeRings[index];
-      ring.ageSeconds += deltaSeconds;
-      if (ring.ageSeconds >= ring.lifetimeSeconds) {
-        this.scene.remove(ring.mesh);
-        ring.mesh.geometry.dispose();
-        ring.mesh.material.dispose();
-        this.activeRings.splice(index, 1);
+    for (const slot of this.shockwaveRingPool.slots) {
+      if (!slot.alive) continue;
+      slot.ageSeconds += deltaSeconds;
+      if (slot.ageSeconds >= slot.lifetimeSeconds) {
+        slot.alive = false;
+        slot.mesh.visible = false;
       } else {
-        const progress = ring.ageSeconds / ring.lifetimeSeconds;
-        ring.mesh.scale.setScalar(1 + progress * ring.maxRadius);
-        ring.mesh.material.opacity = (1 - progress) * 0.82;
+        const progress = slot.ageSeconds / slot.lifetimeSeconds;
+        const eased = 1 - Math.pow(1 - progress, 2.2);
+        slot.mesh.scale.setScalar(0.55 + eased * slot.maxRadius);
+        slot.material.uniforms.uProgress.value = progress;
+        slot.material.uniforms.uOpacity.value = Math.pow(1 - progress, 1.45) * 0.86;
       }
     }
   }

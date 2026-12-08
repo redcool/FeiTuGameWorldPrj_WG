@@ -210,7 +210,7 @@ body,
   text-align: center;
 }
 
-/* 顶部非阻塞叙事/事件字幕条 */
+/* 顶部非阻塞叙事/事件字幕条（SP-09：高对比深底清晰文字，消除手机端淡出白雾底感） */
 .narrative-subtitle {
   top: calc(74px + env(safe-area-inset-top, 0px));
   left: 50%;
@@ -221,8 +221,9 @@ body,
   display: flex;
   align-items: baseline;
   gap: 8px;
+  background: rgba(14, 16, 18, 0.94);
   border-color: var(--ft-accent-amber);
-  transition: opacity 0.25s ease;
+  transition: opacity 0.18s linear;
   z-index: 25;
 }
 
@@ -458,7 +459,7 @@ body,
   color: #c8c1b4;
 }
 
-/* 底部统一交互提示胶囊 */
+/* 底部统一交互提示胶囊（SP-02：可点击/触控直达 E 交互） */
 .scavenge-prompt {
   bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   left: 50%;
@@ -473,12 +474,138 @@ body,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .scavenge-prompt.is-disabled {
   opacity: 0.72;
   color: var(--ft-text-secondary);
   border-color: #6b6459;
+  pointer-events: none;
+  cursor: default;
+}
+
+/* SP-02：手机端浮动虚拟摇杆与右下工业触控动作簇（桌面细指针默认隐藏，<=720px 或粗指针显示） */
+.mobile-joystick-zone,
+.mobile-action-cluster {
+  display: none;
+}
+
+.mobile-joystick-zone {
+  position: fixed;
+  z-index: 28;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-joystick-base {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 2px solid rgba(216, 162, 74, 0.55);
+  background: rgba(16, 18, 20, 0.54);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-joystick-zone.is-active .mobile-joystick-base {
+  border-color: rgba(240, 190, 91, 0.92);
+  background: rgba(22, 24, 28, 0.72);
+}
+
+.mobile-joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4b4338, #2a2621);
+  border: 2px solid #d8a24a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  transform: translate(0px, 0px);
+  pointer-events: none;
+}
+
+.mobile-action-cluster {
+  position: fixed;
+  z-index: 28;
+  width: 174px;
+  height: 146px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.touch-action-btn {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: manipulation;
+  border-radius: 50%;
+  background: rgba(20, 22, 25, 0.86);
+  border: 2px solid #8a7b66;
+  color: #f3ead6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.touch-action-btn:active {
+  transform: scale(0.93);
+  background: rgba(56, 48, 38, 0.95);
+}
+
+.touch-action-btn.size-lg {
+  width: 60px;
+  height: 60px;
+  right: 0;
+  bottom: 0;
+  border-color: #d8a24a;
+  color: #ffe39b;
+}
+
+.touch-action-btn.size-md.roll {
+  width: 52px;
+  height: 52px;
+  right: 70px;
+  bottom: 4px;
+  border-color: #63b5a4;
+  color: #b7f5e8;
+}
+
+.touch-action-btn.size-md.heavy {
+  width: 48px;
+  height: 48px;
+  right: 8px;
+  bottom: 70px;
+  border-color: #c75146;
+  color: #ffd0c9;
+}
+
+.touch-action-btn.size-sm {
+  width: 44px;
+  height: 44px;
+}
+
+#btn-touch-lock {
+  right: 68px;
+  bottom: 66px;
+}
+
+#btn-touch-optics {
+  right: 122px;
+  bottom: 52px;
+  border-color: #5ef0cc;
+  color: #b5f8e7;
 }
 
 .boss-panel {
@@ -509,14 +636,17 @@ body,
   pointer-events: none;
 }
 
-/* 开镜态临时淡隐非光学四角 HUD 与顶栏字幕，彻底消除常规文字透出望远镜视野（QA U-02） */
+/* 开镜态临时淡隐非光学四角 HUD、开箱奖卡、触控层与顶栏字幕，彻底消除常规文字/卡片透出望远镜视野（QA U-02 & SP-09） */
 #game-root.optics-active .vitals-panel,
 #game-root.optics-active .prologue-tracker,
 #game-root.optics-active .economy-panel,
 #game-root.optics-active .weapon-panel,
 #game-root.optics-active .region-banner,
 #game-root.optics-active .narrative-subtitle,
-#game-root.optics-active .scavenge-prompt {
+#game-root.optics-active .loot-toast,
+#game-root.optics-active .scavenge-prompt,
+#game-root.optics-active .mobile-joystick-zone,
+#game-root.optics-active .mobile-action-cluster {
   opacity: 0 !important;
   pointer-events: none !important;
 }
@@ -743,14 +873,47 @@ body,
   .mech-status,
   .perf-metrics,
   .quick-actions-row,
-  .prologue-tracker {
+  .weapon-panel,
+  .world-carry {
     display: none;
   }
 
+  /* SP-02：手机端保留紧凑单行任务目标胶囊，不藏任务且零遮挡、零横向溢出 */
+  .prologue-tracker {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    top: calc(74px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    width: auto;
+    height: 30px;
+    padding: 4px 10px;
+  }
+
+  .prologue-header {
+    margin-bottom: 0;
+    flex-shrink: 0;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .prologue-objective {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .region-banner {
-    top: calc(86px + env(safe-area-inset-top, 0px));
+    top: calc(112px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 20px);
-    padding: 6px 14px;
+    padding: 5px 14px;
   }
 
   .region-title {
@@ -759,25 +922,50 @@ body,
   }
 
   .narrative-subtitle {
-    top: calc(124px + env(safe-area-inset-top, 0px));
+    top: calc(150px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 20px);
     padding: 6px 10px;
     flex-direction: column;
     gap: 2px;
   }
 
+  .narrative-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   .loot-toast {
     left: 10px;
     right: 10px;
-    bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(218px + env(safe-area-inset-bottom, 0px));
     width: auto;
   }
 
   .scavenge-prompt {
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-    padding: 6px 12px;
+    bottom: calc(166px + env(safe-area-inset-bottom, 0px));
+    min-height: 44px;
+    padding: 8px 14px;
     font-size: 12px;
     max-width: calc(100vw - 20px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-joystick-zone {
+    display: flex;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    width: 132px;
+    height: 132px;
+  }
+
+  .mobile-action-cluster {
+    display: block;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
   }
 
   /* 竖屏 390x844 拉开望远镜读数框与底部变焦控制栏间距，根治 QA U-01 按钮重压文字 */

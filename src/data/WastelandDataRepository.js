@@ -28,14 +28,16 @@ export const CHUNK_CONTENT_MANIFEST = Object.freeze({
     enemies: [
       // 迁离出生广场 (50,50) 至东南外缘 (88,12)（距出生点 53.7m），彻底根治开局 1 秒贴脸砍死（QA G-01）
       { spawnId: 'hunter_0_0', enemyTableId: 1001, localX: 88, localZ: 12 },
-      { spawnId: 'roach_b03_1', enemyTableId: 1003, localX: 72.0, localZ: 56.5 },
-      { spawnId: 'roach_b03_2', enemyTableId: 1003, localX: 76.5, localZ: 56.8 },
-      { spawnId: 'roach_b03_3', enemyTableId: 1003, localX: 76.5, localZ: 51.0 },
+      // SP-04：B03 三只辐射蟑螂移入清晰宽阔通道（避开货架 AABB [71.2..72.6, 52..56] 与 [75.4..76.8, 52..56]）
+      { spawnId: 'roach_b03_1', enemyTableId: 1003, localX: 70.0, localZ: 57.5 },
+      { spawnId: 'roach_b03_2', enemyTableId: 1003, localX: 74.0, localZ: 57.8 },
+      { spawnId: 'roach_b03_3', enemyTableId: 1003, localX: 77.9, localZ: 50.2 },
       { spawnId: 'roach_b04_1', enemyTableId: 1003, localX: 29.0, localZ: 25.0 },
       { spawnId: 'roach_b04_2', enemyTableId: 1003, localX: 31.5, localZ: 24.5 },
       { spawnId: 'roach_b04_3', enemyTableId: 1003, localX: 34.0, localZ: 25.2 },
       { spawnId: 'roach_b04_4', enemyTableId: 1003, localX: 35.8, localZ: 27.0 },
-      { spawnId: 'hound_b05_guard', enemyTableId: 1002, localX: 65.5, localZ: 26.0 },
+      // SP-04：探测犬外移至 B03 外院开阔空地 (82.5, 42.0)（距 B05 塔下王大爷 21.3m，零叠模且契合序章第 3 步教学）
+      { spawnId: 'hound_b05_guard', enemyTableId: 1002, localX: 82.5, localZ: 42.0 },
       { spawnId: 'mk4_b05_guard', enemyTableId: 1004, localX: 78.0, localZ: 28.0 },
     ],
   },

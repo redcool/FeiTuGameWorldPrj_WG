@@ -13,6 +13,7 @@ import {
   PLAYER_COLLISION_RADIUS_METERS,
   STEELBONE_BUILDINGS,
   STEELBONE_EAST_EXIT_GATE,
+  STEELBONE_EAST_GATE_WINGS,
   STEELBONE_PLAZA_OBSTACLES,
 } from './SteelboneVillageBlueprint.js';
 
@@ -196,8 +197,11 @@ export function createBuildingCollisionAndZoneSystem() {
       },
     };
 
-    // 加载广场 Prefab 静态碰撞体（如篝火石圈，随原点漂移同步平移）
-    plazaObstaclesRuntime = STEELBONE_PLAZA_OBSTACLES.map((obs) => cloneBoxWithOffset(obs, ox, oz));
+    // 加载广场 Prefab 静态碰撞体与东门南北隔离翼墙（随原点漂移同步平移）
+    plazaObstaclesRuntime = [
+      ...STEELBONE_PLAZA_OBSTACLES.map((obs) => cloneBoxWithOffset(obs, ox, oz)),
+      ...STEELBONE_EAST_GATE_WINGS.map((wing) => cloneBoxWithOffset(wing, ox, oz)),
+    ];
   }
 
   function unloadSteelboneChunk() {
@@ -395,10 +399,13 @@ export function createBuildingCollisionAndZoneSystem() {
       const margin = radius + 0.15;
       if (entityPosition.x > up.maxX - margin) entityPosition.x = up.maxX - margin;
       if (entityPosition.z < up.minZ + margin) entityPosition.z = up.minZ + margin;
-      // 北缘 (maxZ) 与西侧斜坡/铁梯口开放，支持直接走落/翻滚跃下体验下落与落地动作
-      const atWestOpening =
-        entityPosition.z >= up.rampBox.minZ - 0.3 && entityPosition.z <= up.rampBox.maxZ + 2.4;
-      if (!atWestOpening && entityPosition.x < up.minX + margin) {
+      // 北缘 (maxZ) 与西侧斜坡口/北移铁梯口 (z≈29.2) 开放，支持直接走落/攀梯进出体验下落与落地动作
+      const rampBaseZ = up.rampBox.minZ;
+      const atWestRampOpening =
+        entityPosition.z >= rampBaseZ - 0.3 && entityPosition.z <= up.rampBox.maxZ + 0.6;
+      const atWestLadderOpening =
+        entityPosition.z >= up.minZ + 7.2 && entityPosition.z <= up.maxZ - 0.3;
+      if (!atWestRampOpening && !atWestLadderOpening && entityPosition.x < up.minX + margin) {
         entityPosition.x = up.minX + margin;
       }
       return;
@@ -724,9 +731,14 @@ export function createBuildingCollisionAndZoneSystem() {
       }
     }
 
-    // 5) 锁定态东村口隔离门与村外实体观测台箱体
+    // 5) 锁定态东村口隔离门、东门隔离翼墙与村外实体观测台箱体
     if (eastExitGateRuntime && !eastExitGateUnlocked && eastExitGateRuntime.blockingBox) {
       testBox(eastExitGateRuntime.blockingBox);
+    }
+    for (const plazaObs of plazaObstaclesRuntime) {
+      if ((plazaObs.maxY - plazaObs.minY) >= 1.5) {
+        testBox(plazaObs);
+      }
     }
     for (const extPlatform of exteriorPlatformsByChunk.values()) {
       testBox(extPlatform);
@@ -738,10 +750,68 @@ export function createBuildingCollisionAndZoneSystem() {
   }
 
   /**
+   * SP-01 交互视线遮挡校验（禁止隔墙与门外 NPC / 容器交互）：
+   * 检测 [pointA -> pointB] 在胸口高度 (+1.1m) 的线段是否被任意建筑实心围墙、关闭门扇、高隔墙或锁定东门阻断。
+   */
+  function hasLineOfSightBetweenPoints(pointA, pointB) {
+    if (!pointA || !pointB) {
+      return false;
+    }
+    const ay = Number(pointA.y || 0) + 1.1;
+    const by = Number(pointB.y || 0) + 1.1;
+    const dx = pointB.x - pointA.x;
+    const dy = by - ay;
+    const dz = pointB.z - pointA.z;
+    const distance = Math.hypot(dx, dy, dz);
+    if (distance <= 0.08) {
+      return true;
+    }
+
+    const origin = { x: pointA.x, y: ay, z: pointA.z };
+    const dir = { x: dx / distance, y: dy / distance, z: dz / distance };
+    const maxRayDistance = Math.max(0.05, distance - 0.06);
+
+    const isBlockedByBox = (box) => {
+      if (!box) return false;
+      const hit = intersectRayAndAabb3D(origin, dir, box, maxRayDistance);
+      return Boolean(hit.hit && hit.distance > 0.02 && hit.distance < maxRayDistance);
+    };
+
+    for (const building of buildingsById.values()) {
+      for (const wallSeg of building.wallSegments) {
+        if (isBlockedByBox(wallSeg)) {
+          return false;
+        }
+      }
+      for (const obs of building.interiorObstacles) {
+        if (obs.id && obs.id.includes('partition') && isBlockedByBox(obs)) {
+          return false;
+        }
+      }
+      for (const door of building.openings) {
+        if (door.doorBox && isDoorBlocking(door, false) && isBlockedByBox(door.doorBox)) {
+          return false;
+        }
+      }
+    }
+
+    if (eastExitGateRuntime && !eastExitGateUnlocked && isBlockedByBox(eastExitGateRuntime.blockingBox)) {
+      return false;
+    }
+    for (const plazaObs of plazaObstaclesRuntime) {
+      if ((plazaObs.maxY - plazaObs.minY) >= 1.5 && isBlockedByBox(plazaObs)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /**
    * 相机射线防穿墙回拉（兼容既有调用）：基于 raycastCameraObstruction 返回安全视距。
    */
   function computeCameraPullbackDistance(lookOrigin, cameraDirectionUnit, desiredDistanceMeters) {
-    const minPullbackMeters = 0.6;
+    const minPullbackMeters = 1.2;
     const result = raycastCameraObstruction(lookOrigin, cameraDirectionUnit, desiredDistanceMeters);
     if (!result || !result.hit) {
       return desiredDistanceMeters;
@@ -789,6 +859,7 @@ export function createBuildingCollisionAndZoneSystem() {
     tryInteractDoor,
     update,
     raycastCameraObstruction,
+    hasLineOfSightBetweenPoints,
     computeCameraPullbackDistance,
     getAtmosphereSnapshot,
     getAllBuildings: () => Array.from(buildingsById.values()),

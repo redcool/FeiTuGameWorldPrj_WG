@@ -634,6 +634,16 @@ export function createWastelandCombatSimulation(options = {}) {
         hasDealtDamageInCurrentSwing: false,
         hitFlashSeconds: 0,
       };
+      // SP-04：生成瞬间即刻执行一次建筑/货架与 NPC 防叠模推离，彻底消除开局穿货架或贴脸友好村民
+      buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
+        isEnemy: true,
+      });
+      separateEnemyFromVillageNpcs(enemy);
+      enemy.patrolAnchor.x = enemy.position.x;
+      enemy.patrolAnchor.z = enemy.position.z;
+      enemy.patrolDestination.x = enemy.position.x;
+      enemy.patrolDestination.z = enemy.position.z;
+
       activeEnemies.set(enemy.spawnId, enemy);
       createdHandle.enemyIds.push(enemy.spawnId);
     }
@@ -1231,7 +1241,7 @@ export function createWastelandCombatSimulation(options = {}) {
         continue;
       }
       const distSq = horizontalDistanceSquared(player.position, container.position);
-      if (distSq <= bestDistSq) {
+      if (distSq <= bestDistSq && buildingSystem.hasLineOfSightBetweenPoints(player.position, container.position)) {
         bestDistSq = distSq;
         bestContainer = container;
       }
@@ -1283,12 +1293,37 @@ export function createWastelandCombatSimulation(options = {}) {
         continue;
       }
       const distSq = horizontalDistanceSquared(player.position, npc.position);
-      if (distSq <= bestDistSq) {
+      // SP-01：严格校验胸口高度射线无实体墙体/关门遮挡，禁止在 B04 室内隔墙对话墙外陈姐
+      if (distSq <= bestDistSq && buildingSystem.hasLineOfSightBetweenPoints(player.position, npc.position)) {
         bestDistSq = distSq;
         bestNpc = npc;
       }
     }
     return bestNpc;
+  }
+
+  /**
+   * SP-04：敌人与友好村民保持 >= 2.2m 排斥半径，禁止巡逻/追击时钻入王大爷等村民身体叠模。
+   */
+  function separateEnemyFromVillageNpcs(enemy) {
+    const minSep = 2.2;
+    for (const npc of activeVillageNpcs.values()) {
+      if (!isNpcVisible(npc)) continue;
+      const dx = enemy.position.x - npc.position.x;
+      const dz = enemy.position.z - npc.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < minSep) {
+        if (dist > 1e-4) {
+          enemy.position.x = npc.position.x + (dx / dist) * minSep;
+          enemy.position.z = npc.position.z + (dz / dist) * minSep;
+        } else {
+          enemy.position.x = npc.position.x + minSep;
+        }
+        buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
+          isEnemy: true,
+        });
+      }
+    }
   }
 
   function interactWithNpc(npcId) {
@@ -1454,8 +1489,10 @@ export function createWastelandCombatSimulation(options = {}) {
 
     if (
       activeMemorialPoint &&
+      !worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED &&
       horizontalDistanceSquared(player.position, activeMemorialPoint.position) <=
-        activeMemorialPoint.interactRadiusMeters * activeMemorialPoint.interactRadiusMeters
+        activeMemorialPoint.interactRadiusMeters * activeMemorialPoint.interactRadiusMeters &&
+      buildingSystem.hasLineOfSightBetweenPoints(player.position, activeMemorialPoint.position)
     ) {
       return interactWithMemorial();
     }
@@ -2252,6 +2289,7 @@ export function createWastelandCombatSimulation(options = {}) {
             buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
               isEnemy: true,
             });
+            separateEnemyFromVillageNpcs(enemy);
           }
           break;
 
@@ -2275,6 +2313,7 @@ export function createWastelandCombatSimulation(options = {}) {
             buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
               isEnemy: true,
             });
+            separateEnemyFromVillageNpcs(enemy);
           }
           break;
         }
@@ -2355,10 +2394,13 @@ export function createWastelandCombatSimulation(options = {}) {
       : null;
     const doorPrompt = buildingSystem.findNearestInteractableDoor(player.position);
     const nearestNpc = findNearestInteractableNpc();
+    // SP-12：林烈石碑致意并解锁东门后自动收敛提示，不再永久驻留「开启东村口大门」
     const nearMemorial =
       activeMemorialPoint &&
+      !worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED &&
       horizontalDistanceSquared(player.position, activeMemorialPoint.position) <=
-        activeMemorialPoint.interactRadiusMeters * activeMemorialPoint.interactRadiusMeters;
+        activeMemorialPoint.interactRadiusMeters * activeMemorialPoint.interactRadiusMeters &&
+      buildingSystem.hasLineOfSightBetweenPoints(player.position, activeMemorialPoint.position);
     const eastGate = buildingSystem.getEastExitGate();
     const nearLockedEastGate =
       eastGate &&

@@ -40,8 +40,8 @@ export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
     socketId: 'Socket_Back',
     displayName: '背部挂点',
     boneKeywords: ['Spine_03', 'UpperChest', 'Spine_02'],
-    // 对齐 Synty 50 骨 Spine_03 局部轴（+X=背向 -Z_world，+Y=向上 +Y_world，+Z=肩宽 +X_world）
-    offset: [0.19, -0.22, 0],
+    // SP-11：紧贴 Synty 50 骨 Spine_03 上背（+X=背向 -Z_world，+Y=向上 +Y_world，+Z=肩宽 +X_world），消除僵硬外翘间隙
+    offset: [0.145, -0.24, 0],
     rotationDegrees: [0, -90, 0],
     scale: [1, 1, 1],
   }),

@@ -2,6 +2,7 @@
 
 import { StructuredLogger } from '../vendor/FTCommonTools/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '../vendor/FTCommonTools/responsive-viewport/ViewportListener.js';
+import { createFloatingJoystickListener } from '../vendor/FTCommonTools/floating-joystick/FloatingJoystickListener.js';
 import { createWindowInputGuard } from './core/WindowInputGuard.js';
 import { createWastelandCombatSimulation } from './sim/WastelandCombatSimulation.js';
 import { WastelandAudioController } from './audio/WastelandAudioController.js';
@@ -41,6 +42,58 @@ createViewportListener({
 // 轻量输入采集与切屏失焦防卡键守卫
 const inputGuard = createWindowInputGuard();
 inputGuard.bindWindowFocusGuards(window, document);
+
+// SP-02：挂载 FTCommonTools 浮动虚拟摇杆 + 手机端触屏动作簇与可点按交互提示胶囊
+const mobileJoystickZone = document.getElementById('mobile-joystick-zone');
+const mobileJoystickKnob = document.getElementById('mobile-joystick-knob');
+const floatingJoystick = mobileJoystickZone
+  ? createFloatingJoystickListener({
+      element: mobileJoystickZone,
+      maximumRadiusPixels: 44,
+      deadZonePixels: 6,
+      onInteractionStart() {
+        audioController.unlock();
+      },
+      onChange(state) {
+        mobileJoystickZone.classList.toggle('is-active', Boolean(state.active));
+        if (mobileJoystickKnob) {
+          const ox = Number(state.knobOffsetX || 0).toFixed(1);
+          const oy = Number(state.knobOffsetY || 0).toFixed(1);
+          mobileJoystickKnob.style.transform = `translate(${ox}px, ${oy}px)`;
+        }
+      },
+    })
+  : null;
+
+function bindTouchEdgeButton(buttonId, queueField) {
+  const buttonEl = document.getElementById(buttonId);
+  if (!buttonEl) return;
+  const trigger = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    audioController.unlock();
+    inputGuard.edgePressQueue[queueField] = true;
+  };
+  buttonEl.addEventListener('pointerdown', trigger);
+}
+
+bindTouchEdgeButton('btn-touch-attack-light', 'lightAttackPressed');
+bindTouchEdgeButton('btn-touch-attack-heavy', 'heavyAttackPressed');
+bindTouchEdgeButton('btn-touch-roll', 'rollPressed');
+bindTouchEdgeButton('btn-touch-lock', 'toggleLockPressed');
+bindTouchEdgeButton('btn-touch-optics', 'opticsTogglePressed');
+
+const scavengePromptButton = document.getElementById('hud-scavenge-prompt');
+if (scavengePromptButton) {
+  const triggerInteract = (event) => {
+    if (scavengePromptButton.classList.contains('is-disabled')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    audioController.unlock();
+    inputGuard.edgePressQueue.interactPressed = true;
+  };
+  scavengePromptButton.addEventListener('pointerdown', triggerInteract);
+}
 
 window.addEventListener('keydown', (event) => {
   audioController.unlock();
@@ -90,6 +143,13 @@ canvasElement.addEventListener(
 );
 canvasElement.addEventListener('pointerdown', (event) => {
   audioController.unlock();
+  // 手机单指滑动空白画布旋转视角，PC 左键攻击 / 右键拖拽旋转视角
+  if (event.pointerType === 'touch') {
+    inputGuard.isOrbitDragging = true;
+    previousPointerX = event.clientX;
+    previousPointerY = event.clientY;
+    return;
+  }
   if (event.button === 0) {
     if (simulation.getOpticsSnapshot().isActive) {
       inputGuard.edgePressQueue.opticsSpotPressed = true;
@@ -121,7 +181,15 @@ window.addEventListener('pointerup', () => {
 });
 
 function readDirectionalWorldInput() {
-  const { localRight, localForward } = inputGuard.readLocalDirectionalAxes();
+  let { localRight, localForward } = inputGuard.readLocalDirectionalAxes();
+
+  if (localRight === 0 && localForward === 0 && floatingJoystick) {
+    const joy = floatingJoystick.getState();
+    if (joy.active && joy.magnitude > 0.01) {
+      localRight = joy.horizontal;
+      localForward = -joy.vertical;
+    }
+  }
 
   if (localRight === 0 && localForward === 0) {
     return { moveWorldX: 0, moveWorldZ: 0, localForward: 0 };
@@ -173,7 +241,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.1.0',
+  version: '0.2.1.1',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -185,10 +253,11 @@ window.__FEITU_DEBUG__ = {
   sceneRenderer,
   audioController,
   inputGuard,
+  floatingJoystick,
   logger,
   getStateSummary() {
     return {
-      version: '0.2.1.0',
+      version: '0.2.1.1',
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
       heroProfile: simulation.heroProfile,

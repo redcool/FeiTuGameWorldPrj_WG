@@ -56,7 +56,7 @@ const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
   chrLuoSmith: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrWangGuard: './shared-assets/glb/characters/SM_Chr_Wanderer_Male_01.glb',
   chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.glb',
-  chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.glb',
+  chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
 });
 
@@ -234,6 +234,12 @@ export class SharedVillageAssetLoader {
           baseColor.r = Math.min(1, baseColor.r + mat.emissive.r * 0.45);
           baseColor.g = Math.min(1, baseColor.g + mat.emissive.g * 0.45);
           baseColor.b = Math.min(1, baseColor.b + mat.emissive.b * 0.45);
+        }
+        if (splitWatchtowerUpper) {
+          // SP-06：抬升 B05 哨塔烘焙顶点色底亮至风化钢灰（>= 0.28），彻底杜绝底层铁墙死黑成剪影
+          baseColor.r = Math.min(0.86, Math.max(0.28, baseColor.r * 1.65 + 0.12));
+          baseColor.g = Math.min(0.86, Math.max(0.30, baseColor.g * 1.65 + 0.13));
+          baseColor.b = Math.min(0.88, Math.max(0.32, baseColor.b * 1.65 + 0.14));
         }
         expanded.push({
           srcGeo,

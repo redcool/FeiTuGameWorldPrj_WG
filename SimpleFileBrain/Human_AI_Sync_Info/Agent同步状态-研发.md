@@ -13,7 +13,7 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.1.0`**，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 验收后统一提交推送）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.1.1`** 自玩挑毛病全量消杀完工，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 复测统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
 > - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.7`（已离线同步 `character-camera-rig` / `character-controller` / `traversal-optics-kit` / `prefab-assembly` 至 `vendor/FTEngine/`）
 
@@ -108,9 +108,14 @@
   4. **场景 2 项根治与 QA `v0.2.0.0` P0 止血**：`B01`/`B05` 承重柱改为单块无重叠 Cube（顶低于顶板 `0.06m`）、门过梁内收 `0.02m`、`B04` 隔墙退让 `0.02m`、`camera.near` 抬至 `0.35` 根治 Z-fighting；室内外亮度严格恒定（`sun=1.45 / hemi=0.88 / fog=0.0058`）并遍历渲染 `spec.ambientLights`；同步根治 QA P0 缺陷：`hunter_0_0` 迁至东南外缘 + 出生广场 15m 安全区（驻留 2s 保持 `100/100 HP`）、修复 `ApocalypseHudController.js` `candidate.preview` 解包消除爬梯+望远镜 `Uncaught` 死锁、压齐白河断桥/公路地坪至 `y=+0.01m` 并用 `groundObjectToFloorY` 贴齐 L3 爆桶、统一 Boss 正典名「白河断桥 · 轻机枪猎头」、修复 `390×844` 竖屏望远镜按钮重叠与叙事字幕透出。
   5. **全量验证绿灯**：新增 `tests/SoulsCameraAndNineFixes.test.mjs`，全库 `node --check` 49/49 零错、`node --test` **33/33 PASS（395ms）**、`ComplianceGateScanner gate` **0 违规（149 文件）**、正常/`--no-commercial` 双模式 × 双视口无头冒烟全绿（DC `89/80` & `97/90`、0 报错、0 HTTP>=400、0 溢出、`+0/+0` 显存、`startGame.bat` 纯 CRLF）、8 张实机高清截图落盘 `tmp/v0210-selfcheck/` 逐张目检通过、0 残留进程、0 自行 Git。
 
+- **`v0.2.1.1`（2026-12-08 工单 `T-GW-20261208-007`：决策 #33 自玩挑毛病第 1 轮 2 P0 + 10 高体感 P1 全量消杀完工，待 `PM_Ops_FeiTuGameWorld` 验收统提）**：
+  1. **2 项 P0 阻断清零（`SP-01` / `SP-02`）**：`BuildingCollisionAndZoneSystem.js` 新增胸口高度射线 `hasLineOfSightBetweenPoints`，`WastelandCombatSimulation.js` 严格阻断隔实心墙交互（B04 室内不再误触发墙外陈姐）；`index.html` / `style.css` / `src/main.js` 为 `390×844` 手机竖屏接入 `FTCommonTools/floating-joystick` 左下虚拟摇杆、右下 5 键工业 SVG 触控簇（`>=44×44px`，零 Emoji）、可直点交互胶囊及顶栏下方 `30px` 单行任务目标胶囊（`0px` 横向溢出）。
+  2. **10 项高体感 P1 全清（`SP-03 ~ SP-12`）**：相机防穿墙 `minPullbackDistanceMeters` 提至 `1.2m` / `nearHideDistanceMeters` 降至 `0.55m`（B01 靠门转身零隐身）；B03 辐射蟑螂迁入宽道 + 探测犬迁至 `(82.5, 42.0)` 且与村民保持 `>=2.2m` 排斥；东门张远/女流民西退避门柱 + 补齐南北实体混凝土钢筋翼墙；提亮 `formaWatchtower` 烘焙顶点色 + `B05_WEST_LADDER` 北移 `z=29.2` 距西斜坡 `6.0m`；B02 龙门钢架/工业车床台与 B03 三层镂空钢架全量合批替换纯色大块；VFX 全面池化升级为速度拉伸火星线 + 6 槽渐变刀光丝带 + 6 槽柔边冲击波环；望远镜开镜隐藏 `.loot-toast` + 深底 3 行清晰字幕；`1,0` 挂 3 人远景旅行者剪影并南移变电站清视线 + 张远改沧桑皮甲流民外观；背部红披风改 4×8 贴肩曲面 + 翻滚动态收束防穿脊；林烈碑解锁东门后自动隐藏提示且学习进度封口 `7/7`。
+  3. **全量验证绿灯**：新增 `tests/SelfPlayV0211Regression.test.mjs`，全仓 `node --check` 33/33 零错、`node --test` **39/39 PASS**、`gate` **0 违规（184 文件）**、正常/`--no-commercial` 双模式 × 双视口无头冒烟全绿（DC `88/80` & `97/90`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 纯 CRLF），12 张实机对比截图落盘 `tmp/v0211-selfcheck/` 逐张目检通过，0 残留进程，0 自行 Git。
+
 ## 3. 下一步计划（`v0.2.2.0+` 演进待命）
 
-1. **待 `PM_Ops_FeiTuGameWorld` 初验并派 `QA_FeiTuGameWorld` 终验后单口提交推送 `FeiTuGameWorld v0.2.1.0`**。
+1. **待 `PM_Ops_FeiTuGameWorld` 初验并派 `QA_FeiTuGameWorld` 终验后单口提交推送 `FeiTuGameWorld v0.2.1.1`**。
 2. **`v0.3.0.0` 四主角与本地 2P 同屏**：基于 Phase 0 `WorldSave / HeroProfile / IControlInput / entitiesById` 承接林川/苏晴/雷暴/小七同队切换、协战 AI 与 `1280×800` 本地 2P 同屏双视口。
 3. **`v0.4.0.0+` 高速载具与平行世界联机**：承接 `120km/h` 高速 CCD、喷气飞行、`MIL-05` 超视距巨炮实战与 4+ 人命名相位世界联机。
 

@@ -11,6 +11,7 @@ import {
   STEELBONE_BUILDINGS,
   STEELBONE_CONTAINERS,
   STEELBONE_EAST_EXIT_GATE,
+  STEELBONE_EAST_GATE_WINGS,
   STEELBONE_GRAVE_POSITIONS,
   STEELBONE_LADDERS,
   STEELBONE_PROLOGUE_NPCS,
@@ -386,11 +387,11 @@ export function buildSteelboneVillageVisuals({
           deck.receiveShadow = true;
           roofGroup.add(deck);
 
-          // 3 段废车牌低护栏合批为单 DrawCall InstancedMesh（北缘开放便于远眺标定与高台自由跃落）
+          // 3 段废车牌低护栏合批为单 DrawCall InstancedMesh（北缘、西斜坡口与北移 z=29.2 铁梯口开放）
           const railSpecs = [
             [centerX, 3.96, spec.outerBox.minZ, widthX, 0.72, 0.14],
             [spec.outerBox.maxX, 3.96, centerZ, 0.14, 0.72, depthZ],
-            [spec.outerBox.minX, 3.96, centerZ + 2.2, 0.14, 0.72, depthZ - 4.4],
+            [spec.outerBox.minX, 3.96, 25.8, 0.14, 0.72, 4.2],
           ];
           const railInstanced = new THREE.InstancedMesh(
             unitBoxGeometry,
@@ -524,12 +525,143 @@ export function buildSteelboneVillageVisuals({
         placedProp = sharedVillageAssets?.cloneSyntyProp('propBedBunk', { scale: 0.95 });
       } else if (obs.id.includes('bed')) {
         placedProp = sharedVillageAssets?.cloneSyntyProp('propBedHospital', { scale: 0.95 });
-      } else if (obs.id.includes('shelf')) {
-        placedProp = sharedVillageAssets?.cloneSyntyProp('propShelf', { scale: 0.95 });
       }
       if (placedProp) {
         placedProp.position.set(ox, 0.085, oz);
         buildingGroup.add(placedProp);
+      } else if (obs.id === 'B02_mech_gantry') {
+        // SP-07：将 B02 东风-07 维护架由巨型棕色方块升级为镂空龙门钢架（4 立柱 + 顶纵横梁 + 下部工具柜，全量入桶零新增 DC）
+        const postOffsets = [
+          [obs.minX + 0.12, obs.minZ + 0.12],
+          [obs.maxX - 0.12, obs.minZ + 0.12],
+          [obs.minX + 0.12, obs.maxZ - 0.12],
+          [obs.maxX - 0.12, obs.maxZ - 0.12],
+        ];
+        for (const [px, pz] of postOffsets) {
+          queueStaticBox('workshopMetal', villageMats.workshopMetal, {
+            x: px,
+            y: baseY + oh * 0.5,
+            z: pz,
+            sx: 0.14,
+            sy: oh,
+            sz: 0.14,
+          });
+        }
+        // 顶部纵横钢梁与吊轨
+        for (const bx of [obs.minX + 0.12, obs.maxX - 0.12]) {
+          queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+            x: bx,
+            y: topY - 0.09,
+            z: oz,
+            sx: 0.14,
+            sy: 0.16,
+            sz: od,
+          });
+        }
+        for (const bz of [obs.minZ + 0.12, oz, obs.maxZ - 0.12]) {
+          queueStaticBox('workshopMetal', villageMats.workshopMetal, {
+            x: ox,
+            y: topY - 0.09,
+            z: bz,
+            sx: ow,
+            sy: 0.14,
+            sz: 0.14,
+          });
+        }
+        // 下层维护工具柜与警示条
+        queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+          x: ox,
+          y: baseY + 0.42,
+          z: obs.minZ + 0.62,
+          sx: ow * 0.72,
+          sy: 0.84,
+          sz: 0.86,
+        });
+        queueStaticBox('amberPlate', villageMats.amberPlate, {
+          x: ox,
+          y: topY - 0.09,
+          z: obs.minZ + 0.12,
+          sx: ow * 0.55,
+          sy: 0.08,
+          sz: 0.18,
+        });
+      } else if (obs.id === 'B02_workbench') {
+        // SP-07：B02 机械工作台改工业钢腿长桌（零大褐箱，全量合批零新增 DC）
+        for (const [lx, lz] of [
+          [obs.minX + 0.1, obs.minZ + 0.1],
+          [obs.maxX - 0.1, obs.minZ + 0.1],
+          [obs.minX + 0.1, obs.maxZ - 0.1],
+          [obs.maxX - 0.1, obs.maxZ - 0.1],
+        ]) {
+          queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+            x: lx,
+            y: baseY + (oh - 0.1) * 0.5,
+            z: lz,
+            sx: 0.09,
+            sy: Math.max(0.2, oh - 0.1),
+            sz: 0.09,
+          });
+        }
+        queueStaticBox('workshopMetal', villageMats.workshopMetal, {
+          x: ox,
+          y: topY - 0.05,
+          z: oz,
+          sx: ow,
+          sy: 0.1,
+          sz: od,
+        });
+        queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+          x: ox,
+          y: baseY + 0.24,
+          z: oz,
+          sx: ow - 0.22,
+          sy: 0.06,
+          sz: od - 0.22,
+        });
+      } else if (obs.id.includes('shelf')) {
+        // SP-07：B03 废铁货架改工业 3 层镂空钢架 + 层板 + 废料箱（彻底替换实心褐块，全量入桶零新增 DC）
+        const postXs = [obs.minX + 0.08, obs.maxX - 0.08];
+        const postZs = [obs.minZ + 0.1, oz, obs.maxZ - 0.1];
+        for (const px of postXs) {
+          for (const pz of postZs) {
+            queueStaticBox('workshopMetal', villageMats.workshopMetal, {
+              x: px,
+              y: baseY + oh * 0.5,
+              z: pz,
+              sx: 0.08,
+              sy: oh,
+              sz: 0.08,
+            });
+          }
+        }
+        const tierHeights = [baseY + 0.24, baseY + 1.02, topY - 0.16];
+        for (const ty of tierHeights) {
+          queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+            x: ox,
+            y: ty,
+            z: oz,
+            sx: ow - 0.04,
+            sy: 0.07,
+            sz: od - 0.04,
+          });
+        }
+        // 在层板上点缀错落工业零件箱与钢件，增强仓库废品辨识度且保持层间通透
+        const crateSpecs = [
+          [ox - 0.12, tierHeights[0] + 0.24, obs.minZ + 0.72, 0.58, 0.42, 0.78, 'agedWood'],
+          [ox + 0.08, tierHeights[0] + 0.22, obs.maxZ - 0.88, 0.66, 0.38, 0.92, 'darkSteel'],
+          [ox + 0.04, tierHeights[1] + 0.22, obs.minZ + 1.25, 0.62, 0.38, 0.85, 'darkSteel'],
+          [ox - 0.08, tierHeights[1] + 0.2, obs.maxZ - 0.78, 0.54, 0.34, 0.74, 'agedWood'],
+          [ox, tierHeights[2] + 0.18, oz - 0.45, 0.58, 0.3, 0.72, 'workshopMetal'],
+        ];
+        for (const [cx, cy, cz, csx, csy, csz, cKey] of crateSpecs) {
+          const cMat =
+            cKey === 'darkSteel'
+              ? sharedMaterials.darkSteel
+              : cKey === 'workshopMetal'
+                ? villageMats.workshopMetal
+                : villageMats.agedWood;
+          queueStaticBox(cKey, cMat, { x: cx, y: cy, z: cz, sx: csx, sy: csy, sz: csz });
+        }
       } else {
         const obsBatchKey = obs.id.includes('frame')
           ? 'mechExoFrame'
@@ -537,9 +669,7 @@ export function buildSteelboneVillageVisuals({
             ? spec.buildingId === 'B05'
               ? 'watchtowerSteel'
               : 'bunkerConcrete'
-            : obs.id.includes('shelf')
-              ? 'rustMetal'
-              : 'agedWood';
+            : 'agedWood';
         const obsMat =
           obsBatchKey === 'mechExoFrame'
             ? sharedMaterials.mechExoFrame
@@ -547,9 +677,7 @@ export function buildSteelboneVillageVisuals({
               ? villageMats.watchtowerSteel
               : obsBatchKey === 'bunkerConcrete'
                 ? villageMats.bunkerConcrete
-                : obsBatchKey === 'rustMetal'
-                  ? sharedMaterials.rustMetal
-                  : villageMats.agedWood;
+                : villageMats.agedWood;
         queueStaticBox(obsBatchKey, obsMat, {
           x: ox,
           y: oy,
@@ -694,8 +822,10 @@ export function buildSteelboneVillageVisuals({
         root.add(crateScene);
       }
     } else {
+      // SP-07：修械台（propWorkbench）改用多部件工业钢架车床台（解决原 GLB 工具挂板 UV 错乱与桌顶悬空蓝块），其余道具沿用 Synty
+      const useCustomIndustrialWorkbench = spec.modelKey === 'propWorkbench';
       const syntyProp =
-        spec.modelKey && spec.modelKey !== 'formaLootCrate'
+        !useCustomIndustrialWorkbench && spec.modelKey && spec.modelKey !== 'formaLootCrate'
           ? sharedVillageAssets?.cloneSyntyProp(spec.modelKey, {
               scale: spec.modelKey === 'propLaptop' ? 1.5 : spec.modelKey === 'propToolbox' ? 1.6 : 1.0,
             })
@@ -703,9 +833,10 @@ export function buildSteelboneVillageVisuals({
 
       if (syntyProp) {
         root.add(syntyProp);
+        // 紧凑贴边品质指示灯带，避免悬浮大块压挡道具造型
         const indicator = new THREE.Mesh(unitBoxGeometry, latchMaterial);
-        indicator.position.set(0, 0.96, 0.25);
-        indicator.scale.set(0.42, 0.1, 0.14);
+        indicator.position.set(0, 0.72, 0.28);
+        indicator.scale.set(0.22, 0.05, 0.08);
         root.add(indicator);
       } else if (spec.interactionKind === 'terminal') {
         queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
@@ -721,19 +852,71 @@ export function buildSteelboneVillageVisuals({
         monitor.position.set(0, 1.06, -0.1);
         monitor.scale.set(0.68, 0.44, 0.12);
         root.add(monitor);
-      } else if (spec.interactionKind === 'workbench') {
-        queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+      } else if (useCustomIndustrialWorkbench || spec.interactionKind === 'workbench') {
+        // SP-07：工业车床修械台（钢架底座 + 台面 + 砂轮/虎钳 + 齐平工具背板 + 紧凑诊断指示条，全量合批零额外 DC）
+        const cosR = Math.cos(rotY);
+        const sinR = Math.sin(rotY);
+        const toWorld = (lx, lz) => [posX + lx * cosR + lz * sinR, posZ - lx * sinR + lz * cosR];
+        for (const [lx, lz] of [
+          [-0.84, -0.36],
+          [0.84, -0.36],
+          [-0.84, 0.36],
+          [0.84, 0.36],
+        ]) {
+          const [wx, wz] = toWorld(lx, lz);
+          queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+            x: wx,
+            y: posY + 0.44,
+            z: wz,
+            sx: 0.1,
+            sy: 0.88,
+            sz: 0.1,
+            ry: rotY,
+          });
+        }
+        queueStaticBox('workshopMetal', villageMats.workshopMetal, {
           x: posX,
-          y: posY + 0.45,
+          y: posY + 0.9,
           z: posZ,
-          sx: 1.9,
-          sy: 0.9,
-          sz: 0.88,
+          sx: 1.88,
+          sy: 0.1,
+          sz: 0.86,
           ry: rotY,
         });
+        queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+          x: posX,
+          y: posY + 0.28,
+          z: posZ,
+          sx: 1.66,
+          sy: 0.06,
+          sz: 0.68,
+          ry: rotY,
+        });
+        // 后侧工具挂板 + 台钳细节
+        const [backX, backZ] = toWorld(0, -0.39);
+        queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+          x: backX,
+          y: posY + 1.42,
+          z: backZ,
+          sx: 1.82,
+          sy: 0.94,
+          sz: 0.06,
+          ry: rotY,
+        });
+        const [viseX, viseZ] = toWorld(-0.56, 0.18);
+        queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+          x: viseX,
+          y: posY + 1.06,
+          z: viseZ,
+          sx: 0.28,
+          sy: 0.22,
+          sz: 0.26,
+          ry: rotY,
+        });
+        // 贴紧台面右上方的紧凑青蓝诊断灯条（无悬空大蓝块）
         const diagStrip = new THREE.Mesh(unitBoxGeometry, latchMaterial);
-        diagStrip.position.set(0, 0.96, 0.35);
-        diagStrip.scale.set(1.2, 0.12, 0.12);
+        diagStrip.position.set(0.42, 1.0, -0.32);
+        diagStrip.scale.set(0.48, 0.16, 0.06);
         root.add(diagStrip);
       } else {
         // 标准程序化高熵宝箱：静态底座合批，后铰链翻盖与品质锁扣保留逐箱动画
@@ -820,7 +1003,45 @@ export function buildSteelboneVillageVisuals({
     { castShadow: false, receiveShadow: false }
   );
 
-  // 6.5) 东村口门控隔离栅栏（绑定 FLAG_VILLAGE_EXIT_UNLOCKED：解锁后自动滑开释放出村通路）
+  // 6.5) 东村口门控隔离栅栏（绑定 FLAG_VILLAGE_EXIT_UNLOCKED：解锁后自动滑开释放出村通路）+ 南北实体钢筋围栏翼墙（SP-05）
+  for (const wing of STEELBONE_EAST_GATE_WINGS) {
+    const wx = (wing.minX + wing.maxX) * 0.5;
+    const wz = (wing.minZ + wing.maxZ) * 0.5;
+    const wLen = wing.maxZ - wing.minZ;
+    // 混凝土防撞底座
+    queueStaticBox('bunkerConcrete', villageMats.bunkerConcrete, {
+      x: wx,
+      y: 0.58,
+      z: wz,
+      sx: 0.95,
+      sy: 1.16,
+      sz: wLen,
+    });
+    // 上部防翻越钢筋立柱与双层横梁（全部入桶合批，零额外 DrawCall）
+    const postCount = Math.max(2, Math.round(wLen / 2.2) + 1);
+    for (let pi = 0; pi < postCount; pi += 1) {
+      const pz = wing.minZ + 0.25 + (pi / Math.max(1, postCount - 1)) * (wLen - 0.5);
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+        x: wx,
+        y: 2.22,
+        z: pz,
+        sx: 0.14,
+        sy: 2.16,
+        sz: 0.14,
+      });
+    }
+    for (const railY of [1.95, 2.95]) {
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+        x: wx,
+        y: railY,
+        z: wz,
+        sx: 0.1,
+        sy: 0.12,
+        sz: wLen,
+      });
+    }
+  }
+
   const eastExitGatePivot = new THREE.Group();
   eastExitGatePivot.position.set(
     STEELBONE_EAST_EXIT_GATE.position.x,

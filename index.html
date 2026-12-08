@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.2.0.0)</title>
+  <title>废土中的正义 · OpenGame Three.js 轻魂原型 (v0.2.1.1)</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
@@ -136,9 +136,58 @@
       </div>
     </section>
 
-    <!-- 底部中上：门扇/探索点/搜刮统一交互提示条 -->
-    <div id="hud-scavenge-prompt" class="apoc-panel scavenge-prompt hidden">
+    <!-- 底部中上：门扇/探索点/搜刮统一交互提示条（支持手机端直接点按触发 E 交互，SP-02） -->
+    <div id="hud-scavenge-prompt" class="apoc-panel scavenge-prompt hidden" role="button" tabindex="0">
       <span id="hud-scavenge-prompt-text">[E] 搜刮废土物资箱</span>
+    </div>
+
+    <!-- SP-02 手机端（<=720px / 触屏）左下浮动虚拟摇杆与右下工业动作簇（纯矢量 SVG，零 Emoji，触区 >= 44x44px） -->
+    <div id="mobile-joystick-zone" class="mobile-joystick-zone" aria-label="移动虚拟摇杆">
+      <div id="mobile-joystick-base" class="mobile-joystick-base">
+        <div id="mobile-joystick-knob" class="mobile-joystick-knob"></div>
+      </div>
+    </div>
+
+    <div id="mobile-action-cluster" class="mobile-action-cluster" aria-label="触屏动作按键">
+      <button id="btn-touch-optics" class="touch-action-btn size-sm" type="button" aria-label="望远镜">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="7.5" cy="14" r="4" />
+          <circle cx="16.5" cy="14" r="4" />
+          <path d="M9.5 10.5l1-4.5h3l1 4.5" />
+        </svg>
+        <span>镜</span>
+      </button>
+      <button id="btn-touch-lock" class="touch-action-btn size-sm" type="button" aria-label="锁定敌人">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="6" />
+          <line x1="12" y1="2" x2="12" y2="6" />
+          <line x1="12" y1="18" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="6" y2="12" />
+          <line x1="18" y1="12" x2="22" y2="12" />
+        </svg>
+        <span>锁</span>
+      </button>
+      <button id="btn-touch-attack-heavy" class="touch-action-btn size-md heavy" type="button" aria-label="重斩">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+          <path d="M4 20l6-6" />
+          <path d="M14 4l6 6-8 8-6-6 8-8z" />
+        </svg>
+        <span>重</span>
+      </button>
+      <button id="btn-touch-roll" class="touch-action-btn size-md roll" type="button" aria-label="翻滚">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+          <path d="M4 17a7 7 0 0 1 11-5.8L19 14" />
+          <polyline points="15 15 19 14 18 10" />
+        </svg>
+        <span>滚</span>
+      </button>
+      <button id="btn-touch-attack-light" class="touch-action-btn size-lg light" type="button" aria-label="轻斩">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M20 4L9 15l-2 5 5-2L21 7l-1-3z" />
+          <path d="M14 6l4 4" />
+        </svg>
+        <span>斩</span>
+      </button>
     </div>
 
     <!-- 底部中央：Boss 战专属血条 -->

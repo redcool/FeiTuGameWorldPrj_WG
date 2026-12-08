@@ -435,7 +435,7 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         // 中央单块钢架核心柱（顶面 3.14m < 3.20m 二层底板，零共面闪烁）
         { id: 'B05_center_pillar', label: '钢架核心柱', minX: 75.56, maxX: 76.44, minY: 0.08, maxY: 3.14, minZ: 25.56, maxZ: 26.44 },
       ],
-      // 西侧外接斜坡（z∈[21.2, 23.2] 与 z=24.8 铁梯留足 1.6m 净距）与二层开放哨台 y=3.56m
+      // 西侧外接斜坡（z∈[21.2, 23.2] 与北侧 z=29.2 铁梯留足 6m 净距，彻底消除视觉叠压）与二层开放哨台 y=3.56m
       upperPlatform: {
         minX: 70.9,
         maxX: 81.1,
@@ -740,10 +740,11 @@ export const STEELBONE_LADDERS = Object.freeze([
     id: 'B05_WEST_LADDER',
     chunkKey: STEELBONE_CHUNK_KEY,
     displayName: 'B05 哨塔锈蚀铁梯',
-    basePos: Object.freeze({ x: 70.65, y: 0, z: 24.8 }),
-    topPos: Object.freeze({ x: 70.65, y: 3.56, z: 24.8 }),
-    topExitPos: Object.freeze({ x: 72.1, y: 3.56, z: 24.8 }),
-    bottomExitPos: Object.freeze({ x: 69.5, y: 0, z: 24.8 }),
+    // SP-06：北移至 z=29.2（距西斜坡 z∈[21.2,23.2] 达 6.0m、距西铁门 z∈[24.7,27.3] 达 1.9m），杜绝与斜坡/门框叠压
+    basePos: Object.freeze({ x: 70.65, y: 0, z: 29.2 }),
+    topPos: Object.freeze({ x: 70.65, y: 3.56, z: 29.2 }),
+    topExitPos: Object.freeze({ x: 72.1, y: 3.56, z: 29.2 }),
+    bottomExitPos: Object.freeze({ x: 69.5, y: 0, z: 29.2 }),
     facingYawRadians: Math.PI * 0.5,
     entryRadiusMeters: 1.65,
   }),
@@ -761,11 +762,37 @@ export const STEELBONE_EAST_EXIT_GATE = Object.freeze({
     maxX: 93.2,
     minY: 0,
     maxY: 4.2,
-    minZ: 18.0,
-    maxZ: 34.0,
+    minZ: 21.5,
+    maxZ: 30.5,
   }),
   interactPoint: Object.freeze({ x: 91.4, y: 0, z: 26.0 }),
 });
+
+/**
+ * SP-05：东村口隔离门南北两侧实体钢筋/混凝土路障翼墙（永久不可绕行，随原点漂移同步平移）。
+ */
+export const STEELBONE_EAST_GATE_WINGS = Object.freeze([
+  Object.freeze({
+    id: 'east_gate_wing_south',
+    label: '东村口南翼隔离栅栏',
+    minX: 91.9,
+    maxX: 93.1,
+    minY: 0,
+    maxY: 3.4,
+    minZ: 10.5,
+    maxZ: 21.5,
+  }),
+  Object.freeze({
+    id: 'east_gate_wing_north',
+    label: '东村口北翼隔离栅栏',
+    minX: 91.9,
+    maxX: 93.1,
+    minY: 0,
+    maxY: 3.4,
+    minZ: 30.5,
+    maxZ: 42.5,
+  }),
+]);
 
 /**
  * 钢骨村核心短对话 NPC（50 骨 Synty 幸存者/村民零拷贝映射；张远一行含灰瞳婴儿石头仅在 FLAG_ZHANGYUAN_ARRIVED 后显现）。
@@ -819,14 +846,14 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     dialogueBeforeArrival: '止血包放快捷槽里，出事了别硬扛。',
     dialogueAfterArrival: '开门！这灰瞳娃快脱水了，我给他滴点淡盐水能救回来——你快听张远说完找周村长！',
   }),
-  // 张远一行三人 + 灰瞳婴儿石头（正典红线：必须 FLAG_ZHANGYUAN_ARRIVED=true 后才在东村口显现）
+  // 张远一行三人 + 灰瞳婴儿石头（正典红线：必须 FLAG_ZHANGYUAN_ARRIVED=true 后才在东村口显现；SP-05 西退至 x<=86.2 距东门框架留足净距杜绝穿模）
   Object.freeze({
     npcId: 'npc_zhang_yuan',
     displayName: '张远',
     roleTag: '独眼流民领队 · 东门',
     modelKey: 'chrZhangYuan',
     atlasKey: 'apoc03',
-    localPosition: Object.freeze({ x: 87.2, y: 0, z: 26.0 }),
+    localPosition: Object.freeze({ x: 85.6, y: 0, z: 25.2 }),
     rotationY: -Math.PI * 0.5,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
@@ -838,7 +865,7 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     roleTag: '随行幸存者 · 怀抱灰瞳婴儿石头',
     modelKey: 'chrTravelerWoman',
     atlasKey: 'apoc01',
-    localPosition: Object.freeze({ x: 88.6, y: 0, z: 27.2 }),
+    localPosition: Object.freeze({ x: 86.2, y: 0, z: 27.2 }),
     rotationY: -Math.PI * 0.5,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
@@ -896,15 +923,16 @@ export const EXTERIOR_WORLD_POIS = Object.freeze({
     l2ClimbableSubstation: Object.freeze({
       id: 'POI_1_0_SUBSTATION',
       displayName: '废墟变电站观测台',
-      platformBox: { minX: 54, maxX: 62, minY: 0, maxY: 3.4, minZ: 24, maxZ: 32, floorY: 3.4 },
+      // SP-10：南移至 z∈[10,18] 完全让开 B05 哨塔 5× 望远镜观测东废墟张远一行 (168, 30) 的视线走廊
+      platformBox: { minX: 54, maxX: 62, minY: 0, maxY: 3.4, minZ: 10, maxZ: 18, floorY: 3.4 },
       ladder: {
         id: 'CHUNK_1_0_SUBSTATION_LADDER',
         chunkKey: '1,0',
         displayName: '变电站观测梯',
-        basePos: { x: 53.7, y: 0, z: 28.0 },
-        topPos: { x: 53.7, y: 3.4, z: 28.0 },
-        topExitPos: { x: 55.2, y: 3.4, z: 28.0 },
-        bottomExitPos: { x: 52.6, y: 0, z: 28.0 },
+        basePos: { x: 53.7, y: 0, z: 14.0 },
+        topPos: { x: 53.7, y: 3.4, z: 14.0 },
+        topExitPos: { x: 55.2, y: 3.4, z: 14.0 },
+        bottomExitPos: { x: 52.6, y: 0, z: 14.0 },
         facingYawRadians: Math.PI * 0.5,
         entryRadiusMeters: 1.65,
       },
