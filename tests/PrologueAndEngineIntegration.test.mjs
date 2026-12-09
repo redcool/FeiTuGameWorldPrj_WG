@@ -137,10 +137,14 @@ test('TC-PROLOGUE-01 钢骨村 7 动作快节奏学习关全链路：张远望�
   assert.equal(sim.worldSave.flags.FLAG_ZHANGYUAN_ARRIVED, true, '标定后置位 FLAG_ZHANGYUAN_ARRIVED');
   assert.equal(sim.getPrologueSnapshot().completedActionCount, 7, '7 大基础动作全部打卡完成');
 
-  // 7. 东门抢救 -> B01 周村长交托油布包 -> 村后 17 座石坟林烈碑前沉默致意 -> 东门大开
+  // 7. 东门抢救（配置化剧情：陈姐跑来接走 3 人进诊所） -> B01 周村长交托油布包 -> 村后 17 座石坟林烈碑前沉默致意 -> 东门大开
   assert.equal(sim.interactWithNpc('npc_zhang_yuan').triggered, true, '张远现身并可交互');
+  assert.equal(sim.interactWithNpc('npc_thin_man').triggered, true, '干瘦男同伴现身并可交互');
   assert.equal(sim.interactWithNpc('npc_traveler_woman').triggered, true, '怀抱灰瞳婴儿石头的女流民现身并可交互');
+  sim.storyRunner.skip();
   assert.equal(sim.worldSave.flags.FLAG_SHITOU_RESCUED, true);
+  assert.equal(sim.worldSave.flags.zhangyuan_in_clinic, true);
+  assert.equal(sim.worldSave.flags.stone_in_clinic_care, true);
   sim.interactWithNpc('npc_zhou_chief');
   assert.equal(sim.worldSave.flags.FLAG_OILCLOTH_RECEIVED, true);
 
@@ -339,7 +343,7 @@ test('TC-PROLOGUE-04 东村口隔离门阻挡/通行、序章纯徒步锁与演�
   const batText = batBuffer.toString('utf8');
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须为纯 CRLF 换行');
-  assert.ok(batText.includes('5171') && batText.includes('v0.2.2.0'));
+  assert.ok(batText.includes('5171') && batText.includes('v0.2.3.0'));
 });
 
 test('TC-PROLOGUE-05 浮动原点连续漂移回归：ThirdPersonFollowCamera 三参平移零 NaN 灰屏且渲染器调用点合规', () => {

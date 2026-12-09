@@ -41,3 +41,21 @@
 - **completed_at**: 2026-12-09 00:40
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.2.0热修SP19至23清零.md`
 - **reply**: ✅ 已一次定点清零全部 3 项高体感 P1（`SP-19/20/21`）与 2 项 P2（`SP-22/23`）并通过全量门禁与 5 张同位实拍验证（自评 `97/100`，工单已置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261209-002` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 残留进程 / 0 自行 Git）：① `SP-19` 手机 `390×844` 任务胶囊下移至 `86px`（与 `.vitals-panel` 底 `80px` 留白 `+6px`），下方指南针/横幅/字幕同步顺延，实测 0 重叠、0px 溢出；② `SP-20` HUD 按钮点击统一 `blur()` + 全局 `keydown` 防 `Space/Enter` 误触，CDP 实测点 `[调试 ▾]` 后按 `Space` 翻滚抽屉保持收起；③ `SP-21` 东废墟 3 人剪影与 `spot_zhangyuan_party` 同步北移至 `(168, 1.4, 38)`，实拍 B05 `z=26.0` 与 `z=29.2` 真 `5.0×` 望远镜均 100% 清晰无遮挡；④ `SP-22` 广场指路桩改背靠背双面 `FrontSide`（`±0.025m`、背面转 `PI`）+ 立柱止于牌底 + 左右留白，背面正向可读；⑤ `SP-23` 警戒锣字幕统一为「精力恢复 +25」。验证：`node --check` 34/34、`node --test` 44/44 PASS、`gate` 0 违规（193 文件）、双模式×双视口冒烟全绿（DC `98/87` & `106/97`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 731B 纯 CRLF）、5 张同位图存 `tmp/v0220-hotfix-selfcheck/` 逐张目检通过。
+
+### [DONE] T-GW-20261209-005 | [P0·决策#38] FeiTuGameWorld v0.2.3.0：接入 FTEditor 与 ai-kit 寻路/LOS + 根治人类 5 类实机反馈（武器手心/落地悬浮/东大门/B05怪与死后全白/张远3人与陈姐接应配置化剧情）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 12:52
+- **completed_at**: 2026-12-09 13:22
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.3.0接入FTEditor与ai-kit寻路及根治5类实机反馈.md`
+- **reply**: ✅ 已完工并全量自检通过（`v0.2.3.0`，自评 `96/100`，工单已置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261209-005` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 本仓残留进程 / 0 自行 Git）：① 同步 `FTEngine v0.0.1.14`（10 模块 63 文件含 `ft-editor`/`physics-kit`/`ai-kit`/`story-runtime`）与 `FTCommonTools v0.0.1.20`（13 模块含 `EditorSaveEndpoint`），`dev-server.mjs` 支持 `--enable-editor-save`、`?ftEditor=1` 按需挂载且正常 URL 0 请求 `ft-editor`、通过 `ReleaseBundleAuditor`；② 武器手心校准写入 `weapons.prefab.json`（右手 `[0.032,0.075,-0.015]/[180,0,0]`），告别手背反向；③ 裁切 `anim_land.glb` `[0.70,1.08]` 去除悬停峰值 + `LAND` 接地滞回防复入 `FALL`；④ 东大门居中归正 `rotationY=0, scaleZ=1.8` 写入 `steelbone_village.scene.json` 与翼墙严丝合缝且编辑器可直选调参；⑤ 接入 `physics-kit` 墙体 LOS 禁隔墙攻 + `ai-kit` 0.5m A* 绕门洞寻路，B05 怪校准为 `b05_watchtower_hound`（1002，双模式清晰四足非方块）且 MK-4 接入 `forma/mk4_wheeled_defender.glb`，`L_B05_AMMO` 改饱满 `SM_Prop_Crate_01` + 贴沿灯条 + 碰撞体，阵亡强制 `uHitFlash=0` 根治死后全白；⑥ 补齐东村口张远 3 人组（含干瘦男同伴帆布大包裹与婴儿襁褓交接）并落盘 `ch0_zhangyuan_arrival.story.json`（采纳 `WorldWriter` 精修短句与错峰 `bark`），接入 `StoryRunner` 实演陈姐绕 B05 北侧跑来接娃并领 3 人进 `B04` 诊所。验证：`node --check` 38/38、`node --test` 49/49 PASS、`gate` 0 违规（227 文件）、双模式×双视口冒烟全绿（DC `97/86` & `105/96`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 848B 纯 CRLF）、9 张实机图存 `tmp/v0230-selfcheck/` 逐张目检通过。
+
+### [DONE] T-GW-20261209-007 | [P0·决策#38热修] v0.2.3.0 极速清零 SP-24（P1 护送防叠模+B04终态4人散开不堵门）并顺带清零 SP-25/26
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 13:41
+- **completed_at**: 2026-12-09 13:52
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.3.0热修SP24至26清零.md`
+- **reply**: ✅ 已一次性清零 `SP-24`（P1）及 `SP-25 / SP-26`（P2）并通过全量门禁与 3 张同位实拍目检（自评 `98/100`，工单已置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261209-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 残留进程 / 0 自行 Git）：① `SP-24` 在 `WastelandCombatSimulation.js` 新增护送 NPC 平滑软分离排斥（`>=0.94m` 经建筑墙体/门洞碰撞裁切防穿墙），升级 `ch0_zhangyuan_arrival.story.json` 与 `steelbone_village.scene.json` 纵向跟队间距（`+1.45 / +2.85 / +4.20m`）并新增 `step_settle_clinic_spots` 4 人专属 `B04` 室内锚点，实测全程最小中心距 `0.947m~1.151m`（`>=0.75m`）、B04 终态 4 人全部严格落位室内且两两最小间距 `2.00m`（`>=1.15m`）、`0` 人落入北门通道区（`x∈[30.6,33.4], z>=31.2`）；② `SP-25` 当 `zhangyuan_in_clinic=true` 后张远/干瘦男/短发女/陈姐交互标签动态切换为 `B04 诊所`（实拍 `[E] 对话 张远（独眼流民领队 · B04 诊所）`）；③ `SP-26` 提亮 `--no-commercial` B05 钢墙/军箱/四足猎犬基色并避开中央钢柱补设双路暖白顶灯，底层室内清晰可读。验证：`node --check` 38/38、新增 `TC-V0230-06` 后 `node --test` **50/50 PASS（423ms）**、`gate` 0 违规（227 文件）、`startGame.bat` 848B 纯 CRLF、0 商业追踪、3 张同位图存 `tmp/v0230-hotfix-selfcheck/` 逐张 `read_file` 目检通过。

@@ -9,6 +9,16 @@
 import { clampScalar } from '../../vendor/FTCommonTools/core-math/InterpolationAndSpring.js';
 import { intersectRayAndAabb3D } from '../../vendor/FTCommonTools/core-math/GeometryIntersection.js';
 import {
+  createAabbShape,
+  createPhysicsWorldAdapter,
+} from '../../vendor/FTEngine/physics-kit/index.js';
+import {
+  NAV_CELL_BLOCKED,
+  NAV_CELL_WALKABLE_DEFAULT,
+  createNavigationGrid,
+  findGridAStarPath,
+} from '../../vendor/FTEngine/ai-kit/index.js';
+import {
   OUTDOOR_STEELBONE_ATMOSPHERE,
   PLAYER_COLLISION_RADIUS_METERS,
   STEELBONE_BUILDINGS,
@@ -17,6 +27,13 @@ import {
   STEELBONE_LIVING_PROPS,
   STEELBONE_PLAZA_OBSTACLES,
 } from './SteelboneVillageBlueprint.js';
+
+// 决策 #38 反馈 #4（GD-GW-STORY-001 §3.3）：B05 底层与二层 3 处可搜刮箱实体碰撞体（Prefab 第 20 条）
+const STEELBONE_B05_CRATE_COLLIDERS = Object.freeze([
+  Object.freeze({ id: 'crate_collider_L_B05_AMMO', minX: 72.5, maxX: 73.5, minY: 0, maxY: 0.85, minZ: 29.05, maxZ: 29.95 }),
+  Object.freeze({ id: 'crate_collider_L_B05_ARMORY', minX: 78.8, maxX: 79.6, minY: 0, maxY: 0.78, minZ: 22.2, maxZ: 23.4 }),
+  Object.freeze({ id: 'crate_collider_L_B05_TOWER_BOX', minX: 76.0, maxX: 77.0, minY: 3.56, maxY: 4.34, minZ: 25.6, maxZ: 26.4 }),
+]);
 
 const ZONE_HYSTERESIS_SECONDS = 0.3;
 const ZONE_DAMPING_DURATION_SECONDS = 0.6;
@@ -100,6 +117,129 @@ export function createBuildingCollisionAndZoneSystem() {
   let plazaObstaclesRuntime = [];
   /** @type {Map<string, object>} */
   const exteriorPlatformsByChunk = new Map();
+
+  // v0.2.3.0：接入 FTEngine physics-kit 静态墙体射线物理世界与 ai-kit 0.5m 精度 A* 导航网格
+  let physicsWorld = createPhysicsWorldAdapter({ spatialCellSizeMeters: 8.0 });
+  let navGrid = null;
+  const NAV_CELL_SIZE_METERS = 0.5;
+
+  function rebuildPhysicsAndNavGrid(originX, originZ) {
+    physicsWorld?.dispose?.();
+    physicsWorld = createPhysicsWorldAdapter({ spatialCellSizeMeters: 8.0 });
+    navGrid = createNavigationGrid({
+      width: 200,
+      height: 200,
+      cellSizeMeters: NAV_CELL_SIZE_METERS,
+      originX,
+      originZ,
+    });
+
+    let wallSeq = 0;
+    const registerStaticWall = (idPrefix, box, padNav = 0.14) => {
+      if (!box) return;
+      const minY = Number(box.minY ?? 0);
+      const maxY = Number(box.maxY ?? 3.2);
+      physicsWorld.addStaticCollider({
+        id: `${idPrefix}_${wallSeq++}`,
+        shape: createAabbShape(
+          { x: box.minX, y: minY, z: box.minZ },
+          { x: box.maxX, y: maxY, z: box.maxZ }
+        ),
+        layerMask: 1,
+      });
+      if (minY < 1.6 && maxY > 0.25) {
+        navGrid.setRectCostWorld(
+          box.minX - padNav,
+          box.maxX + padNav,
+          box.minZ - padNav,
+          box.maxZ + padNav,
+          NAV_CELL_BLOCKED
+        );
+      }
+    };
+
+    for (const building of buildingsById.values()) {
+      for (const wallSeg of building.wallSegments) {
+        registerStaticWall(`wall_${building.buildingId}`, wallSeg, 0.12);
+      }
+      for (const obs of building.interiorObstacles) {
+        // 内部承重柱/隔墙/货架均写入导航网格防穿障；仅高隔墙/实柱写入视线物理层
+        const minY = Number(obs.minY ?? 0);
+        const maxY = Number(obs.maxY ?? 1.8);
+        if (minY < 1.6 && maxY > 0.25) {
+          navGrid.setRectCostWorld(
+            obs.minX - 0.18,
+            obs.maxX + 0.18,
+            obs.minZ - 0.18,
+            obs.maxZ + 0.18,
+            NAV_CELL_BLOCKED
+          );
+        }
+        if ((obs.id && (obs.id.includes('partition') || obs.id.includes('pillar'))) || maxY >= 2.2) {
+          physicsWorld.addStaticCollider({
+            id: `obs_${obs.id || wallSeq++}`,
+            shape: createAabbShape(
+              { x: obs.minX, y: minY, z: obs.minZ },
+              { x: obs.maxX, y: maxY, z: obs.maxZ }
+            ),
+            layerMask: 1,
+          });
+        }
+      }
+      // 阻断未开启的门洞（如 B04_EAST_ONEWAY_DOOR 锁定暗门与未开防爆门），保证 A* 严绕常开正门（如 B04_NORTH_MAIN_DOOR）
+      for (const door of building.openings) {
+        if (door.doorBox && isDoorBlocking(door, false)) {
+          navGrid.setRectCostWorld(
+            door.doorBox.minX - 0.1,
+            door.doorBox.maxX + 0.1,
+            door.doorBox.minZ - 0.1,
+            door.doorBox.maxZ + 0.1,
+            NAV_CELL_BLOCKED
+          );
+        }
+      }
+    }
+
+    for (const obs of plazaObstaclesRuntime) {
+      const minY = Number(obs.minY ?? 0);
+      const maxY = Number(obs.maxY ?? 1.2);
+      if (minY < 1.6 && maxY > 0.2) {
+        navGrid.setRectCostWorld(
+          obs.minX - 0.15,
+          obs.maxX + 0.15,
+          obs.minZ - 0.15,
+          obs.maxZ + 0.15,
+          NAV_CELL_BLOCKED
+        );
+      }
+      if (obs.id && obs.id.startsWith('east_gate_wing')) {
+        physicsWorld.addStaticCollider({
+          id: `wing_${obs.id}`,
+          shape: createAabbShape(
+            { x: obs.minX, y: minY, z: obs.minZ },
+            { x: obs.maxX, y: maxY, z: obs.maxZ }
+          ),
+          layerMask: 1,
+        });
+      }
+    }
+
+    if (eastExitGateRuntime && !eastExitGateUnlocked) {
+      const gb = eastExitGateRuntime.blockingBox;
+      navGrid.setRectCostWorld(gb.minX - 0.15, gb.maxX + 0.15, gb.minZ - 0.1, gb.maxZ + 0.1, NAV_CELL_BLOCKED);
+    }
+  }
+
+  function syncNavGridDoorOpen(door) {
+    if (!navGrid || !door?.doorBox) return;
+    navGrid.setRectCostWorld(
+      door.doorBox.minX - 0.1,
+      door.doorBox.maxX + 0.1,
+      door.doorBox.minZ - 0.1,
+      door.doorBox.maxZ + 0.1,
+      NAV_CELL_WALKABLE_DEFAULT
+    );
+  }
 
   // ZoneAtmosphereVolume 运行期状态
   let activeBuildingId = null;
@@ -198,12 +338,15 @@ export function createBuildingCollisionAndZoneSystem() {
       },
     };
 
-    // 加载广场 Prefab 静态碰撞体、东门南北隔离翼墙与 4 件烟火气小件碰撞体（随原点漂移同步平移）
+    // 加载广场 Prefab 静态碰撞体、东门南北隔离翼墙、4 件烟火气小件碰撞体与 B05 搜刮箱实体碰撞体（随原点漂移同步平移）
     plazaObstaclesRuntime = [
       ...STEELBONE_PLAZA_OBSTACLES.map((obs) => cloneBoxWithOffset(obs, ox, oz)),
       ...STEELBONE_EAST_GATE_WINGS.map((wing) => cloneBoxWithOffset(wing, ox, oz)),
       ...STEELBONE_LIVING_PROPS.map((prop) => cloneBoxWithOffset(prop.colliderBox, ox, oz)),
+      ...STEELBONE_B05_CRATE_COLLIDERS.map((crateBox) => cloneBoxWithOffset(crateBox, ox, oz)),
     ];
+
+    rebuildPhysicsAndNavGrid(ox, oz);
   }
 
   function unloadSteelboneChunk() {
@@ -211,6 +354,9 @@ export function createBuildingCollisionAndZoneSystem() {
     doorsByOpeningId.clear();
     eastExitGateRuntime = null;
     plazaObstaclesRuntime = [];
+    navGrid = null;
+    physicsWorld?.dispose?.();
+    physicsWorld = createPhysicsWorldAdapter({ spatialCellSizeMeters: 8.0 });
   }
 
   function registerExteriorPlatform(chunkKey, platformBox, renderOrigin) {
@@ -224,9 +370,21 @@ export function createBuildingCollisionAndZoneSystem() {
 
   function setEastExitGateUnlocked(unlocked) {
     eastExitGateUnlocked = Boolean(unlocked);
+    if (navGrid && eastExitGateRuntime) {
+      const gb = eastExitGateRuntime.blockingBox;
+      navGrid.setRectCostWorld(
+        gb.minX - 0.15,
+        gb.maxX + 0.15,
+        gb.minZ - 0.1,
+        gb.maxZ + 0.1,
+        eastExitGateUnlocked ? NAV_CELL_WALKABLE_DEFAULT : NAV_CELL_BLOCKED
+      );
+    }
   }
 
   function translateAllByOffset(deltaX, deltaZ) {
+    physicsWorld?.applyOriginShift?.(deltaX, 0, deltaZ);
+    navGrid?.applyOriginShift?.(deltaX, 0, deltaZ);
     if (eastExitGateRuntime) {
       eastExitGateRuntime.position.x += deltaX;
       eastExitGateRuntime.position.z += deltaZ;
@@ -585,6 +743,7 @@ export function createBuildingCollisionAndZoneSystem() {
       targetDoor.openElapsedSeconds = 0;
       targetDoor.totalOpenTriggerCount += 1;
       persistentOpenDoorIds.add(targetDoor.openingId);
+      syncNavGridDoorOpen(targetDoor);
       return { triggered: true, action: 'unlock_one_way', door: targetDoor };
     }
 
@@ -605,6 +764,7 @@ export function createBuildingCollisionAndZoneSystem() {
     targetDoor.openElapsedSeconds = 0;
     targetDoor.totalOpenTriggerCount += 1;
     persistentOpenDoorIds.add(targetDoor.openingId);
+    syncNavGridDoorOpen(targetDoor);
     return { triggered: true, action: 'open_blast_door', door: targetDoor };
   }
 
@@ -853,10 +1013,110 @@ export function createBuildingCollisionAndZoneSystem() {
     };
   }
 
+  /**
+   * 决策 #38 反馈 #4：敌怪对玩家墙体视线阻断校验（基于 FTEngine physics-kit 空间网格射线 + 动态门扇）。
+   * 严禁隔建筑墙体/隔墙/关闭门扇/锁定东门发起攻击或造成伤害。
+   */
+  function hasEnemyWallLineOfSight(fromPos, toPos) {
+    if (!fromPos || !toPos) return false;
+    const ay = Number(fromPos.y || 0) + 0.85;
+    const by = Number(toPos.y || 0) + 0.85;
+    const dx = toPos.x - fromPos.x;
+    const dy = by - ay;
+    const dz = toPos.z - fromPos.z;
+    const distance = Math.hypot(dx, dy, dz);
+    if (distance <= 0.12) return true;
+
+    const dir = { x: dx / distance, y: dy / distance, z: dz / distance };
+    const maxDist = Math.max(0.05, distance - 0.08);
+    if (physicsWorld) {
+      const hit = physicsWorld.raycast(
+        { x: fromPos.x, y: ay, z: fromPos.z },
+        dir,
+        maxDist,
+        { layerMask: 1 }
+      );
+      if (hit && hit.hit && hit.distance > 0.02 && hit.distance < maxDist) {
+        return false;
+      }
+    }
+
+    // 额外复核动态关闭门扇与锁定东大门
+    const origin = { x: fromPos.x, y: ay, z: fromPos.z };
+    for (const building of buildingsById.values()) {
+      for (const door of building.openings) {
+        if (door.doorBox && isDoorBlocking(door, false)) {
+          const hit = intersectRayAndAabb3D(origin, dir, door.doorBox, maxDist);
+          if (hit.hit && hit.distance > 0.02 && hit.distance < maxDist) {
+            return false;
+          }
+        }
+      }
+    }
+    if (eastExitGateRuntime && !eastExitGateUnlocked) {
+      const hit = intersectRayAndAabb3D(origin, dir, eastExitGateRuntime.blockingBox, maxDist);
+      if (hit.hit && hit.distance > 0.02 && hit.distance < maxDist) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * 决策 #38 反馈 #4 & #5：基于 FTEngine ai-kit GridAStarAndFlowField 的 8 方向绕墙寻路（带边界微调防起终点贴墙卡格）。
+   */
+  function findNavigationPath(startPos, goalPos) {
+    if (!startPos || !goalPos) return [];
+    if (!navGrid) {
+      return [{ x: goalPos.x, y: goalPos.y || 0, z: goalPos.z }];
+    }
+
+    const snapToWalkable = (pos) => {
+      const g = navGrid.worldToGrid(pos.x, pos.z);
+      if (navGrid.isWalkable(g.gx, g.gz)) return { x: pos.x, z: pos.z };
+      for (let r = 1; r <= 5; r += 1) {
+        let best = null;
+        let bestDistSq = Infinity;
+        for (let dz = -r; dz <= r; dz += 1) {
+          for (let dx = -r; dx <= r; dx += 1) {
+            if (Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
+            const nx = g.gx + dx;
+            const nz = g.gz + dz;
+            if (!navGrid.isWalkable(nx, nz)) continue;
+            const c = navGrid.gridToWorldCenter(nx, nz);
+            const dSq = (c.x - pos.x) ** 2 + (c.z - pos.z) ** 2;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              best = c;
+            }
+          }
+        }
+        if (best) return best;
+      }
+      return null;
+    };
+
+    const safeStart = snapToWalkable(startPos);
+    const safeGoal = snapToWalkable(goalPos);
+    if (!safeStart || !safeGoal) return [];
+
+    const result = findGridAStarPath(navGrid, safeStart, safeGoal, { smoothPath: true });
+    if (!result.found || !Array.isArray(result.path) || result.path.length === 0) {
+      return [];
+    }
+    const waypoints = result.path.map((pt) => ({ x: pt.x, y: goalPos.y || 0, z: pt.z }));
+    if (waypoints.length > 1) {
+      waypoints.shift();
+    }
+    return waypoints;
+  }
+
   return {
     buildingsById,
     doorsByOpeningId,
     persistentOpenDoorIds,
+    getNavGrid: () => navGrid,
+    getPhysicsWorld: () => physicsWorld,
     loadSteelboneChunk,
     unloadSteelboneChunk,
     registerExteriorPlatform,
@@ -872,6 +1132,8 @@ export function createBuildingCollisionAndZoneSystem() {
     update,
     raycastCameraObstruction,
     hasLineOfSightBetweenPoints,
+    hasEnemyWallLineOfSight,
+    findNavigationPath,
     computeCameraPullbackDistance,
     getAtmosphereSnapshot,
     getAllBuildings: () => Array.from(buildingsById.values()),

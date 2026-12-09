@@ -19,12 +19,19 @@ import {
   resolveRollWeightPreset,
 } from '../../vendor/FTEngine/character-controller/index.js';
 import {
+  createStoryRunner,
+  createStoryWorldAdapter,
+} from '../../vendor/FTEngine/story-runtime/index.js';
+import {
   getAllLootRewards,
   getChunkContentDefinition,
   getEnemyDefinitionById,
   getScavengeDefinitionById,
   resolveRegionDisplayName,
 } from '../data/WastelandDataRepository.js';
+import {
+  DEFAULT_ZHANGYUAN_ARRIVAL_STORY,
+} from '../data/WorldConfigLoader.js';
 import {
   EXTERIOR_WORLD_POIS,
   PLAYER_COLLISION_RADIUS_METERS,
@@ -35,6 +42,7 @@ import {
   STEELBONE_MEMORIAL_POINT,
   STEELBONE_OPTICS_TARGETS,
   STEELBONE_PROLOGUE_NPCS,
+  STEELBONE_STORY_ANCHORS,
 } from './SteelboneVillageBlueprint.js';
 import { createBuildingCollisionAndZoneSystem } from './BuildingCollisionAndZoneSystem.js';
 import {
@@ -476,6 +484,10 @@ export function createWastelandCombatSimulation(options = {}) {
             y: npcSpec.localPosition.y || 0,
             z: renderOrigin.z + npcSpec.localPosition.z,
           },
+          yawRadians: npcSpec.rotationY || 0,
+          moveSpeed: 0,
+          isCarryingBaby: Boolean(npcSpec.hasBabySwaddle),
+          isStoryMoving: false,
         });
       }
 
@@ -993,6 +1005,9 @@ export function createWastelandCombatSimulation(options = {}) {
     if (enemy.health <= 0) {
       enemy.state = ENEMY_COMBAT_STATES.DEAD;
       enemy.stateElapsedSeconds = 0;
+      // 决策 #38 反馈 #4：阵亡瞬间立即清零受击闪白计时与 A* 路径，避免死亡后全白或残留寻路
+      enemy.hitFlashSeconds = 0;
+      enemy.navPath = [];
       if (!enemy.isBoss) {
         defeatedEnemySpawnIds.add(enemy.spawnId);
       }
@@ -1356,8 +1371,240 @@ export function createWastelandCombatSimulation(options = {}) {
     }
   }
 
+  const ESCORT_STORY_NPC_ID_SET = new Set([
+    'npc_chen_doc',
+    'npc_traveler_woman',
+    'npc_zhang_yuan',
+    'npc_thin_man',
+  ]);
+
+  function getEffectiveNpcDisplayName(npc) {
+    if (!npc) return '';
+    if (worldSave.flags.zhangyuan_in_clinic && npc.displayNameInClinic) {
+      return npc.displayNameInClinic;
+    }
+    return npc.displayName;
+  }
+
+  function getEffectiveNpcRoleTag(npc) {
+    if (!npc) return '';
+    if (worldSave.flags.zhangyuan_in_clinic && npc.roleTagInClinic) {
+      return npc.roleTagInClinic;
+    }
+    return npc.roleTag;
+  }
+
+  function syncClinicNpcLabelsIfNeeded() {
+    if (!worldSave.flags.zhangyuan_in_clinic) return;
+    for (const npc of activeVillageNpcs.values()) {
+      if (npc.roleTagInClinic) {
+        npc.roleTag = npc.roleTagInClinic;
+      }
+      if (npc.displayNameInClinic) {
+        npc.displayName = npc.displayNameInClinic;
+      }
+    }
+  }
+
+  /**
+   * SP-24：护送行进期及室内落位期的平滑 NPC 软分离排斥（最小中心距 >= 0.94m，且排斥位移严格经建筑墙体/门洞碰撞裁切防推穿墙）。
+   */
+  function separateVillageNpcsSmoothly() {
+    const visibleNpcs = [];
+    for (const npc of activeVillageNpcs.values()) {
+      if (isNpcVisible(npc) && npc.position) {
+        visibleNpcs.push(npc);
+      }
+    }
+    if (visibleNpcs.length < 2) return;
+
+    const minSeparationMeters = 0.94;
+    const npcWallRadiusMeters = 0.3;
+    const storySnap = storyRunner.getSnapshot();
+    const isEscortLeadStep = storySnap.state === 'running' && storySnap.stepId === 'step_escort_to_clinic';
+
+    for (let iter = 0; iter < 4; iter += 1) {
+      let anySeparated = false;
+      for (let i = 0; i < visibleNpcs.length; i += 1) {
+        const a = visibleNpcs[i];
+        const aIsEscort = ESCORT_STORY_NPC_ID_SET.has(a.npcId);
+        for (let j = i + 1; j < visibleNpcs.length; j += 1) {
+          const b = visibleNpcs[j];
+          const bIsEscort = ESCORT_STORY_NPC_ID_SET.has(b.npcId);
+          // 至少一方为活跃护送成员时执行分离，避免改动无关联静态村民初始站位
+          if (!aIsEscort && !bIsEscort) continue;
+          if (Math.abs((a.position.y || 0) - (b.position.y || 0)) > 1.2) continue;
+
+          const dx = b.position.x - a.position.x;
+          const dz = b.position.z - a.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist >= minSeparationMeters) continue;
+
+          anySeparated = true;
+          let nx;
+          let nz;
+          if (dist > 1e-4) {
+            nx = dx / dist;
+            nz = dz / dist;
+          } else {
+            const angle = ((i * 7 + j * 13) % 8) * (Math.PI * 0.25);
+            nx = Math.cos(angle);
+            nz = Math.sin(angle);
+          }
+
+          let weightA = 0.5;
+          let weightB = 0.5;
+          if (!aIsEscort && bIsEscort) {
+            weightA = 0;
+            weightB = 1;
+          } else if (aIsEscort && !bIsEscort) {
+            weightA = 1;
+            weightB = 0;
+          } else if (isEscortLeadStep) {
+            if (a.npcId === 'npc_chen_doc') {
+              weightA = 0.22;
+              weightB = 0.78;
+            } else if (b.npcId === 'npc_chen_doc') {
+              weightA = 0.78;
+              weightB = 0.22;
+            }
+          } else if (!a.isStoryMoving && b.isStoryMoving) {
+            weightA = 0.2;
+            weightB = 0.8;
+          } else if (a.isStoryMoving && !b.isStoryMoving) {
+            weightA = 0.8;
+            weightB = 0.2;
+          }
+
+          const push = minSeparationMeters - dist + 0.015;
+          if (weightA > 0) {
+            a.position.x -= nx * push * weightA;
+            a.position.z -= nz * push * weightA;
+            buildingSystem.resolveEntityMovement(a.position, npcWallRadiusMeters, { isEnemy: false });
+            a.position.y = 0;
+          }
+          if (weightB > 0) {
+            b.position.x += nx * push * weightB;
+            b.position.z += nz * push * weightB;
+            buildingSystem.resolveEntityMovement(b.position, npcWallRadiusMeters, { isEnemy: false });
+            b.position.y = 0;
+          }
+        }
+      }
+      if (!anySeparated) break;
+    }
+  }
+
+  // v0.2.3.0：配置化剧情运行器（FTEngine/story-runtime + ai-kit A* 绕墙寻路 + 双向角色别名映射）
+  const STORY_ACTOR_TO_NPC_ID = Object.freeze({
+    npc_chenjie: 'npc_chen_doc',
+    npc_chen_doc: 'npc_chen_doc',
+    npc_zhangyuan: 'npc_zhang_yuan',
+    npc_zhang_yuan: 'npc_zhang_yuan',
+    npc_thin_man: 'npc_thin_man',
+    npc_woman_baby: 'npc_traveler_woman',
+    npc_traveler_woman: 'npc_traveler_woman',
+    npc_zhou_chief: 'npc_zhou_chief',
+  });
+  let storyAnchorsLocal = { ...STEELBONE_STORY_ANCHORS };
+
+  function resolveStoryNpcByActorId(actorId) {
+    const mappedId = STORY_ACTOR_TO_NPC_ID[actorId] || actorId;
+    return activeVillageNpcs.get(mappedId) || null;
+  }
+
+  function resolveStoryAnchorWorld(anchorName) {
+    const localCoord = storyAnchorsLocal[anchorName];
+    if (!Array.isArray(localCoord) || localCoord.length < 3) return null;
+    const renderOrigin = worldStreaming.logicalToRenderPosition({ x: 0, y: 0, z: 0 });
+    return {
+      x: renderOrigin.x + Number(localCoord[0] || 0),
+      y: Number(localCoord[1] || 0),
+      z: renderOrigin.z + Number(localCoord[2] || 0),
+    };
+  }
+
+  const storyWorldAdapter = createStoryWorldAdapter({
+    resolveAnchor: resolveStoryAnchorWorld,
+    getActor: resolveStoryNpcByActorId,
+    findPath: (startPos, goalPos) => buildingSystem.findNavigationPath(startPos, goalPos),
+    onActorMoved({ actorId, speedMetersPerSec }) {
+      const npc = resolveStoryNpcByActorId(actorId);
+      if (npc) {
+        npc.moveSpeed = Math.max(0, Number(speedMetersPerSec) || 0);
+        npc.isStoryMoving = npc.moveSpeed > 0.05;
+        // 若陈姐与流民已抵达 B04 诊所内部，确保不穿墙且贴地
+        npc.position.y = 0;
+      }
+    },
+    onDialogue(dialogueEvt) {
+      emit('narrativeToast', {
+        title: dialogueEvt.speaker || '剧情对话',
+        message: dialogueEvt.text,
+        tone: dialogueEvt.actor === 'npc_chenjie' ? 'warning' : 'info',
+        durationSeconds: dialogueEvt.durationSec || 2.6,
+      });
+      emit('storyDialogue', dialogueEvt);
+    },
+    onCue(cueEvt) {
+      if (cueEvt.anim === 'interact_receive' && cueEvt.actor === 'npc_chenjie') {
+        const womanNpc = resolveStoryNpcByActorId('npc_woman_baby');
+        const chenNpc = resolveStoryNpcByActorId('npc_chenjie');
+        if (womanNpc) womanNpc.isCarryingBaby = false;
+        if (chenNpc) chenNpc.isCarryingBaby = true;
+      }
+      emit('storyCue', cueEvt);
+    },
+    onStateChange(stateEvt) {
+      if (stateEvt.setFlags && typeof stateEvt.setFlags === 'object') {
+        for (const [k, v] of Object.entries(stateEvt.setFlags)) {
+          worldSave.flags[k] = v;
+        }
+      }
+      if (stateEvt.questAdvance === 'go_see_chief_zhou') {
+        worldSave.flags.FLAG_SHITOU_RESCUED = true;
+      }
+      syncClinicNpcLabelsIfNeeded();
+      emit('storyStateChanged', stateEvt);
+    },
+  });
+
+  const storyRunner = createStoryRunner({
+    worldAdapter: storyWorldAdapter,
+    initialFlags: { ...worldSave.flags },
+    onStoryStart(evt) {
+      emit('storyStarted', evt);
+    },
+    onStoryComplete(evt) {
+      for (const npc of activeVillageNpcs.values()) {
+        npc.moveSpeed = 0;
+        npc.isStoryMoving = false;
+      }
+      emit('storyCompleted', evt);
+    },
+  });
+  storyRunner.registerStory(DEFAULT_ZHANGYUAN_ARRIVAL_STORY);
+
+  function registerStoryScripts(stories = []) {
+    if (!Array.isArray(stories)) return;
+    for (const story of stories) {
+      if (story && story.id) {
+        storyRunner.registerStory(story);
+      }
+    }
+  }
+
+  function applySceneAnchors(anchorsMap) {
+    if (!anchorsMap || typeof anchorsMap !== 'object') return;
+    storyAnchorsLocal = {
+      ...STEELBONE_STORY_ANCHORS,
+      ...anchorsMap,
+    };
+  }
+
   function interactWithNpc(npcId) {
-    const npc = activeVillageNpcs.get(npcId);
+    const resolvedNpcId = STORY_ACTOR_TO_NPC_ID[npcId] || npcId;
+    const npc = activeVillageNpcs.get(resolvedNpcId);
     if (!npc || !isNpcVisible(npc)) {
       return { triggered: false, reason: 'npc_unavailable' };
     }
@@ -1369,13 +1616,31 @@ export function createWastelandCombatSimulation(options = {}) {
       emit('narrativeToast', storyEvent);
     } else if (line) {
       emit('narrativeToast', {
-        title: `${npc.displayName}（${npc.roleTag}）`,
+        title: `${getEffectiveNpcDisplayName(npc)}（${getEffectiveNpcRoleTag(npc)}）`,
         message: line,
         tone: 'info',
       });
     }
-    emit('npcDialogue', { npc, line, storyEvent });
-    return { triggered: true, kind: 'npc', npc, line, storyEvent };
+
+    // 同步当前世界旗标并尝试触发配置化剧情（如与张远对话后触发 ch0_zhangyuan_arrival：陈姐从 B04 跑来接走 3 人）
+    for (const [fk, fv] of Object.entries(worldSave.flags)) {
+      storyRunner.setFlag(fk, fv);
+    }
+    const triggerActorId = npc.storyActorId || npc.npcId;
+    const startedStory = storyRunner.dispatchTrigger({
+      type: 'after_dialogue',
+      npcId: triggerActorId,
+    });
+
+    emit('npcDialogue', { npc, line, storyEvent, startedStoryId: startedStory?.storyId || null });
+    return {
+      triggered: true,
+      kind: 'npc',
+      npc,
+      line,
+      storyEvent,
+      startedStoryId: startedStory?.storyId || null,
+    };
   }
 
   function findNearestInteractableLivingProp() {
@@ -2107,18 +2372,33 @@ export function createWastelandCombatSimulation(options = {}) {
       return;
     }
 
-    // 触地缓冲硬直态（LAND）：轻/中落地尾段支持翻滚取消，结束后回归 IDLE
+    // 触地缓冲硬直态（LAND）：落地瞬间严格贴地滞回，绝不因微小高度差复入 FALL 播空中悬浮，短缓冲后平滑归入 IDLE/WALK
     if (player.actionState === PLAYER_ACTION_STATES.LAND) {
       player.actionElapsedSeconds += deltaSeconds;
       player.velocity.x *= Math.max(0, 1 - deltaSeconds * 12);
       player.velocity.z *= Math.max(0, 1 - deltaSeconds * 12);
+      player.velocity.y = 0;
       player.position.x += player.velocity.x * deltaSeconds;
       player.position.z += player.velocity.z * deltaSeconds;
       buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
         isRolling: false,
-        allowFreeFall: true,
+        allowFreeFall: false,
       });
-      applyPlayerVerticalGravityPhysics(deltaSeconds, true);
+      // LAND 期间仅当主动跨下陡崖 (>0.65m) 才允许再次进入下落，彻底根治落地反弹复播悬浮
+      const landFloorY = buildingSystem.resolveWalkableFloorY(
+        player.position.x,
+        player.position.z,
+        player.position.y
+      );
+      if (player.position.y - landFloorY <= 0.65) {
+        player.position.y = landFloorY;
+        player.velocity.y = 0;
+        player.isGrounded = true;
+        player.ungroundedElapsedSeconds = 0;
+        player.fallPeakY = landFloorY;
+      } else {
+        applyPlayerVerticalGravityPhysics(deltaSeconds, true);
+      }
 
       const landNormT =
         player.actionDurationSeconds > 1e-4
@@ -2299,15 +2579,22 @@ export function createWastelandCombatSimulation(options = {}) {
   function updateEnemies(deltaSeconds) {
     const alivePlayer = isPlayerAlive();
     const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
-    // 钢骨村出生广场安全区保护（半径 15m 内不主动索敌追杀，根治 QA G-01 开场 1 秒贴脸砍死）
+    // 钢骨村出生广场安全区保护（半径 15m 内不主动索敌追杀）+ 东村口剧情演出期保护（防止外院游荡探测犬打断陈姐接应演出）
     const playerInBirthSafePlaza =
       Math.hypot(playerLogical.x - 50, playerLogical.z - 50) <= 15.0;
+    const isVillageStoryRunning =
+      storyRunner.getSnapshot().state === 'running' &&
+      playerLogical.x >= 0 &&
+      playerLogical.x <= 100 &&
+      playerLogical.z >= 0 &&
+      playerLogical.z <= 100;
 
     for (const enemy of activeEnemies.values()) {
       if (enemy.hitFlashSeconds > 0) {
         enemy.hitFlashSeconds = Math.max(0, enemy.hitFlashSeconds - deltaSeconds);
       }
       if (enemy.state === ENEMY_COMBAT_STATES.DEAD) {
+        enemy.hitFlashSeconds = 0;
         continue;
       }
 
@@ -2317,10 +2604,15 @@ export function createWastelandCombatSimulation(options = {}) {
       const verticalDelta = Math.abs((player.position.y || 0) - (enemy.position.y || 0));
       const distanceToPlayer = Math.hypot(deltaX, deltaZ);
       const blockedBySafePlaza =
-        playerInBirthSafePlaza &&
+        (playerInBirthSafePlaza || isVillageStoryRunning) &&
         enemy.spawnId !== 'hound_b03_ambush' &&
         enemy.health >= enemy.maxHealth;
       const canReachVertically = verticalDelta <= 2.4 && !blockedBySafePlaza;
+      // 决策 #38 反馈 #4：接入 FTEngine physics-kit 墙体视线阻断（LOS），隔实心墙/闭门严禁出刀或造成伤害
+      const hasWallLos =
+        distanceToPlayer <= enemy.loseTargetRadiusMeters + 2
+          ? buildingSystem.hasEnemyWallLineOfSight(enemy.position, player.position)
+          : false;
 
       switch (enemy.state) {
         case ENEMY_COMBAT_STATES.STAGGERED:
@@ -2331,9 +2623,13 @@ export function createWastelandCombatSimulation(options = {}) {
           break;
 
         case ENEMY_COMBAT_STATES.ATTACK_WINDUP:
-          if (alivePlayer) {
-            enemy.facingYawRadians = Math.atan2(deltaX, deltaZ);
+          // 隔墙立刻中止蓄力转入 A* 绕墙追击（绝不隔墙空挥或隔墙命中）
+          if (!alivePlayer || !canReachVertically || !hasWallLos) {
+            enemy.state = alivePlayer && canReachVertically ? ENEMY_COMBAT_STATES.CHASE : ENEMY_COMBAT_STATES.IDLE;
+            enemy.stateElapsedSeconds = 0;
+            break;
           }
+          enemy.facingYawRadians = Math.atan2(deltaX, deltaZ);
           if (enemy.stateElapsedSeconds >= enemy.attackWindupSeconds) {
             enemy.state = ENEMY_COMBAT_STATES.ATTACK_ACTIVE;
             enemy.stateElapsedSeconds = 0;
@@ -2346,6 +2642,7 @@ export function createWastelandCombatSimulation(options = {}) {
             !enemy.hasDealtDamageInCurrentSwing &&
             alivePlayer &&
             canReachVertically &&
+            hasWallLos &&
             distanceToPlayer <= enemy.attackHitRadiusMeters
           ) {
             enemy.hasDealtDamageInCurrentSwing = true;
@@ -2371,18 +2668,61 @@ export function createWastelandCombatSimulation(options = {}) {
           if (!alivePlayer || !canReachVertically || distanceToPlayer > enemy.loseTargetRadiusMeters) {
             enemy.state = ENEMY_COMBAT_STATES.IDLE;
             enemy.stateElapsedSeconds = 0;
-          } else if (distanceToPlayer <= enemy.attackRangeMeters) {
+            enemy.navPath = [];
+          } else if (hasWallLos && distanceToPlayer <= enemy.attackRangeMeters) {
             enemy.state = ENEMY_COMBAT_STATES.ATTACK_WINDUP;
             enemy.stateElapsedSeconds = 0;
+            enemy.navPath = [];
           } else if (distanceToPlayer > 0.01) {
             const step = enemy.chaseSpeedMetersPerSecond * deltaSeconds;
-            enemy.position.x += (deltaX / distanceToPlayer) * step;
-            enemy.position.z += (deltaZ / distanceToPlayer) * step;
-            enemy.facingYawRadians = Math.atan2(deltaX, deltaZ);
-            buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
-              isEnemy: true,
-            });
-            separateEnemyFromVillageNpcs(enemy);
+            let moveDirX = deltaX / distanceToPlayer;
+            let moveDirZ = deltaZ / distanceToPlayer;
+
+            if (!hasWallLos) {
+              // 视线被建筑墙体阻断：调用 FTEngine ai-kit GridAStarAndFlowField 8 方向 A* 绕门洞寻路（每 0.35s 或玩家位移 >1m 重算）
+              enemy.navReplanCooldown = Math.max(0, (enemy.navReplanCooldown || 0) - deltaSeconds);
+              const lastGoal = enemy.navLastGoal;
+              const goalShifted =
+                !lastGoal ||
+                Math.hypot(player.position.x - lastGoal.x, player.position.z - lastGoal.z) > 1.0;
+              if (!Array.isArray(enemy.navPath) || enemy.navPath.length === 0 || enemy.navReplanCooldown <= 0 || goalShifted) {
+                enemy.navPath = buildingSystem.findNavigationPath(enemy.position, player.position);
+                enemy.navLastGoal = { x: player.position.x, z: player.position.z };
+                enemy.navReplanCooldown = 0.35;
+              }
+              while (
+                Array.isArray(enemy.navPath) &&
+                enemy.navPath.length > 0 &&
+                Math.hypot(enemy.navPath[0].x - enemy.position.x, enemy.navPath[0].z - enemy.position.z) <= 0.45
+              ) {
+                enemy.navPath.shift();
+              }
+              if (Array.isArray(enemy.navPath) && enemy.navPath.length > 0) {
+                const wp = enemy.navPath[0];
+                const wdx = wp.x - enemy.position.x;
+                const wdz = wp.z - enemy.position.z;
+                const wDist = Math.hypot(wdx, wdz);
+                if (wDist > 0.02) {
+                  moveDirX = wdx / wDist;
+                  moveDirZ = wdz / wDist;
+                }
+              } else {
+                moveDirX = 0;
+                moveDirZ = 0;
+              }
+            } else {
+              enemy.navPath = [];
+            }
+
+            if (Math.hypot(moveDirX, moveDirZ) > 0.01) {
+              enemy.position.x += moveDirX * step;
+              enemy.position.z += moveDirZ * step;
+              enemy.facingYawRadians = Math.atan2(moveDirX, moveDirZ);
+              buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
+                isEnemy: true,
+              });
+              separateEnemyFromVillageNpcs(enemy);
+            }
           }
           break;
 
@@ -2531,7 +2871,7 @@ export function createWastelandCombatSimulation(options = {}) {
       activeInteractionPrompt = {
         kind: 'npc',
         id: nearestNpc.npcId,
-        promptText: `[E] 对话 ${nearestNpc.displayName}（${nearestNpc.roleTag}）`,
+        promptText: `[E] 对话 ${getEffectiveNpcDisplayName(nearestNpc)}（${getEffectiveNpcRoleTag(nearestNpc)}）`,
         disabled: false,
         rarityColorHex: '#67B26F',
         progress: 0,
@@ -2669,6 +3009,26 @@ export function createWastelandCombatSimulation(options = {}) {
       spotTriggered: false,
     });
     updateVillageContainers(safeDelta);
+    // 推进配置化剧情运行器（边走边演，不锁死玩家操作），同步计算真实步速并执行护送防叠模软分离
+    const prevNpcPosById = new Map();
+    for (const npc of activeVillageNpcs.values()) {
+      prevNpcPosById.set(npc.npcId, { x: npc.position.x, z: npc.position.z });
+      npc.moveSpeed = 0;
+      npc.isStoryMoving = false;
+    }
+    storyRunner.step(safeDelta);
+    for (const npc of activeVillageNpcs.values()) {
+      const prev = prevNpcPosById.get(npc.npcId);
+      if (prev && safeDelta > 1e-4) {
+        const movedDist = Math.hypot(npc.position.x - prev.x, npc.position.z - prev.z);
+        if (movedDist > 1e-4) {
+          npc.moveSpeed = movedDist / safeDelta;
+          npc.isStoryMoving = npc.moveSpeed > 0.08;
+        }
+      }
+    }
+    separateVillageNpcsSmoothly();
+    syncClinicNpcLabelsIfNeeded();
     updateEnemies(safeDelta);
     updateExplorationAndBossZone();
   }
@@ -2897,6 +3257,10 @@ export function createWastelandCombatSimulation(options = {}) {
     traversalController,
     opticsSpotter,
     prologueDirector,
+    storyRunner,
+    registerStoryScripts,
+    applySceneAnchors,
+    getStoryRunnerSnapshot: () => storyRunner.getSnapshot(),
     worldStreaming,
     buildingSystem,
     lootManager,

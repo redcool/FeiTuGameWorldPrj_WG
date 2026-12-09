@@ -59,3 +59,21 @@
 - **completed_at**: 2026-12-09 00:48
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_自玩挑毛病第2轮_v0.2.2.0极速清零.md`
 - **reply**: **清零 PASS ✅（`0 P0 + 0 高体感 P1` · 准予单口推送 `v0.2.2.0` · 自评 `98/100`，独立工单置 `[REVIEWING]` 待终审）**：独立实拍 8 张高清同位截图（`tmp/qa-selfplay-v0220-r2/`）100% `read_file` 审看，`SP-19 ~ SP-23` 5/5 铁证销号（`SP-19` `390×844` `+6px` 净留白 0 重叠、`SP-20` 点按钮失焦后 `Space` 翻滚零误触、`SP-21` B05 `z=26.0` & `z=29.2` 真 `5.0×` 3 人剪影 100% 无遮挡+`[F]` 标定成功、`SP-22` 双面正向不反字、`SP-23` 警戒锣「精力恢复 +25」对齐）并补拍 `B03 废品零件库` 招牌；全量复跑 `44/44` 单测、`gate` 0 违规 (193 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 商业追踪/0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0220-r2.md`，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-003`（含 `Next Plan`）。
+
+### [DONE] T-GW-20261209-006 | [P0·决策#38终验] v0.2.3.0 6 条人类专项硬门禁实机终验 + 8 维自玩挑毛病（双模式×双视口清零判定）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 13:26
+- **completed_at**: 2026-12-09 13:38
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.3.0六条人类专项硬门禁实机终验.md`
+- **reply**: 已完工自评（97/100，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 终审）· **裁决：暂缓放行（5/6 人类专项硬门禁与全部自动化发行门禁全绿 PASS，仅门禁 #5 实锤 1 项高体感 P1 `SP-24` 需极速定向热修后 R2 清零）**。独立复跑 `49/49` 单测 PASS、`gate` 0 违规 (227 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、普通 URL 严格 `0` 条 `ft-editor` 请求、`?ftEditor=1` 三标签页与 `/__ft-editor/health` 正常；实拍 25 张高清截图（`tmp/qa-v0230-r1/`）100% `read_file` 审图，确认门禁 #1/#2/#3/#4/#6 全部 PASS，门禁 #5 主流程与 B04 终态 flag 闭环通过，但全程逐帧追踪抓实 **`SP-24`（P1）**：护送绕 B05 拐角及进 B04 门前张远与短发女真实叠模重合至 **`0.03m` / `0.08m`**，且抵达 B04 室内后 4 人全挤堵在北门洞正后方 `x∈[32.4, 33.0]` 肩臂穿插堵门（另记 P2 `SP-25` 张远在 B04 提示仍写东门、`SP-26` 无商资 B05 底层偏暗）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0230-r1.md`，0 改码/0 残留/0 自行 Git，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-006`（含 `Next Plan`）。
+
+### [DONE] T-GW-20261209-008 | [P0·决策#38 R2清零] v0.2.3.0 同位帧极速复测清零（销号 SP-24/25/26 + 补拍无商资正面猎犬 + 6/6 硬门禁放行）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 13:55
+- **completed_at**: 2026-12-09 14:05
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.3.0_R2同位帧极速清零.md`
+- **reply**: **6/6 硬门禁全绿清零 PASS ✅（`0 P0 + 0 高体感 P1 + 0 P2 遗留` · 准予单口发布 `v0.2.3.0` · 自评 `99/100`，独立工单置 `[REVIEWING]` 待终审）**：170.1s / 706 帧 rAF 全程不跳步追踪与 7 张同位高清图（`tmp/qa-v0230-r2/`）100% `read_file` 审看，`SP-24/25/26` 3/3 铁证销号（`SP-24` 护送全程最小间距 `1.068m` >= `0.75m`、B05 拐角 `1.798m`、B04 终态 4 人散开最小间距 `2.000m` >= `1.15m` 且北门通道 `0` 阻挡、3 flag 与周村长任务推进全闭环；`SP-25` 张远与短发女均切换 `· B04 诊所`；`SP-26` 无商资 B05 底层明亮通透且补拍四足斜躯干蓝眼机械猎犬完整全貌）；全量复跑 `50/50` 单测 PASS、`gate` 0 违规 (227 文件)、普通 URL 严格 `0` 条 `ft-editor` 请求、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 商业追踪/0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0230-r2.md`，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-008`（含 `Next Plan`）。

@@ -92,9 +92,9 @@ test('九项根治 #1~#3：魂系摄影机零缓动直随、滚轮缩放 [2.4m, 
 });
 
 test('九项根治 #4~#6：武器手心毫米级校准、DoubleSide 防破面、NPC LOD0 与 groundObjectToFloorY 幂等贴地', () => {
-  // 1) 武器手心校准对齐 AssetDev 审计报告（< 0.5mm 精度）
-  assert.deepEqual(DEFAULT_CHARACTER_SOCKET_SPECS.Socket_Hand_R.offset, [-0.068, 0.026, -0.063]);
-  assert.deepEqual(DEFAULT_CHARACTER_SOCKET_SPECS.Socket_Hand_L.offset, [0.067, -0.024, 0.089]);
+  // 1) 武器手心校准对齐 SM_Chr_Hunter_Male_01 50骨实测局部轴（+X 掌心、+Y 指尖、-Z 拇指前方，告别手背反向）
+  assert.deepEqual(DEFAULT_CHARACTER_SOCKET_SPECS.Socket_Hand_R.offset, [0.032, 0.075, -0.015]);
+  assert.deepEqual(DEFAULT_CHARACTER_SOCKET_SPECS.Socket_Hand_L.offset, [-0.032, 0.075, -0.015]);
 
   // 2) 静态守门：DoubleSide、souls-action-pack 13 动作、NPC 全员 LOD0（严禁 .lod1.glb）及 HumanoidAnimationClipPlayer
   const syntyLoaderSrc = fs.readFileSync(

@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "sceneId": "steelbone_village",
+  "displayName": "钢骨村 · 03 号掩体聚落区",
+  "coordinateSystem": "threejs-right-handed-y-up",
+  "eastExitGate": {
+    "id": "VILLAGE_EAST_GATE",
+    "name": "东村口钢筋隔离大门",
+    "position": [92.5, 0, 26.0],
+    "rotationDegrees": [0, 0, 0],
+    "scale": [1.0, 0.88, 1.8],
+    "openSlideDeltaZ": 9.2
+  },
+  "storyAnchors": {
+    "B04_door": [34.4, 0, 34.2],
+    "B04_north_threshold": [32.0, 0, 34.2],
+    "village_east_lane_mid": [68.0, 0, 35.5],
+    "B05_north_corner": [83.2, 0, 34.0],
+    "east_gate_handover": [85.0, 0, 27.0],
+    "B04_clinic_inside": [35.4, 0, 29.3],
+    "B04_clinic_spot_chen": [35.4, 0, 29.3],
+    "B04_clinic_spot_woman": [36.2, 0, 31.0],
+    "B04_clinic_spot_zhangyuan": [31.8, 0, 29.5],
+    "B04_clinic_spot_thin_man": [34.2, 0, 31.0]
+  },
+  "objects": [
+    {
+      "id": "VILLAGE_EAST_GATE",
+      "name": "东村口钢筋隔离大门",
+      "category": "building",
+      "visible": true,
+      "locked": false,
+      "pivotBottom": true,
+      "size": [1.28, 4.4, 9.0],
+      "transform": {
+        "position": [92.5, 0, 26.0],
+        "rotationDeg": [0, 0, 0],
+        "scale": [1.0, 0.88, 1.8]
+      },
+      "material": { "baseColorHex": "#6b5442", "roughness": 0.72, "metalness": 0.45, "doubleSided": false },
+      "colliders": [
+        { "type": "box", "offset": [0, 2.1, 0], "size": [1.4, 4.2, 9.0] }
+      ]
+    },
+    {
+      "id": "B05_watchtower",
+      "name": "B05 东村口车牌瞭望岗哨",
+      "category": "building",
+      "visible": true,
+      "locked": false,
+      "pivotBottom": true,
+      "size": [10.0, 3.56, 10.0],
+      "transform": {
+        "position": [76.0, 0, 26.0],
+        "rotationDeg": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "material": { "baseColorHex": "#596575", "roughness": 0.78, "metalness": 0.35, "doubleSided": false },
+      "colliders": [
+        { "type": "box", "offset": [0, 1.6, 0], "size": [10.0, 3.2, 10.0] },
+        { "type": "walkable_platform", "offset": [0, 3.56, 0], "size": [10.2, 0.12, 10.2] }
+      ]
+    },
+    {
+      "id": "B04_clinic",
+      "name": "B04 废弃诊所（陈姐药棚）",
+      "category": "building",
+      "visible": true,
+      "locked": false,
+      "pivotBottom": true,
+      "size": [12.0, 3.2, 10.0],
+      "transform": {
+        "position": [32.0, 0, 28.0],
+        "rotationDeg": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "material": { "baseColorHex": "#7f827c", "roughness": 0.84, "metalness": 0.08, "doubleSided": false },
+      "colliders": [
+        { "type": "box", "offset": [0, 1.6, 0], "size": [12.0, 3.2, 10.0] }
+      ]
+    },
+    {
+      "id": "B01_shelter",
+      "name": "B01 03号掩体（周村长棚屋）",
+      "category": "building",
+      "visible": true,
+      "locked": false,
+      "pivotBottom": true,
+      "size": [14.0, 3.6, 12.0],
+      "transform": {
+        "position": [50.0, 0, 66.0],
+        "rotationDeg": [0, 0, 0],
+        "scale": [1, 1, 1]
+      },
+      "material": { "baseColorHex": "#666b64", "roughness": 0.85, "metalness": 0.12, "doubleSided": false },
+      "colliders": [
+        { "type": "box", "offset": [0, 1.8, 0], "size": [14.0, 3.6, 12.0] }
+      ]
+    },
+    {
+      "id": "L_B05_AMMO",
+      "name": "B05 底层弹药补给箱",
+      "category": "prop",
+      "visible": true,
+      "locked": false,
+      "pivotBottom": true,
+      "size": [0.95, 0.85, 0.85],
+      "transform": {
+        "position": [73.0, 0, 29.5],
+        "rotationDeg": [0, 14, 0],
+        "scale": [1, 1, 1]
+      },
+      "material": { "baseColorHex": "#5a6b52", "roughness": 0.65, "metalness": 0.32, "doubleSided": false },
+      "colliders": [
+        { "type": "box", "offset": [0, 0.42, 0], "size": [1.0, 0.85, 0.9] }
+      ]
+    },
+    {
+      "id": "PROP_WARNING_GONG",
+      "name": "王大爷车牌警戒锣",
+      "category": "prop",
+      "visible": true,
+      "locked": false,
+      "pivotBottom": true,
+      "size": [0.7, 1.55, 1.2],
+      "transform": {
+        "position": [69.4, 0, 28.0],
+        "rotationDeg": [0, -90, 0],
+        "scale": [1, 1, 1]
+      },
+      "material": { "baseColorHex": "#b9843b", "roughness": 0.58, "metalness": 0.48, "doubleSided": false },
+      "colliders": [
+        { "type": "box", "offset": [0, 0.78, 0], "size": [0.7, 1.55, 1.2] }
+      ]
+    }
+  ]
+}

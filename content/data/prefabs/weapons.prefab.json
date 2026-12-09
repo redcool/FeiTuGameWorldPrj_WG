@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "coordinateSystem": "threejs-right-handed-y-up",
+  "note": "《废土中的正义》v0.2.3.0 主角与敌兵手持武器显式挂点配置（相对 SM_Chr_Hunter_Male_01 50骨 Hand_R/Hand_L 局部轴：Hand_R +X=掌心内侧, +Y=指尖, -Z=拇指前方；可在 FTEditor Prefab 舞台直调保存）",
+  "weapons": {
+    "weapon_scrap_machete": {
+      "id": "weapon_scrap_machete",
+      "name": "半熔废土砍刀（右手主武器）",
+      "socketId": "Socket_Hand_R",
+      "glbUrl": "./assets/models/synty/weapon_machete.glb",
+      "offset": [0.032, 0.075, -0.015],
+      "rotationDegrees": [180, 0, 0],
+      "scale": [1, 1, 1],
+      "colliders": [
+        { "type": "box", "offset": [0, 0, 0.38], "size": [0.09, 0.22, 1.0] }
+      ]
+    },
+    "weapon_pipe_wrench": {
+      "id": "weapon_pipe_wrench",
+      "name": "重型红漆管钳（左手副武器）",
+      "socketId": "Socket_Hand_L",
+      "glbUrl": "./assets/models/synty/weapon_wrench.glb",
+      "offset": [-0.032, 0.075, -0.015],
+      "rotationDegrees": [0, 180, 0],
+      "scale": [1, 1, 1],
+      "colliders": [
+        { "type": "box", "offset": [0, 0.03, 0.22], "size": [0.08, 0.14, 0.88] }
+      ]
+    }
+  }
+}

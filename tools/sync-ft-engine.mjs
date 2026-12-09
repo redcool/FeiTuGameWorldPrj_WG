@@ -1,5 +1,5 @@
-// sync-ft-engine.mjs — 单向同步 FTEngine v0.0.1.9 跨项目 L3 运行期构件（含 vfx-runtime 与 gpu-driven-render）至 vendor/FTEngine。
-// 遵循离线零 CDN、零盘符硬编码纪律，确保独立克隆与跨端打包壳（WebBundlePackager）零断链。
+// sync-ft-engine.mjs — 单向同步 FTEngine v0.0.1.14 跨项目 L3 运行期构件（含 physics-kit / ai-kit / story-runtime / 开发态 ft-editor）至 vendor/FTEngine。
+// 遵循离线零 CDN、零盘符硬编码纪律，确保独立克隆与跨端打包壳（WebBundlePackager）零断链；正式发包构建时按门禁剥离 ft-editor/。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +17,10 @@ const SYNC_MODULES = Object.freeze([
   'prefab-assembly',
   'vfx-runtime',
   'gpu-driven-render',
+  'physics-kit',
+  'ai-kit',
+  'story-runtime',
+  'ft-editor',
 ]);
 
 if (!fs.existsSync(sourceEngineRoot)) {

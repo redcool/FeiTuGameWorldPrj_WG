@@ -5,6 +5,7 @@ import { createViewportListener } from '../vendor/FTCommonTools/responsive-viewp
 import { createFloatingJoystickListener } from '../vendor/FTCommonTools/floating-joystick/FloatingJoystickListener.js';
 import { createWindowInputGuard } from './core/WindowInputGuard.js';
 import { createWastelandCombatSimulation } from './sim/WastelandCombatSimulation.js';
+import { loadDeclarativeWorldConfigs } from './data/WorldConfigLoader.js';
 import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
@@ -255,11 +256,85 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.2.0',
+  version: '0.2.3.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
 });
+
+// v0.2.3.0：异步加载声明式配置文件（weapons.prefab.json / steelbone_village.scene.json / ch0_zhangyuan_arrival.story.json）
+let loadedDeclarativeConfigs = null;
+const configsReadyPromise = loadDeclarativeWorldConfigs()
+  .then((configs) => {
+    loadedDeclarativeConfigs = configs;
+    sceneRenderer.applyWeaponPrefabConfig(configs.weaponsConfig);
+    sceneRenderer.applySceneConfig(configs.sceneConfig);
+    simulation.applySceneAnchors(configs.sceneConfig?.storyAnchors);
+    simulation.registerStoryScripts(configs.stories);
+    return configs;
+  })
+  .catch(() => null);
+
+// 严格开发态按需挂载 FTEditor：普通运行 URL 绝不请求 ft-editor/ 或 *.ft-editor.dev.js；
+// 仅在 localhost/127.0.0.1 且 URL 含 ?ftEditor=1 / ?editor=1（或手动按 F1）时动态 import 加载。
+const isLocalDevHost =
+  typeof window !== 'undefined' &&
+  ['127.0.0.1', 'localhost', '::1'].includes(String(window.location?.hostname || '').toLowerCase());
+const hasEditorUrlFlag =
+  typeof window !== 'undefined' &&
+  (() => {
+    try {
+      const p = new URLSearchParams(window.location?.search || '');
+      return p.get('ftEditor') === '1' || p.get('editor') === '1';
+    } catch {
+      return false;
+    }
+  })();
+
+let devEditorHandle = null;
+let devEditorLoadingPromise = null;
+async function ensureDevEditorMounted(autoOpen = true) {
+  if (!isLocalDevHost) return null;
+  if (devEditorHandle) {
+    if (autoOpen) await devEditorHandle.mountNow();
+    return devEditorHandle;
+  }
+  if (!devEditorLoadingPromise) {
+    devEditorLoadingPromise = (async () => {
+      const configs = loadedDeclarativeConfigs || (await configsReadyPromise);
+      const devHostPath = './editor/FeiTuEditorHost.ft-editor.dev.js';
+      const mod = await import(devHostPath);
+      devEditorHandle = await mod.bootstrapFeiTuEditorDevHost({
+        simulation,
+        sceneRenderer,
+        configs,
+        autoOpen,
+      });
+      return devEditorHandle;
+    })().catch(() => {
+      devEditorLoadingPromise = null;
+      return null;
+    });
+  }
+  return devEditorLoadingPromise;
+}
+
+if (isLocalDevHost) {
+  if (hasEditorUrlFlag) {
+    ensureDevEditorMounted(true);
+  } else {
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'F1') {
+        event.preventDefault();
+        if (devEditorHandle) {
+          devEditorHandle.toggle();
+        } else {
+          ensureDevEditorMounted(true);
+        }
+      }
+    });
+  }
+}
 
 // 暴露只读与受控测试探针，供浏览器无头验收与自动化截图复用
 window.__FEITU_DEBUG__ = {
@@ -269,9 +344,11 @@ window.__FEITU_DEBUG__ = {
   inputGuard,
   floatingJoystick,
   logger,
+  getDeclarativeConfigs: () => loadedDeclarativeConfigs,
+  isDevEditorMounted: () => Boolean(devEditorHandle?.isMounted?.()),
   getStateSummary() {
     return {
-      version: '0.2.2.0',
+      version: '0.2.3.0',
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
       heroProfile: simulation.heroProfile,
@@ -289,6 +366,7 @@ window.__FEITU_DEBUG__ = {
       inventoryCount: simulation.getInventorySnapshot().length,
       explorationProgress: simulation.getExplorationProgress(),
       prologue: simulation.getPrologueSnapshot(),
+      story: simulation.getStoryRunnerSnapshot(),
       optics: simulation.getOpticsSnapshot(),
       traversal: simulation.getTraversalSnapshot(),
       atmosphere: simulation.getAtmosphereSnapshot(),
@@ -301,6 +379,7 @@ window.__FEITU_DEBUG__ = {
       renderMetrics: sceneRenderer.getRenderMetrics(),
       audioPlayedCount: audioController.totalPlayedCount,
       lastAudioCue: audioController.lastPlayedCue,
+      devEditorMounted: Boolean(devEditorHandle?.isMounted?.()),
     };
   },
 };

@@ -38,7 +38,8 @@ export const CHUNK_CONTENT_MANIFEST = Object.freeze({
       { spawnId: 'roach_b04_4', enemyTableId: 1003, localX: 35.8, localZ: 27.0 },
       // SP-04：探测犬外移至 B03 外院开阔空地 (82.5, 42.0)（距 B05 塔下王大爷 21.3m，零叠模且契合序章第 3 步教学）
       { spawnId: 'hound_b05_guard', enemyTableId: 1002, localX: 82.5, localZ: 42.0 },
-      { spawnId: 'mk4_b05_guard', enemyTableId: 1004, localX: 78.0, localZ: 28.0 },
+      // 决策 #38 反馈 #4（GD-GW-STORY-001 §3.2）：B05 底层守卫校准为残损钢牙猎犬（1002，告别方块箱子怪）
+      { spawnId: 'b05_watchtower_hound', enemyTableId: 1002, localX: 77.8, localZ: 27.8 },
     ],
   },
   '1,0': {
@@ -62,6 +63,8 @@ export const CHUNK_CONTENT_MANIFEST = Object.freeze({
     enemies: [
       { spawnId: 'hound_2_0', enemyTableId: 1002, localX: 40, localZ: 58 },
       { spawnId: 'hunter_2_0', enemyTableId: 1001, localX: 52, localZ: 48 },
+      // MK-4 轮式防御机器人迁至青岩镇高危据点并接入 forma/mk4_wheeled_defender.glb（零方块怪）
+      { spawnId: 'mk4_qingyan_guard', enemyTableId: 1004, localX: 36, localZ: 52 },
     ],
   },
   '2,1': {

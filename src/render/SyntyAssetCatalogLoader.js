@@ -9,6 +9,7 @@ import {
   createBoneDataTexture,
 } from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
 import { sanitizeAnimationClipForSkeleton } from '../../vendor/FTEngine/character-camera-rig/HumanoidAnimationClipPlayer.js';
+import { trimAnimationClipTimeWindow } from '../core/AnimationClipTrimUtils.js';
 import { computeBoneSocketOffsetMatrices } from './ThreeMultiClipBlendAdapter.js';
 
 // SharedAssets 魂系 13 组零膝扭动作库（0.00° 膝盖轴扭，覆盖待机/步跑/轻重斩/翻滚/爬梯/下落/落地/受击/死亡）
@@ -59,6 +60,8 @@ export const SHARED_SOULS_CHARACTER_URLS = Object.freeze({
 });
 
 export const SYNTY_ATLAS_URL = './assets/textures/synty/apocalypse_atlas.png';
+
+export { trimAnimationClipTimeWindow };
 
 /**
  * 从 GLB 场景中提取第一个 SkinnedMesh 或普通 Mesh 的几何体。
@@ -177,8 +180,13 @@ export class SyntyAssetCatalogLoader {
                 stripHorizontalRootMotion: true,
               });
               if (sanitized.clip) {
-                sanitized.clip.name = entry.clipName;
-                mergedClipsByName.set(entry.clipName, sanitized.clip);
+                // 反馈 #2 根治：anim_land.glb 前 0.70s 为起跳空中悬停帧（Hips Y=107.6cm），裁切仅保留 0.70~1.08s 真实触地屈膝与起身段
+                const finalClip =
+                  entry.clipName === 'Land' && sanitized.clip.duration > 0.85
+                    ? trimAnimationClipTimeWindow(sanitized.clip, 0.7, 1.08)
+                    : sanitized.clip;
+                finalClip.name = entry.clipName;
+                mergedClipsByName.set(entry.clipName, finalClip);
                 appliedSoulsCount += 1;
               }
             }

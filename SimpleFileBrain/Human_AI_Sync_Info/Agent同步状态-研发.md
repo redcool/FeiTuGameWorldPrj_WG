@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.2.0`** MVP 迭代完工，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 复测统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.3.0`** 决策 #38 根治完工自检通过，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.14`（12 运行期模块）+ `FTEngine v0.0.1.9`（已离线同步 6 模块 37 文件至 `vendor/FTEngine/`，含 `vfx-runtime` 与 `gpu-driven-render`）
+> - **公共开源底座**：`FTCommonTools v0.0.1.20`（13 运行期模块含 `EditorSaveEndpoint`）+ `FTEngine v0.0.1.14`（已离线同步 10 模块 63 文件至 `vendor/FTEngine/`，含 `physics-kit` / `ai-kit` / `story-runtime` / 开发态 `ft-editor`）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -119,6 +119,14 @@
   3. **全清 `SP-13~SP-18` 与引导深化**：升级动态三层跳动篝火与余烬、17 座风化石坟、青岩 6 层残楼窗洞立面与公路路缘石、无商资 NPC 双臂与背包比例、默认折叠调试抽屉与底部中央普通敌兵目标血条、钢骨村内 0 过早原点漂移（阈值 `96m`）、5 栋建筑 CanvasTexture 世界招牌 + 广场指路桩 + HUD 实时目标方向指南针，3 人远景剪影北移 2m。
   4. **全量验证绿灯**：新增 `tests/MvpV0220Regression.test.mjs`，全仓 `node --check` 34/34、`node --test` **43/43 PASS**、`gate` **0 违规（193 文件）**、双模式 × 双视口无头冒烟全绿（DC `97/86` & `105/96`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 纯 CRLF），9 帧双模式实机截图落盘 `tmp/v0220-selfcheck/` 逐张目检通过，0 残留进程，0 自行 Git。
   5. **`T-GW-20261209-002` 热修极速清零（`SP-19 ~ SP-23`，2026-12-09 00:40 `[REVIEWING]`）**：针对 QA r1 报告一次性清零 3 项高体感 P1（`SP-19` 手机 `390×844` 任务条下移至 `86px` 与血条净距 `+6px` 零重叠、`SP-20` HUD 按钮点击统一 `blur()` + 全局 `keydown` 阻止 `Space/Enter` 误触按钮、`SP-21` 东废墟 3 人剪影与 `spot_zhangyuan_party` 同步北移至 `(168, 1.4, 38)` 实拍 B05 `z=26.0` & `z=29.2` 真 `5.0×` 望远镜 100% 无遮挡）及 2 项 P2（`SP-22` 广场指路桩背靠背双面 `FrontSide` ±0.025m 防背面镜像 + 左右安全留白、`SP-23` 警戒锣字幕统一为「精力恢复 +25」）；新增 `TC-V0220-05` 回归单测后全库 **44/44 PASS（378.8ms）**、`gate` 0 违规（193 文件）、双模式冒烟全绿（DC `98/87` & `106/97`，显存 `+0/+0`，`0px` 溢出，0 报错）、5 张同位验证图存 `tmp/v0220-hotfix-selfcheck/` 逐张目检通过，已投递回执 `R-GW-20261209-002` 待 QA r2 终验与 PM 单口提推。
+
+- **`v0.2.3.0`（2026-12-09 工单 `T-GW-20261209-005` 决策 #38：接入 `FTEditor` 与 `ai-kit` 寻路/LOS + 根治人类 5 类实机反馈 `[REVIEWING]`，驱动 `ad_1455ce0e`，待 `PM_Ops_FeiTuGameWorld` / `QA` 复测统提）**：
+  1. **中台同步与 `FTEditor` 开发态按需接入（发包 0 残留）**：同步 `FTEngine v0.0.1.14`（10 模块 63 文件）与 `FTCommonTools v0.0.1.20`（13 模块含 `EditorSaveEndpoint`）；`tools/dev-server.mjs` 支持 `--enable-editor-save` 挂载回环 `GET /__ft-editor/health` 与 `POST /__ft-editor/save`；`src/editor/FeiTuEditorHost.ft-editor.dev.js` 仅在 `?ftEditor=1` 或 localhost `F1` 动态按需加载（普通 URL `ft-editor` 请求严格 `0`，且通过 `ReleaseBundleAuditor`）；落盘 `weapons.prefab.json`、`steelbone_village.scene.json` 与 `ch0_zhangyuan_arrival.story.json`。
+  2. **根治人类反馈 #1~#3（武器手心 / 落地零悬浮 / 东大门摆正）**：按 `SM_Chr_Hunter_Male_01` `Hand_R` 局部轴（`+X` 掌心/`+Y` 指尖/`-Z` 拇指前）将砍刀校准为 `[0.032, 0.075, -0.015]` / `[180, 0, 0]`；新增 `AnimationClipTrimUtils.js` 将 `anim_land.glb` 裁切至 `[0.70, 1.08]` 去除起跳悬停帧并加 `LAND` 接地滞回防复入 `FALL`；东大门 `SM_Prop_Wall_Quarantine_Gate_01.glb` 居中贴地归正 `rotationY=0, scaleZ=1.8` 严丝合缝衔接南北翼墙。
+  3. **根治人类反馈 #4（B05 怪隔墙禁攻 + A* 寻路 + 非方块外形 + 实体补给箱 + 死后 `uHitFlash=0`）**：接入 `physics-kit` 静态墙体射线 `hasEnemyWallLineOfSight` 与 `ai-kit` 0.5m 精度 `GridAStarAndFlowField` 绕 `B05_WEST_IRON_DOOR` 寻路；B05 守卫校准为 `b05_watchtower_hound`（1002，商资 `rusted_scout_drone.glb` / 无商资多段斜躯干四足猎犬），MK-4 迁青岩并接入 `forma/mk4_wheeled_defender.glb`；`L_B05_AMMO` 改用饱满 `SM_Prop_Crate_01.glb` + 局部顶沿灯条 + 实体碰撞体；阵亡同帧强制 `clearEnemyVisualHitFlash` 归零 `uHitFlash=0`。
+  4. **根治人类反馈 #5（张远 3 人组补齐 + 陈姐接应配置化剧情）**：东村口补齐第 3 位可见 NPC `npc_thin_man`（背负帆布塑料布鼓囊大包裹正典剪影）与灰瞳婴儿襁褓挂件交接；接入 `FTEngine/story-runtime` `StoryRunner` 驱动 `ch0_zhangyuan_arrival.story.json`（采纳 `WorldWriter` 精修短句与错峰 `bark` 零叠字），实现陈姐从 `B04` 沿 A* 绕 B05 北侧跑抵东门接娃并领 3 人进 `B04` 诊所，提交 `zhangyuan_in_clinic / stone_in_clinic_care / FLAG_SHITOU_RESCUED` 并推进去 `B01` 找周村长。
+  5. **全量验证绿灯**：新增 `tests/Decision38V0230Regression.test.mjs`，`node --check` 38/38、`node --test` **49/49 PASS（436ms）**、`gate` **0 违规 / 227 文件**、双模式 × 双视口 `smoke --dwell 3500 --memory-rounds 2` 全绿（正常 DC `97/86`，`--no-commercial` DC `105/96`，显存净增 **`+0/+0`**，`0px` 溢出，0 报错，`startGame.bat` 848B 纯 CRLF）、9 张实机截图存 `tmp/v0230-selfcheck/` 逐张目检通过，已投递回执 `R-GW-20261209-005`。
+  6. **`T-GW-20261209-007` 热修极速清零（`SP-24 ~ SP-26`，2026-12-09 13:52 `[REVIEWING]`）**：针对 QA R1 终验报告一次性清零 1 项高体感 P1（`SP-24` 护送行进期软分离排斥 `>=0.94m` 经建筑碰撞裁切 + 纵向错位队列 `+1.45/+2.85/+4.20m` + `step_settle_clinic_spots` 4 人专属 `B04` 室内锚点，实测全程最小中心距 `0.947m~1.151m`、B04 终态 4 人两两最小间距 `2.00m`、北门通道 `0` 人占用）与 2 项 P2（`SP-25` 入驻诊所后交互标签后缀动态切为 `B04 诊所`、`SP-26` 提亮无商资 B05 钢墙/军箱/四足猎犬并避柱补设双路暖白应急顶灯）；新增 `TC-V0230-06` 后全库 **50/50 PASS（423ms）**、`gate` 0 违规（227 文件）、3 张同位验证图存 `tmp/v0230-hotfix-selfcheck/` 逐张目检通过，已投递回执 `R-GW-20261209-007` 待 QA R2 终验与 PM 单口提推。
 
 ## 3. 下一步计划（`v0.2.3.0+` 演进待命）
 

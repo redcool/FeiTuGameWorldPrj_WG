@@ -214,7 +214,7 @@ test('TC-SP-02/08/09/10/11 源码契约回归：手机摇杆/按键、光学隐�
   assert.ok(html.includes('id="btn-touch-attack-light"'));
   assert.ok(html.includes('id="btn-touch-roll"'));
   assert.ok(mainJs.includes('createFloatingJoystickListener'));
-  assert.ok(mainJs.includes("version: '0.2.2.0'"));
+  assert.ok(mainJs.includes("version: '0.2.3.0'"));
 
   // SP-09 开镜态强制隐藏 .loot-toast
   assert.ok(css.includes('#game-root.optics-active .loot-toast'), 'optics-active 必须隐藏 .loot-toast');

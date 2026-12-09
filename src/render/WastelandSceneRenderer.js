@@ -22,6 +22,7 @@ import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
 import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
 import {
   DEFAULT_CHARACTER_SOCKET_SPECS,
+  applyWeaponPrefabConfigToSocketSpecs,
   attachMeshToActorGpuSocket,
   createCharacterSocketRegistry,
 } from './CharacterSocketSystem.js';
@@ -252,9 +253,13 @@ export class WastelandSceneRenderer {
         }
       );
 
+      const socketSpecs = applyWeaponPrefabConfigToSocketSpecs(
+        DEFAULT_CHARACTER_SOCKET_SPECS,
+        this.weaponsPrefabConfig
+      );
       this.playerSocketRegistry = createCharacterSocketRegistry(
         this.syntyCatalog.boneTextureAtlas,
-        DEFAULT_CHARACTER_SOCKET_SPECS
+        socketSpecs
       );
 
       // 隐藏旧程序化身体与静态披风，全部改由 GPU BoneTexture 角色与 GPU 直驱挂点渲染
@@ -589,9 +594,10 @@ export class WastelandSceneRenderer {
   createEnemyVisualRig(enemy) {
     const root = new THREE.Group();
     const bodyMaterial = new THREE.MeshStandardMaterial({
-      color: enemy.isBoss ? 0x262b33 : enemy.isQuadrupedHound ? 0x343a42 : 0x2b3038,
-      roughness: 0.48,
-      metalness: 0.65,
+      // SP-26：提升 --no-commercial 程序化四足猎犬基色明度并降低无环境贴图金属压黑，确保 B05 室内轮廓清晰可读
+      color: enemy.isBoss ? 0x262b33 : enemy.isQuadrupedHound ? 0x7c8691 : 0x2b3038,
+      roughness: enemy.isQuadrupedHound ? 0.56 : 0.48,
+      metalness: enemy.isQuadrupedHound ? 0.24 : 0.65,
     });
     const visorMaterial = new THREE.MeshStandardMaterial({
       color: 0x29a8ff,
@@ -690,71 +696,101 @@ export class WastelandSceneRenderer {
         }
       }
     } else if (enemy.isArmoredMechBot) {
-      // MK-4 轮式防御机器人（ID=1004）：正面厚钢盾（减伤 40%）+ 背后发光蓝核弱点（×1.8 增伤）
-      bodyMaterial.color.setHex(0x363d45);
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.86, 1.05), bodyMaterial);
-      hull.position.y = 0.72;
-      hull.castShadow = true;
-      root.add(hull);
+      // MK-4 轮式防御机器人（ID=1004）：优先挂载 Forma 水密 mk4_wheeled_defender.glb（根除方块箱子怪），缺失时程序化低模回退
+      const formaMk4 = this.sharedVillageAssets?.cloneFormaScene('formaMk4Defender');
+      if (formaMk4) {
+        attachFormaWithWeathering(formaMk4);
+      } else {
+        bodyMaterial.color.setHex(0x363d45);
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.86, 1.05), bodyMaterial);
+        hull.position.y = 0.72;
+        hull.castShadow = true;
+        root.add(hull);
 
-      const frontShield = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.78, 0.16),
-        this.sharedMaterials.darkSteel
-      );
-      frontShield.position.set(0, 0.72, 0.58);
-      frontShield.castShadow = true;
-      root.add(frontShield);
+        const frontShield = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 0.78, 0.16),
+          this.sharedMaterials.darkSteel
+        );
+        frontShield.position.set(0, 0.72, 0.58);
+        frontShield.castShadow = true;
+        root.add(frontShield);
 
-      const rearWeakCore = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10),
-        this.sharedMaterials.mechExoFrame
-      );
-      rearWeakCore.rotation.x = Math.PI * 0.5;
-      rearWeakCore.position.set(0, 0.78, -0.58);
-      root.add(rearWeakCore);
+        const rearWeakCore = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10),
+          this.sharedMaterials.mechExoFrame
+        );
+        rearWeakCore.rotation.x = Math.PI * 0.5;
+        rearWeakCore.position.set(0, 0.78, -0.58);
+        root.add(rearWeakCore);
 
-      const turretVisor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.16), visorMaterial);
-      turretVisor.position.set(0, 1.24, 0.26);
-      root.add(turretVisor);
+        const turretVisor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.16), visorMaterial);
+        turretVisor.position.set(0, 1.24, 0.26);
+        root.add(turretVisor);
 
-      const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 12);
-      wheelGeo.rotateZ(Math.PI * 0.5);
-      const leftWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
-      leftWheel.position.set(-0.58, 0.34, 0);
-      const rightWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
-      rightWheel.position.set(0.58, 0.34, 0);
-      root.add(leftWheel, rightWheel);
-      animatedParts.push(leftWheel, rightWheel);
+        const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 12);
+        wheelGeo.rotateZ(Math.PI * 0.5);
+        const leftWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
+        leftWheel.position.set(-0.58, 0.34, 0);
+        const rightWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
+        rightWheel.position.set(0.58, 0.34, 0);
+        root.add(leftWheel, rightWheel);
+        animatedParts.push(leftWheel, rightWheel);
+      }
     } else if (enemy.isQuadrupedHound) {
-      // 残损探测犬 / 钢牙猎犬（ID=1002）：优先挂载 Forma 水密 rusted_scout_drone.glb，缺失时程序化低模回退
+      // 残损探测犬 / 钢牙猎犬（ID=1002）：优先挂载 Forma 水密 rusted_scout_drone.glb，缺失时渲染多段倾斜四足机械犬轮廓（绝非方块箱子）
       const formaDrone = this.sharedVillageAssets?.cloneFormaScene('formaRustedScoutDrone');
       if (formaDrone) {
         attachFormaWithWeathering(formaDrone);
       } else {
-        const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 1.36), bodyMaterial);
-        chassis.position.y = 0.72;
-        chassis.castShadow = true;
-        root.add(chassis);
+        bodyMaterial.color.setHex(0x4f4940);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 1.14), bodyMaterial);
+        torso.position.set(0, 0.68, 0);
+        torso.rotation.x = 0.08;
+        torso.castShadow = true;
+        root.add(torso);
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.5), bodyMaterial);
-        head.position.set(0, 0.86, 0.78);
+        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.36), this.sharedMaterials.darkSteel);
+        neck.position.set(0, 0.78, 0.6);
+        neck.rotation.x = -0.25;
+        root.add(neck);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.44), bodyMaterial);
+        head.position.set(0, 0.84, 0.86);
+        head.rotation.x = 0.16;
         root.add(head);
 
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.14), visorMaterial);
-        visor.position.set(0, 0.9, 1.02);
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.32), this.sharedMaterials.darkSteel);
+        jaw.position.set(0, 0.72, 0.94);
+        jaw.rotation.x = 0.22;
+        root.add(jaw);
+
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.1), visorMaterial);
+        visor.position.set(0, 0.87, 1.08);
         root.add(visor);
 
+        const tailAntenna = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), this.sharedMaterials.rustMetal);
+        tailAntenna.position.set(0, 0.94, -0.56);
+        tailAntenna.rotation.x = -0.45;
+        root.add(tailAntenna);
+
         const legOffsets = [
-          [-0.32, 0.36, 0.46],
-          [0.32, 0.36, 0.46],
-          [-0.32, 0.36, -0.46],
-          [0.32, 0.36, -0.46],
+          [-0.28, 0.36, 0.44, 0.16],
+          [0.28, 0.36, 0.44, 0.16],
+          [-0.28, 0.36, -0.44, -0.18],
+          [0.28, 0.36, -0.44, -0.18],
         ];
-        for (const [lx, ly, lz] of legOffsets) {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.16), bodyMaterial);
-          leg.position.set(lx, ly, lz);
-          root.add(leg);
-          animatedParts.push(leg);
+        for (const [lx, ly, lz, tilt] of legOffsets) {
+          const legPivot = new THREE.Group();
+          legPivot.position.set(lx, ly + 0.24, lz);
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.14), this.sharedMaterials.darkSteel);
+          upper.position.set(0, -0.16, 0);
+          upper.rotation.x = tilt;
+          const lower = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.1), bodyMaterial);
+          lower.position.set(0, -0.44, tilt * 0.22);
+          lower.rotation.x = -tilt * 1.1;
+          legPivot.add(upper, lower);
+          root.add(legPivot);
+          animatedParts.push(legPivot);
         }
       }
     } else if (
@@ -1343,6 +1379,7 @@ export class WastelandSceneRenderer {
         chunkGroup: group,
         sharedMaterials: this.sharedMaterials,
         sharedVillageAssets: this.sharedVillageAssets,
+        sceneConfig: this.sceneConfig || null,
       });
     } else if (theme === 'highway') {
       // 区块 (1,0)：废墟柏油公路与废车阵（顶面严格压齐至 y=+0.01m 防止角色脚踝与爆桶穿地，QA S-02）
@@ -1710,6 +1747,9 @@ export class WastelandSceneRenderer {
     });
 
     this.simulation.on('enemyDied', ({ enemy, position }) => {
+      const deadVisual = this.enemyVisuals.get(enemy.spawnId);
+      // 决策 #38 反馈 #4：阵亡同一帧强制清零全部独立做旧材质的 uHitFlash=0.0，彻底根除倒地全白发亮卡死
+      this.clearEnemyVisualHitFlash(deadVisual);
       const hitPos = { x: position.x, y: 1.2, z: position.z };
       this.spawnSparkBurst(hitPos, 0xff5518, 0xffe46b, enemy.isBoss ? 44 : 28, 8.2);
       this.spawnGroundShockwaveRing(position, 0xff6228, enemy.isBoss ? 6.4 : 4.2);
@@ -2117,6 +2157,59 @@ export class WastelandSceneRenderer {
     }
   }
 
+  /**
+   * 决策 #38 反馈 #4：强制清零单个敌怪的全部受击闪白 Uniform（独立做旧材质 + Forma 独立做旧材质 + BoneTexture），彻底消除死后全白卡死。
+   */
+  clearEnemyVisualHitFlash(visual) {
+    if (!visual) return;
+    const resetCtrl = (ctrl) => {
+      if (!ctrl) return;
+      ctrl.triggerHitFlash?.(0, 0.04);
+      ctrl.update?.(0.1);
+      ctrl.setParams?.({ hitFlash: 0 });
+    };
+    resetCtrl(visual.weatheringController);
+    resetCtrl(visual.formaWeatheringController);
+    visual.boneActor?.setHitFlashWeight?.(0);
+  }
+
+  /**
+   * 热应用 weapons.prefab.json 武器挂点参数（供启动加载与 FTEditor Prefab 舞台实时微调写回）。
+   */
+  applyWeaponPrefabConfig(weaponsConfig) {
+    if (!weaponsConfig || typeof weaponsConfig !== 'object') return;
+    this.weaponsPrefabConfig = weaponsConfig;
+    const weapons = weaponsConfig.weapons || {};
+    for (const weaponSpec of Object.values(weapons)) {
+      const socketId = weaponSpec?.socketId;
+      if (!socketId) continue;
+      const nextTransform = {
+        offset: weaponSpec.offset,
+        rotationDegrees: weaponSpec.rotationDegrees,
+        scale: weaponSpec.scale,
+      };
+      this.playerSocketRegistry?.updateSocketTransform?.(socketId, nextTransform);
+      const attachment = this.playerSocketAttachments?.get?.(socketId);
+      attachment?.updateSocketTransform?.(nextTransform);
+    }
+  }
+
+  /**
+   * 热应用 steelbone_village.scene.json 场景可调节点配置（含东大门坐标/朝向/缩放）。
+   */
+  applySceneConfig(sceneConfig) {
+    if (!sceneConfig || typeof sceneConfig !== 'object') return;
+    this.sceneConfig = sceneConfig;
+    if (sceneConfig.eastExitGate) {
+      this.updateEastExitGateTransform(sceneConfig.eastExitGate);
+    }
+  }
+
+  updateEastExitGateTransform(transformSpec) {
+    if (!transformSpec) return;
+    this.steelboneVillageHandle?.setEastExitGateTransform?.(transformSpec);
+  }
+
   updateEnemyVisuals(deltaSeconds = 0.016) {
     for (const [enemyId, visual] of this.enemyVisuals.entries()) {
       const enemy = this.simulation.activeEnemies.get(enemyId);
@@ -2127,7 +2220,10 @@ export class WastelandSceneRenderer {
 
       if (enemy.state === ENEMY_COMBAT_STATES.DEAD) {
         visual.root.visible = enemy.stateElapsedSeconds < 2.2;
-        visual.bodyMaterial.color.setHex(0x1f1f22);
+        // 决策 #38 反馈 #4：确保阵亡态持续归零独立材质 uHitFlash=0.0 并熄灭发光目镜，呈现暗灰废土金属而非全白
+        this.clearEnemyVisualHitFlash(visual);
+        visual.bodyMaterial.color.copy(visual.baseBodyColor).multiplyScalar(0.55);
+        visual.visorMaterial.color.setHex(0x1f2429);
         visual.visorMaterial.emissive.setHex(0x000000);
         if (visual.boneActor) {
           if (visual.previousEnemyState !== ENEMY_COMBAT_STATES.DEAD) {

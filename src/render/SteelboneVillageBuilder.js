@@ -29,7 +29,9 @@ export function buildSteelboneVillageVisuals({
   chunkGroup,
   sharedMaterials,
   sharedVillageAssets,
+  sceneConfig = null,
 }) {
+  const options = { sceneConfig };
   const disposableGeometries = [];
   const disposableMaterials = [];
   const disposableTextures = [];
@@ -62,7 +64,14 @@ export function buildSteelboneVillageVisuals({
       new THREE.MeshStandardMaterial({ color: 0x626970, roughness: 0.72, metalness: 0.34 })
     ),
     watchtowerSteel: trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x525a62, roughness: 0.66, metalness: 0.38 })
+      // SP-26：提升 --no-commercial 洁净模式 B05 钢墙基色明度并降低无环境贴图金属压黑，补微弱漫反射环境基底防止背光面死黑
+      new THREE.MeshStandardMaterial({
+        color: 0x868c92,
+        emissive: 0x202429,
+        emissiveIntensity: 0.42,
+        roughness: 0.8,
+        metalness: 0.12,
+      })
     ),
     agedWood: trackMat(
       new THREE.MeshStandardMaterial({ color: 0x8a7154, roughness: 0.88, metalness: 0.05 })
@@ -529,14 +538,14 @@ export function buildSteelboneVillageVisuals({
       );
     }
 
-    // 统一遍历蓝图 spec.ambientLights 生成明亮柔和的室内顶灯，消除前厅/死角昏暗
+    // 统一遍历蓝图 spec.ambientLights 生成明亮柔和的室内顶灯，消除前厅/死角昏暗（SP-26：decay 调至 1.15 确保无商资 B05 底层清晰可读）
     if (Array.isArray(spec.ambientLights)) {
       for (const lightSpec of spec.ambientLights) {
         const ptLight = new THREE.PointLight(
           lightSpec.colorHex ?? 0xf5d6a8,
           lightSpec.intensity ?? 1.8,
           lightSpec.distance ?? 13,
-          1.4
+          spec.buildingId === 'B05' ? 1.15 : 1.4
         );
         ptLight.position.set(
           lightSpec.localPos.x,
@@ -866,16 +875,29 @@ export function buildSteelboneVillageVisuals({
       const syntyProp =
         !useCustomIndustrialWorkbench && spec.modelKey && spec.modelKey !== 'formaLootCrate'
           ? sharedVillageAssets?.cloneSyntyProp(spec.modelKey, {
-              scale: spec.modelKey === 'propLaptop' ? 1.5 : spec.modelKey === 'propToolbox' ? 1.6 : 1.0,
+              // 决策 #38 反馈 #4（GD-GW-STORY-001 §3.3）：SM_Item_Ammo_Crate_01 原生仅 0.24m，按 2.6× 缩放为 0.62×0.88×0.62m 清晰实体箱
+              scale:
+                spec.modelKey === 'propAmmoCrate'
+                  ? 2.6
+                  : spec.modelKey === 'propLaptop'
+                    ? 1.5
+                    : spec.modelKey === 'propToolbox'
+                      ? 1.6
+                      : 1.0,
             })
           : null;
 
       if (syntyProp) {
+        // 严格在局部坐标系下贴地 y=0 并量测真实局部包围盒，使品质指示灯条紧贴箱盖前上沿（绝不悬空）
+        groundObjectToFloorY(syntyProp, 0, { threeNamespace: THREE });
+        syntyProp.updateMatrixWorld(true);
+        const localPropBox = new THREE.Box3().setFromObject(syntyProp);
         root.add(syntyProp);
-        // 紧凑贴边品质指示灯带，避免悬浮大块压挡道具造型
+        const indicatorY = !localPropBox.isEmpty() ? Math.max(0.18, localPropBox.max.y - 0.04) : 0.68;
+        const indicatorZ = !localPropBox.isEmpty() ? Math.min(0.46, Math.max(0.16, localPropBox.max.z - 0.02)) : 0.28;
         const indicator = new THREE.Mesh(unitBoxGeometry, latchMaterial);
-        indicator.position.set(0, 0.72, 0.28);
-        indicator.scale.set(0.22, 0.05, 0.08);
+        indicator.position.set(0, indicatorY, indicatorZ);
+        indicator.scale.set(0.24, 0.055, 0.08);
         root.add(indicator);
       } else if (spec.interactionKind === 'terminal') {
         queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
@@ -958,29 +980,29 @@ export function buildSteelboneVillageVisuals({
         diagStrip.scale.set(0.48, 0.16, 0.06);
         root.add(diagStrip);
       } else {
-        // 标准程序化高熵宝箱：静态底座合批，后铰链翻盖与品质锁扣保留逐箱动画
-        queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+        // 标准程序化高熵宝箱：静态底座合批（SP-26：改用高可读暖锈军箱 crateBody 取代黑钢，确保 --no-commercial 室内箱体醒目清晰），后铰链翻盖与品质锁扣保留逐箱动画
+        queueStaticBox('crateBody', sharedMaterials.crateBody, {
           x: posX,
-          y: posY + 0.24,
+          y: posY + 0.28,
           z: posZ,
           sx: 1.06,
-          sy: 0.48,
-          sz: 0.68,
+          sy: 0.56,
+          sz: 0.72,
           ry: rotY,
         });
 
         lidPivot = new THREE.Group();
-        lidPivot.position.set(0, 0.48, -0.34);
-        const lidMesh = new THREE.Mesh(unitBoxGeometry, sharedMaterials.rustMetal);
-        lidMesh.position.set(0, 0.07, 0.34);
-        lidMesh.scale.set(1.1, 0.14, 0.72);
+        lidPivot.position.set(0, 0.56, -0.36);
+        const lidMesh = new THREE.Mesh(unitBoxGeometry, villageMats.watchtowerSteel);
+        lidMesh.position.set(0, 0.07, 0.36);
+        lidMesh.scale.set(1.1, 0.14, 0.76);
         lidMesh.castShadow = true;
         lidPivot.add(lidMesh);
         root.add(lidPivot);
 
         const latchMesh = new THREE.Mesh(unitBoxGeometry, latchMaterial);
-        latchMesh.position.set(0, 0.46, 0.36);
-        latchMesh.scale.set(0.28, 0.16, 0.12);
+        latchMesh.position.set(0, 0.52, 0.38);
+        latchMesh.scale.set(0.32, 0.18, 0.12);
         root.add(latchMesh);
       }
     }
@@ -1284,28 +1306,111 @@ export function buildSteelboneVillageVisuals({
   }
 
   const eastExitGatePivot = new THREE.Group();
-  eastExitGatePivot.position.set(
+  eastExitGatePivot.name = 'VILLAGE_EAST_GATE';
+  const gateCfg = options.sceneConfig?.eastExitGate || {};
+  const gatePos = Array.isArray(gateCfg.position) ? gateCfg.position : [
     STEELBONE_EAST_EXIT_GATE.position.x,
     0,
-    STEELBONE_EAST_EXIT_GATE.position.z
+    STEELBONE_EAST_EXIT_GATE.position.z,
+  ];
+  const gateRotDeg = Array.isArray(gateCfg.rotationDegrees) ? gateCfg.rotationDegrees : [0, 0, 0];
+  const gateScale = Array.isArray(gateCfg.scale) ? gateCfg.scale : [1.0, 0.88, 1.8];
+  eastExitGatePivot.position.set(gatePos[0], gatePos[1] || 0, gatePos[2]);
+  eastExitGatePivot.rotation.set(
+    (gateRotDeg[0] || 0) * DEG_TO_RAD,
+    (gateRotDeg[1] || 0) * DEG_TO_RAD,
+    (gateRotDeg[2] || 0) * DEG_TO_RAD
   );
+  eastExitGatePivot.scale.set(gateScale[0] || 1, gateScale[1] || 1, gateScale[2] || 1);
+
   const syntyGate = sharedVillageAssets?.cloneSyntyProp('propQuarantineGate', { scale: 1.0 });
   if (syntyGate) {
-    syntyGate.rotation.y = Math.PI * 0.5;
+    // 反馈 #3 5-Why 根治：SM_Prop_Wall_Quarantine_Gate_01 原生沿 Z 轴宽 5.0m 且偏心 -2.44m，
+    // 先按包围盒水平居中并精确贴地 y=0，再保持默认 rotationY=0 + scaleZ=1.8 与南北隔离翼墙严丝合缝衔接（不再错旋 90° 横插路中）
+    syntyGate.updateMatrixWorld(true);
+    const gateBox = new THREE.Box3().setFromObject(syntyGate);
+    if (!gateBox.isEmpty()) {
+      const gateCenter = new THREE.Vector3();
+      gateBox.getCenter(gateCenter);
+      syntyGate.position.set(-gateCenter.x, -gateBox.min.y, -gateCenter.z);
+    }
     eastExitGatePivot.add(syntyGate);
   } else {
     const gateFrame = new THREE.Mesh(unitBoxGeometry, sharedMaterials.rustMetal);
-    gateFrame.position.set(0, 1.6, 0);
-    gateFrame.scale.set(0.32, 3.2, 8.6);
+    gateFrame.position.set(0, 1.85, 0);
+    gateFrame.scale.set(0.36, 3.7, 5.0);
     gateFrame.castShadow = false;
     gateFrame.receiveShadow = true;
     eastExitGatePivot.add(gateFrame);
   }
   chunkGroup.add(eastExitGatePivot);
 
-  // 6.6) 钢骨村核心短对话 NPC（50 骨 LOD0 双面 Synty + HumanoidAnimationClipPlayer 真实待机动画 + groundObjectToFloorY 精确贴地 + 接触阴影）
+  // 记录东大门基础配置（供 FTEditor Scene 视图实时拖拽/旋转/缩放生效与滑门动画协同）
+  let eastGateBaseZ = eastExitGatePivot.position.z;
+  const eastGateOpenSlideDeltaZ = Number(options.sceneConfig?.eastExitGate?.openSlideDeltaZ) || 9.2;
+
+  function setEastExitGateTransform({ position, rotationDegrees, scale } = {}) {
+    if (Array.isArray(position) && position.length >= 3) {
+      eastExitGatePivot.position.x = Number(position[0]) || eastExitGatePivot.position.x;
+      eastExitGatePivot.position.y = Number(position[1]) || 0;
+      eastGateBaseZ = Number(position[2]) || eastGateBaseZ;
+      eastExitGatePivot.position.z = eastGateBaseZ;
+    }
+    if (Array.isArray(rotationDegrees) && rotationDegrees.length >= 3) {
+      eastExitGatePivot.rotation.set(
+        (Number(rotationDegrees[0]) || 0) * DEG_TO_RAD,
+        (Number(rotationDegrees[1]) || 0) * DEG_TO_RAD,
+        (Number(rotationDegrees[2]) || 0) * DEG_TO_RAD
+      );
+    }
+    if (Array.isArray(scale) && scale.length >= 3) {
+      eastExitGatePivot.scale.set(
+        Math.max(0.05, Number(scale[0]) || 1),
+        Math.max(0.05, Number(scale[1]) || 1),
+        Math.max(0.05, Number(scale[2]) || 1)
+      );
+    }
+  }
+
+  // 6.6) 钢骨村核心短对话 NPC（50 骨 LOD0 双面 Synty + HumanoidAnimationClipPlayer 真实待机/步行/小跑动画 + groundObjectToFloorY 精确贴地 + 接触阴影）
   const npcContactShadowGeo = trackGeo(new THREE.CircleGeometry(0.46, 12));
   npcContactShadowGeo.rotateX(-Math.PI * 0.5);
+  const swaddleBlanketMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x9e9484, roughness: 0.9, metalness: 0.02 })
+  );
+  const swaddleHeadMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.85, metalness: 0.02 })
+  );
+  const thinManCoatMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x7d7466, roughness: 0.9, metalness: 0.04 })
+  );
+  const womanCoatMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x4d5948, roughness: 0.9, metalness: 0.04 })
+  );
+  const chenCoatMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x5b5852, roughness: 0.86, metalness: 0.05 })
+  );
+  const bundleCanvasMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x867a63, roughness: 0.92, metalness: 0.02 })
+  );
+  const bundlePlasticMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x4a5560, roughness: 0.55, metalness: 0.08 })
+  );
+
+  const createBabySwaddleGroup = () => {
+    const swaddleRoot = new THREE.Group();
+    swaddleRoot.name = 'baby_shitou_swaddle';
+    swaddleRoot.position.set(0, 1.08, 0.24);
+    const blanket = new THREE.Mesh(unitBoxGeometry, swaddleBlanketMat);
+    blanket.scale.set(0.36, 0.2, 0.2);
+    blanket.rotation.z = 0.14;
+    const head = new THREE.Mesh(unitBoxGeometry, swaddleHeadMat);
+    head.position.set(-0.12, 0.05, 0.06);
+    head.scale.set(0.14, 0.14, 0.14);
+    swaddleRoot.add(blanket, head);
+    return swaddleRoot;
+  };
+
   const npcVisuals = new Map();
   for (const npcSpec of STEELBONE_PROLOGUE_NPCS) {
     const npcGroup = new THREE.Group();
@@ -1315,47 +1420,89 @@ export function buildSteelboneVillageVisuals({
     npcGroup.visible = !npcSpec.requiresFlag;
 
     let animator = null;
-    const idleVariant = npcSpec.npcId === 'npc_zhou_chief' || npcSpec.npcId === 'npc_chen_doc' ? 'villagerIdle' : 'idle';
+    let proceduralLimbs = null;
+    const idleVariant =
+      npcSpec.npcId === 'npc_zhou_chief' ||
+      npcSpec.npcId === 'npc_chen_doc' ||
+      npcSpec.npcId === 'npc_thin_man'
+        ? 'villagerIdle'
+        : 'idle';
     const skinnedNpc = sharedVillageAssets?.cloneSkinnedCharacter(
       npcSpec.modelKey,
       npcSpec.atlasKey,
       { idleState: idleVariant }
     );
     if (skinnedNpc) {
+      if (Array.isArray(npcSpec.scale) && npcSpec.scale.length >= 3) {
+        skinnedNpc.root.scale.set(npcSpec.scale[0], npcSpec.scale[1], npcSpec.scale[2]);
+      }
       npcGroup.add(skinnedNpc.root);
-      // 调用 FTEngine v0.0.1.7 groundObjectToFloorY 将角色脚底严格对齐地面高度 floorY（零漂浮悬空）
+      // 调用 FTEngine groundObjectToFloorY 将角色脚底严格对齐地面高度 floorY（零漂浮悬空）
       groundObjectToFloorY(skinnedNpc.root, 0, { threeNamespace: THREE });
       animator = skinnedNpc.animator;
     } else {
-      // SP-15：无商业素材洁净低模人形补齐双腿、双臂与肩部比例，彻底告别缺双臂竖柱
+      // SP-15 & 决策 #38 反馈 #5：无商资洁净低模人形保持完整双臂双腿，且张远/干瘦同伴/短发女/陈姐体型与外套色相一眼可辨
       const torsoMat =
         npcSpec.npcId === 'npc_zhang_yuan'
           ? sharedMaterials.rustMetal
-          : npcSpec.npcId === 'npc_chen_doc'
-            ? villageMats.clinicWall
-            : sharedMaterials.survivorGear;
+          : npcSpec.npcId === 'npc_thin_man'
+            ? thinManCoatMat
+            : npcSpec.npcId === 'npc_traveler_woman'
+              ? womanCoatMat
+              : npcSpec.npcId === 'npc_chen_doc'
+                ? chenCoatMat
+                : sharedMaterials.survivorGear;
+      const bodyWidth = npcSpec.npcId === 'npc_thin_man' ? 0.36 : npcSpec.npcId === 'npc_zhang_yuan' ? 0.5 : 0.46;
       const leftLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
-      leftLeg.position.set(-0.12, 0.36, 0);
-      leftLeg.scale.set(0.16, 0.72, 0.2);
+      leftLeg.position.set(-0.11, 0.36, 0);
+      leftLeg.scale.set(0.15, 0.72, 0.19);
       const rightLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
-      rightLeg.position.set(0.12, 0.36, 0);
-      rightLeg.scale.set(0.16, 0.72, 0.2);
+      rightLeg.position.set(0.11, 0.36, 0);
+      rightLeg.scale.set(0.15, 0.72, 0.19);
       const body = new THREE.Mesh(unitBoxGeometry, torsoMat);
       body.position.y = 1.06;
-      body.scale.set(0.46, 0.7, 0.26);
+      body.scale.set(bodyWidth, 0.7, 0.25);
+      if (npcSpec.npcId === 'npc_thin_man') {
+        body.rotation.x = 0.06;
+      }
+      const armOffsetX = bodyWidth * 0.5 + 0.08;
       const leftArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
-      leftArm.position.set(-0.32, 1.04, 0.02);
+      leftArm.position.set(-armOffsetX, 1.04, 0.02);
       leftArm.rotation.z = 0.08;
-      leftArm.scale.set(0.14, 0.62, 0.16);
+      leftArm.scale.set(0.13, 0.62, 0.15);
       const rightArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
-      rightArm.position.set(0.32, 1.04, 0.02);
+      rightArm.position.set(armOffsetX, 1.04, 0.02);
       rightArm.rotation.z = -0.08;
-      rightArm.scale.set(0.14, 0.62, 0.16);
+      rightArm.scale.set(0.13, 0.62, 0.15);
       const head = new THREE.Mesh(unitBoxGeometry, sharedMaterials.skinTone);
       head.position.y = 1.58;
       head.scale.set(0.28, 0.28, 0.28);
       npcGroup.add(leftLeg, rightLeg, body, leftArm, rightArm, head);
+      if (npcSpec.npcId === 'npc_zhang_yuan') {
+        // 张远独眼左眼深色眼罩条带
+        const eyepatch = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+        eyepatch.position.set(0.06, 1.6, 0.145);
+        eyepatch.scale.set(0.11, 0.06, 0.03);
+        npcGroup.add(eyepatch);
+      }
+      proceduralLimbs = { leftLeg, rightLeg, leftArm, rightArm };
       groundObjectToFloorY(npcGroup, floorY, { threeNamespace: THREE });
+    }
+
+    // WorldWriter 正典视觉辨识锚点：干瘦男同伴背负帆布与塑料布拼接鼓囊大包裹（商资与无商资双模式可见）
+    if (npcSpec.hasBigBundle) {
+      const bundleGroup = new THREE.Group();
+      bundleGroup.name = 'thin_man_canvas_bundle';
+      bundleGroup.position.set(0, 1.16, -0.27);
+      const canvasPack = new THREE.Mesh(unitBoxGeometry, bundleCanvasMat);
+      canvasPack.scale.set(0.42, 0.54, 0.28);
+      canvasPack.rotation.z = 0.06;
+      const plasticWrap = new THREE.Mesh(unitBoxGeometry, bundlePlasticMat);
+      plasticWrap.position.set(0.04, 0.18, -0.05);
+      plasticWrap.scale.set(0.36, 0.24, 0.22);
+      plasticWrap.rotation.x = -0.14;
+      bundleGroup.add(canvasPack, plasticWrap);
+      npcGroup.add(bundleGroup);
     }
 
     // 轻量化脚底接触阴影贴片，增强视觉接地感
@@ -1363,12 +1510,12 @@ export function buildSteelboneVillageVisuals({
     contactShadow.position.y = 0.025;
     npcGroup.add(contactShadow);
 
-    // 短发女流民怀抱灰瞳婴儿石头轻量化襁褓（仅随张远抵达显现）
-    if (npcSpec.npcId === 'npc_traveler_woman') {
-      const swaddle = new THREE.Mesh(unitBoxGeometry, villageMats.agedWood);
-      swaddle.position.set(0, 1.08, 0.24);
-      swaddle.scale.set(0.32, 0.18, 0.18);
-      npcGroup.add(swaddle);
+    // 灰瞳婴儿石头襁褓挂件：短发女流民初遇怀抱，东村口交接 cue 后平滑移交至陈姐胸前带入 B04 诊所
+    let babySwaddle = null;
+    if (npcSpec.npcId === 'npc_traveler_woman' || npcSpec.npcId === 'npc_chen_doc') {
+      babySwaddle = createBabySwaddleGroup();
+      babySwaddle.visible = Boolean(npcSpec.hasBabySwaddle);
+      npcGroup.add(babySwaddle);
     }
 
     chunkGroup.add(npcGroup);
@@ -1377,6 +1524,8 @@ export function buildSteelboneVillageVisuals({
       requiresFlag: npcSpec.requiresFlag,
       group: npcGroup,
       animator,
+      proceduralLimbs,
+      babySwaddle,
     });
   }
 
@@ -1510,18 +1659,39 @@ export function buildSteelboneVillageVisuals({
 
     // 东村口隔离大门滑开动画
     const gateUnlocked = simulation.buildingSystem.isEastExitGateUnlocked();
-    const targetGateZ = gateUnlocked
-      ? STEELBONE_EAST_EXIT_GATE.position.z + 8.4
-      : STEELBONE_EAST_EXIT_GATE.position.z;
+    const targetGateZ = gateUnlocked ? eastGateBaseZ + eastGateOpenSlideDeltaZ : eastGateBaseZ;
     eastExitGatePivot.position.z += (targetGateZ - eastExitGatePivot.position.z) * 0.12;
 
-    // 同步核心村民与张远一行显隐（石头与张远严格仅在 FLAG_ZHANGYUAN_ARRIVED=true 后现身）
+    // 同步核心村民与张远 3 人组动态位置/朝向/移动动画与婴儿襁褓交接（支持陈姐从 B04 跑来接走 3 人回诊所）
     for (const npcVis of npcVisuals.values()) {
       const visible =
         !npcVis.requiresFlag || Boolean(simulation.worldSave?.flags?.[npcVis.requiresFlag]);
       npcVis.group.visible = visible;
-      if (visible && npcVis.animator) {
-        npcVis.animator.update(safeDelta, { moveSpeed: 0 });
+      if (!visible) continue;
+
+      const npcRuntime = simulation.activeVillageNpcs?.get(npcVis.npcId);
+      const moveSpeed = Number(npcRuntime?.moveSpeed || 0);
+      if (npcRuntime?.position) {
+        npcVis.group.position.set(
+          npcRuntime.position.x - chunkGroup.position.x,
+          npcRuntime.position.y || 0,
+          npcRuntime.position.z - chunkGroup.position.z
+        );
+        if (Number.isFinite(npcRuntime.yawRadians)) {
+          npcVis.group.rotation.y = npcRuntime.yawRadians;
+        }
+      }
+      if (npcVis.babySwaddle && npcRuntime) {
+        npcVis.babySwaddle.visible = Boolean(npcRuntime.isCarryingBaby);
+      }
+      if (npcVis.animator) {
+        npcVis.animator.update(safeDelta, { moveSpeed });
+      } else if (npcVis.proceduralLimbs) {
+        const stride = moveSpeed > 0.12 ? Math.sin(elapsedSeconds * (moveSpeed > 3.2 ? 12 : 8)) * 0.45 : 0;
+        npcVis.proceduralLimbs.leftLeg.rotation.x = stride;
+        npcVis.proceduralLimbs.rightLeg.rotation.x = -stride;
+        npcVis.proceduralLimbs.leftArm.rotation.x = -stride * 0.6;
+        npcVis.proceduralLimbs.rightArm.rotation.x = stride * 0.6;
       }
     }
   }
@@ -1556,6 +1726,7 @@ export function buildSteelboneVillageVisuals({
     livingPropVisuals,
     npcVisuals,
     eastExitGatePivot,
+    setEastExitGateTransform,
     bonfireLight,
     staticInstancedBatchCount,
     staticInstancedInstanceCount,

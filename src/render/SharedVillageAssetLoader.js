@@ -32,6 +32,8 @@ const FORMA_GLB_PATHS = Object.freeze({
   formaHerbRack: './shared-assets/glb/forma/steelbone_herb_rack.glb',
   formaBreadOven: './shared-assets/glb/forma/steelbone_bread_oven.glb',
   formaScopeTripod: './shared-assets/glb/forma/steelbone_scope_tripod.glb',
+  // v0.2.3.0 补齐 MK-4 轮式防御机器人 Forma（根除方块箱子怪）
+  formaMk4Defender: './shared-assets/glb/forma/mk4_wheeled_defender.glb',
 });
 
 const SYNTY_PROP_GLB_PATHS = Object.freeze({
@@ -62,13 +64,16 @@ const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
   chrWangGuard: './shared-assets/glb/characters/SM_Chr_Wanderer_Male_01.glb',
   chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.glb',
   chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
+  chrThinMan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
   chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
 });
 
-// NPC 真实待机动画库（来自 souls-action-pack 零膝扭待机 + synty-locomotion 放松待机，彻底告别僵硬 A-Pose）
+// NPC 真实待机与步行/慢跑动画库（支持东村口陈姐小跑接应与 3 人编队步行随行）
 const SHARED_NPC_IDLE_ANIM_PATHS = Object.freeze({
   idle: './shared-assets/animations/souls-action-pack/anim_idle.glb',
   villagerIdle: './shared-assets/animations/synty-locomotion/anim_idle_relaxed.glb',
+  walk: './shared-assets/animations/souls-action-pack/anim_walk.glb',
+  run: './shared-assets/animations/souls-action-pack/anim_run.glb',
 });
 
 export class SharedVillageAssetLoader {

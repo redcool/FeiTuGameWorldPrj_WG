@@ -82,23 +82,10 @@ export function createSteelbonePrologueDirector(worldSave) {
     const changed = !completedActions.dialogue;
     completedActions.dialogue = true;
 
-    // 张远抵达后的 60 秒精炼连贯启程链（边走边听零弹窗）
+    // 张远抵达后的 60 秒精炼连贯启程链（边走边听零弹窗；v0.2.3.0 由 ch0_zhangyuan_arrival.story.json 演出驱动陈姐跑来接走，此处兼容提前去 B01 找周村长防卡关）
     let storyEvent = null;
     if (worldSave.flags.FLAG_ZHANGYUAN_ARRIVED && !worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED) {
-      if (
-        (npcId === 'npc_zhang_yuan' || npcId === 'npc_chen_doc' || npcId === 'npc_wang_guard') &&
-        !worldSave.flags.FLAG_SHITOU_RESCUED
-      ) {
-        worldSave.flags.FLAG_SHITOU_RESCUED = true;
-        arrivalCueIndex = 1;
-        storyEvent = {
-          type: 'zhangyuan_rescue_warning',
-          title: '东门抢救 · 天启苏醒',
-          message:
-            '陈姐接过灰瞳婴儿石头滴入淡盐水稳住呼吸；张远嘶哑警告：「北边天启的生产线醒了，三百台杀人机械从地下爬出来，二十多个村子一夜烧光！」请回 B01 找周村长！',
-          tone: 'warning',
-        };
-      } else if (npcId === 'npc_zhou_chief' && !worldSave.flags.FLAG_OILCLOTH_RECEIVED) {
+      if (npcId === 'npc_zhou_chief' && !worldSave.flags.FLAG_OILCLOTH_RECEIVED) {
         worldSave.flags.FLAG_SHITOU_RESCUED = true;
         worldSave.flags.FLAG_OILCLOTH_RECEIVED = true;
         arrivalCueIndex = 2;

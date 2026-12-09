@@ -12,28 +12,30 @@ import { DEFAULT_MAX_GPU_BLEND_CLIPS } from '../../vendor/FTCommonTools/anim-tex
 const DEGREES_TO_RADIANS = Math.PI / 180;
 
 /**
- * 《废土中的正义》标准人形角色默认挂点表（针对 Synty 50 骨 T-Pose 骨架与米制武器原点校准）。
- * 坐标系说明（Three.js Y-up）：
- *   - Hand_R 局部轴：-X 指向手指尖，+Y 指向掌心下方，-Z 指向拇指/前方；砍刀刀尖沿 +Z、护手/刃口沿 -Y。
- *   - Hand_L 局部轴：+X 指向手指尖，-Y 指向掌心下方，+Z 指向拇指/前方；管钳钳头沿 +Z、钳口沿 -Y。
+ * 《废土中的正义》标准人形角色默认挂点表（针对 SM_Chr_Hunter_Male_01 50 骨 T-Pose 骨架与米制武器原点实测校准）。
+ * 坐标系说明（Three.js Y-up，角色面朝 +Z）：
+ *   - Hand_R 局部轴：+X 指向掌心内侧（-Y_world），+Y 指向手指尖（-X_world），-Z 指向拇指/前方（+Z_world）；
+ *     砍刀握把位于原点、刀尖沿 +Z、护手与刃口沿 -Y，故 rotationDegrees=[180,0,0] 将刀尖精准朝拇指前方（-Z_local）、护手包覆手指（+Y_local），offset.x=+0.032 稳落掌心。
+ *   - Hand_L 局部轴：-X 指向掌心内侧（-Y_world），+Y 指向手指尖（+X_world），-Z 指向拇指/前方（+Z_world）；
+ *     管钳钳头沿 +Z，故 rotationDegrees=[0,180,0] 将钳头朝拇指前方（-Z_local），offset.x=-0.032 稳落左掌心。
  */
 export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
   Socket_Hand_R: Object.freeze({
     socketId: 'Socket_Hand_R',
     displayName: '右手武器挂点',
     boneKeywords: ['Hand_R', 'RightHand', 'Wrist_R'],
-    // 按 AssetDev 毫米级实测审计修正（weapon_machete.glb 握把落点误差 < 0.5mm，精准入掌心）
-    offset: [-0.068, 0.026, -0.063],
-    rotationDegrees: [180, 0, -90],
+    // v0.2.3.0 5-Why 根治：修正原旧骨架 -0.068 导致武器压在手背且反扭 90° 的缺陷，精准落入右掌心并朝前握持
+    offset: [0.032, 0.075, -0.015],
+    rotationDegrees: [180, 0, 0],
     scale: [1, 1, 1],
   }),
   Socket_Hand_L: Object.freeze({
     socketId: 'Socket_Hand_L',
     displayName: '左手装备挂点',
     boneKeywords: ['Hand_L', 'LeftHand', 'Wrist_L'],
-    // 按 AssetDev 毫米级实测审计修正（weapon_wrench.glb 握把落点误差 < 0.5mm，精准入掌心）
-    offset: [0.067, -0.024, 0.089],
-    rotationDegrees: [0, 0, 90],
+    // v0.2.3.0 校准：精准落入左掌心、钳头朝拇指前方自然握持
+    offset: [-0.032, 0.075, -0.015],
+    rotationDegrees: [0, 180, 0],
     scale: [1, 1, 1],
   }),
   Socket_Back: Object.freeze({
@@ -62,6 +64,27 @@ export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
     scale: [1, 1, 1],
   }),
 });
+
+export function applyWeaponPrefabConfigToSocketSpecs(baseSpecs, weaponsPrefabConfig) {
+  const merged = { ...baseSpecs };
+  const weapons = weaponsPrefabConfig?.weapons;
+  if (!weapons || typeof weapons !== 'object') {
+    return merged;
+  }
+  for (const weaponSpec of Object.values(weapons)) {
+    const socketId = weaponSpec?.socketId;
+    if (!socketId || !merged[socketId]) continue;
+    merged[socketId] = {
+      ...merged[socketId],
+      offset: Array.isArray(weaponSpec.offset) ? [...weaponSpec.offset] : merged[socketId].offset,
+      rotationDegrees: Array.isArray(weaponSpec.rotationDegrees)
+        ? [...weaponSpec.rotationDegrees]
+        : merged[socketId].rotationDegrees,
+      scale: Array.isArray(weaponSpec.scale) ? [...weaponSpec.scale] : merged[socketId].scale,
+    };
+  }
+  return merged;
+}
 
 /**
  * 清洗并归一化挂点局部变换参数，防止非法 NaN/零缩放破坏着色器法线矩阵。

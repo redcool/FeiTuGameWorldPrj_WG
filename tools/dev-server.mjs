@@ -21,6 +21,7 @@ function parseCliOptions(argv) {
   let requestedPort = Number(process.env.PORT || DEFAULT_PORT);
   let openBrowser = false;
   let disableCommercialAssets = false;
+  let enableEditorSave = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
@@ -28,6 +29,8 @@ function parseCliOptions(argv) {
       disableCommercialAssets = true;
     } else if (token === '--open') {
       openBrowser = true;
+    } else if (token === '--enable-editor-save') {
+      enableEditorSave = true;
     } else if (token === '--port' && argv[index + 1]) {
       const parsed = Number(argv[index + 1]);
       if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) {
@@ -42,10 +45,12 @@ function parseCliOptions(argv) {
     }
   }
 
-  return { requestedPort, openBrowser, disableCommercialAssets };
+  return { requestedPort, openBrowser, disableCommercialAssets, enableEditorSave };
 }
 
-const { requestedPort, openBrowser, disableCommercialAssets } = parseCliOptions(process.argv.slice(2));
+const { requestedPort, openBrowser, disableCommercialAssets, enableEditorSave } = parseCliOptions(
+  process.argv.slice(2)
+);
 
 const COMMERCIAL_RELATIVE_PREFIXES = Object.freeze([
   'assets/models/synty/',
@@ -88,6 +93,28 @@ if (!disableCommercialAssets && fs.existsSync(staticAssetMountScript)) {
   });
 }
 
+// 挂载开发态 FTEditor 安全写回端点（仅 127.0.0.1/::1 回环 + 白名单路径 + 原子写盘）
+let handleEditorSaveEndpoint = null;
+const editorSaveEndpointScript = path.join(
+  projectRoot,
+  'vendor',
+  'FTCommonTools',
+  'static-dev-server',
+  'EditorSaveEndpoint.js'
+);
+if (fs.existsSync(editorSaveEndpointScript)) {
+  const { createEditorSaveHandler } = await import(pathToFileURL(editorSaveEndpointScript).href);
+  handleEditorSaveEndpoint = createEditorSaveHandler({
+    rootDirectory: projectRoot,
+    enableEditorSave,
+    allowedPrefixes: [
+      'content/data/prefabs/',
+      'content/data/scenes/',
+      'content/data/stories/',
+    ],
+  });
+}
+
 function isCommercialRelativePath(relativePath) {
   const normalized = relativePath.replace(/\\/g, '/').replace(/^\/+/, '');
   return COMMERCIAL_RELATIVE_PREFIXES.some((prefix) => normalized.startsWith(prefix));
@@ -127,6 +154,15 @@ function openUrlInDefaultBrowser(targetUrl) {
 
 const server = http.createServer(async (request, response) => {
   const rawUrlPath = decodeURIComponent((request.url || '/').split('?')[0]);
+
+  if (
+    handleEditorSaveEndpoint &&
+    (rawUrlPath === '/__ft-editor/health' || rawUrlPath === '/__ft-editor/save')
+  ) {
+    if (await handleEditorSaveEndpoint(request, response)) {
+      return;
+    }
+  }
 
   if (rawUrlPath === '/__asset-availability.json') {
     const jsonBuffer = Buffer.from(JSON.stringify(buildAssetAvailabilityPayload()), 'utf8');

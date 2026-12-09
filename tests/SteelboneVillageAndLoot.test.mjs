@@ -249,8 +249,10 @@ test('B03 猎犬伏击触发、B05 西侧斜坡登顶二层哨台解锁视野与
   assert.strictEqual(towerClaim.triggered, true);
   assert.strictEqual(sim.getExplorationProgress().b05TowerOutlookUnlocked, true);
 
-  // 3) MK-4 正面减伤 vs 绕背 1.8x 弱点增伤
-  const mk4 = sim.activeEnemies.get('mk4_b05_guard');
+  // 3) MK-4 正面减伤 vs 绕背 1.8x 弱点增伤（v0.2.3.0 MK-4 迁至青岩镇 2,0，B05 校准为残损钢牙猎犬）
+  sim.teleportPlayerToLogicalPosition({ x: 236, y: 0, z: 52 });
+  sim.step(0.016, {});
+  const mk4 = sim.activeEnemies.get('mk4_qingyan_guard');
   assert.ok(mk4);
   mk4.facingYawRadians = 0; // 朝向 +Z
   const hpStart = mk4.health;

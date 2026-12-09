@@ -462,7 +462,9 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         },
       },
       ambientLights: [
-        { colorHex: 0xf5c284, intensity: 1.9, distance: 12, localPos: { x: 76.0, y: 2.85, z: 25.8 } },
+        // SP-26：避开中央钢柱 B05_center_pillar，在西门弹药箱与东侧猎犬区布设双路暖白应急顶灯，确保 --no-commercial 洁净模式下底层室内清晰可读
+        { colorHex: 0xffe0b2, intensity: 7.5, distance: 16, localPos: { x: 73.6, y: 2.75, z: 28.4 } },
+        { colorHex: 0xf4cca0, intensity: 7.5, distance: 16, localPos: { x: 78.2, y: 2.75, z: 23.8 } },
       ],
     });
   })(),
@@ -654,7 +656,8 @@ export const STEELBONE_CONTAINERS = Object.freeze([
     interactionKind: 'loot',
     poolId: 'POOL_RUIN_MID',
     visualTierHint: 'UNCOMMON',
-    modelKey: 'propAmmoCrate',
+    // 决策 #38 反馈 #4（GD-GW-STORY-001 §3.3）：切用 SM_Prop_Crate_01.glb（0.83×0.83×0.82m 饱满军用木铁补给箱），告别微型扁盒
+    modelKey: 'propCrateClosed',
     localPosition: { x: 73.0, y: 0, z: 29.5 },
     rotationY: 0.25,
   },
@@ -836,42 +839,83 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
   }),
   Object.freeze({
     npcId: 'npc_chen_doc',
+    storyActorId: 'npc_chenjie',
     displayName: '陈姐',
     roleTag: '村医 · B04 诊所外',
+    roleTagInClinic: '村医 · B04 诊所',
     modelKey: 'chrChenDoc',
     atlasKey: 'apoc02',
     localPosition: Object.freeze({ x: 34.4, y: 0, z: 34.0 }),
     rotationY: 0.35,
     requiresFlag: null,
     dialogueBeforeArrival: '止血包放快捷槽里，出事了别硬扛。',
-    dialogueAfterArrival: '开门！这灰瞳娃快脱水了，我给他滴点淡盐水能救回来——你快听张远说完找周村长！',
+    dialogueAfterArrival: '开门！这娃脱水又烧得厉害，快递给我！',
   }),
-  // 张远一行三人 + 灰瞳婴儿石头（正典红线：必须 FLAG_ZHANGYUAN_ARRIVED=true 后才在东村口显现；SP-05 西退至 x<=86.2 距东门框架留足净距杜绝穿模）
+  // 决策 #38 反馈 #5（GD-GW-STORY-001 & WorldWriter 正典规范）：东村口完整 3 名可见流民 + 怀抱灰瞳婴儿石头（严格仅在 FLAG_ZHANGYUAN_ARRIVED=true 后显现）
   Object.freeze({
     npcId: 'npc_zhang_yuan',
+    storyActorId: 'npc_zhangyuan',
     displayName: '张远',
     roleTag: '独眼流民领队 · 东门',
+    roleTagInClinic: '独眼流民领队 · B04 诊所',
     modelKey: 'chrZhangYuan',
     atlasKey: 'apoc03',
-    localPosition: Object.freeze({ x: 85.6, y: 0, z: 25.2 }),
+    localPosition: Object.freeze({ x: 85.6, y: 0, z: 25.4 }),
     rotationY: -Math.PI * 0.5,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
-    dialogueAfterArrival: '水……救孩子。北边天启的生产线醒了，三百台杀人机械从地下爬出来，二十多个村子一夜烧光！',
+    dialogueAfterArrival: '水……有水吗？孩子快扛不住了。北边天启生产线醒了，三百台杀人机械爬出地底，二十多个村子全没了。',
+  }),
+  Object.freeze({
+    npcId: 'npc_thin_man',
+    storyActorId: 'npc_thin_man',
+    displayName: '干瘦男同伴',
+    roleTag: '随行逃难者 · 东门',
+    roleTagInClinic: '随行逃难者 · B04 诊所',
+    modelKey: 'chrThinMan',
+    atlasKey: 'apoc04',
+    scale: Object.freeze([0.92, 0.99, 0.92]),
+    hasBigBundle: true,
+    localPosition: Object.freeze({ x: 86.8, y: 0, z: 23.8 }),
+    rotationY: -Math.PI * 0.55,
+    requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
+    dialogueBeforeArrival: '',
+    dialogueAfterArrival: '别问了，先给娃口水……我们逃了四天三夜。',
   }),
   Object.freeze({
     npcId: 'npc_traveler_woman',
+    storyActorId: 'npc_woman_baby',
     displayName: '短发女流民（怀抱石头）',
+    displayNameInClinic: '短发女流民',
     roleTag: '随行幸存者 · 怀抱灰瞳婴儿石头',
+    roleTagInClinic: '随行幸存者 · B04 诊所',
     modelKey: 'chrTravelerWoman',
     atlasKey: 'apoc01',
-    localPosition: Object.freeze({ x: 86.2, y: 0, z: 27.2 }),
-    rotationY: -Math.PI * 0.5,
+    hasBabySwaddle: true,
+    localPosition: Object.freeze({ x: 86.4, y: 0, z: 27.2 }),
+    rotationY: -Math.PI * 0.45,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
-    dialogueAfterArrival: '求求你们给石头一口淡盐水……陈姐正帮着照看。',
+    dialogueAfterArrival: '求求你们……娃烧得发烫，从昨天起就不哭了。',
   }),
 ]);
+
+/**
+ * 东村口张远三人抵达与陈姐接应剧情命名锚点（区块 0,0 局部坐标，对齐 GD-GW-STORY-001 §2.1 与 steelbone_village.scene.json）。
+ * SP-24：新增 4 个 B04 室内专属落位锚点，两两间距 >= 1.88m 且彻底避开北门洞通道区 (x∈[30.6,33.4], z>=31.2) 与 L_B04_DESK / 内隔墙。
+ */
+export const STEELBONE_STORY_ANCHORS = Object.freeze({
+  B04_door: Object.freeze([34.4, 0, 34.2]),
+  B04_north_threshold: Object.freeze([32.0, 0, 34.2]),
+  village_east_lane_mid: Object.freeze([68.0, 0, 35.5]),
+  B05_north_corner: Object.freeze([83.2, 0, 34.0]),
+  east_gate_handover: Object.freeze([85.0, 0, 27.0]),
+  B04_clinic_inside: Object.freeze([35.4, 0, 29.3]),
+  B04_clinic_spot_chen: Object.freeze([35.4, 0, 29.3]),
+  B04_clinic_spot_woman: Object.freeze([36.2, 0, 31.0]),
+  B04_clinic_spot_zhangyuan: Object.freeze([31.8, 0, 29.5]),
+  B04_clinic_spot_thin_man: Object.freeze([34.2, 0, 31.0]),
+});
 
 /**
  * B05 哨塔望远镜三层正典远景标定目标（输出 MIL-05 标准标定包，支持 100m 原点漂移）。
