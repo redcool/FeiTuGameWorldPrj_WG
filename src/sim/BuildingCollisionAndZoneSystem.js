@@ -25,6 +25,7 @@ import {
   STEELBONE_EAST_EXIT_GATE,
   STEELBONE_EAST_GATE_WINGS,
   STEELBONE_LIVING_PROPS,
+  STEELBONE_PERIMETER_SEGMENTS,
   STEELBONE_PLAZA_OBSTACLES,
 } from './SteelboneVillageBlueprint.js';
 
@@ -115,6 +116,8 @@ export function createBuildingCollisionAndZoneSystem() {
   let eastExitGateUnlocked = false;
   let eastExitGateRuntime = null;
   let plazaObstaclesRuntime = [];
+  let perimeterSegmentsRuntime = [];
+  let currentSteelboneOrigin = { x: 0, z: 0 };
   /** @type {Map<string, object>} */
   const exteriorPlatformsByChunk = new Map();
 
@@ -228,6 +231,28 @@ export function createBuildingCollisionAndZoneSystem() {
       const gb = eastExitGateRuntime.blockingBox;
       navGrid.setRectCostWorld(gb.minX - 0.15, gb.maxX + 0.15, gb.minZ - 0.1, gb.maxZ + 0.1, NAV_CELL_BLOCKED);
     }
+
+    // v0.2.4.0：将钢骨村四面 9 段围合边界写入 physicsWorld 与 ai-kit 导航网格，彻底防止越界与穿障寻路
+    for (const seg of perimeterSegmentsRuntime) {
+      if (!seg) continue;
+      const minY = Number(seg.minY ?? 0);
+      const maxY = Number(seg.maxY ?? 2.8);
+      physicsWorld.addStaticCollider({
+        id: `perim_${seg.id}`,
+        shape: createAabbShape(
+          { x: seg.minX, y: minY, z: seg.minZ },
+          { x: seg.maxX, y: maxY, z: seg.maxZ }
+        ),
+        layerMask: 1,
+      });
+      navGrid.setRectCostWorld(
+        seg.minX - 0.12,
+        seg.maxX + 0.12,
+        seg.minZ - 0.12,
+        seg.maxZ + 0.12,
+        NAV_CELL_BLOCKED
+      );
+    }
   }
 
   function syncNavGridDoorOpen(door) {
@@ -255,6 +280,7 @@ export function createBuildingCollisionAndZoneSystem() {
     doorsByOpeningId.clear();
     const ox = renderOrigin.x;
     const oz = renderOrigin.z;
+    currentSteelboneOrigin = { x: ox, z: oz };
 
     for (const spec of STEELBONE_BUILDINGS) {
       const buildingRuntime = {
@@ -346,6 +372,9 @@ export function createBuildingCollisionAndZoneSystem() {
       ...STEELBONE_B05_CRATE_COLLIDERS.map((crateBox) => cloneBoxWithOffset(crateBox, ox, oz)),
     ];
 
+    // v0.2.4.0：加载四面围合 9 段边界碰撞体（支持 scene.json 覆盖与 FTEditor 实时更新）
+    perimeterSegmentsRuntime = STEELBONE_PERIMETER_SEGMENTS.map((seg) => cloneBoxWithOffset(seg, ox, oz));
+
     rebuildPhysicsAndNavGrid(ox, oz);
   }
 
@@ -354,9 +383,75 @@ export function createBuildingCollisionAndZoneSystem() {
     doorsByOpeningId.clear();
     eastExitGateRuntime = null;
     plazaObstaclesRuntime = [];
+    perimeterSegmentsRuntime = [];
     navGrid = null;
     physicsWorld?.dispose?.();
     physicsWorld = createPhysicsWorldAdapter({ spatialCellSizeMeters: 8.0 });
+  }
+
+  /**
+   * 同步 steelbone_village.scene.json 或 ?ftEditor=1 中编辑后的 PERIM_* 围合段至碰撞与导航网格。
+   */
+  function applyScenePerimeterObjects(sceneObjects = []) {
+    if (!Array.isArray(sceneObjects) || buildingsById.size === 0) return 0;
+    const perimObjs = sceneObjects.filter((obj) => obj && typeof obj.id === 'string' && obj.id.startsWith('PERIM_'));
+    if (perimObjs.length === 0) return 0;
+    const ox = currentSteelboneOrigin.x;
+    const oz = currentSteelboneOrigin.z;
+    const nextList = [];
+    for (const obj of perimObjs) {
+      const pos = obj.transform?.position || [0, 0, 0];
+      const scale = obj.transform?.scale || [1, 1, 1];
+      const baseSize = obj.size || obj.colliders?.[0]?.size || [1, 2.5, 1];
+      const sx = Math.max(0.2, Math.abs(Number(baseSize[0] || 1) * Number(scale[0] ?? 1)));
+      const sy = Math.max(0.2, Math.abs(Number(baseSize[1] || 2.5) * Number(scale[1] ?? 1)));
+      const sz = Math.max(0.2, Math.abs(Number(baseSize[2] || 1) * Number(scale[2] ?? 1)));
+      const cx = Number(pos[0] || 0) + ox;
+      const cy = Number(pos[1] || 0);
+      const cz = Number(pos[2] || 0) + oz;
+      nextList.push({
+        id: obj.id,
+        label: obj.name || obj.id,
+        minX: cx - sx * 0.5,
+        maxX: cx + sx * 0.5,
+        minY: cy,
+        maxY: cy + sy,
+        minZ: cz - sz * 0.5,
+        maxZ: cz + sz * 0.5,
+      });
+    }
+    perimeterSegmentsRuntime = nextList;
+    rebuildPhysicsAndNavGrid(ox, oz);
+    return nextList.length;
+  }
+
+  function updatePerimeterSegmentTransform(segmentId, transform = {}, baseSize = null) {
+    const idx = perimeterSegmentsRuntime.findIndex((seg) => seg.id === segmentId);
+    if (idx < 0) return false;
+    const prev = perimeterSegmentsRuntime[idx];
+    const ox = currentSteelboneOrigin.x;
+    const oz = currentSteelboneOrigin.z;
+    const refSpec = STEELBONE_PERIMETER_SEGMENTS.find((s) => s.id === segmentId);
+    const sizeVec = baseSize || refSpec?.size || [prev.maxX - prev.minX, prev.maxY - prev.minY, prev.maxZ - prev.minZ];
+    const pos = transform.position || [(prev.minX + prev.maxX) * 0.5 - ox, prev.minY, (prev.minZ + prev.maxZ) * 0.5 - oz];
+    const scale = transform.scale || [1, 1, 1];
+    const sx = Math.max(0.2, Math.abs(Number(sizeVec[0] || 1) * Number(scale[0] ?? 1)));
+    const sy = Math.max(0.2, Math.abs(Number(sizeVec[1] || 2.5) * Number(scale[1] ?? 1)));
+    const sz = Math.max(0.2, Math.abs(Number(sizeVec[2] || 1) * Number(scale[2] ?? 1)));
+    const cx = Number(pos[0] || 0) + ox;
+    const cy = Number(pos[1] || 0);
+    const cz = Number(pos[2] || 0) + oz;
+    perimeterSegmentsRuntime[idx] = {
+      ...prev,
+      minX: cx - sx * 0.5,
+      maxX: cx + sx * 0.5,
+      minY: cy,
+      maxY: cy + sy,
+      minZ: cz - sz * 0.5,
+      maxZ: cz + sz * 0.5,
+    };
+    rebuildPhysicsAndNavGrid(ox, oz);
+    return true;
   }
 
   function registerExteriorPlatform(chunkKey, platformBox, renderOrigin) {
@@ -383,6 +478,8 @@ export function createBuildingCollisionAndZoneSystem() {
   }
 
   function translateAllByOffset(deltaX, deltaZ) {
+    currentSteelboneOrigin.x += deltaX;
+    currentSteelboneOrigin.z += deltaZ;
     physicsWorld?.applyOriginShift?.(deltaX, 0, deltaZ);
     navGrid?.applyOriginShift?.(deltaX, 0, deltaZ);
     if (eastExitGateRuntime) {
@@ -394,6 +491,9 @@ export function createBuildingCollisionAndZoneSystem() {
     }
     for (const obs of plazaObstaclesRuntime) {
       translateBoxInPlace(obs, deltaX, deltaZ);
+    }
+    for (const seg of perimeterSegmentsRuntime) {
+      translateBoxInPlace(seg, deltaX, deltaZ);
     }
     for (const platform of exteriorPlatformsByChunk.values()) {
       translateBoxInPlace(platform, deltaX, deltaZ);
@@ -594,6 +694,18 @@ export function createBuildingCollisionAndZoneSystem() {
       const obsMaxY = plazaObs.maxY ?? 2.0;
       if (entityY + 1.4 > obsMinY && entityY < obsMaxY) {
         resolveCircleVsAabbXZ(entityPosition, radius, plazaObs);
+      }
+    }
+
+    // 2.58) v0.2.4.0：四面完整围合边界 9 段（PERIM_*，2 次迭代确保角落冲刺/翻滚 100% 无法越界漏出）
+    for (let pIter = 0; pIter < 2; pIter += 1) {
+      for (const seg of perimeterSegmentsRuntime) {
+        const entityY = entityPosition.y || 0;
+        const segMinY = seg.minY ?? 0;
+        const segMaxY = seg.maxY ?? 3.0;
+        if (entityY + 1.4 > segMinY && entityY < segMaxY) {
+          resolveCircleVsAabbXZ(entityPosition, radius, seg);
+        }
       }
     }
 
@@ -1124,6 +1236,9 @@ export function createBuildingCollisionAndZoneSystem() {
     setEastExitGateUnlocked,
     isEastExitGateUnlocked: () => eastExitGateUnlocked,
     getEastExitGate: () => eastExitGateRuntime,
+    getPerimeterColliders: () => perimeterSegmentsRuntime.map((s) => ({ ...s })),
+    applyScenePerimeterObjects,
+    updatePerimeterSegmentTransform,
     translateAllByOffset,
     resolveWalkableFloorY,
     resolveEntityMovement,

@@ -187,19 +187,19 @@ body,
   color: var(--ft-text-primary);
 }
 
-/* 顶部中央区域横幅 */
+/* 顶部中央区域横幅（v0.2.4.0：退让至 180° 军用罗盘下方，零遮挡） */
 .region-banner {
-  top: calc(16px + env(safe-area-inset-top, 0px));
+  top: calc(70px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   max-width: min(440px, calc(100vw - 700px));
-  padding: 10px 24px;
+  padding: 8px 22px;
   pointer-events: none;
   transition: opacity 0.25s ease;
 }
 
 .region-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.8px;
   color: #f6e7c3;
@@ -210,29 +210,130 @@ body,
   text-align: center;
 }
 
-/* SP-18 / GD-GW-MVP-001：紧凑目标方向指南针条（实时箭头旋转 + 距离 + 建筑/目标名，新手零迷路） */
+/* v0.2.4.0（GD-GW-SB-H3-001 §4.1）：顶部强指引 180° 滚动军用方位罗盘条 */
 .objective-compass {
-  top: calc(64px + env(safe-area-inset-top, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(390px, calc(100vw - 700px));
-  padding: 4px 12px;
+  width: min(368px, calc(100vw - 700px));
+  padding: 4px 10px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+  border-color: rgba(242, 174, 75, 0.78);
+  background: rgba(15, 17, 20, 0.86);
+  z-index: 24;
+}
+
+.compass-tape-viewport {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(145, 134, 118, 0.38);
+}
+
+.compass-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.compass-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: rgba(214, 210, 200, 0.72);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.compass-tick.is-major {
+  color: #f6e7c3;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.compass-tick-mark {
+  width: 1px;
+  height: 5px;
+  background: rgba(180, 174, 162, 0.52);
+  margin-bottom: 2px;
+}
+
+.compass-tick.is-major .compass-tick-mark {
+  height: 7px;
+  width: 2px;
+  background: #e5caa0;
+}
+
+.compass-landmark-pin {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(34, 38, 44, 0.82);
+  border: 1px solid rgba(152, 163, 175, 0.45);
+  color: #cbd5e1;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.compass-objective-pin {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  pointer-events: none;
-  border-color: rgba(216, 162, 74, 0.72);
-  background: rgba(16, 18, 20, 0.88);
-  z-index: 22;
+  gap: 1px;
+  color: #f2ae4b;
+  filter: drop-shadow(0 0 4px rgba(242, 174, 75, 0.85));
+  z-index: 3;
+}
+
+.compass-edge-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: #ffe08a;
+}
+
+.compass-center-caret {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 5px solid #f2ae4b;
+  z-index: 4;
+}
+
+.compass-objective-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 18px;
 }
 
 .compass-arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #f6d57a;
+  color: #f2ae4b;
   flex-shrink: 0;
-  transition: transform 0.08s linear;
 }
 
 .compass-bearing {
@@ -251,6 +352,35 @@ body,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* v0.2.4.0：协调 FTEngine world-overhead-ui 村民头顶小名字框与 ?/! 图标配色为废土工业风 */
+#game-root.optics-active .ft-oh-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.ft-oh-name {
+  background: rgba(18, 20, 22, 0.82) !important;
+  border: 1px solid rgba(146, 134, 114, 0.58) !important;
+  color: #f2ede2 !important;
+  font-size: 12px !important;
+  padding: 2px 7px !important;
+  border-radius: 3px !important;
+}
+
+.ft-oh-quest {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  text-align: center !important;
+  line-height: 17px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+  background: rgba(18, 20, 22, 0.9);
+  border: 1.5px solid currentColor;
+  font-size: 13px !important;
+  margin-bottom: 3px !important;
 }
 
 /* SP-16：普通敌兵锁定/受击目标血条（桌面端位于底部中央与 Boss 血条互斥互补，绝不与顶部叙事字幕重叠） */
@@ -993,13 +1123,26 @@ body,
   }
 
   .objective-compass {
-    top: calc(120px + env(safe-area-inset-top, 0px));
-    max-width: calc(100vw - 20px);
-    padding: 3px 10px;
+    top: calc(122px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    transform: none;
+    width: auto;
+    max-width: none;
+    padding: 3px 8px;
+    gap: 1px;
+  }
+
+  .compass-tape-viewport {
+    height: 20px;
+  }
+
+  .compass-objective-row {
+    min-height: 16px;
   }
 
   .enemy-target-bar {
-    top: calc(152px + env(safe-area-inset-top, 0px));
+    top: calc(170px + env(safe-area-inset-top, 0px));
     bottom: auto;
     width: min(260px, calc(100vw - 24px));
   }
@@ -1037,7 +1180,7 @@ body,
   }
 
   .region-banner {
-    top: calc(150px + env(safe-area-inset-top, 0px));
+    top: calc(170px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 20px);
     padding: 4px 12px;
   }
@@ -1048,7 +1191,7 @@ body,
   }
 
   .narrative-subtitle {
-    top: calc(184px + env(safe-area-inset-top, 0px));
+    top: calc(204px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 20px);
     padding: 6px 10px;
     flex-direction: column;

@@ -55,6 +55,15 @@ const SYNTY_PROP_GLB_PATHS = Object.freeze({
   propBedBunk: './shared-assets/glb/synty-apocalypse/SM_Prop_Bed_Bunk_01.glb',
   propBedHospital: './shared-assets/glb/synty-apocalypse/SM_Prop_Bed_Hospital_01.glb',
   propShelf: './shared-assets/glb/synty-apocalypse/SM_Prop_Shelf_01_Combined.glb',
+  // v0.2.4.0 钢骨村四面围合边界正典 Synty 废土道具
+  propWallWire: './shared-assets/glb/synty-apocalypse/SM_Prop_Wall_Wire_01.glb',
+  propShippingContainer: './shared-assets/glb/synty-apocalypse/SM_Prop_Shipping_Container_01.lod1.glb',
+  propBarricadeCorrugated: './shared-assets/glb/synty-apocalypse/SM_Prop_Barricade_Corrugated_01.glb',
+  propSandbagWall: './shared-assets/glb/synty-apocalypse/SM_Prop_Sandbag_Wall_01.glb',
+  propBarricadeWired: './shared-assets/glb/synty-apocalypse/SM_Prop_Barricade_Wired_01.glb',
+  propTireWall: './shared-assets/glb/synty-apocalypse/SM_Prop_TireWall_01.glb',
+  propEnvRock: './shared-assets/glb/synty-apocalypse/SM_Env_Rock_01.glb',
+  propTreeDead: './shared-assets/glb/synty-apocalypse/SM_Env_Tree_Dead_01.glb',
 });
 
 // 严守 Prefab 第 20 条规范与 QA C-02/C-05 根治：近景村民 NPC 一律采用 LOD0 完整网格（杜绝 LOD1 减面破洞）并去除现代蓝警服
@@ -66,12 +75,20 @@ const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
   chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrThinMan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
   chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
+  // v0.2.4.0 新增 6 位钢骨村正典原住民生态 NPC（全部 LOD0 完整网格）
+  chrDingLan: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
+  chrWangLei: './shared-assets/glb/characters/SM_Chr_Teen_Male_01.glb',
+  chrChenXiaoman: './shared-assets/glb/characters/SM_Chr_Nerd_Female_01.glb',
+  chrFengHunter: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
+  chrJiMo: './shared-assets/glb/characters/SM_Chr_Homeless_Male_01.glb',
+  chrSuHe: './shared-assets/glb/characters/SM_Chr_Scout_Female_01.glb',
 });
 
-// NPC 真实待机与步行/慢跑动画库（支持东村口陈姐小跑接应与 3 人编队步行随行）
+// NPC 真实待机与步行/慢跑动画库（支持东村口陈姐小跑接应、冯老伯慢速巡逻与王磊蹲检动作）
 const SHARED_NPC_IDLE_ANIM_PATHS = Object.freeze({
   idle: './shared-assets/animations/souls-action-pack/anim_idle.glb',
   villagerIdle: './shared-assets/animations/synty-locomotion/anim_idle_relaxed.glb',
+  crouchIdle: './shared-assets/animations/synty-locomotion/anim_crouch_idle.glb',
   walk: './shared-assets/animations/souls-action-pack/anim_walk.glb',
   run: './shared-assets/animations/souls-action-pack/anim_run.glb',
 });
@@ -151,6 +168,14 @@ export class SharedVillageAssetLoader {
       'propBedBunk',
       'propBedHospital',
       'propShelf',
+      'propWallWire',
+      'propShippingContainer',
+      'propBarricadeCorrugated',
+      'propSandbagWall',
+      'propBarricadeWired',
+      'propTireWall',
+      'propEnvRock',
+      'propTreeDead',
     ]);
 
     await Promise.all([

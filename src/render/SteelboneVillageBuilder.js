@@ -13,8 +13,10 @@ import {
   STEELBONE_EAST_EXIT_GATE,
   STEELBONE_EAST_GATE_WINGS,
   STEELBONE_GRAVE_POSITIONS,
+  STEELBONE_INDOOR_LAMPS,
   STEELBONE_LADDERS,
   STEELBONE_LIVING_PROPS,
+  STEELBONE_PERIMETER_SEGMENTS,
   STEELBONE_PROLOGUE_NPCS,
 } from '../sim/SteelboneVillageBlueprint.js';
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
@@ -538,14 +540,14 @@ export function buildSteelboneVillageVisuals({
       );
     }
 
-    // 统一遍历蓝图 spec.ambientLights 生成明亮柔和的室内顶灯，消除前厅/死角昏暗（SP-26：decay 调至 1.15 确保无商资 B05 底层清晰可读）
+    // 统一遍历蓝图 spec.ambientLights 生成明亮柔和的室内顶灯，消除前厅/死角昏暗（v0.2.4.0 同步物理头灯锚点）
     if (Array.isArray(spec.ambientLights)) {
       for (const lightSpec of spec.ambientLights) {
         const ptLight = new THREE.PointLight(
           lightSpec.colorHex ?? 0xf5d6a8,
           lightSpec.intensity ?? 1.8,
           lightSpec.distance ?? 13,
-          spec.buildingId === 'B05' ? 1.15 : 1.4
+          lightSpec.decay ?? (spec.buildingId === 'B05' ? 1.25 : 1.5)
         );
         ptLight.position.set(
           lightSpec.localPos.x,
@@ -1372,6 +1374,256 @@ export function buildSteelboneVillageVisuals({
     }
   }
 
+  // 6.55) v0.2.4.0（GD-GW-SB-H3-001 §3.1）：钢骨村四面完整围合边界 9 段（PERIM_*）
+  // 连续骨架/铁丝网/碎石堤/混凝土墩全部合批入 staticBoxBatches（+0 DC），关键节段挂轻量化 Synty 废土剪影道具并暴露 setPerimeterSegmentTransform 供 ?ftEditor=1 实时调参
+  const perimeterVisualGroups = new Map();
+  const sceneObjectsById = new Map();
+  for (const obj of options.sceneConfig?.objects || []) {
+    if (obj?.id) sceneObjectsById.set(obj.id, obj);
+  }
+
+  const placeCenteredSyntyProp = (parent, propKey, x, y, z, rotY = 0, scale = 1.0) => {
+    const cloned = sharedVillageAssets?.cloneSyntyProp(propKey, { scale });
+    if (!cloned) return null;
+    cloned.rotation.y = rotY;
+    cloned.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    if (!box.isEmpty()) {
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      cloned.position.set(x - center.x, y - box.min.y, z - center.z);
+    } else {
+      cloned.position.set(x, y, z);
+    }
+    parent.add(cloned);
+    return cloned;
+  };
+
+  for (const seg of STEELBONE_PERIMETER_SEGMENTS) {
+    const overrideObj = sceneObjectsById.get(seg.id);
+    const pos = overrideObj?.transform?.position || seg.position;
+    const rotDeg = overrideObj?.transform?.rotationDeg || [0, 0, 0];
+    const scl = overrideObj?.transform?.scale || [1, 1, 1];
+    const cx = Number(pos[0] ?? seg.position[0]);
+    const cy = Number(pos[1] ?? seg.position[1]);
+    const cz = Number(pos[2] ?? seg.position[2]);
+    const sx = seg.size[0] * Number(scl[0] ?? 1);
+    const sy = seg.size[1] * Number(scl[1] ?? 1);
+    const sz = seg.size[2] * Number(scl[2] ?? 1);
+    const isEastWestSpan = sx >= sz;
+    const spanLen = isEastWestSpan ? sx : sz;
+
+    // 连续围合底座（混凝土隔离墩/碎石土堤/沙袋基座）与竖立钢柱、三道防翻越横梁全量入桶合批（+0 额外 DrawCall）
+    const baseHeight = seg.side === 'north' || seg.side === 'west' ? 1.05 : 0.78;
+    const baseKey = seg.side === 'north' ? 'graveStone' : seg.side === 'west' ? 'plazaDirt' : 'bunkerConcrete';
+    const baseMat = seg.side === 'north' ? villageMats.graveStone : seg.side === 'west' ? villageMats.plazaDirt : villageMats.bunkerConcrete;
+    queueStaticBox(baseKey, baseMat, {
+      x: cx,
+      y: cy + baseHeight * 0.5,
+      z: cz,
+      sx: isEastWestSpan ? spanLen : Math.min(1.15, sx),
+      sy: baseHeight,
+      sz: isEastWestSpan ? Math.min(1.15, sz) : spanLen,
+    });
+
+    const postSpacing = 4.5;
+    const postCount = Math.max(2, Math.floor(spanLen / postSpacing) + 1);
+    const fenceHeight = Math.min(2.95, sy);
+    for (let pi = 0; pi < postCount; pi += 1) {
+      const frac = postCount === 1 ? 0 : pi / (postCount - 1) - 0.5;
+      const px = isEastWestSpan ? cx + frac * (spanLen - 0.6) : cx;
+      const pz = isEastWestSpan ? cz : cz + frac * (spanLen - 0.6);
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+        x: px,
+        y: cy + fenceHeight * 0.5,
+        z: pz,
+        sx: 0.16,
+        sy: fenceHeight,
+        sz: 0.16,
+      });
+    }
+
+    // 2~3 道废钢筋/波纹挡板横梁，保证视野通透且 100% 明确封边感
+    const railHeights = seg.side === 'north' ? [1.55, 2.25] : [1.35, 2.05, Math.min(2.72, fenceHeight - 0.12)];
+    for (const rh of railHeights) {
+      queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+        x: cx,
+        y: cy + rh,
+        z: cz,
+        sx: isEastWestSpan ? spanLen : 0.12,
+        sy: seg.style.includes('corrugated') && rh < 2.2 ? 0.52 : 0.09,
+        sz: isEastWestSpan ? 0.12 : spanLen,
+      });
+    }
+
+    // 独立可选段组（挂轻量化 Synty 关键废土剪影，支持 ?ftEditor=1 实时平移/旋转/缩放）
+    const segGroup = new THREE.Group();
+    segGroup.name = seg.id;
+    segGroup.position.set(cx, cy, cz);
+    segGroup.rotation.set(
+      (Number(rotDeg[0]) || 0) * DEG_TO_RAD,
+      (Number(rotDeg[1]) || 0) * DEG_TO_RAD,
+      (Number(rotDeg[2]) || 0) * DEG_TO_RAD
+    );
+    segGroup.scale.set(
+      Math.max(0.1, Number(scl[0]) || 1),
+      Math.max(0.1, Number(scl[1]) || 1),
+      Math.max(0.1, Number(scl[2]) || 1)
+    );
+
+    if (seg.id === 'PERIM_EAST_NORTH_1') {
+      // 严守红线：起自 z=42.5、高 <= 3.0m，在偏北 z≈59 放 1 件集装箱作动作掩体轮廓，绝不挡 B05 5× 望远镜看东废墟
+      placeCenteredSyntyProp(segGroup, 'propShippingContainer', 0, 0, 3.0, 0, 0.92);
+    } else if (seg.id === 'PERIM_EAST_NORTH_2') {
+      placeCenteredSyntyProp(segGroup, 'propBarricadeCorrugated', 0, 0, -4.0, Math.PI * 0.5, 1.15);
+      placeCenteredSyntyProp(segGroup, 'propBarricadeCorrugated', 0, 0, 6.0, Math.PI * 0.5, 1.15);
+    } else if (seg.id === 'PERIM_SOUTH_WEST') {
+      placeCenteredSyntyProp(segGroup, 'propSandbagWall', -4.5, 0, 0, 0, 1.2);
+      placeCenteredSyntyProp(segGroup, 'propSandbagWall', 5.5, 0, 0, 0, 1.2);
+    } else if (seg.id === 'PERIM_SOUTH_MID') {
+      placeCenteredSyntyProp(segGroup, 'propBarricadeWired', -7.0, 0, 0, 0, 1.15);
+      placeCenteredSyntyProp(segGroup, 'propBarricadeWired', 7.0, 0, 0, 0, 1.15);
+    } else if (seg.id === 'PERIM_SOUTH_EAST') {
+      placeCenteredSyntyProp(segGroup, 'propSandbagWall', -3.5, 0, 0, 0, 1.2);
+    } else if (seg.id === 'PERIM_WEST_SOUTH') {
+      placeCenteredSyntyProp(segGroup, 'propTireWall', 0, 0, -8.0, Math.PI * 0.5, 1.2);
+      placeCenteredSyntyProp(segGroup, 'propEnvRock', -0.4, 0, 8.0, 0.4, 1.35);
+    } else if (seg.id === 'PERIM_WEST_NORTH') {
+      placeCenteredSyntyProp(segGroup, 'propBarricadeCorrugated', 0, 0, -6.0, Math.PI * 0.5, 1.15);
+      placeCenteredSyntyProp(segGroup, 'propEnvRock', -0.4, 0, 9.0, 1.2, 1.4);
+    } else if (seg.id === 'PERIM_NORTH_WEST') {
+      placeCenteredSyntyProp(segGroup, 'propTreeDead', -11.0, 0, 0.4, 0.3, 1.05);
+      placeCenteredSyntyProp(segGroup, 'propTreeDead', 8.0, 0, 0.4, 1.8, 1.15);
+    } else if (seg.id === 'PERIM_NORTH_EAST') {
+      placeCenteredSyntyProp(segGroup, 'propTreeDead', -9.0, 0, 0.4, 0.9, 1.1);
+      placeCenteredSyntyProp(segGroup, 'propTreeDead', 11.0, 0, 0.4, 2.4, 1.0);
+      // 东北角混凝土岗墩（92.0, 95.0）
+      queueStaticBox('bunkerConcrete', villageMats.bunkerConcrete, {
+        x: 92.0,
+        y: 1.35,
+        z: 95.0,
+        sx: 1.6,
+        sy: 2.7,
+        sz: 1.6,
+      });
+    }
+
+    chunkGroup.add(segGroup);
+    perimeterVisualGroups.set(seg.id, { group: segGroup, spec: seg });
+  }
+
+  function setPerimeterSegmentTransform(segmentId, { position, rotationDegrees, scale } = {}) {
+    const entry = perimeterVisualGroups.get(segmentId);
+    if (!entry) return false;
+    if (Array.isArray(position) && position.length >= 3) {
+      entry.group.position.set(
+        Number(position[0]) || entry.group.position.x,
+        Number(position[1]) || 0,
+        Number(position[2]) || entry.group.position.z
+      );
+    }
+    if (Array.isArray(rotationDegrees) && rotationDegrees.length >= 3) {
+      entry.group.rotation.set(
+        (Number(rotationDegrees[0]) || 0) * DEG_TO_RAD,
+        (Number(rotationDegrees[1]) || 0) * DEG_TO_RAD,
+        (Number(rotationDegrees[2]) || 0) * DEG_TO_RAD
+      );
+    }
+    if (Array.isArray(scale) && scale.length >= 3) {
+      entry.group.scale.set(
+        Math.max(0.1, Number(scale[0]) || 1),
+        Math.max(0.1, Number(scale[1]) || 1),
+        Math.max(0.1, Number(scale[2]) || 1)
+      );
+    }
+    return true;
+  }
+
+  // 6.58) v0.2.4.0（GD-GW-SB-H3-001 §3.3 A）：B01~B05 室内 10 处暖色工业笼式头灯实体（吊杆+灯罩入桶 0 DC，灯芯与光晕锥各 1 InstancedMesh = 仅 +2 DC）
+  const lampBulbGeo = trackGeo(new THREE.SphereGeometry(0.11, 8, 6));
+  const lampBulbMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+    })
+  );
+  const lampBulbInstanced = new THREE.InstancedMesh(lampBulbGeo, lampBulbMat, STEELBONE_INDOOR_LAMPS.length);
+  lampBulbInstanced.castShadow = false;
+  lampBulbInstanced.receiveShadow = false;
+
+  const lampConeGeo = trackGeo(new THREE.ConeGeometry(0.95, 1.5, 12, 1, true));
+  const createLampHaloGradientTexture = () => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 4;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const grad = ctx.createLinearGradient(0, 0, 0, 32);
+    grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+    grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.38)');
+    grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 4, 32);
+    const tex = trackTex(new THREE.CanvasTexture(canvas));
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const lampConeAlphaTex = createLampHaloGradientTexture();
+  const lampConeMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.22,
+      map: lampConeAlphaTex || undefined,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  const lampConeInstanced = new THREE.InstancedMesh(lampConeGeo, lampConeMat, STEELBONE_INDOOR_LAMPS.length);
+  lampConeInstanced.castShadow = false;
+  lampConeInstanced.receiveShadow = false;
+
+  const lampDummy = new THREE.Object3D();
+  const lampColorTemp = new THREE.Color();
+  STEELBONE_INDOOR_LAMPS.forEach((lamp, idx) => {
+    const lx = lamp.localPos.x;
+    const ly = lamp.localPos.y;
+    const lz = lamp.localPos.z;
+    const rodHeight = Math.max(0.18, (lamp.ceilingY ?? ly + 0.36) - (ly + 0.08));
+    queueStaticBox(
+      'darkSteel',
+      sharedMaterials.darkSteel,
+      { x: lx, y: ly + 0.08 + rodHeight * 0.5, z: lz, sx: 0.06, sy: rodHeight, sz: 0.06 },
+      { castShadow: false, receiveShadow: false }
+    );
+    queueStaticBox(
+      'workshopMetal',
+      villageMats.workshopMetal,
+      { x: lx, y: ly + 0.07, z: lz, sx: 0.42, sy: 0.14, sz: 0.42 },
+      { castShadow: false, receiveShadow: false }
+    );
+
+    lampDummy.position.set(lx, ly - 0.04, lz);
+    lampDummy.rotation.set(0, 0, 0);
+    lampDummy.scale.set(1, 1, 1);
+    lampDummy.updateMatrix();
+    lampBulbInstanced.setMatrixAt(idx, lampDummy.matrix);
+    lampColorTemp.setHex(lamp.bulbHex ?? 0xffcf87);
+    lampBulbInstanced.setColorAt(idx, lampColorTemp);
+
+    lampDummy.position.set(lx, ly - 0.82, lz);
+    lampDummy.updateMatrix();
+    lampConeInstanced.setMatrixAt(idx, lampDummy.matrix);
+    lampColorTemp.setHex(lamp.colorHex ?? 0xf7cfa0);
+    lampConeInstanced.setColorAt(idx, lampColorTemp);
+  });
+  lampBulbInstanced.instanceMatrix.needsUpdate = true;
+  if (lampBulbInstanced.instanceColor) lampBulbInstanced.instanceColor.needsUpdate = true;
+  lampConeInstanced.instanceMatrix.needsUpdate = true;
+  if (lampConeInstanced.instanceColor) lampConeInstanced.instanceColor.needsUpdate = true;
+  chunkGroup.add(lampBulbInstanced, lampConeInstanced);
+
   // 6.6) 钢骨村核心短对话 NPC（50 骨 LOD0 双面 Synty + HumanoidAnimationClipPlayer 真实待机/步行/小跑动画 + groundObjectToFloorY 精确贴地 + 接触阴影）
   const npcContactShadowGeo = trackGeo(new THREE.CircleGeometry(0.46, 12));
   npcContactShadowGeo.rotateX(-Math.PI * 0.5);
@@ -1422,11 +1674,12 @@ export function buildSteelboneVillageVisuals({
     let animator = null;
     let proceduralLimbs = null;
     const idleVariant =
-      npcSpec.npcId === 'npc_zhou_chief' ||
+      npcSpec.animMode ||
+      (npcSpec.npcId === 'npc_zhou_chief' ||
       npcSpec.npcId === 'npc_chen_doc' ||
       npcSpec.npcId === 'npc_thin_man'
         ? 'villagerIdle'
-        : 'idle';
+        : 'idle');
     const skinnedNpc = sharedVillageAssets?.cloneSkinnedCharacter(
       npcSpec.modelKey,
       npcSpec.atlasKey,
@@ -1441,8 +1694,8 @@ export function buildSteelboneVillageVisuals({
       groundObjectToFloorY(skinnedNpc.root, 0, { threeNamespace: THREE });
       animator = skinnedNpc.animator;
     } else {
-      // SP-15 & 决策 #38 反馈 #5：无商资洁净低模人形保持完整双臂双腿，且张远/干瘦同伴/短发女/陈姐体型与外套色相一眼可辨
-      const torsoMat =
+      // SP-15 & v0.2.4.0：无商资洁净低模人形保持完整双臂双腿，按正典外套色相一眼可辨；静态生态村民合并为单 Mesh 严格控制 --no-commercial DC <= 125
+      let torsoMat =
         npcSpec.npcId === 'npc_zhang_yuan'
           ? sharedMaterials.rustMetal
           : npcSpec.npcId === 'npc_thin_man'
@@ -1452,41 +1705,103 @@ export function buildSteelboneVillageVisuals({
               : npcSpec.npcId === 'npc_chen_doc'
                 ? chenCoatMat
                 : sharedMaterials.survivorGear;
+      if (npcSpec.proceduralCoatHex) {
+        torsoMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: npcSpec.proceduralCoatHex,
+            roughness: 0.88,
+            metalness: 0.04,
+          })
+        );
+      }
+      const isCrouching = npcSpec.animMode === 'crouchIdle';
       const bodyWidth = npcSpec.npcId === 'npc_thin_man' ? 0.36 : npcSpec.npcId === 'npc_zhang_yuan' ? 0.5 : 0.46;
-      const leftLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
-      leftLeg.position.set(-0.11, 0.36, 0);
-      leftLeg.scale.set(0.15, 0.72, 0.19);
-      const rightLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
-      rightLeg.position.set(0.11, 0.36, 0);
-      rightLeg.scale.set(0.15, 0.72, 0.19);
-      const body = new THREE.Mesh(unitBoxGeometry, torsoMat);
-      body.position.y = 1.06;
-      body.scale.set(bodyWidth, 0.7, 0.25);
-      if (npcSpec.npcId === 'npc_thin_man') {
-        body.rotation.x = 0.06;
+      const needsAnimatedLimbs =
+        Boolean(npcSpec.patrolRoute) ||
+        npcSpec.npcId === 'npc_chen_doc' ||
+        npcSpec.npcId === 'npc_zhang_yuan' ||
+        npcSpec.npcId === 'npc_thin_man' ||
+        npcSpec.npcId === 'npc_traveler_woman';
+      if (!needsAnimatedLimbs) {
+        // 静态生态/站岗村民：把双腿/躯干/双臂/头合并成单份顶点色 BufferGeometry（每名静态村民仅 1 DrawCall！）
+        const coatColor = new THREE.Color(npcSpec.proceduralCoatHex || torsoMat.color?.getHex?.() || 0x4b5346);
+        const legColor = new THREE.Color(0x2c3239);
+        const skinColor = new THREE.Color(0xd8b191);
+        const yOff = isCrouching ? -0.26 : 0;
+        const armX = bodyWidth * 0.5 + 0.08;
+        const parts = [
+          { pos: [-0.11, isCrouching ? 0.24 : 0.36, 0], scl: [0.15, isCrouching ? 0.48 : 0.72, 0.19], col: legColor },
+          { pos: [0.11, isCrouching ? 0.24 : 0.36, 0], scl: [0.15, isCrouching ? 0.48 : 0.72, 0.19], col: legColor },
+          { pos: [0, 1.06 + yOff, 0], scl: [bodyWidth, 0.7, 0.25], col: coatColor },
+          { pos: [-armX, 1.04 + yOff, 0.02], scl: [0.13, 0.62, 0.15], col: coatColor },
+          { pos: [armX, 1.04 + yOff, 0.02], scl: [0.13, 0.62, 0.15], col: coatColor },
+          { pos: [0, 1.58 + yOff, 0], scl: [0.28, 0.28, 0.28], col: skinColor },
+        ];
+        const posArr = [];
+        const normArr = [];
+        const colArr = [];
+        const basePosAttr = unitBoxGeometry.attributes.position;
+        const baseNormAttr = unitBoxGeometry.attributes.normal;
+        const baseIdx = unitBoxGeometry.index;
+        const vertCount = baseIdx ? baseIdx.count : basePosAttr.count;
+        for (const part of parts) {
+          for (let vi = 0; vi < vertCount; vi += 1) {
+            const idx = baseIdx ? baseIdx.getX(vi) : vi;
+            posArr.push(
+              basePosAttr.getX(idx) * part.scl[0] + part.pos[0],
+              basePosAttr.getY(idx) * part.scl[1] + part.pos[1],
+              basePosAttr.getZ(idx) * part.scl[2] + part.pos[2]
+            );
+            normArr.push(baseNormAttr.getX(idx), baseNormAttr.getY(idx), baseNormAttr.getZ(idx));
+            colArr.push(part.col.r, part.col.g, part.col.b);
+          }
+        }
+        const mergedGeo = trackGeo(new THREE.BufferGeometry());
+        mergedGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        mergedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+        mergedGeo.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+        const mergedMat = trackMat(
+          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.06 })
+        );
+        const mergedMesh = new THREE.Mesh(mergedGeo, mergedMat);
+        npcGroup.add(mergedMesh);
+        groundObjectToFloorY(npcGroup, floorY, { threeNamespace: THREE });
+      } else {
+        const leftLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+        leftLeg.position.set(-0.11, 0.36, 0);
+        leftLeg.scale.set(0.15, 0.72, 0.19);
+        const rightLeg = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+        rightLeg.position.set(0.11, 0.36, 0);
+        rightLeg.scale.set(0.15, 0.72, 0.19);
+        const body = new THREE.Mesh(unitBoxGeometry, torsoMat);
+        body.position.y = 1.06;
+        body.scale.set(bodyWidth, 0.7, 0.25);
+        if (npcSpec.npcId === 'npc_thin_man') {
+          body.rotation.x = 0.06;
+        }
+        const armOffsetX = bodyWidth * 0.5 + 0.08;
+        const leftArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
+        leftArm.position.set(-armOffsetX, 1.04, 0.02);
+        leftArm.rotation.z = 0.08;
+        leftArm.scale.set(0.13, 0.62, 0.15);
+        const rightArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
+        rightArm.position.set(armOffsetX, 1.04, 0.02);
+        rightArm.rotation.z = -0.08;
+        rightArm.scale.set(0.13, 0.62, 0.15);
+        const head = new THREE.Mesh(unitBoxGeometry, sharedMaterials.skinTone);
+        head.position.y = 1.58;
+        head.scale.set(0.28, 0.28, 0.28);
+        npcGroup.add(leftLeg, rightLeg, body, leftArm, rightArm, head);
+        if (npcSpec.npcId === 'npc_zhang_yuan') {
+          // 张远独眼左眼深色眼罩条带
+          const eyepatch = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
+          eyepatch.position.set(0.06, 1.6, 0.145);
+          eyepatch.scale.set(0.11, 0.06, 0.03);
+          npcGroup.add(eyepatch);
+        }
+        proceduralLimbs = { leftLeg, rightLeg, leftArm, rightArm };
+        groundObjectToFloorY(npcGroup, floorY, { threeNamespace: THREE });
       }
-      const armOffsetX = bodyWidth * 0.5 + 0.08;
-      const leftArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
-      leftArm.position.set(-armOffsetX, 1.04, 0.02);
-      leftArm.rotation.z = 0.08;
-      leftArm.scale.set(0.13, 0.62, 0.15);
-      const rightArm = new THREE.Mesh(unitBoxGeometry, torsoMat);
-      rightArm.position.set(armOffsetX, 1.04, 0.02);
-      rightArm.rotation.z = -0.08;
-      rightArm.scale.set(0.13, 0.62, 0.15);
-      const head = new THREE.Mesh(unitBoxGeometry, sharedMaterials.skinTone);
-      head.position.y = 1.58;
-      head.scale.set(0.28, 0.28, 0.28);
-      npcGroup.add(leftLeg, rightLeg, body, leftArm, rightArm, head);
-      if (npcSpec.npcId === 'npc_zhang_yuan') {
-        // 张远独眼左眼深色眼罩条带
-        const eyepatch = new THREE.Mesh(unitBoxGeometry, sharedMaterials.darkSteel);
-        eyepatch.position.set(0.06, 1.6, 0.145);
-        eyepatch.scale.set(0.11, 0.06, 0.03);
-        npcGroup.add(eyepatch);
-      }
-      proceduralLimbs = { leftLeg, rightLeg, leftArm, rightArm };
-      groundObjectToFloorY(npcGroup, floorY, { threeNamespace: THREE });
     }
 
     // WorldWriter 正典视觉辨识锚点：干瘦男同伴背负帆布与塑料布拼接鼓囊大包裹（商资与无商资双模式可见）
@@ -1522,6 +1837,9 @@ export function buildSteelboneVillageVisuals({
     npcVisuals.set(npcSpec.npcId, {
       npcId: npcSpec.npcId,
       requiresFlag: npcSpec.requiresFlag,
+      baseYaw: npcSpec.rotationY || 0,
+      idleTurnAmp: Number(npcSpec.idleTurnAmp || 0),
+      phaseOffset: npcVisuals.size * 1.17,
       group: npcGroup,
       animator,
       proceduralLimbs,
@@ -1678,7 +1996,11 @@ export function buildSteelboneVillageVisuals({
           npcRuntime.position.z - chunkGroup.position.z
         );
         if (Number.isFinite(npcRuntime.yawRadians)) {
-          npcVis.group.rotation.y = npcRuntime.yawRadians;
+          const idleTurn =
+            moveSpeed <= 0.05 && npcVis.idleTurnAmp > 0
+              ? Math.sin(elapsedSeconds * 0.55 + npcVis.phaseOffset) * npcVis.idleTurnAmp
+              : 0;
+          npcVis.group.rotation.y = npcRuntime.yawRadians + idleTurn;
         }
       }
       if (npcVis.babySwaddle && npcRuntime) {
@@ -1725,8 +2047,11 @@ export function buildSteelboneVillageVisuals({
     containerVisuals,
     livingPropVisuals,
     npcVisuals,
+    perimeterVisualGroups,
+    indoorLampCount: STEELBONE_INDOOR_LAMPS.length,
     eastExitGatePivot,
     setEastExitGateTransform,
+    setPerimeterSegmentTransform,
     bonfireLight,
     staticInstancedBatchCount,
     staticInstancedInstanceCount,

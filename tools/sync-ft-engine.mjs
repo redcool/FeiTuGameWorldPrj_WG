@@ -1,4 +1,4 @@
-// sync-ft-engine.mjs — 单向同步 FTEngine v0.0.1.14 跨项目 L3 运行期构件（含 physics-kit / ai-kit / story-runtime / 开发态 ft-editor）至 vendor/FTEngine。
+// sync-ft-engine.mjs — 单向同步 FTEngine v0.0.1.15 跨项目 L3 运行期构件（含 physics-kit / ai-kit / story-runtime / world-overhead-ui / 开发态 ft-editor）至 vendor/FTEngine。
 // 遵循离线零 CDN、零盘符硬编码纪律，确保独立克隆与跨端打包壳（WebBundlePackager）零断链；正式发包构建时按门禁剥离 ft-editor/。
 
 import fs from 'node:fs';
@@ -20,6 +20,7 @@ const SYNC_MODULES = Object.freeze([
   'physics-kit',
   'ai-kit',
   'story-runtime',
+  'world-overhead-ui',
   'ft-editor',
 ]);
 

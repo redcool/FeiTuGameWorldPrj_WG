@@ -23,3 +23,12 @@
 - **completed_at**: 2026-12-09 13:02
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW东村口张远三人抵达与陈姐接应剧情演出策划案.md`
 - **reply**: ✅ 已完工并按工单 v3.1 置独立工单为 `[REVIEWING]`（自评 `95/100`），正式落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_东村口张远三人抵达与陈姐接应剧情演出策划案.md`（`GD-GW-STORY-001`）：含东村口张远 3 人组（含新增 `npc_thin_man` 与双态外观/坐标/ID 映射）、可直接落盘的 `ch0_zhangyuan_arrival.story.json`（Schema v1.0 Node 校验 PASS：`4 actors / 7 steps`，附 B04 北门零穿墙命名锚点表）、B05 怪校准（`1002` 四足猎犬 + `1004` Forma 兜底 + 墙体 LOS 禁隔墙打 + A* 绕西铁门寻路 + 死后 `uHitFlash=0`）与 B05 旁侧 3 处搜刮箱实体/碰撞校准、以及致 QA 5 条实机验收检查点。自检 `44/44` 单测全绿、0 旧称、0 改码、0 二进制、0 自行 Git，已投递 `R-GW-20261209-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。Next Plan：建议验收后立即放行 `Dev_FeiTuGameWorld`（`T-GW-20261209-005`）实装 `v0.2.3.0`。
+
+### [DONE] T-GW-20261209-009 | [P0·决策#39] 用 MiniMax H3 输出《动作版「钢骨村全貌」H3 标杆提示词与特色打磨方案》（强化围合/NPC生态/室内头灯/空中微尘/强罗盘指引）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 14:18
+- **completed_at**: 2026-12-09 14:21
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW钢骨村全貌H3标杆与特色打磨方案.md`
+- **reply**: ✅ 已完工并按工单 v3.1 置独立工单为 `[REVIEWING]`（自评 `96/100`），正式落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_钢骨村全貌H3标杆与特色打磨方案.md`（`GD-GW-SB-H3-001`）：完整交付 ① 动作版 vs RPG 版钢骨村立体探索差异化定位；② 3 支严格遵循 `h3-prompt-writing` 规范的动作版全貌/村道室内/哨塔攀爬 `T2VA` 提示词（自动语法检核 `3/3 PASS`）；③ `x∈[10,92.5]×z∈[11,95.5]` 9 段四面围合（入 `steelbone_village.scene.json` 且避开 `B05` 望远镜视线）、扩充至 `10~13` 位正典有名有姓村民 NPC（0 挡门/0 挡护送）、`B01~B05` 10 处暖色工业笼式头灯（严守进屋不暗化）与 `1 DC` 空中微尘参数；④ 顶部 `180°` 滚动军用方位罗盘 + 村民头顶小名字框与 `?`/`!` 图标双视口规格及致 QA 5 项检查点。自检 `50/50` 单测全绿、0 旧称、0 改码、0 二进制、0 自行 Git，已投递 `R-GW-20261209-009` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。Next Plan：建议验收后立即放行 `Dev_FeiTuGameWorld`（`T-GW-20261209-010`）实装 `v0.2.4.0`。

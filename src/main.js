@@ -256,7 +256,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.3.0',
+  version: '0.2.4.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -340,6 +340,7 @@ if (isLocalDevHost) {
 window.__FEITU_DEBUG__ = {
   simulation,
   sceneRenderer,
+  hudController,
   audioController,
   inputGuard,
   floatingJoystick,
@@ -348,7 +349,8 @@ window.__FEITU_DEBUG__ = {
   isDevEditorMounted: () => Boolean(devEditorHandle?.isMounted?.()),
   getStateSummary() {
     return {
-      version: '0.2.3.0',
+      version: '0.2.4.0',
+      overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
       heroProfile: simulation.heroProfile,

@@ -1,4 +1,8 @@
-// ApocalypseHudController.js — 《废土中的正义》Apocalypse 工业铆钉风 DOM HUD、开箱奖励提示与死亡双模式弹窗编排器。
+// ApocalypseHudController.js — 《废土中的正义》Apocalypse 工业铆钉风 DOM HUD、180° 军用方位罗盘、世界头顶名牌与死亡双模式弹窗编排器。
+
+import { createWorldOverheadHudOverlay } from '../../vendor/FTEngine/world-overhead-ui/index.js';
+import { STEELBONE_COMPASS_LANDMARKS } from '../sim/SteelboneVillageBlueprint.js';
+import { projectMilitaryCompass } from './MilitaryCompassProjector.js';
 
 export class ApocalypseHudController {
   constructor(simulation, audioController, sceneRenderer = null) {
@@ -16,6 +20,11 @@ export class ApocalypseHudController {
     this.regionBannerElement = document.getElementById('hud-region-banner');
     this.regionTitleElement = document.getElementById('hud-region-title');
     this.objectiveCompassElement = document.getElementById('hud-objective-compass');
+    this.compassTicksContainer = document.getElementById('hud-compass-ticks');
+    this.compassLandmarksContainer = document.getElementById('hud-compass-landmarks');
+    this.compassObjectivePin = document.getElementById('hud-compass-objective-pin');
+    this.compassEdgeLeft = document.getElementById('hud-compass-edge-left');
+    this.compassEdgeRight = document.getElementById('hud-compass-edge-right');
     this.compassArrowElement = document.getElementById('hud-compass-arrow');
     this.compassBearingElement = document.getElementById('hud-compass-bearing');
     this.compassLabelElement = document.getElementById('hud-compass-label');
@@ -73,7 +82,45 @@ export class ApocalypseHudController {
 
     this.bindButtons();
     this.bindSimulationEvents();
+    this.initCompassElementPools();
+    this.overheadOverlay =
+      typeof document !== 'undefined'
+        ? createWorldOverheadHudOverlay({
+            container: this.gameRootElement || document.body,
+            poolSize: 16,
+          })
+        : null;
     this.showRegionBanner(simulation.getCurrentRegionTitle());
+  }
+
+  /**
+   * 预分配 180° 军用罗盘刻度槽与地标槽，运行期严格零 DOM 创建/销毁。
+   */
+  initCompassElementPools() {
+    this.compassTickPool = [];
+    this.compassLandmarkPool = [];
+    if (this.compassTicksContainer) {
+      for (let i = 0; i < 16; i += 1) {
+        const el = document.createElement('div');
+        el.className = 'compass-tick';
+        el.style.display = 'none';
+        el.innerHTML = '<span class="compass-tick-mark"></span><span class="compass-tick-text"></span>';
+        this.compassTicksContainer.appendChild(el);
+        this.compassTickPool.push({
+          root: el,
+          textEl: el.querySelector('.compass-tick-text'),
+        });
+      }
+    }
+    if (this.compassLandmarksContainer) {
+      for (let i = 0; i < STEELBONE_COMPASS_LANDMARKS.length; i += 1) {
+        const el = document.createElement('div');
+        el.className = 'compass-landmark-pin';
+        el.style.display = 'none';
+        this.compassLandmarksContainer.appendChild(el);
+        this.compassLandmarkPool.push(el);
+      }
+    }
   }
 
   bindButtons() {
@@ -464,40 +511,84 @@ export class ApocalypseHudController {
       this.hitVignetteElement.style.opacity = this.hitVignetteAlpha.toFixed(3);
     }
 
-    // SP-18 / GD-GW-MVP-001：实时更新目标方向指南针（相对相机朝向旋转箭头 + 相对方位与距离）
+    // v0.2.4.0（GD-GW-SB-H3-001 §4.1）：实时更新 180° 滚动军用方位罗盘（零 DOM 分配池化渲染）
     const waypoint = this.simulation.getActiveObjectiveWaypoint?.() || null;
-    if (this.objectiveCompassElement && waypoint) {
+    if (this.objectiveCompassElement) {
+      const forwardDir = this.sceneRenderer?.getCameraForwardDirection?.() || null;
       const camYaw = this.sceneRenderer?.getCameraOrbitYawRadians?.() ?? player.facingYawRadians;
-      let relAngle = waypoint.bearingRadians - camYaw;
-      while (relAngle > Math.PI) relAngle -= Math.PI * 2;
-      while (relAngle < -Math.PI) relAngle += Math.PI * 2;
-      // 屏幕坐标系箭头顺时针旋转：+relAngle 向左转、-relAngle 向右转（Three.js yaw 右手系 +Y 逆时针）
-      const arrowDeg = (-relAngle * 180) / Math.PI;
-      if (this.compassArrowElement) {
-        this.compassArrowElement.style.transform = `rotate(${arrowDeg.toFixed(1)}deg)`;
+      const logicalPos = this.simulation.getPlayerLogicalPosition();
+      const stripWidthPx = this.compassTicksContainer?.clientWidth || 348;
+      const compass = projectMilitaryCompass({
+        playerLogicalPos: logicalPos,
+        cameraForward: forwardDir,
+        cameraYawRadians: camYaw,
+        objectiveWaypoint: waypoint,
+        landmarks: STEELBONE_COMPASS_LANDMARKS,
+        stripWidthPx,
+      });
+
+      for (let i = 0; i < this.compassTickPool.length; i += 1) {
+        const slot = this.compassTickPool[i];
+        const tick = compass.ticks[i];
+        if (!tick) {
+          slot.root.style.display = 'none';
+          continue;
+        }
+        slot.root.style.display = 'flex';
+        slot.root.style.left = `${(tick.u * 100).toFixed(2)}%`;
+        slot.root.classList.toggle('is-major', tick.isMajor);
+        slot.textEl.textContent = tick.label;
       }
-      const absDeg = Math.abs(arrowDeg);
-      const dirWord =
-        absDeg <= 25
-          ? '正前'
-          : absDeg >= 155
-            ? '后方'
-            : arrowDeg > 0
-              ? absDeg < 65
-                ? '右前'
-                : absDeg < 115
-                  ? '右侧'
-                  : '右后'
-              : absDeg < 65
-                ? '左前'
-                : absDeg < 115
-                  ? '左侧'
-                  : '左后';
-      if (this.compassBearingElement) {
-        this.compassBearingElement.textContent = `${dirWord} · ${Math.round(waypoint.distanceMeters)}m`;
+
+      for (let i = 0; i < this.compassLandmarkPool.length; i += 1) {
+        const el = this.compassLandmarkPool[i];
+        const lm = compass.landmarks[i];
+        if (!lm) {
+          el.style.display = 'none';
+          continue;
+        }
+        el.style.display = 'block';
+        el.style.left = `${(lm.u * 100).toFixed(2)}%`;
+        el.style.opacity = String(lm.opacity);
+        el.textContent = lm.label;
       }
-      if (this.compassLabelElement) {
-        this.compassLabelElement.textContent = waypoint.label;
+
+      if (compass.objective) {
+        if (this.compassObjectivePin) {
+          this.compassObjectivePin.style.display = 'inline-flex';
+          this.compassObjectivePin.style.left = `${(compass.objective.u * 100).toFixed(2)}%`;
+        }
+        this.compassEdgeLeft?.classList.toggle('hidden', compass.objective.clampedSide !== 'left');
+        this.compassEdgeRight?.classList.toggle('hidden', compass.objective.clampedSide !== 'right');
+        if (this.compassLabelElement) {
+          this.compassLabelElement.textContent = compass.objective.label;
+        }
+        if (this.compassBearingElement) {
+          this.compassBearingElement.textContent = `${compass.objective.directionText} · ${compass.objective.distanceMeters}m`;
+        }
+      } else if (this.compassObjectivePin) {
+        this.compassObjectivePin.style.display = 'none';
+      }
+    }
+
+    // v0.2.4.0（GD-GW-SB-H3-001 §4.2）：直连 FTEngine/world-overhead-ui 零 GC 池化渲染村民头顶小名字框与 ?/! 状态图标
+    if (this.overheadOverlay && this.sceneRenderer?.getCameraViewProjectionState) {
+      const hideAllOverhead =
+        Boolean(optics?.isActive) || Boolean(this.simulation.getDeathDecisionState?.().isOpen);
+      if (hideAllOverhead) {
+        this.overheadOverlay.syncFrame([], { viewportWidth: 1280, viewportHeight: 800 });
+      } else {
+        const descriptors = this.simulation.getOverheadMarkerDescriptors?.() || [];
+        const inLockCombat = Boolean(player.lockedEnemySpawnId);
+        const filtered = inLockCombat
+          ? descriptors.filter((d) => !d.isAmbient || d.questState !== 'none')
+          : descriptors;
+        const projState = this.sceneRenderer.getCameraViewProjectionState();
+        this.overheadOverlay.syncFrame(filtered, {
+          ...projState,
+          overlapThresholdXPx: 72,
+          overlapThresholdYPx: 28,
+        });
       }
     }
 

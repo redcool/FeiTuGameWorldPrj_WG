@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.3.0`** 决策 #38 根治完工自检通过，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.4.0`** 决策 #39 钢骨村深度打磨完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.20`（13 运行期模块含 `EditorSaveEndpoint`）+ `FTEngine v0.0.1.14`（已离线同步 10 模块 63 文件至 `vendor/FTEngine/`，含 `physics-kit` / `ai-kit` / `story-runtime` / 开发态 `ft-editor`）
+> - **公共开源底座**：`FTCommonTools v0.0.1.21`（13 运行期模块含 `EditorSaveEndpoint`）+ `FTEngine v0.0.1.15`（已离线同步 11 模块 67 文件至 `vendor/FTEngine/`，含 `physics-kit` / `ai-kit` / `story-runtime` / `world-overhead-ui` / 开发态 `ft-editor`）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -127,6 +127,13 @@
   4. **根治人类反馈 #5（张远 3 人组补齐 + 陈姐接应配置化剧情）**：东村口补齐第 3 位可见 NPC `npc_thin_man`（背负帆布塑料布鼓囊大包裹正典剪影）与灰瞳婴儿襁褓挂件交接；接入 `FTEngine/story-runtime` `StoryRunner` 驱动 `ch0_zhangyuan_arrival.story.json`（采纳 `WorldWriter` 精修短句与错峰 `bark` 零叠字），实现陈姐从 `B04` 沿 A* 绕 B05 北侧跑抵东门接娃并领 3 人进 `B04` 诊所，提交 `zhangyuan_in_clinic / stone_in_clinic_care / FLAG_SHITOU_RESCUED` 并推进去 `B01` 找周村长。
   5. **全量验证绿灯**：新增 `tests/Decision38V0230Regression.test.mjs`，`node --check` 38/38、`node --test` **49/49 PASS（436ms）**、`gate` **0 违规 / 227 文件**、双模式 × 双视口 `smoke --dwell 3500 --memory-rounds 2` 全绿（正常 DC `97/86`，`--no-commercial` DC `105/96`，显存净增 **`+0/+0`**，`0px` 溢出，0 报错，`startGame.bat` 848B 纯 CRLF）、9 张实机截图存 `tmp/v0230-selfcheck/` 逐张目检通过，已投递回执 `R-GW-20261209-005`。
   6. **`T-GW-20261209-007` 热修极速清零（`SP-24 ~ SP-26`，2026-12-09 13:52 `[REVIEWING]`）**：针对 QA R1 终验报告一次性清零 1 项高体感 P1（`SP-24` 护送行进期软分离排斥 `>=0.94m` 经建筑碰撞裁切 + 纵向错位队列 `+1.45/+2.85/+4.20m` + `step_settle_clinic_spots` 4 人专属 `B04` 室内锚点，实测全程最小中心距 `0.947m~1.151m`、B04 终态 4 人两两最小间距 `2.00m`、北门通道 `0` 人占用）与 2 项 P2（`SP-25` 入驻诊所后交互标签后缀动态切为 `B04 诊所`、`SP-26` 提亮无商资 B05 钢墙/军箱/四足猎犬并避柱补设双路暖白应急顶灯）；新增 `TC-V0230-06` 后全库 **50/50 PASS（423ms）**、`gate` 0 违规（227 文件）、3 张同位验证图存 `tmp/v0230-hotfix-selfcheck/` 逐张目检通过，已投递回执 `R-GW-20261209-007` 待 QA R2 终验与 PM 单口提推。
+
+- **`v0.2.4.0`（2026-12-09 工单 `T-GW-20261209-010` 决策 #39：深度打磨动作版特色钢骨村 `[REVIEWING]`，驱动 `ad_0e000de9`，已投递回执 `R-GW-20261209-010`）**：
+  1. **中台同步与四面 9 段围合边界（可 `?ftEditor=1` 精调）**：同步 `FTEngine v0.0.1.15`（11 模块 67 文件，新增 `world-overhead-ui`）与 `FTCommonTools v0.0.1.21`（13 模块）；按 `GD-GW-SB-H3-001` 补齐 `PERIM_*` 四面 9 段围合（`x∈[10.0,92.5] × z∈[11.0,95.5]`）入 `steelbone_village.scene.json` 与 `BuildingCollisionAndZoneSystem` 碰撞/导航网格，东门锁闭状态下四向冲刺翻滚 0 越界，`PERIM_EAST_NORTH_1` 起自 `z=42.5`、高 `3.0m` 100% 避让 B05 5× 望远镜视线，且 `?ftEditor=1` 可直选修改落盘（普通 URL 0 加载 `ft-editor`）。
+  2. **顶部 180° 滚动军用方位罗盘**：新增纯逻辑 [MilitaryCompassProjector.js](file:///H:/aiworks/openGamePrj/FeiTuGameWorld/src/ui/MilitaryCompassProjector.js) 与池化 DOM 刻度带，支持 `N/E/S/W` 24 刻度动态滚动、`B01~B05`/东门地标自动避让、主线目标 `★` + 实时距离 + 背后左右边缘吸附，`390×844` 竖屏与单行任务条留白 `+6px` 零重叠零溢出。
+  3. **扩充 6 位正典原住民村民生态 + `world-overhead-ui` 头顶名牌与 `?`/`!`**：补齐丁兰、王磊（蹲检）、陈小曼、冯老伯（`z∈[38.5,45.5]` 慢速安全巡逻）、季墨、苏禾（常驻 10 位 / 张远抵达后 13 位，0 挡门/0 挡护送道，且入诊所自动清退 B04 辐射蟑螂）；直连 `vendor/FTEngine/world-overhead-ui` 零 GC 渲染小名字框与居中 `?`（有任务）/ `!`（可复命/林烈碑辞坟），望远镜与锁敌自动避让。
+  4. **B01~B05 10 处室内暖色工业头灯（不压暗）+ 单 DC 空中微尘**：全村合批 10 处工业笼式头灯（渐隐体积光晕锥 + 暖光点光源，严守进屋 `sun=1.45/hemi=0.88` 不压暗）并新增 [AmbientWastelandDustSystem.js](file:///H:/aiworks/openGamePrj/FeiTuGameWorld/src/render/AmbientWastelandDustSystem.js)（180/110 颗，单 `Points` 1 DC，支持 100m 漂移与望远镜降透明，显存 `+0/+0`）。
+  5. **全量验证绿灯**：新增 `tests/Decision39V0240Regression.test.mjs`（`TC-V0240-01~05`），`node --check` 41/41、`node --test` **55/55 PASS（468.9ms）**、`gate` **0 违规（279 文件）**、双模式 × 双视口 `smoke --dwell 3500 --memory-rounds 2` 全绿（正常 DC `111/94`、`--no-commercial` DC `110/97`，显存 **`+0/+0`**，`0px` 溢出，0 报错，`startGame.bat` 848B 纯 CRLF）、5 张实机验证图存 `tmp/v0240-selfcheck/` 逐张目检通过。
 
 ## 3. 下一步计划（`v0.2.3.0+` 演进待命）
 

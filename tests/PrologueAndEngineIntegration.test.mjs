@@ -343,7 +343,7 @@ test('TC-PROLOGUE-04 东村口隔离门阻挡/通行、序章纯徒步锁与演�
   const batText = batBuffer.toString('utf8');
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须为纯 CRLF 换行');
-  assert.ok(batText.includes('5171') && batText.includes('v0.2.3.0'));
+  assert.ok(batText.includes('5171') && batText.includes('v0.2.4.0'));
 });
 
 test('TC-PROLOGUE-05 浮动原点连续漂移回归：ThirdPersonFollowCamera 三参平移零 NaN 灰屏且渲染器调用点合规', () => {

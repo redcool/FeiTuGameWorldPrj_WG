@@ -29,6 +29,7 @@ import {
 import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
 import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
+import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
 
 const SPARK_POOL_CAPACITY = 160;
 const SLASH_ARC_POOL_CAPACITY = 6;
@@ -162,6 +163,20 @@ export class WastelandSceneRenderer {
     });
     this.sharedVfxMount = mountSharedVfxPoolToThree(THREE, this.sharedVfxPool, this.scene);
     this.gpuDrivenProbe = probeWebGpuDrivenReadiness();
+
+    // v0.2.4.0：接入单 DrawCall、零每帧分配的全村空中废土微尘粒子系统（桌面 180 颗 / 窄屏移动端 110 颗）
+    const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 720;
+    this.ambientDustSystem = createAmbientWastelandDustSystem({
+      particleCount: isNarrowMobile ? 110 : 180,
+      initialCenter: { x: 50, z: 50 },
+    });
+    this.scene.add(this.ambientDustSystem.points);
+
+    // 预分配头顶标牌投影用复用矩阵/向量（严禁每帧 new）
+    this.overheadViewProjMatrix = new THREE.Matrix4();
+    this.overheadCameraForward = new THREE.Vector3();
+    this.overheadCameraPos = { x: 0, y: 0, z: 0 };
+    this.overheadForwardPlain = { x: 0, y: 0, z: -1 };
 
     this.syncInitialLoadedChunks();
     this.bindSimulationEvents();
@@ -1694,6 +1709,10 @@ export class WastelandSceneRenderer {
         renderTranslationOffset.y || 0,
         renderTranslationOffset.z
       );
+      this.ambientDustSystem?.applyOriginShift(
+        renderTranslationOffset.x,
+        renderTranslationOffset.z
+      );
       for (const particle of this.sparkPool.particles) {
         if (particle.alive) {
           particle.position.x += renderTranslationOffset.x;
@@ -1945,6 +1964,14 @@ export class WastelandSceneRenderer {
       poiHandle.syncBarrels(this.simulation.activeExplosiveBarrels);
       poiHandle.syncTravelerParty?.(this.elapsedSeconds, this.simulation.worldSave);
     }
+
+    // 5) v0.2.4.0：推进全村空中轻柔废土漂浮微尘（望远镜开镜自动降透明度至 0.12）
+    if (this.ambientDustSystem) {
+      const opticsSnap = this.simulation.getOpticsSnapshot?.();
+      this.ambientDustSystem.update(deltaSeconds, this.simulation.player.position, {
+        opticsActive: Boolean(opticsSnap?.isActive),
+      });
+    }
   }
 
   updatePlayerVisual(deltaSeconds) {
@@ -2195,7 +2222,7 @@ export class WastelandSceneRenderer {
   }
 
   /**
-   * 热应用 steelbone_village.scene.json 场景可调节点配置（含东大门坐标/朝向/缩放）。
+   * 热应用 steelbone_village.scene.json 场景可调节点配置（含东大门与 9 段四面围合边界 PERIM_*）。
    */
   applySceneConfig(sceneConfig) {
     if (!sceneConfig || typeof sceneConfig !== 'object') return;
@@ -2203,11 +2230,54 @@ export class WastelandSceneRenderer {
     if (sceneConfig.eastExitGate) {
       this.updateEastExitGateTransform(sceneConfig.eastExitGate);
     }
+    if (Array.isArray(sceneConfig.objects)) {
+      this.simulation.applySceneConfigObjects?.(sceneConfig.objects);
+      for (const obj of sceneConfig.objects) {
+        if (obj?.id && obj.id.startsWith('PERIM_')) {
+          this.updatePerimeterSegmentTransform(obj.id, {
+            position: obj.transform?.position,
+            rotationDegrees: obj.transform?.rotationDeg,
+            scale: obj.transform?.scale,
+          });
+        }
+      }
+    }
   }
 
   updateEastExitGateTransform(transformSpec) {
     if (!transformSpec) return;
     this.steelboneVillageHandle?.setEastExitGateTransform?.(transformSpec);
+  }
+
+  updatePerimeterSegmentTransform(segmentId, transformSpec, baseSize = null) {
+    if (!segmentId || !transformSpec) return;
+    this.steelboneVillageHandle?.setPerimeterSegmentTransform?.(segmentId, transformSpec);
+    this.simulation.buildingSystem?.updatePerimeterSegmentTransform?.(segmentId, transformSpec, baseSize);
+  }
+
+  /**
+   * 供 FTEngine/world-overhead-ui 使用的零 GC 相机投影快照（复用单例 Matrix4 与 Vector3）。
+   */
+  getCameraViewProjectionState() {
+    this.camera.updateMatrixWorld();
+    this.overheadViewProjMatrix.multiplyMatrices(
+      this.camera.projectionMatrix,
+      this.camera.matrixWorldInverse
+    );
+    this.camera.getWorldDirection(this.overheadCameraForward);
+    this.overheadCameraPos.x = this.camera.position.x;
+    this.overheadCameraPos.y = this.camera.position.y;
+    this.overheadCameraPos.z = this.camera.position.z;
+    this.overheadForwardPlain.x = this.overheadCameraForward.x;
+    this.overheadForwardPlain.y = this.overheadCameraForward.y;
+    this.overheadForwardPlain.z = this.overheadCameraForward.z;
+    return {
+      viewProjMatrix: this.overheadViewProjMatrix.elements,
+      cameraPos: this.overheadCameraPos,
+      cameraForward: this.overheadForwardPlain,
+      viewportWidth: this.canvasElement?.clientWidth || window.innerWidth || 1280,
+      viewportHeight: this.canvasElement?.clientHeight || window.innerHeight || 800,
+    };
   }
 
   updateEnemyVisuals(deltaSeconds = 0.016) {
@@ -2515,6 +2585,9 @@ export class WastelandSceneRenderer {
       boneTextureSummary: this.syntyCatalog.getBoneTextureSummary(),
       vfxPoolAudit: this.sharedVfxMount?.getMemoryAudit?.() || null,
       vfxPoolStats: this.sharedVfxPool?.getStats?.() || null,
+      ambientDustStats: this.ambientDustSystem?.getStats?.() || null,
+      indoorLampCount: this.steelboneVillageHandle?.indoorLampCount ?? 0,
+      perimeterSegmentCount: this.steelboneVillageHandle?.perimeterVisualGroups?.size ?? 0,
       gpuDrivenProbe: this.gpuDrivenProbe || null,
       lightingSnapshot: {
         sunIntensity: this.sunLight.intensity,

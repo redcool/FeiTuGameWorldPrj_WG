@@ -52,7 +52,8 @@ import {
   LOOT_RARITY_META,
 } from './DeterministicLootSystem.js';
 import { createInitialHeroProfile, createInitialWorldSave } from './WorldSaveSchema.js';
-import { createSteelbonePrologueDirector } from './SteelbonePrologueDirector.js';
+import { PROLOGUE_STAGES, createSteelbonePrologueDirector } from './SteelbonePrologueDirector.js';
+import { QUEST_MARKER_STATES } from '../../vendor/FTEngine/world-overhead-ui/index.js';
 
 export const PLAYER_ACTION_STATES = Object.freeze({
   IDLE: 'idle',
@@ -387,6 +388,14 @@ export function createWastelandCombatSimulation(options = {}) {
     for (const npc of activeVillageNpcs.values()) {
       npc.position.x += offsetX;
       npc.position.z += offsetZ;
+      if (npc.patrolWorldStart) {
+        npc.patrolWorldStart.x += offsetX;
+        npc.patrolWorldStart.z += offsetZ;
+      }
+      if (npc.patrolWorldEnd) {
+        npc.patrolWorldEnd.x += offsetX;
+        npc.patrolWorldEnd.z += offsetZ;
+      }
     }
     for (const prop of activeLivingProps.values()) {
       prop.position.x += offsetX;
@@ -476,6 +485,7 @@ export function createWastelandCombatSimulation(options = {}) {
 
       activeVillageNpcs.clear();
       for (const npcSpec of STEELBONE_PROLOGUE_NPCS) {
+        const patrol = npcSpec.patrolRoute || null;
         activeVillageNpcs.set(npcSpec.npcId, {
           ...npcSpec,
           chunkKey: chunkInfo.key,
@@ -488,6 +498,22 @@ export function createWastelandCombatSimulation(options = {}) {
           moveSpeed: 0,
           isCarryingBaby: Boolean(npcSpec.hasBabySwaddle),
           isStoryMoving: false,
+          patrolWorldStart: patrol
+            ? {
+                x: renderOrigin.x + patrol.start[0],
+                y: patrol.start[1] || 0,
+                z: renderOrigin.z + patrol.start[2],
+              }
+            : null,
+          patrolWorldEnd: patrol
+            ? {
+                x: renderOrigin.x + patrol.end[0],
+                y: patrol.end[1] || 0,
+                z: renderOrigin.z + patrol.end[2],
+              }
+            : null,
+          patrolTargetIsEnd: true,
+          patrolPauseRemainingSeconds: 0,
         });
       }
 
@@ -1404,6 +1430,128 @@ export function createWastelandCombatSimulation(options = {}) {
         npc.displayName = npc.displayNameInClinic;
       }
     }
+    // PM_Ops 放行指引 #2：张远与石头入驻 B04 诊所后自动清退诊所室内探索期辐射蟑螂，增强诊所安全屋沉浸感
+    const b04 = buildingSystem.buildingsById.get('B04');
+    if (b04) {
+      for (const [spawnId, enemy] of Array.from(activeEnemies.entries())) {
+        if (!enemy.isRadiationRoach) continue;
+        const inB04 =
+          enemy.position.x >= b04.outerBox.minX - 1.2 &&
+          enemy.position.x <= b04.outerBox.maxX + 1.2 &&
+          enemy.position.z >= b04.outerBox.minZ - 1.2 &&
+          enemy.position.z <= b04.outerBox.maxZ + 1.2;
+        if (inB04) {
+          enemy.health = 0;
+          enemy.hitFlashSeconds = 0;
+          enemy.state = ENEMY_COMBAT_STATES.DEAD;
+          defeatedEnemySpawnIds.add(spawnId);
+          activeEnemies.delete(spawnId);
+          if (player.lockedEnemySpawnId === spawnId) {
+            player.lockedEnemySpawnId = null;
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * v0.2.4.0：推进带有安全巡逻路线的生态村民（如冯老伯 z∈[38.5, 45.5]，1.2m/s 往返+4s 驻留，零干扰陈姐护送通道）。
+   */
+  function updatePatrollingVillageNpcs(deltaSeconds) {
+    if (deltaSeconds <= 0) return;
+    for (const npc of activeVillageNpcs.values()) {
+      if (!npc.patrolRoute || !npc.patrolWorldStart || !npc.patrolWorldEnd) continue;
+      if (npc.isStoryMoving) continue;
+      if (npc.patrolPauseRemainingSeconds > 0) {
+        npc.patrolPauseRemainingSeconds = Math.max(0, npc.patrolPauseRemainingSeconds - deltaSeconds);
+        continue;
+      }
+      const target = npc.patrolTargetIsEnd ? npc.patrolWorldEnd : npc.patrolWorldStart;
+      const dx = target.x - npc.position.x;
+      const dz = target.z - npc.position.z;
+      const dist = Math.hypot(dx, dz);
+      const speed = Number(npc.patrolRoute.speedMetersPerSec || 1.2);
+      if (dist <= 0.08) {
+        npc.position.x = target.x;
+        npc.position.z = target.z;
+        npc.patrolTargetIsEnd = !npc.patrolTargetIsEnd;
+        npc.patrolPauseRemainingSeconds = Number(npc.patrolRoute.pauseSeconds || 4.0);
+        npc.moveSpeed = 0;
+      } else {
+        const step = Math.min(dist, speed * deltaSeconds);
+        npc.position.x += (dx / dist) * step;
+        npc.position.z += (dz / dist) * step;
+        npc.yawRadians = Math.atan2(dx, dz);
+        npc.moveSpeed = step / deltaSeconds;
+      }
+    }
+  }
+
+  /**
+   * v0.2.4.0：计算全村可见 NPC 与林烈石碑的头顶名牌与 ?/! 状态描述符（直连 FTEngine/world-overhead-ui，纯逻辑可单测）。
+   */
+  function getOverheadMarkerDescriptors() {
+    const prologueSnap = prologueDirector.getSnapshot();
+    const stage = prologueSnap.stage;
+    const flags = worldSave.flags;
+    const descriptors = [];
+
+    for (const npc of activeVillageNpcs.values()) {
+      if (!isNpcVisible(npc)) continue;
+      let questState = QUEST_MARKER_STATES.NONE;
+      if (stage === PROLOGUE_STAGES.STAGE_1_EXPLORE_LOOT && npc.npcId === 'npc_zhou_chief') {
+        questState = QUEST_MARKER_STATES.AVAILABLE;
+      } else if (stage === PROLOGUE_STAGES.STAGE_2_TALK_LOADOUT && npc.npcId === 'npc_luo_smith') {
+        questState = QUEST_MARKER_STATES.AVAILABLE;
+      } else if (stage === PROLOGUE_STAGES.STAGE_4_CLIMB_OPTICS && npc.npcId === 'npc_wang_guard') {
+        questState = QUEST_MARKER_STATES.AVAILABLE;
+      } else if (stage === PROLOGUE_STAGES.STAGE_5_ARRIVAL_DEPART) {
+        if (!flags.FLAG_SHITOU_RESCUED && npc.npcId === 'npc_zhang_yuan') {
+          questState = QUEST_MARKER_STATES.AVAILABLE;
+        } else if (flags.FLAG_SHITOU_RESCUED && !flags.FLAG_OILCLOTH_RECEIVED) {
+          if (npc.npcId === 'npc_zhou_chief' || (flags.zhangyuan_in_clinic && npc.npcId === 'npc_chen_doc')) {
+            questState = QUEST_MARKER_STATES.TURNIN;
+          }
+        }
+      }
+      const hasQuestIcon = questState !== QUEST_MARKER_STATES.NONE;
+      const isAmbient = Boolean(npc.isAmbientVillager);
+      descriptors.push({
+        id: npc.npcId,
+        mode: 'npc',
+        name: getEffectiveNpcDisplayName(npc),
+        questState,
+        isAmbient,
+        worldPos: { x: npc.position.x, y: npc.position.y || 0, z: npc.position.z },
+        headHeightMeters: npc.animMode === 'crouchIdle' ? 1.55 : 2.08,
+        fadeStartMeters: hasQuestIcon ? 26 : 10,
+        fadeEndMeters: hasQuestIcon ? 34 : 15,
+      });
+    }
+
+    if (
+      activeMemorialPoint &&
+      flags.FLAG_OILCLOTH_RECEIVED &&
+      !flags.FLAG_VILLAGE_EXIT_UNLOCKED
+    ) {
+      descriptors.push({
+        id: activeMemorialPoint.id,
+        mode: 'npc',
+        name: '林烈石碑',
+        questState: QUEST_MARKER_STATES.TURNIN,
+        isAmbient: false,
+        worldPos: {
+          x: activeMemorialPoint.position.x,
+          y: activeMemorialPoint.position.y || 0,
+          z: activeMemorialPoint.position.z,
+        },
+        headHeightMeters: 2.35,
+        fadeStartMeters: 28,
+        fadeEndMeters: 42,
+      });
+    }
+
+    return descriptors;
   }
 
   /**
@@ -1431,8 +1579,8 @@ export function createWastelandCombatSimulation(options = {}) {
         for (let j = i + 1; j < visibleNpcs.length; j += 1) {
           const b = visibleNpcs[j];
           const bIsEscort = ESCORT_STORY_NPC_ID_SET.has(b.npcId);
-          // 至少一方为活跃护送成员时执行分离，避免改动无关联静态村民初始站位
-          if (!aIsEscort && !bIsEscort) continue;
+          // 护送防叠模软分离严格作用于活跃护送成员之间，避免静态生态村民将疾跑中的剧情主角顶卡在路旁障碍物缝隙
+          if (!aIsEscort || !bIsEscort) continue;
           if (Math.abs((a.position.y || 0) - (b.position.y || 0)) > 1.2) continue;
 
           const dx = b.position.x - a.position.x;
@@ -1832,7 +1980,12 @@ export function createWastelandCombatSimulation(options = {}) {
     }
 
     const nearestNpc = findNearestInteractableNpc();
-    if (nearestNpc) {
+    const nearestLivingPropEarly = findNearestInteractableLivingProp();
+    const preferLivingPropOverAmbientNpc =
+      Boolean(nearestNpc?.isAmbientVillager && nearestLivingPropEarly) &&
+      horizontalDistanceSquared(player.position, nearestLivingPropEarly.position) + 0.35 <
+        horizontalDistanceSquared(player.position, nearestNpc.position);
+    if (nearestNpc && !preferLivingPropOverAmbientNpc) {
       return interactWithNpc(nearestNpc.npcId);
     }
 
@@ -2827,6 +2980,11 @@ export function createWastelandCombatSimulation(options = {}) {
       : null;
     const doorPrompt = buildingSystem.findNearestInteractableDoor(player.position);
     const nearestNpc = findNearestInteractableNpc();
+    const nearestLivingPropCandidate = findNearestInteractableLivingProp();
+    const preferLivingPropPrompt =
+      Boolean(nearestNpc?.isAmbientVillager && nearestLivingPropCandidate) &&
+      horizontalDistanceSquared(player.position, nearestLivingPropCandidate.position) + 0.35 <
+        horizontalDistanceSquared(player.position, nearestNpc.position);
     // SP-12：林烈石碑致意并解锁东门后自动收敛提示，不再永久驻留「开启东村口大门」
     const nearMemorial =
       activeMemorialPoint &&
@@ -2867,7 +3025,7 @@ export function createWastelandCombatSimulation(options = {}) {
         rarityColorHex: '#D8A24A',
         progress: doorPrompt.door.openRatio || 0,
       };
-    } else if (nearestNpc) {
+    } else if (nearestNpc && !preferLivingPropPrompt) {
       activeInteractionPrompt = {
         kind: 'npc',
         id: nearestNpc.npcId,
@@ -3028,6 +3186,7 @@ export function createWastelandCombatSimulation(options = {}) {
       }
     }
     separateVillageNpcsSmoothly();
+    updatePatrollingVillageNpcs(safeDelta);
     syncClinicNpcLabelsIfNeeded();
     updateEnemies(safeDelta);
     updateExplorationAndBossZone();
@@ -3260,6 +3419,8 @@ export function createWastelandCombatSimulation(options = {}) {
     storyRunner,
     registerStoryScripts,
     applySceneAnchors,
+    applySceneConfigObjects: (sceneObjects) => buildingSystem.applyScenePerimeterObjects(sceneObjects),
+    getOverheadMarkerDescriptors,
     getStoryRunnerSnapshot: () => storyRunner.getSnapshot(),
     worldStreaming,
     buildingSystem,

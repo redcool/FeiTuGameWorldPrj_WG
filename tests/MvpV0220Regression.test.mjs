@@ -198,9 +198,9 @@ test('TC-V0220-05 热修回归（SP-19~SP-23）：手机顶栏 0 重叠、Space 
 
   // SP-19：手机端（<=720px）任务胶囊下移至 86px 与左顶 vitals-panel(底 80px) 保持 >=6px 净距，且下方组件顺延不叠压
   assert.ok(css.includes('top: calc(86px + env(safe-area-inset-top, 0px))'));
-  assert.ok(css.includes('top: calc(120px + env(safe-area-inset-top, 0px))'));
-  assert.ok(css.includes('top: calc(150px + env(safe-area-inset-top, 0px))'));
-  assert.ok(css.includes('top: calc(184px + env(safe-area-inset-top, 0px))'));
+  assert.ok(css.includes('top: calc(122px + env(safe-area-inset-top, 0px))'));
+  assert.ok(css.includes('top: calc(170px + env(safe-area-inset-top, 0px))'));
+  assert.ok(css.includes('top: calc(204px + env(safe-area-inset-top, 0px))'));
 
   // SP-20：HUD 按钮点击后统一 blur 释放焦点，且全局 keydown 拦截 Space/Enter 误触按钮
   assert.ok(hudJs.includes('event.currentTarget?.blur?.()'));

@@ -77,3 +77,12 @@
 - **completed_at**: 2026-12-09 14:05
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.3.0_R2同位帧极速清零.md`
 - **reply**: **6/6 硬门禁全绿清零 PASS ✅（`0 P0 + 0 高体感 P1 + 0 P2 遗留` · 准予单口发布 `v0.2.3.0` · 自评 `99/100`，独立工单置 `[REVIEWING]` 待终审）**：170.1s / 706 帧 rAF 全程不跳步追踪与 7 张同位高清图（`tmp/qa-v0230-r2/`）100% `read_file` 审看，`SP-24/25/26` 3/3 铁证销号（`SP-24` 护送全程最小间距 `1.068m` >= `0.75m`、B05 拐角 `1.798m`、B04 终态 4 人散开最小间距 `2.000m` >= `1.15m` 且北门通道 `0` 阻挡、3 flag 与周村长任务推进全闭环；`SP-25` 张远与短发女均切换 `· B04 诊所`；`SP-26` 无商资 B05 底层明亮通透且补拍四足斜躯干蓝眼机械猎犬完整全貌）；全量复跑 `50/50` 单测 PASS、`gate` 0 违规 (227 文件)、普通 URL 严格 `0` 条 `ft-editor` 请求、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 商业追踪/0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0230-r2.md`，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-008`（含 `Next Plan`）。
+
+### [DONE] T-GW-20261209-011 | [P0·决策#39终验] v0.2.4.0 动作版特色钢骨村 5 项新亮点 + 6 项硬门禁零回归实机终验
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 14:43
+- **completed_at**: 2026-12-09 14:53
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.4.0特色钢骨村5项亮点与零回归实机终验.md`
+- **reply**: **清零 PASS ✅（`0 P0 + 0 高体感 P1` · 5/5 新亮点 + 6/6 硬门禁零回归全绿 · 准予单口发布 `v0.2.4.0` · 自评 `98/100`，独立工单置 `[REVIEWING]` 待终审）**：独立复跑 `55/55` 单测 PASS、`gate` 0 违规 (279 文件)、双模式×双视口 `smoke` 全 PASS（DC `94~111 <= 135`，显存 `+0/+0`，`0px` 溢出，`0` 报错）、`startGame.bat` 纯 CRLF、普通 URL 严格 `0` 条 `ft-editor` 请求、0 商业追踪；独立实拍 18 张高清截图（`tmp/qa-v0240-r1/`）100% `read_file` 审图，全程 188.5s / 706 帧 rAF 追踪锤实：① 四面 9 段围合四向防越界、B05 `z=26.0` 真 5.0× 望远镜 100% 无遮挡、`?ftEditor=1` 9 段 `PERIM_*` 全可选；② 180° 军用方位罗盘 360° 边缘吸附正常、`390×844` 净留白 `+6px / +6px` 零重叠；③ 10~13 位村民双模式落地、`world-overhead-ui` 周村长 `?→!` 切换精准且 `runtimeDomAllocations=0`；④ B01~B05 暖色工业头灯清晰且严格保持 `sun=1.45/hemi=0.88` 不压暗 + 空中微尘单 DC；⑤ 陈姐护送全程最小间距 `1.068m`、与新增村民最小 `1.553m` 零撞车、B04 终态最小 `2.00m` 且 4 只蟑螂自动清退归 `0`（仅记 1 条极轻 P2 `SP-27` 不阻断发布）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0240-r1.md`，0 改码/0 残留/0 自行 Git，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-011`（含 `Next Plan`）。

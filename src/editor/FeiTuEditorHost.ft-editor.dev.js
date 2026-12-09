@@ -168,6 +168,16 @@ export async function bootstrapFeiTuEditorDevHost({
             rotationDegrees: mutatedObj.transform?.rotationDeg,
             scale: mutatedObj.transform?.scale,
           });
+        } else if (typeof mutatedObj.id === 'string' && mutatedObj.id.startsWith('PERIM_')) {
+          sceneRenderer?.updatePerimeterSegmentTransform?.(
+            mutatedObj.id,
+            {
+              position: mutatedObj.transform?.position,
+              rotationDegrees: mutatedObj.transform?.rotationDeg,
+              scale: mutatedObj.transform?.scale,
+            },
+            mutatedObj.size
+          );
         }
       },
     }),
