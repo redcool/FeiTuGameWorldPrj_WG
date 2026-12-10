@@ -1,17 +1,17 @@
 # 项目看板 — 「废土中的正义」（`FeiTuGameWorld`）
 
-> 维护者：`PM_Ops_FeiTuGameWorld` · 更新日期：2026-12-09 · 对应代码仓：`../../`（当前已验收发布版本 **`v0.2.4.0`**，决策 #39 动作版特色钢骨村 H3 标杆深度打磨 + 首轮清零版单口推送至 `origin/main`）  
-> 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档；连续圆满交付 `v0.2.1.0` → `v0.2.1.1` → `v0.2.2.0` → `v0.2.3.0` → `v0.2.4.0`（5/5 新亮点 + 6/6 硬门禁零回归，首轮清零，`ad_0e000de9` `GOAL_SATISFIED`）**
+> 维护者：`PM_Ops_FeiTuGameWorld` · 更新日期：2026-12-10 · 对应代码仓：`../../`（当前已验收发布版本 **`v0.2.4.0`** `dd89245`；已完成决策 #44 `M-20261210-001` Phase F 渲染路线双席圆桌评审推档）  
+> 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档；连续圆满交付 `v0.2.1.0` → `v0.2.1.1` → `v0.2.2.0` → `v0.2.3.0` → `v0.2.4.0` 及决策 #44 圆桌评审（`ad_0eef0fd2` `GOAL_SATISFIED`）**
 
 ## 1. 5 席小队状态表（FT 联邦按需激活 · 随时开工）
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已收官待命（`v0.2.4.0` 发布） | 决策 #39 全 3 单首轮高分闭环（`97/98/98`），单口推送 `v0.2.4.0` 并上报中台与顶层 | `inbox-PM_Ops_FeiTuGameWorld.md` |
-| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已验收（`009` 97分） | 已交付 `GW_钢骨村全貌H3标杆与特色打磨方案.md`（`GD-GW-SB-H3-001` · 3 支 H3 提示词） | `inbox-Designer_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已收官待命（`M-20261210-001` 推档） | 决策 #44 验收 `Designer 001 (97)` + `QA 002 (98)`，单口推档并自动回传中台 | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已验收（`20261210-001` 97分） | 已交付 `GameDesign/PhaseF渲染路线评审意见-GW策划.md`（同意 F1→F3 + 3 项必采校准） | `inbox-Designer_FeiTuGameWorld.md` |
 | `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 已验收（`004` 95分） | 已交付 `ArtDirection/GW_MVP视觉UI与特效打磨清单.md`（`ART-GW-MVP-001`） | `inbox-Art_FeiTuGameWorld.md` |
 | `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 已验收发布（`v0.2.4.0`） | 动作版特色钢骨村全打磨（四面围合/180°罗盘/13村民+名牌/10暖灯+单DC微尘，55/55 PASS / gate 0 违规） | `inbox-Dev_FeiTuGameWorld.md` |
-| `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ 首轮清零（`20261209-011` 98分） | 18 帧 + 706 帧 rAF 验证 5/5 新亮点 + 6/6 硬门禁零回归全绿（`0 P0 + 0 P1`），待命 `v0.2.5.0` | `inbox-QA_FeiTuGameWorld.md` |
+| `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ 已验收（`20261210-002` 98分） | 已交付 `QA/PhaseF渲染路线评审意见-GW测试.md`（4 组 WebGL2 双档硬门禁 + 3 条高危防线） | `inbox-QA_FeiTuGameWorld.md` |
 
 ## 2. 本项目新工单追踪表（自 FT 联邦独立建制起）
 
@@ -37,3 +37,5 @@
 | `T-GW-20261209-009` | `[DONE]`（**97分 ✅**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #39：输出《动作版「钢骨村全貌」H3 标杆提示词与特色打磨方案》（`GD-GW-SB-H3-001`，3 支 H3 校验 PASS + 四面围合/13 村民/暖灯微尘/180° 罗盘规格） |
 | `T-GW-20261209-010` | `[DONE]`（**98分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #39：**`v0.2.4.0`** 动作版特色钢骨村深度打磨（四面围合/180° 军用罗盘/13 村民+`world-overhead-ui` 名牌`?`/`!`/10 暖灯与单 DC 微尘，55/55 PASS / gate 0 违规） |
 | `T-GW-20261209-011` | `[DONE]`（**98分 ✅ 首轮清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #39 终验：18 帧 + 706 帧 rAF 验证 5/5 新亮点 + 6/6 硬门禁零回归全绿（`0 P0 + 0 高体感 P1`），准予发版 |
+| `T-GW-20261210-001` | `[DONE]`（**97分 ✅ 已归档推送**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #44 圆桌评审 `M-20261210-001`：动作版策划视角评审 Phase F 渲染路线（同意 F1→F3 + 正典 2.2~2.8m 勘误/防黏手涉水/`sampleFogDensity`） |
+| `T-GW-20261210-002` | `[DONE]`（**98分 ✅ 已归档推送**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 决策 #44 圆桌评审 `M-20261210-001`：测试视角评审 Phase F（4 组 WebGL2 双档自动断言与目检门禁 + `R16F`/100m 漂移/`90m` 剪影 3 条高危防线） |

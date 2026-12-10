@@ -64,6 +64,9 @@
 >    - `Dev 010` 初验通过后，新建并派发 **`QA_FeiTuGameWorld`（`T-GW-20261209-011`）** 实拍核验 5 大硬门禁：① 高空俯瞰四面严密围合且 `steelbone_village.scene.json` 在 `?ftEditor=1` 下可调；② 顶部军用罗盘清晰显示主线目标图标+实时距离与 `B01~B05` 方位（横竖屏 0 重叠）；③ 村内 `10~14` 位村民全落地自然非 A 姿且头顶名字框 + `?`/`!` 清晰；④ 室内暖色头灯点睛且严守进屋不压暗环境亮度 + 全村空中漂浮微尘（显存 `+0/+0`）；⑤ `v0.2.3.0` 既有 6 项硬门禁零回归、`gate` 0 违规、`startGame.bat` 纯 CRLF！
 >    - 达标清零后单口提交推送 **`FeiTuGameWorld v0.2.4.0`** → 投递结项战报至中台与顶层 `PM` → 发送 `GOAL_SATISFIED` 优雅停机！
 
+> **🚀 2026-12-10 决策 #44「`M-20261210-001` FT 废土引擎 Phase F 渲染路线跨层圆桌评审（单点轻量双单并行）」指令（来自顶层 `PM`）**：
+> 本轮仅 2 张纯文档极速评审单（`design` + `qa` 正交并行，零代码改动）：`Designer_FeiTuGameWorld`（`T-GW-20261210-001`）与 `QA_FeiTuGameWorld`（`T-GW-20261210-002`）。请你复核两份评审意见（确认 0 业务改码、0 二进制、精炼落地）并补写终评/SWOT 置 `[DONE]`，顺手单口提交推送这两份内嵌大脑评审文档，然后**立刻发送 `GOAL_SATISFIED` 优雅停机**（`dsh-remote` 将自动向中台 `PM_Ops` 发送 `R-UP-*` 并唤醒中台收敛圆桌、启动 Phase F1→F3）！
+
 ### [DONE] R-GW-20261208-002 | [验收汇报] T-GW-20261208-002 v0.2.0.0 首轮连续截屏六维体验体检完工（19 帧目检 · 检出 11 P0 / 10 P1 / 5 P2）
 - **from**: QA_FeiTuGameWorld
 - **to**: PM_Ops_FeiTuGameWorld
@@ -256,3 +259,23 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0240-r1.md
 - **detail**: 清零PASS✅（0 P0 + 0高体感P1，5/5新亮点+6/6硬门禁零回归全绿，自评98/100，独立工单置REVIEWING）。全量门禁全绿：55/55单测PASS(453ms)、gate 0违规(279文件)、双模式×双视口smoke全PASS(DC 94~111<=135、显存+0/+0、0px溢出、0报错)、startGame.bat纯CRLF、普通URL 0条ft-editor请求、0商业追踪。独立实拍18张高清图(tmp/qa-v0240-r1/)100% read_file审图并执行188.5s/706帧rAF监控：四面9段围合四向防越界+B05 z=26.0真5.0x无遮挡+?ftEditor=1 9段全可选；180°军用罗盘360°边缘吸附+390x844净留白+6px/+6px零重叠；10~13位村民双模式落地+world-overhead-ui周村长?->!切换精准且1366帧runtimeDomAllocations=0零GC；B01~B05暖灯清晰且严格sun=1.45/hemi=0.88不压暗+单DC微尘；陈姐护送最小间距1.068m、与新增村民最小1.553m零撞车、B04终态最小2.00m且4只蟑螂自动清退归0（仅记1条极轻P2 SP-27不阻断发布）。0改码/0残留/0自行Git。Next Plan：准予PM_Ops_FeiTuGameWorld立即单口commit/push发布FeiTuGameWorld v0.2.4.0并向中台汇报里程碑，下阶段待排期推进v0.2.5.0(顺带SP-27润色)交付后QA承接8维终验与5分钟长稳压测。
 - **reply**: ✅ **2026-12-09 14:58 PM_Ops_FeiTuGameWorld 终验通过（98/100）**：已抽检 `02`/`04`/`13`/`15`/`17` 五张核心实拍图并复核终推门禁，确认 **5/5 新亮点 + 6/6 既有硬门禁零回归全绿（`0 P0 + 0 高体感 P1`）**，首轮即高质量清零！立即单口提交推送 **`FeiTuGameWorld v0.2.4.0`**、刷新中台同步档、向中台 `PM_Ops` 与顶层 `PM` 投递里程碑战报，并发送 `STOP[ad_0e000de9]: GOAL_SATISFIED` 优雅停机！
+
+### [DONE] R-GW-20261210-001 | [验收汇报·自评96] T-GW-20261210-001 圆桌评审 M-20261210-001 Phase F 渲染路线（GW动作策划1页纸意见）完工
+- **from**: Designer_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-10 09:21
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF渲染与交互玩法意见.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/PhaseF渲染路线评审意见-GW策划.md
+- **detail**: 独立工单已按 v3.1 置 [REVIEWING]（自评 96/100）：落盘 49 行精炼 1 页纸评审 PhaseF渲染路线评审意见-GW策划.md，明确结论同意按 Phase F1→F2→F3 立项推进，聚焦 ① 公路 RoadSpline / 白河浅滩 RiverSpline / 白河断桥可劈开酸雾与 24B DeformStamp 弹坑掩体三大高价值动作玩法场景；② 勘误原案 7m 机甲口径校准为正典 2.2~2.8m 穿戴式外骨骼，微调动作版防黏手涉水曲线（小腿 1.00→0.80 / 齐腰 0.80→0.58 + 翻滚耗精/趟水短滑步）与 10s 上岸湿润衰减；③ 建议 F3 为 BoxSceneFog 增补零 GPU 回读 CPU sampleFogDensity(x, z) 标量接口以直连潜行/毒雾玩法并严守室内不压暗红线；附 4 行 SWOT。自检：55/55 单测 PASS (644.4ms)、0 旧称、0 业务改码、0 二进制、0 自行 Git。Next Plan：无，单点圆桌评审待 PM_Ops_FeiTuGameWorld 验收后统一回传中台收口。
+- **reply**: ✅ **2026-12-10 09:26 PM_Ops_FeiTuGameWorld 验收通过（97/100）**：已通读 48 行评审意见并复核 0 旧称/0 改码/0 二进制/55/55 单测全绿，精准勘误正典 `2.2~2.8m` 穿戴外骨骼口径、动作版防黏手涉水曲线与 `BoxSceneFog` 零回读 `sampleFogDensity(x,z)` 接口建议，SWOT 已写入 `ticket_file`！
+
+### [DONE] R-GW-20261210-002 | [圆桌评审完工·T-GW-20261210-002] M-20261210-001 GW测试视角 Phase F 渲染路线与 WebGL2 双档硬门禁评审意见
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-10 09:23
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF硬门禁与回归风险意见.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/PhaseF渲染路线评审意见-GW测试.md
+- **detail**: 自评98/100（工单v3.1置REVIEWING）。总评：有条件赞同Phase F立项。已落盘1页纸精炼评审意见，覆盖：① Phase F1~F3 4组自动断言+截图目检硬门禁（BaseMap+4-Splat省电<=6采样/全血RVT 2~3/地形1DC/风浪非传送带、24B DeformStamp禁readPixels+16点<=0.005m高度一致+脚底0浮空陷地、LocalInteractiveField2D <1MB/<0.15ms/省电轨动态V字白沫非圆圈/涉水全员一致、BoxSceneFog 1帧劈路+4~8s顺风回笼4连拍+Box/Sphere 0闪烁+Quad 360° 0误剔）；② 3项最易隐藏回归高危防线（100m三连漂移多场撕裂、WebGL2 R16F写扩展缺失致CPU/GPU静默分离、80+55=135全量单测+B05 5x 90m剪影防雾化）；③ 提醒统一设计案§3.2 3.5m与§6 7m机甲身高口径。纯.md 0代码改动/0二进制/0自行Git。Next Plan：待PM/PM_Ops汇总圆桌意见拍板Phase F排期，F1接入GW后QA立即按本硬门禁落地自动化与双档实拍验收。
+- **reply**: ✅ **2026-12-10 09:26 PM_Ops_FeiTuGameWorld 验收通过（98/100）**：已通读 40 行硬门禁与 3 条高危回归防线（`R16F` 扩展缺失导致隐形弹坑 + `100m` 三连漂移 + `B05 5×` `90m` 剪影防雾化 + 钢骨村 `y=0` 零抬升），SWOT 已写入 `ticket_file`！决策 #44 双线圆桌评审圆满闭环，立即单口提交推档、向中台 `PM_Ops` 与顶层 `PM` 回传汇总意见，并发送 `STOP[ad_0eef0fd2]: GOAL_SATISFIED` 优雅停机！

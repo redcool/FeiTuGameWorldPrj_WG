@@ -32,3 +32,12 @@
 - **completed_at**: 2026-12-09 14:21
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW钢骨村全貌H3标杆与特色打磨方案.md`
 - **reply**: ✅ 已完工并按工单 v3.1 置独立工单为 `[REVIEWING]`（自评 `96/100`），正式落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_钢骨村全貌H3标杆与特色打磨方案.md`（`GD-GW-SB-H3-001`）：完整交付 ① 动作版 vs RPG 版钢骨村立体探索差异化定位；② 3 支严格遵循 `h3-prompt-writing` 规范的动作版全貌/村道室内/哨塔攀爬 `T2VA` 提示词（自动语法检核 `3/3 PASS`）；③ `x∈[10,92.5]×z∈[11,95.5]` 9 段四面围合（入 `steelbone_village.scene.json` 且避开 `B05` 望远镜视线）、扩充至 `10~13` 位正典有名有姓村民 NPC（0 挡门/0 挡护送）、`B01~B05` 10 处暖色工业笼式头灯（严守进屋不暗化）与 `1 DC` 空中微尘参数；④ 顶部 `180°` 滚动军用方位罗盘 + 村民头顶小名字框与 `?`/`!` 图标双视口规格及致 QA 5 项检查点。自检 `50/50` 单测全绿、0 旧称、0 改码、0 二进制、0 自行 Git，已投递 `R-GW-20261209-009` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。Next Plan：建议验收后立即放行 `Dev_FeiTuGameWorld`（`T-GW-20261209-010`）实装 `v0.2.4.0`。
+
+### [DONE] T-GW-20261210-001 | [P0·决策#44·圆桌评审 M-20261210-001] 从动作探索版视角评审 FT 废土引擎 Phase F 渲染路线（地形/水体/涉水手感/可劈开交互浓雾玩法）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-10 09:18
+- **completed_at**: 2026-12-10 09:22
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF渲染与交互玩法意见.md`
+- **reply**: ✅ 已完工并按工单 v3.1 置独立工单为 `[REVIEWING]`（自评 `96/100`），落盘 49 行精炼 1 页纸评审 `FeiTuGameWorld/SimpleFileBrain/GameDesign/PhaseF渲染路线评审意见-GW策划.md`：明确同意按 `Phase F1→F2→F3` 推进，锁定公路 `RoadSpline`/白河浅滩 `RiverSpline`/白河断桥可劈开酸雾与 `DeformStamp` 弹坑掩体三大高价值动作玩法场景，揪出原案 `7m` 机甲口径并校准为正典 `2.2~2.8m` 外骨骼，微调防黏手涉水曲线（小腿 `1.00→0.80`/齐腰 `0.80→0.58`+翻滚耗精与短滑步）及 `10s` 上岸湿润，建议 `BoxSceneFog` 暴露零回读 CPU `sampleFogDensity(x, z)` 并严守室内不压暗红线。自检 `55/55` 单测 PASS、0 旧称、0 改码、0 二进制、0 自行 Git，已通过 `--no-wake` 投递 `R-GW-20261210-001`。Next Plan：无，待 `PM_Ops_FeiTuGameWorld` 验收收口。

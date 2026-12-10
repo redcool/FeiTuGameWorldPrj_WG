@@ -86,3 +86,12 @@
 - **completed_at**: 2026-12-09 14:53
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.4.0特色钢骨村5项亮点与零回归实机终验.md`
 - **reply**: **清零 PASS ✅（`0 P0 + 0 高体感 P1` · 5/5 新亮点 + 6/6 硬门禁零回归全绿 · 准予单口发布 `v0.2.4.0` · 自评 `98/100`，独立工单置 `[REVIEWING]` 待终审）**：独立复跑 `55/55` 单测 PASS、`gate` 0 违规 (279 文件)、双模式×双视口 `smoke` 全 PASS（DC `94~111 <= 135`，显存 `+0/+0`，`0px` 溢出，`0` 报错）、`startGame.bat` 纯 CRLF、普通 URL 严格 `0` 条 `ft-editor` 请求、0 商业追踪；独立实拍 18 张高清截图（`tmp/qa-v0240-r1/`）100% `read_file` 审图，全程 188.5s / 706 帧 rAF 追踪锤实：① 四面 9 段围合四向防越界、B05 `z=26.0` 真 5.0× 望远镜 100% 无遮挡、`?ftEditor=1` 9 段 `PERIM_*` 全可选；② 180° 军用方位罗盘 360° 边缘吸附正常、`390×844` 净留白 `+6px / +6px` 零重叠；③ 10~13 位村民双模式落地、`world-overhead-ui` 周村长 `?→!` 切换精准且 `runtimeDomAllocations=0`；④ B01~B05 暖色工业头灯清晰且严格保持 `sun=1.45/hemi=0.88` 不压暗 + 空中微尘单 DC；⑤ 陈姐护送全程最小间距 `1.068m`、与新增村民最小 `1.553m` 零撞车、B04 终态最小 `2.00m` 且 4 只蟑螂自动清退归 `0`（仅记 1 条极轻 P2 `SP-27` 不阻断发布）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0240-r1.md`，0 改码/0 残留/0 自行 Git，已用 `post-receipt.mjs` 原子投递 `R-GW-20261209-011`（含 `Next Plan`）。
+
+### [DONE] T-GW-20261210-002 | [P0·决策#44·圆桌评审 M-20261210-001] 评审 FT 废土引擎 Phase F 渲染路线：提出动作版与 WebGL2 省电/全血双档实机硬门禁标准
+- **from**: PM
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-10 09:18
+- **completed_at**: 2026-12-10 09:22
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF硬门禁与回归风险意见.md`
+- **reply**: 已完工自评（98/100，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）：精读 Phase F 渲染路线设计案 v1.0，输出 1 页纸精炼评审意见 `FeiTuGameWorld/SimpleFileBrain/QA/PhaseF渲染路线评审意见-GW测试.md`（总评：有条件赞同立项），提出 Phase F1~F3 4 组「自动断言 + 多帧截图目检」实机硬门禁（① `BaseMap+4-Splat` 省电采样<=6/全血RVT 2~3/地形1 DC/风浪非传送带；② `24B DeformStamp` 禁 `readPixels` + 16点 `<=0.005m` CPU/GPU 高度一致 + 脚底0浮空陷地；③ `LocalInteractiveField2D` `<1MB`/`<0.15ms`/省电轨V字白沫非圆圈/涉水全员一致；④ `BoxSceneFog` 1帧劈路+4~8s顺风回笼4连拍/`Box`/`Sphere` 0闪烁/`Quad` 360° 0误剔）、3 项最易隐藏回归的高危风险防线（100m 三连漂移多场撕裂、WebGL2 `R16F` 写扩展缺失致 CPU/GPU 静默分离、80+55=135 全量单测及 B05 5× 90m 望远镜剪影防雾化）及 1 处 `3.5m` vs `7m` 机甲身高口径对齐提醒。严守 0 源码改动/0 二进制/0 自行 Git，已按要求带 `--no-wake` 原子投递 `R-GW-20261210-002`。
