@@ -11,3 +11,7 @@
 | `T-GW-20261208-005` | `[DONE]`（**98分 ✅ 准予发版**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #29/#30 终验：`v0.2.1.0` 九项实机硬门禁（11/11 PASS）+ 上轮 4 项 P0 止血回归（4/4 销号）+ 双模式双视口连续截屏终验（19 帧全绿） |
 | `T-GW-20261208-006` | `[DONE]`（**96分 ✅**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 决策 #33 自玩挑毛病第 1 轮：`v0.2.1.0` 23 帧 8 维找茬（检出 2 P0 + 10 高体感 P1 + 6 P2） |
 | `T-GW-20261208-007` | `[DONE]`（**96分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #33 派修：**`v0.2.1.1`** 全量消杀 2 P0 + 10 高体感 P1（`SP-01 ~ SP-12`，39/39 PASS / gate 0 违规） |
+| `T-GW-20261208-008` | `[DONE]`（**98分 ✅ 清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #33 自玩挑毛病第 2 轮复测清零：`v0.2.1.1` 24 帧同位销号 `SP-01 ~ SP-12`（12/12）+ 补测 B04 暗门/死亡复活（2/2），达成 `0 P0 + 0 高体感 P1` 准予发版 |
+| `T-GW-20261208-009` | `[DONE]`（**96分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #34：**`v0.2.2.0`** 同步 `FTEngine v0.0.1.9` + 4 件新烟火气 Forma + 清剿 `SP-13~SP-18`（43/43 PASS / gate 0 违规） |
+| `T-GW-20261209-001` | `[DONE]`（**97分 ✅ 暂缓放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #34 R1 终验：`v0.2.2.0` 21 帧 8 维找茬（0 P0 + 3 高体感 P1 `SP-19~21` + 2 P2，核心特性全绿） |
+| `T-GW-20261209-002` | `[DONE]`（**98分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #34 热修：`v0.2.2.0` 极速清零 `SP-19~23`（44/44 PASS / gate 0 违规 / 5 帧同位目检全过） |

@@ -87,3 +87,8 @@
 - **2026-12-11 20:30 | `ad_6f6f5f26` 终验闭环：`T-GW-20261211-004`（`QA_FeiTuGameWorld` R2 `90分` 清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.5.0` 并优雅停机 `GOAL_SATISFIED`**：
   1. **验收 `T-GW-20261211-004`（终评 `90/100`）**：逐张复核 `tmp/qa-v0250-r2/` 4 张同位清零截图与 `自玩终验报告-v0250-r2.md`；确认 `SP-28`（`layoutToggle` 经 3 次 `renderTopbar()` 100% 存活、点击往返 + `?ftLayout=agent` 直达均为 `1280×764` `0.955` 且像素 `1:1`、普通 URL `0` 请求）与 `SP-27`（护送启动及行进中张远 `questState=none` 头顶无 `?`、短发女 `短发女流民`、B04 终态零回归）全部销号；决策 #53 全部 6/6 硬门禁与 62/62 单测、`sync-ft-engine --check` 0 漂移、`gate` 0 违规（305 文件）、双模式×双视口 4 轮显存 `+0/+0`、`../FTEngine/` 零触碰全绿 PASS！
   2. **单口发布与向上回传**：执行全量发版前红线核查（0 商业二进制、0 嵌套 `.git`、`startGame.bat` 848B 纯 CRLF、`README.md` 与 `v0.2.5.0` 100% 同步）后单口 `git commit & push origin main`，同步更新中台 `Agent同步状态-废土中的正义.md`，并发送 `GOAL_SATISFIED` 自动向中台 `PM_Ops` 回传战报与待转中台建议清单。
+
+- **2026-12-11 23:59 | `ad_8cfe663b` 决策 #54 圆桌评审 `M-20261211-001`（`DESIGN-ENG-ARCH-2.0 v1.1`）双席并发验收闭环与单口归档推送**：
+  1. **验收 `T-GW-20261211-005`（`Dev_FeiTuGameWorld` · `90/100`）**：严格纯 `.md`（28 行）0 改码 0 触碰中台；完全同意 13 Domain + `R3A/R3B/R3C` 拆分，提出 `sync-ft-engine` 子域粒度同步、`core/IPhysicsQueryContract`、AI/input 3 项动作版接口校准，并补充 `v0.2.5.0` 实锤的 3 条上游脱节痛点（`ThreeSkyAndProbeAdapter` GLSL3/uniform/`evaluateAtPosition`、`BoxSceneFog.step` 命名+标准材质 Dither 注入器、`editor/` `customToolbarActions` 插槽与版本硬编码）。
+  2. **验收 `T-GW-20261211-006`（`QA_FeiTuGameWorld` · `90/100`）**：严格纯 `.md`（33 行）0 改码 0 触碰中台；有条件赞同立项并支持 `R3A/R3B/R3C` 拆分，冻结 `window.__ftProfiler.getSnapshot()` 6 组零 GC 强契约字段（含 `SP-28` 真实 DOM/1:1 像素）、5 组高危回归门禁（含 `WEBGL_lose_context` `+0/+0` 与 `drsScale=0.75` 不拉糊 HUD）及 Stage R4 无头 SwiftShader vs 真机 GPU 分口压测口径。
+  3. **单口归档推送与自动回传**：核验纯 `.md` 0 代码/0 二进制/0 触碰 `../FTEngine/`，单口 `git commit & push origin main`，更新中台同步档并发送 `GOAL_SATISFIED` 自动唤醒中台 `PM_Ops` 收敛圆桌！

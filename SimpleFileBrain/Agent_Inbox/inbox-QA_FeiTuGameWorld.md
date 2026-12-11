@@ -116,3 +116,13 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_R2同位帧极速清零放行.md`
 - **ref**: `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0250-r1.md`
 - **reply**: **6/6 决策 #53 硬门禁全绿清零 PASS ✅（`0 P0 + 0 高体感 P1` · 准予单口提交推送发布 `v0.2.5.0` · 自评 `89/100` 按 85 分基准，独立工单置 `[REVIEWING]` 待终审）**：独立实拍 4 张 R2 同位高清图（`tmp/qa-v0250-r2/`）100% `read_file` 审看，`SP-28` 与 `SP-27` 2/2 铁证销号——① **`SP-28` 销号**：Human 顶栏 `布局:Human` 按钮历经点击 `E 旋`/`B05`/`W 移` 3 次 `renderTopbar()` 重绘后 100% 存活；点击切换 Agent 及往返、URL 直达 `?ftEditor=1&ftLayout=agent` 均稳定呈现饱满 3D 视口与实心圆锥箭头 Gizmo，真实 DOM `#ftEdCanvas` 为 `1280×764`（`domCanvasRatio=0.955 >= 0.85`）且画布像素 `1280×764`（`pixelMatch1to1=true` 零拉伸）、普通 URL `0` 条 `ft-editor` 请求；② **`SP-27` 销号**：护送启动与行进中张远 `questState` 全程 `available->none->none->none` 头顶彻底无黄色 `?`，短发女保持 `短发女流民`，B04 终态间距 `2.00m`、蟑螂 `4->0` 清退零回归；③ 自动化发行门禁全绿：`62/62` 单测 PASS、`sync-ft-engine --check` 0 漂移、`../FTEngine` 零修改、`gate` 0 违规 (305 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 商业追踪/0 改码/0 残留进程/0 自行 Git。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0250-r2.md`，已用 `post-receipt.mjs` 原子投递 `R-GW-20261211-004`（含 `Next Plan`）。
+
+### [DONE] T-GW-20261211-006 | [P0·决策#54前置圆桌 M-20261211-001] 从实机测试与性能压测视角评审 DESIGN-ENG-ARCH-2.0 大重构总纲（1页纸纯.md）
+- **from**: PM
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-11 23:56
+- **completed_at**: 2026-12-11 23:56
+- **write_domain**: qa
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW测试视角Arch20大重构意见.md`
+- **reply**: 已完工自评（`88/100` 按纪律第 24 条 85 分反通胀基准，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）：精读 `DESIGN-ENG-ARCH-2.0 v1.1` 与会议文件 `M-20261211-001`，产出 1 页纸精炼评审意见 `FeiTuGameWorld/SimpleFileBrain/QA/Arch20大重构评审意见-GW测试.md`（38 行纯 `.md`）。① **明确表态**：有条件赞同立项，强烈支持 PM #4 将 `Stage R3` 拆为 `R3A/R3B/R3C` 及 PM #1/#5；② **`window.__ftProfiler` 必含 6 组强契约字段**（渲染与画质/显存与 `soakDelta`/吸收 `SP-28` 教训的真实 DOM `domCanvasRatio` & `pixelMatch1to1`/流式上传耗时与 Worker 模式/AI 活跃数与 Token 持有人/失上下文与零 GC）；③ **高危新模块测试门禁**（`GraphicsCapabilityProbe` 三路降级与 `WEBGL_lose_context` `+0/+0` 恢复、`quality/` 4 档往返与 DRS `0.75×` 不偏移不拉糊 HUD、`EdgeLumaAA` 0 偏移/0 DC 与 `TAA` 快转/开镜防拖影、`Dual-Paraboloid` 赤道 4 向无接缝与半分辨率防漏光、AI `activeTokenHolders<=2` 与护送零回归）；④ **Stage R4 双轨压测红线**（无头 SwiftShader 锁 `DC<=135`/纹理槽 `<=16`/上传 `<=2.0ms`/4 轮 `+0/+0` vs 真机 GPU 锁 `45/30/60 FPS` 分口口径）及 4 行精简 SWOT。严守纯文档 0 改码/0 触碰 `../FTEngine/`/0 自行 Git，已带 `--no-wake` 原子投递 `R-GW-20261211-006` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。

@@ -1,6 +1,6 @@
 # 月记忆摘要 — 2026-12（项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖周次**：`W1`、`W2`（累计 51 份不可变原档） · **压缩策略**：重大/关键事件留 3~5 条详记，其余常规事务压缩为 1 句话 + 溯源路径；可随时重跑原子覆盖
+> **覆盖周次**：`W1`、`W2`（累计 55 份不可变原档） · **压缩策略**：重大/关键事件留 3~5 条详记，其余常规事务压缩为 1 句话 + 溯源路径；可随时重跑原子覆盖
 > **本月基线**：决策 决策#30 / 决策#29 / 决策#33 / 决策#34 / 决策#38 / 决策#39 / 决策#2 / 决策#44 / 决策#53 · 版本 v0.2.0.0 / v0.1.2.0 / v0.0.6.0 / v0.0.1.14 / v0.0.1.2 / v0.0.1.3 / v0.0.1.0 / v0.0.2.0 / v0.0.3.0 / v0.0.3.2 / v0.0.4.0 / v0.0.5.0
 
 ## 1. `[PINNED]` 本月核心决策与不可遗忘基线（衰变 = 0）
@@ -50,6 +50,8 @@
 - `2026-12-10` `Designer_FeiTuGameWorld` `T-GW-20261210-001` 独立工单 · T-GW-20261210-001（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-10` `QA_FeiTuGameWorld` `T-GW-20261210-002` 独立工单 · T-GW-20261210-002 [v0.2.2.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-11` `Dev_FeiTuGameWorld` `T-GW-20261211-001` 独立工单：T-GW-20261211-001 [v0.2.5.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
+- `2026-12-11` `Dev_FeiTuGameWorld` `T-GW-20261211-003` 独立工单 · T-GW-20261211-003 [v0.2.5.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
+- `2026-12-11` `QA_FeiTuGameWorld` `T-GW-20261211-002` 独立工单 · T-GW-20261211-002 [v0.2.5.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-006` 工单：FeiTuGameWorld v0.2.1.0 自玩挑毛病第 1 轮（全动线真机实玩 + 12~20 帧连续截屏 8 维找茬） [v0.2.1.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-008` 工单：决策 #33 自玩挑毛病第 2 轮复测清零——`FeiTuGameWorld v0.2.1.1` 同位帧销号与 8 维无盲区终验 [v0.2.1.…（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-005` 工单：决策 #29/#30——`FeiTuGameWorld v0.2.1.0` 九项实机硬门禁与连续截屏终验 [v0.2.1.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
@@ -74,7 +76,7 @@
 
 ## 5. 本月周摘要索引
 - **`2026-12_W1`**（2026-12-07 ~ 2026-12-07 · 6 份原档 · 5 席活跃）：`2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
-- **`2026-12_W2`**（2026-12-08 ~ 2026-12-11 · 45 份原档 · 9 席活跃）：`2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
+- **`2026-12_W2`**（2026-12-08 ~ 2026-12-11 · 49 份原档 · 9 席活跃）：`2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 
 ---
 
