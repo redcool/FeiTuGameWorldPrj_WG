@@ -349,7 +349,7 @@ window.__FEITU_DEBUG__ = {
   isDevEditorMounted: () => Boolean(devEditorHandle?.isMounted?.()),
   getStateSummary() {
     return {
-      version: '0.2.4.0',
+      version: '0.2.5.0',
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,

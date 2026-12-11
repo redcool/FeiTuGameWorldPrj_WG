@@ -103,15 +103,13 @@ const editorSaveEndpointScript = path.join(
   'EditorSaveEndpoint.js'
 );
 if (fs.existsSync(editorSaveEndpointScript)) {
-  const { createEditorSaveHandler } = await import(pathToFileURL(editorSaveEndpointScript).href);
+  const { createEditorSaveHandler, DEFAULT_EDITOR_SAVE_PREFIXES } = await import(
+    pathToFileURL(editorSaveEndpointScript).href
+  );
   handleEditorSaveEndpoint = createEditorSaveHandler({
     rootDirectory: projectRoot,
     enableEditorSave,
-    allowedPrefixes: [
-      'content/data/prefabs/',
-      'content/data/scenes/',
-      'content/data/stories/',
-    ],
+    allowedPrefixes: DEFAULT_EDITOR_SAVE_PREFIXES,
   });
 }
 

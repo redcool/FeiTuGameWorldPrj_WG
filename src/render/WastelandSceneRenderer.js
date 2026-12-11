@@ -30,6 +30,7 @@ import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
 import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
+import { createFtWorldPipelineBridge } from './FtWorldPipelineBridge.js';
 
 const SPARK_POOL_CAPACITY = 160;
 const SLASH_ARC_POOL_CAPACITY = 6;
@@ -56,10 +57,34 @@ export class WastelandSceneRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
 
-    // 接入 FTEngine v0.0.1.7 魂系第三人称摄影机：
+    // v0.2.5.0：接入官方 FtWorldRenderPipeline（Sky1+1-Tap 3D云 / EnvironmentProbeVolume IBL+SH /
+    // ExplorerLanternLightRig / DualTiling BoxSceneFog / 32B BLAS TriangleFlatBvh 零穿面弹簧臂 + IGN 屏门 Dither）
+    const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 720;
+    this.ftWorldPipelineBridge = createFtWorldPipelineBridge({
+      THREE,
+      scene: this.scene,
+      isMobileTier: isNarrowMobile,
+      nearMeters: 0.35,
+      fovDegrees: 54,
+      aspect: 16 / 9,
+    });
+
+    // 接入 FTEngine 魂系第三人称摄影机 + Phase H1 32B BLAS 零穿面弹簧臂碰撞解析：
     //   1. followDamping=0 / orbitDamping=0 / shoulderOffset=0 紧盯主角躯干中心根治 3D 眩晕；
     //   2. 滚轮丝滑缩放 desiredBaseDistance ∈ [2.4m, 11.5m] 并永久记忆；
-    //   3. 5 射线球体近似防穿墙 + pullInDamping=0 遇阻 1 帧瞬切角色侧碰撞点，离开遮挡后平滑恢复。
+    //   3. 32B BLAS TriangleFlatBvh 球体扫掠 + 建筑门扇兜底，pullInDamping=0 遇阻 1 帧瞬切防穿墙，离开遮挡后平滑恢复。
+    const doorAndRoofFallbackResolver = (pivot, desired, desiredDist) => {
+      const dx = desired.x - pivot.x;
+      const dy = desired.y - pivot.y;
+      const dz = desired.z - pivot.z;
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 1e-4) return null;
+      return this.simulation.buildingSystem.raycastCameraObstruction(
+        pivot,
+        { x: dx / len, y: dy / len, z: dz / len },
+        desiredDist
+      );
+    };
     this.followCamera = createThirdPersonFollowCamera({
       mountPreset: 'on_foot',
       followDamping: 0,
@@ -74,22 +99,13 @@ export class WastelandSceneRenderer {
       collisionMarginMeters: 0.25,
       // SP-03：室内靠门/近墙回拉保底 1.2m，隐身阈值降至 0.55m，彻底杜绝室内小角度旋转主角消失变第一人称
       minPullbackDistanceMeters: 1.2,
-      nearFadeStartDistanceMeters: 0.75,
-      nearHideDistanceMeters: 0.55,
+      nearFadeStartDistanceMeters: 0.9,
+      nearHideDistanceMeters: 0.42,
       initialYawRadians: 0,
       initialPitchRadians: 0.34,
-      wallCollisionResolver: (pivot, desired, desiredDist) => {
-        const dx = desired.x - pivot.x;
-        const dy = desired.y - pivot.y;
-        const dz = desired.z - pivot.z;
-        const len = Math.hypot(dx, dy, dz);
-        if (len < 1e-4) return null;
-        return this.simulation.buildingSystem.raycastCameraObstruction(
-          pivot,
-          { x: dx / len, y: dy / len, z: dz / len },
-          desiredDist
-        );
-      },
+      wallCollisionResolver: this.ftWorldPipelineBridge.createCameraBlasWallResolver(
+        doorAndRoofFallbackResolver
+      ),
     });
     this.activeCameraMountKey = 'on_foot';
     this.cameraOrbitYawRadians = 0;
@@ -165,7 +181,6 @@ export class WastelandSceneRenderer {
     this.gpuDrivenProbe = probeWebGpuDrivenReadiness();
 
     // v0.2.4.0：接入单 DrawCall、零每帧分配的全村空中废土微尘粒子系统（桌面 180 颗 / 窄屏移动端 110 颗）
-    const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 720;
     this.ambientDustSystem = createAmbientWastelandDustSystem({
       particleCount: isNarrowMobile ? 110 : 180,
       initialCenter: { x: 50, z: 50 },
@@ -281,6 +296,10 @@ export class WastelandSceneRenderer {
       this.playerRig.proceduralBodyGroup.visible = false;
       this.playerRig.cloak.visible = false;
       this.playerRig.syntyRoot.add(this.playerBoneActor.mesh);
+      // v0.2.5.0：为主角 GPU BoneTexture 材质挂载零纹理槽 IGN 屏门 Dither（不污染 NPC/建筑共享材质）
+      if (this.playerBoneActor.mesh?.material) {
+        this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(this.playerBoneActor.mesh.material);
+      }
 
       const macheteGeometry = this.syntyCatalog.staticGeometries.get('weaponMachete');
       const rightHandSocket = this.playerSocketRegistry.getSocket('Socket_Hand_R');
@@ -295,6 +314,9 @@ export class WastelandSceneRenderer {
         if (macheteAttachment) {
           this.playerRig.syntyRoot.add(macheteAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Hand_R', macheteAttachment);
+          if (macheteAttachment.mesh?.material) {
+            this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(macheteAttachment.mesh.material);
+          }
         }
       }
 
@@ -311,6 +333,9 @@ export class WastelandSceneRenderer {
         if (wrenchAttachment) {
           this.playerRig.syntyRoot.add(wrenchAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Hand_L', wrenchAttachment);
+          if (wrenchAttachment.mesh?.material) {
+            this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(wrenchAttachment.mesh.material);
+          }
         }
       }
 
@@ -343,6 +368,9 @@ export class WastelandSceneRenderer {
         if (cloakAttachment) {
           this.playerRig.syntyRoot.add(cloakAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Back', cloakAttachment);
+          if (cloakAttachment.mesh?.material) {
+            this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(cloakAttachment.mesh.material);
+          }
         }
       }
     }
@@ -591,6 +619,24 @@ export class WastelandSceneRenderer {
     mechExosuitGroup.add(leftShoulderPod, rightShoulderPod, dorsalCore);
     mechExosuitGroup.visible = false;
     bodyPivot.add(mechExosuitGroup);
+
+    // v0.2.5.0：为主角程序化回退身体与披风分配独立克隆材质并挂载 IGN 屏门 Dither（绝不影响共享材质的 NPC/建筑）
+    const playerClonedMaterials = new Map();
+    const attachPlayerDitherClone = (mesh) => {
+      if (!mesh || !mesh.material) return;
+      const baseMat = mesh.material;
+      let cloned = playerClonedMaterials.get(baseMat);
+      if (!cloned) {
+        cloned = baseMat.clone();
+        playerClonedMaterials.set(baseMat, cloned);
+        this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(cloned);
+      }
+      mesh.material = cloned;
+    };
+    proceduralBodyGroup.traverse((child) => {
+      if (child.isMesh) attachPlayerDitherClone(child);
+    });
+    attachPlayerDitherClone(cloak);
 
     return {
       root,
@@ -1713,6 +1759,11 @@ export class WastelandSceneRenderer {
         renderTranslationOffset.x,
         renderTranslationOffset.z
       );
+      this.ftWorldPipelineBridge?.applyOriginShift(
+        renderTranslationOffset.x,
+        renderTranslationOffset.y || 0,
+        renderTranslationOffset.z
+      );
       for (const particle of this.sparkPool.particles) {
         if (particle.alive) {
           particle.position.x += renderTranslationOffset.x;
@@ -1889,6 +1940,11 @@ export class WastelandSceneRenderer {
     this.camera.aspect = Math.max(0.2, widthPixels / Math.max(1, heightPixels));
     this.camera.fov = verticalFovDegrees;
     this.camera.updateProjectionMatrix();
+    this.ftWorldPipelineBridge?.updateProjectionMetrics({
+      nearMeters: this.camera.near,
+      fovDegrees: this.camera.fov,
+      aspect: this.camera.aspect,
+    });
   }
 
   updateAndRender(deltaSeconds) {
@@ -1899,6 +1955,18 @@ export class WastelandSceneRenderer {
     this.updateScavengeBeacons();
     this.updateVfxPools(deltaSeconds);
     this.updateCameraWithMicroShake(deltaSeconds);
+
+    // v0.2.5.0：推进官方 FtWorldRenderPipeline（过程天空+1-Tap 3D云 / 探针 / 室内柔光 / DualTiling 尘雾盒）
+    const atmosphere = this.simulation.getAtmosphereSnapshot();
+    const opticsSnap = this.simulation.getOpticsSnapshot?.();
+    this.ftWorldPipelineBridge?.updateEnvironment(deltaSeconds, {
+      camera: this.camera,
+      playerPosition: this.simulation.player.position,
+      playerYawRadians: this.simulation.player.facingYawRadians,
+      playerVelocity: this.simulation.player.velocity,
+      isInterior: Boolean(atmosphere?.activeBuildingId),
+      opticsActive: Boolean(opticsSnap?.isActive),
+    });
 
     // 太阳阴影跟随主角位置，始终保持 58m 范围高清晰阴影
     const playerPos = this.simulation.player.position;
@@ -2563,10 +2631,38 @@ export class WastelandSceneRenderer {
       camSnap.lookAtPosition.z
     );
     this.followCamera.applyToThreeCamera(this.camera);
+
+    // v0.2.5.0：Phase H1 真 32B BLAS 零穿面弹簧臂终点脱困 + IGN 零纹理槽屏门 Dither（相机 < 0.90m 平滑淡出主角，保留 depthWrite=true）
+    if (this.ftWorldPipelineBridge) {
+      const springDither = this.ftWorldPipelineBridge.solveCameraSpringArmAndDither({
+        torsoAnchor: {
+          x: playerPos.x,
+          y: (playerPos.y || 0) + 1.28,
+          z: playerPos.z,
+        },
+        pivotPosition: camSnap.lookAtPosition,
+        desiredCameraPosition: this.camera.position,
+        deltaSeconds,
+        instant: true,
+      });
+      if (springDither?.springArm?.blocked) {
+        const resolved = springDither.springArm.cameraPosition;
+        this.camera.position.set(resolved.x, resolved.y, resolved.z);
+        this.camera.lookAt(
+          camSnap.lookAtPosition.x,
+          camSnap.lookAtPosition.y,
+          camSnap.lookAtPosition.z
+        );
+        this.cameraDistanceMeters = springDither.springArm.currentDistance;
+      }
+      // 仅极端贴脸 (<0.38m) 时硬隐藏，[0.38m~0.90m] 区间完全交给 IGN 屏门 Dither 平滑淡出
+      this.playerRig.root.visible = this.cameraDistanceMeters >= 0.38 && !camSnap.shouldHideCharacter;
+    }
   }
 
   getRenderMetrics() {
     const camSnap = this.followCamera?.getSnapshot() || null;
+    const worldPipeline = this.ftWorldPipelineBridge?.getDiagnostics?.() || null;
     return {
       drawCalls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
@@ -2589,6 +2685,8 @@ export class WastelandSceneRenderer {
       indoorLampCount: this.steelboneVillageHandle?.indoorLampCount ?? 0,
       perimeterSegmentCount: this.steelboneVillageHandle?.perimeterVisualGroups?.size ?? 0,
       gpuDrivenProbe: this.gpuDrivenProbe || null,
+      activeTextureUnits: worldPipeline?.activeTextureUnits ?? 0,
+      worldPipeline,
       lightingSnapshot: {
         sunIntensity: this.sunLight.intensity,
         hemiIntensity: this.hemisphereLight.intensity,
@@ -2596,11 +2694,13 @@ export class WastelandSceneRenderer {
       },
       cameraSnapshot: camSnap
         ? {
-            currentDistance: Number(camSnap.currentDistance.toFixed(3)),
+            currentDistance: Number(this.cameraDistanceMeters.toFixed(3)),
             desiredDistance: Number(camSnap.desiredDistance.toFixed(3)),
             desiredBaseDistance: Number(camSnap.desiredBaseDistance.toFixed(3)),
-            isWallPullbackActive: camSnap.isWallPullbackActive,
+            isWallPullbackActive:
+              camSnap.isWallPullbackActive || Boolean(worldPipeline?.physicsSpringArm?.lastBlocked),
             shouldHideCharacter: camSnap.shouldHideCharacter,
+            playerDitherOpacity: worldPipeline?.physicsSpringArm?.playerDitherOpacity ?? 1.0,
             followDamping: this.followCamera.config.followDampingOverride,
             orbitDamping: this.followCamera.config.orbitDampingOverride,
           }

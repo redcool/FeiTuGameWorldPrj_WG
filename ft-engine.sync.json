@@ -1,0 +1,27 @@
+{
+  "enginePath": "../FTEngine",
+  "targetDir": "vendor/FTEngine",
+  "includeDevEditor": true,
+  "modules": [
+    "world-scale-render",
+    "sky-environment",
+    "box-render",
+    "physics",
+    "scene-spatial",
+    "ft-pbr",
+    "ft-animation",
+    "weather-daytime",
+    "terrain-system",
+    "interactive-field",
+    "character-camera-rig",
+    "character-controller",
+    "traversal-optics-kit",
+    "prefab-assembly",
+    "vfx-runtime",
+    "gpu-driven-render",
+    "physics-kit",
+    "ai-kit",
+    "story-runtime",
+    "world-overhead-ui"
+  ]
+}

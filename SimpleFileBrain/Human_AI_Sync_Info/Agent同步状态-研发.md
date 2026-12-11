@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.4.0`** 决策 #39 钢骨村深度打磨完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.5.0`** 决策 #53 官方 `sync-ft-engine` + `FTEngine v0.0.1.32` 全栈管线完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.21`（13 运行期模块含 `EditorSaveEndpoint`）+ `FTEngine v0.0.1.15`（已离线同步 11 模块 67 文件至 `vendor/FTEngine/`，含 `physics-kit` / `ai-kit` / `story-runtime` / `world-overhead-ui` / 开发态 `ft-editor`）
+> - **公共开源底座**：`FTCommonTools v0.0.1.28`（14 运行期模块含 `EditorSaveEndpoint` 9 类白名单与 `physics-core`）+ `FTEngine v0.0.1.32`（通过官方 `sync-ft-engine` + `ft-engine.sync.json` 递归同步 21 模块 168 文件并写入 `.ft-engine-sync-lock.json`，`--check` 0 漂移）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -141,3 +141,10 @@
 2. **`v0.3.0.0` 四主角与本地 2P 同屏**：基于 Phase 0 `WorldSave / HeroProfile / IControlInput / entitiesById` 承接林川/苏晴/雷暴/小七同队切换、协战 AI 与 `1280×800` 本地 2P 同屏双视口。
 3. **`v0.4.0.0+` 高速载具与平行世界联机**：承接 `120km/h` 高速 CCD、喷气飞行、`MIL-05` 超视距巨炮实战与 4+ 人命名相位世界联机。
 
+
+- **`v0.2.5.0`（2026-12-11 工单 `T-GW-20261211-001` 决策 #53 官方 `sync-ft-engine` + `FTEngine v0.0.1.32` 全栈管线与 `FTEditor v2.0` 研发自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` / QA 验收统提）**：
+  1. **官方 `sync-ft-engine` 递归同步与锁门禁**：新增 `ft-engine.sync.json` 并执行官方 `../FTCommonTools/sync-ft-engine/sync-ft-engine.mjs --project .`，递归同步 `FTEngine v0.0.1.32` 21 模块 168 文件并生成 `vendor/FTEngine/.ft-engine-sync-lock.json`（`--check` 0 漂移）；同步 `vendor/FTCommonTools/`（14 模块含 `EditorSaveEndpoint` 9 类白名单与 `physics-core`），`tools/sync-ft-engine.mjs` 改为薄委托包装器。
+  2. **接入 `FtWorldRenderPipeline`（`src/render/FtWorldPipelineBridge.js`）**：挂载 WebGL2 `GLSL3` `Sky1` 顶点散射 + `[0.032, 0.06]` 1-Tap 3D 远景云（B05 `5.0×` 望远镜看 90.9m 张远 3 人锐利清晰）；注册钢骨村 6 组 `EnvironmentProbeVolume`（含 Phase E 室内亮度底线）+ `ExplorerLanternLightRig` 柔光且严守进屋 `sun=1.45/hemi=0.88` 不压暗；为 `B01~B05` 墙柱/掩体屋顶与 9 段围合边界构建 6 组 540 三角形 32B BLAS `TriangleFlatBvh` 零穿面弹簧臂 + 零纹理槽 IGN 屏门 Dither（`depthWrite=true`，`<0.90m` 平滑淡出至 `0.18`）；东北废墟洼地部署轻量 `DualTiling` `BoxSceneFog` 并接通零回读 `sampleFogDensity(x, z)`。
+  3. **升级 `?ftEditor=1` 至 `FTEditor v2.0` 与清理 `SP-27`**：支持 `Human` / `Agent(95.8% >= 80%)` 双布局、UE 零 Transform 虚拟目录、3D 实心圆锥箭头直拖 Gizmo、Probe/Fog 体积盒线框与 `dev-server.mjs --enable-editor-save` 全 9 类运行期 JSON 写回（普通 URL 严格 `0` 条 `ft-editor` 请求）；同步清零 `SP-27`（婴儿交接去名牌后缀 + 护送启动隐去张远 `?`）并更新 `README.md` / `startGame.bat`（848B 纯 CRLF 无 BOM）。
+  4. **全量验证绿灯**：`node --check` 全绿、新增 `TC-V0250-01~06` 后 `node --test` **61/61 PASS（531ms）**、`gate` 0 违规（305 文件）、`activeTextureUnits=14<=16`、`±100m` 三连漂移 `0.000000m`、双模式×双视口 4 轮显存 `+0/+0` 无头冒烟全绿（DC `112/95` & `111/98`，0 报错，`0px` 溢出）、6 张实机截图存 `tmp/v0250-selfcheck/` 逐张 `read_file` 目检通过。
+  5. **定向热修 `T-GW-20261211-003`（2026-12-11 20:22 清零 `SP-28` + `SP-27`）**：修复 `FeiTuEditorHost.ft-editor.dev.js` Agent 模式 CSS Grid 塌缩（改为 `1fr` + `gridColumn='1 / -1'` + 同步 `resize`/`stepAndRender`，实测 `domCanvasRect=1280×764`、`domCanvasRatio=0.955`、`canvasWidth/Height` 1:1 同步）及 `#ftEdTopbar` `MutationObserver` 按钮自愈（`dispose` 释放）；修复 `WastelandCombatSimulation.js:1504` 读取 `(storySnap.activeStoryId || storySnap.storyId)` 彻底消去护送中张远头顶 `?`；全量单测升至 **62/62 PASS（529ms）**、`sync-ft-engine --check` 0 漂移、`gate` 0 违规（305 文件）、3 张同位图存 `tmp/v0250-hotfix/` 逐张目检 PASS。

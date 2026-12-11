@@ -1,0 +1,1034 @@
+{
+  "schemaVersion": 1,
+  "engineVersion": "0.0.1.32",
+  "requestedModules": [
+    "world-scale-render",
+    "sky-environment",
+    "box-render",
+    "physics",
+    "scene-spatial",
+    "ft-pbr",
+    "ft-animation",
+    "weather-daytime",
+    "terrain-system",
+    "interactive-field",
+    "character-camera-rig",
+    "character-controller",
+    "traversal-optics-kit",
+    "prefab-assembly",
+    "vfx-runtime",
+    "gpu-driven-render",
+    "physics-kit",
+    "ai-kit",
+    "story-runtime",
+    "world-overhead-ui",
+    "ft-editor"
+  ],
+  "autoAddedModules": [],
+  "syncedModules": [
+    "character-camera-rig",
+    "ft-animation",
+    "interactive-field",
+    "box-render",
+    "prefab-assembly",
+    "scene-spatial",
+    "physics",
+    "physics-kit",
+    "sky-environment",
+    "traversal-optics-kit",
+    "ai-kit",
+    "character-controller",
+    "story-runtime",
+    "terrain-system",
+    "gpu-driven-render",
+    "vfx-runtime",
+    "ft-pbr",
+    "world-overhead-ui",
+    "ft-editor",
+    "weather-daytime",
+    "world-scale-render"
+  ],
+  "dependencyEdges": [
+    {
+      "from": "ai-kit",
+      "to": "traversal-optics-kit"
+    },
+    {
+      "from": "box-render",
+      "to": "interactive-field"
+    },
+    {
+      "from": "character-controller",
+      "to": "traversal-optics-kit"
+    },
+    {
+      "from": "ft-editor",
+      "to": "ai-kit"
+    },
+    {
+      "from": "ft-editor",
+      "to": "box-render"
+    },
+    {
+      "from": "ft-editor",
+      "to": "ft-animation"
+    },
+    {
+      "from": "ft-editor",
+      "to": "ft-pbr"
+    },
+    {
+      "from": "ft-editor",
+      "to": "physics"
+    },
+    {
+      "from": "ft-editor",
+      "to": "prefab-assembly"
+    },
+    {
+      "from": "ft-editor",
+      "to": "sky-environment"
+    },
+    {
+      "from": "ft-editor",
+      "to": "story-runtime"
+    },
+    {
+      "from": "ft-editor",
+      "to": "vfx-runtime"
+    },
+    {
+      "from": "ft-editor",
+      "to": "weather-daytime"
+    },
+    {
+      "from": "ft-pbr",
+      "to": "box-render"
+    },
+    {
+      "from": "ft-pbr",
+      "to": "vfx-runtime"
+    },
+    {
+      "from": "gpu-driven-render",
+      "to": "scene-spatial"
+    },
+    {
+      "from": "gpu-driven-render",
+      "to": "terrain-system"
+    },
+    {
+      "from": "physics",
+      "to": "box-render"
+    },
+    {
+      "from": "physics",
+      "to": "scene-spatial"
+    },
+    {
+      "from": "physics-kit",
+      "to": "physics"
+    },
+    {
+      "from": "story-runtime",
+      "to": "ai-kit"
+    },
+    {
+      "from": "terrain-system",
+      "to": "ai-kit"
+    },
+    {
+      "from": "terrain-system",
+      "to": "interactive-field"
+    },
+    {
+      "from": "terrain-system",
+      "to": "scene-spatial"
+    },
+    {
+      "from": "weather-daytime",
+      "to": "ft-animation"
+    },
+    {
+      "from": "weather-daytime",
+      "to": "world-scale-render"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "box-render"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "character-camera-rig"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "ft-pbr"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "physics"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "scene-spatial"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "sky-environment"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "terrain-system"
+    },
+    {
+      "from": "world-scale-render",
+      "to": "weather-daytime"
+    }
+  ],
+  "includeDevEditor": true,
+  "fileCount": 168,
+  "contentSha256": "6f2e156e188bd56bce90540b76a54cfa904f745997ecab48136742f643ce6890",
+  "files": [
+    {
+      "path": "ai-kit/BehaviorTreeAndFsm.js",
+      "sha256": "5438a5462a989b198d0c3dc9ea1d290ce8220dd3cfbfdadf06d77c4d70385c14",
+      "bytes": 11161
+    },
+    {
+      "path": "ai-kit/GridAStarAndFlowField.js",
+      "sha256": "e5188590efc36cb577b6cf373bda10213ca35c03a11cb3f095f260ee94688c05",
+      "bytes": 17946
+    },
+    {
+      "path": "ai-kit/HierarchicalFlowField.js",
+      "sha256": "b4d5fd023f9256de3d7c10133506d2dcaac3339ef3a67dd99fe1065c3acdc1ae",
+      "bytes": 63602
+    },
+    {
+      "path": "ai-kit/index.js",
+      "sha256": "9156bbf805d8abd4cafd2716f93b0795dba5dc4eccf728bd9607befe5ec2cb05",
+      "bytes": 306
+    },
+    {
+      "path": "ai-kit/README.md",
+      "sha256": "8783d8ba51f3617f40ac0efb2150ae81e62d66c91422de9d949e8d2b14cebfe3",
+      "bytes": 1313
+    },
+    {
+      "path": "ai-kit/SquadCompanionAi.js",
+      "sha256": "35971097ea47f61b0e689ba35af42f7f4198f04ef68e633921ca847492c0878a",
+      "bytes": 15844
+    },
+    {
+      "path": "box-render/BoxDecal.js",
+      "sha256": "6c36b4a44c2bd8050467ac8e04e3a6fefd989f327b722b77b85408b5251b309f",
+      "bytes": 9427
+    },
+    {
+      "path": "box-render/BoxRenderContracts.js",
+      "sha256": "80bb96c27567cf4bb522cd20061ab89d07d1f7c56c73975646dcad1bf0aead6b",
+      "bytes": 24096
+    },
+    {
+      "path": "box-render/BoxRenderShaders.js",
+      "sha256": "c95028448a8b9aef04c4ae3e4cefd12941a76c8de23baa97c66b2244460c2e89",
+      "bytes": 27265
+    },
+    {
+      "path": "box-render/BoxSceneFog.js",
+      "sha256": "3bd18f103886dd36f100c41acf5dd572b7e029991299b1b289871c917455247e",
+      "bytes": 34220
+    },
+    {
+      "path": "box-render/index.js",
+      "sha256": "2de54c0e9970ab852a6bcae2f7618c3a6c07e368bfbcd02869b6e37591a8e55f",
+      "bytes": 351
+    },
+    {
+      "path": "box-render/ProxyVolumeBase.js",
+      "sha256": "c636bd2276483d9a38aa19fc3e9e6ccddcc6680a82100d30c358fdaa1f271a1d",
+      "bytes": 16347
+    },
+    {
+      "path": "box-render/Readme.md",
+      "sha256": "3c91a4c6c1c8345b1078ef85a5cb9d64e7f31637b57c4224fc1a7782aabae22b",
+      "bytes": 2973
+    },
+    {
+      "path": "box-render/ThreeBoxRenderAdapter.js",
+      "sha256": "05a08120dc644918fc5f294abbbd6775922d22263ff8b75b7245357b0f292672",
+      "bytes": 21916
+    },
+    {
+      "path": "character-camera-rig/BipedalMechAnimator.js",
+      "sha256": "854c87a08ab529a864cac3d42ebe5f8c8ef3dfb802142373b1fc6b6b03d5f82f",
+      "bytes": 58106
+    },
+    {
+      "path": "character-camera-rig/ExplorerLanternLightRig.js",
+      "sha256": "1f9b1c2ebd8131dc6794907736234f2669d6d6ed7e575044d2e43aef9ab7b79d",
+      "bytes": 11142
+    },
+    {
+      "path": "character-camera-rig/HumanoidAnimationClipPlayer.js",
+      "sha256": "6dd2289972775694ba512f76131eaa03fa5ff48d470924c608e713131845506a",
+      "bytes": 28324
+    },
+    {
+      "path": "character-camera-rig/index.js",
+      "sha256": "c24eddf97f3ef86cd9ddd7ad9ec42c7a478308db2f1abcb93b5fc867344f68c1",
+      "bytes": 346
+    },
+    {
+      "path": "character-camera-rig/README.md",
+      "sha256": "aabfcded08056fb9882184a83ba9d62556a5bc0e09c570ccefa4d1cf2a435e61",
+      "bytes": 3567
+    },
+    {
+      "path": "character-camera-rig/SkinnedModelCloner.js",
+      "sha256": "41d88322416abe7ff6b60b6abbdf46bf0e85f0209cecf86da0d98dbacdd85f90",
+      "bytes": 12864
+    },
+    {
+      "path": "character-camera-rig/ThirdPersonFollowCamera.js",
+      "sha256": "af9d3d59ec7610fcf1b27711bfb6d070e082b24e556c48603390cb4599dff80c",
+      "bytes": 46251
+    },
+    {
+      "path": "character-camera-rig/WalkableSurfaceResolver.js",
+      "sha256": "7b1b6bcf8d0f5a28fca828816c1561e8c1d5f2bef3dc3650f8c164611140f8d5",
+      "bytes": 30216
+    },
+    {
+      "path": "character-controller/CharacterGroundingAndSockets.js",
+      "sha256": "e473f0fb9b0513e8339f974eb78d1c2b7a43540fcc17898cd0e53bf8d3c6fa25",
+      "bytes": 11495
+    },
+    {
+      "path": "character-controller/index.js",
+      "sha256": "f539babc8d5f3948d903c0b9200e5b9bbfca744b48a4fba5a30899e6025e5265",
+      "bytes": 213
+    },
+    {
+      "path": "character-controller/README.md",
+      "sha256": "40bb93d18241ff92c1eb1feb58e4768e681bdb54c021f48e5561150702b166c2",
+      "bytes": 1868
+    },
+    {
+      "path": "character-controller/RollVelocityCurve.js",
+      "sha256": "4784458de750a2cb307acd226099f1f48a5e301e553957659ba2ebc32e5b03a2",
+      "bytes": 6941
+    },
+    {
+      "path": "character-controller/SoulsCharacterController.js",
+      "sha256": "e7449cc1abf49a98e84969c1871b5744e8c2dc85e2c3786c7f5b16128d8a8ea8",
+      "bytes": 46397
+    },
+    {
+      "path": "ft-animation/FtAnimationClip.js",
+      "sha256": "4a05b5a3ad5208474ecbf0e7dd4ada1543db2a70f1fda1033b47be9b332ff0f9",
+      "bytes": 10247
+    },
+    {
+      "path": "ft-animation/FtAnimationEvaluator.js",
+      "sha256": "c5af9c0240f1a07077eda392d5aa41bc7a6d20ccd5d4662c4aa00ee3987f6157",
+      "bytes": 7221
+    },
+    {
+      "path": "ft-animation/FtAnimationPlayer.js",
+      "sha256": "20551fdf7cb63fdd719badb6fd161a626537a6376a6dc960dc66a6d2dfea9467",
+      "bytes": 9381
+    },
+    {
+      "path": "ft-animation/index.js",
+      "sha256": "8bd78a36f816f0546ae52ff474449e9da056d6921f86b655451644caf8fda08a",
+      "bytes": 273
+    },
+    {
+      "path": "ft-animation/README.md",
+      "sha256": "06682b297381813eb5086707f1ae5f49423fb5fa730e852ff8a7aef571c3e7f5",
+      "bytes": 884
+    },
+    {
+      "path": "ft-editor/AiNavAndFlowFieldPanel.js",
+      "sha256": "46f2fd338c42a5d8dc93930906b811c0670fae98dd8cb12223b1d66f24131e98",
+      "bytes": 16977
+    },
+    {
+      "path": "ft-editor/AnimationTimelinePanel.js",
+      "sha256": "e9a7f06edea8b356f4ce1be618081833d2ca4f8c43e1c605b4d831afbcb7a4ec",
+      "bytes": 12456
+    },
+    {
+      "path": "ft-editor/AudioInlineInspectorPanel.js",
+      "sha256": "dafb37f818777d826e89254d1bf16983df1611d154db29f1aa16aed6e34ed6c9",
+      "bytes": 10467
+    },
+    {
+      "path": "ft-editor/CharacterAnimClipPanel.js",
+      "sha256": "fed7bb9c3c8678c70c7d2999b70956306a3cca236160c9467d9b1affe26d3aa2",
+      "bytes": 10880
+    },
+    {
+      "path": "ft-editor/DayTimeEditorPanel.js",
+      "sha256": "9b7f910a5826ff79a052508b21fb2c8625661ebef822f77fd7bf75d66846ab36",
+      "bytes": 8732
+    },
+    {
+      "path": "ft-editor/EditorCameraMath.js",
+      "sha256": "2b456e07eee646376bc660b85c301a606988a6810230951dd868b8c18493c91f",
+      "bytes": 12627
+    },
+    {
+      "path": "ft-editor/EditorCommandStack.js",
+      "sha256": "b96b40adaf2a9e350df09f20ffcedd5e3c3b1abd017e253029b20aa145b6bbcf",
+      "bytes": 6818
+    },
+    {
+      "path": "ft-editor/EditorLayoutManager.js",
+      "sha256": "65ec8e233acd34bdb5d6a733ae72f9c060637bf40a002d3bce1a64fefe314546",
+      "bytes": 9836
+    },
+    {
+      "path": "ft-editor/EditorSaveBridge.js",
+      "sha256": "04a1ebf6e54703802e58cd671f8c72167b518fe0a4dc6b43f497276758b23b11",
+      "bytes": 6838
+    },
+    {
+      "path": "ft-editor/FolderOutlinerState.js",
+      "sha256": "54978f39c6bf55a055f5d46d921f3a2fe00a14c66a3fbdff663e7ed94eea96b6",
+      "bytes": 11409
+    },
+    {
+      "path": "ft-editor/FtEditorCommandBridge.js",
+      "sha256": "0f03e0f3f313df4d7fea8eb48b3dfdfe876e258e674fe00d7e77e47efa8aa278",
+      "bytes": 23250
+    },
+    {
+      "path": "ft-editor/FtEditorViewportController.js",
+      "sha256": "9cb496fe1b1b6fa60c9449796499f8aa25e6d81191cc5ed6636e924d425e72cd",
+      "bytes": 54862
+    },
+    {
+      "path": "ft-editor/FtEditorWorkbench.js",
+      "sha256": "868cfd48f88a22ca19511ada64f583182bb444a4cceaf218d78ec9c3d138c872",
+      "bytes": 57911
+    },
+    {
+      "path": "ft-editor/GizmoAxisPicker.js",
+      "sha256": "6db7f7755bc1c01ac406b21e62cc3e8126c9c7ce74b8555d6d0b4e8b8a45d5e8",
+      "bytes": 18555
+    },
+    {
+      "path": "ft-editor/index.js",
+      "sha256": "0d7ad29faf1304c7f83d07988a1d2a90e46440c1e8ba3bc25f977a9911f4012a",
+      "bytes": 1191
+    },
+    {
+      "path": "ft-editor/InspectorContextRegistry.js",
+      "sha256": "cc083cbf5398a8b27449f8c10771b9129081249721bdd2a0c93bea523259a29f",
+      "bytes": 5875
+    },
+    {
+      "path": "ft-editor/mountFtEditorIfDev.js",
+      "sha256": "9e4a3eea7b392e5f03fa147d39f1b00e11ab908f39e57e78efdb4e4c45e10f3c",
+      "bytes": 4694
+    },
+    {
+      "path": "ft-editor/MultiSceneWorldManager.js",
+      "sha256": "834bee22ac696f319bc2d6e016c91545530b8885bde0c76e396b44f1e0296b6b",
+      "bytes": 11866
+    },
+    {
+      "path": "ft-editor/PhysicsDebugOverlayPanel.js",
+      "sha256": "27e4751a4be8c61c90f4a935a5057e42cedd28b712ae2412149f8e48a4fd8680",
+      "bytes": 2456
+    },
+    {
+      "path": "ft-editor/PlayModeSessionManager.js",
+      "sha256": "1e82a449f8b24a06d88c637e14178beee148b2f197e5793fdecd70d717e06a95",
+      "bytes": 5096
+    },
+    {
+      "path": "ft-editor/PrefabStageState.js",
+      "sha256": "22c378ec9585a097ba5628e5ab41a31a614605099bbce7dfd89b2c8202192d68",
+      "bytes": 9456
+    },
+    {
+      "path": "ft-editor/README.md",
+      "sha256": "c0cd409c3ea0e059a12bd7876baaed1d4faac2113882b665bef0543e1eba778c",
+      "bytes": 1701
+    },
+    {
+      "path": "ft-editor/StoryEditorPanel.js",
+      "sha256": "6ce948ded2c20f557eafaf9f697c6b904cc597b278b3b21807a8a2ec862b6988",
+      "bytes": 19249
+    },
+    {
+      "path": "ft-editor/StoryStageState.js",
+      "sha256": "32d905c23f7cf6c1dff2419f995c9330966f832fcc55020538ec06201708a42f",
+      "bytes": 16699
+    },
+    {
+      "path": "ft-editor/VfxRecipeEditorPanel.js",
+      "sha256": "defa98c3a84dfe80c499af56c67ea97a4dc8ae08637151a03541bc6432cd2238",
+      "bytes": 14276
+    },
+    {
+      "path": "ft-editor/WeatherEditorPanel.js",
+      "sha256": "1040683ef267d17a002685feb9cbbb2bf7c137a38ae5e623ac5087853e3fa1cb",
+      "bytes": 6170
+    },
+    {
+      "path": "ft-editor/WorldToolsAndPalettePanel.js",
+      "sha256": "d5794bb5800e6f937ce34466fb690ca1a7e4bc7278e85bf9a40d0a40c2e8a2bb",
+      "bytes": 19172
+    },
+    {
+      "path": "ft-pbr/FtPbrShaderCore.js",
+      "sha256": "d911b789dd138a71aa31f9d9962c5f1fdd86a44948dab4852b0201b1c93e5cef",
+      "bytes": 35918
+    },
+    {
+      "path": "ft-pbr/index.js",
+      "sha256": "6e4a23bfb02f71e1bb04ff4244bfbddc6eae212c1b7562e64a45028cb7cf9c49",
+      "bytes": 373
+    },
+    {
+      "path": "ft-pbr/Ktx2RuntimeTranscoder.js",
+      "sha256": "45bed1dd90737c5049066e3638debd7a4d32695a99b67cf149537a77ffda34fa",
+      "bytes": 22880
+    },
+    {
+      "path": "ft-pbr/MaterialTableBuffer.js",
+      "sha256": "79bc31c7688f8514e46a3090898401c42163b9a4ffef9d3a018fef7f57011952",
+      "bytes": 9285
+    },
+    {
+      "path": "ft-pbr/README.md",
+      "sha256": "61493e8bd1b78c113f36cf955854565e825720984a9188b56bfe60b4edbec0dc",
+      "bytes": 1707
+    },
+    {
+      "path": "ft-pbr/SphereFogSystem.js",
+      "sha256": "88448aa8c1949c86e3619002efbf86bdd0359da6fdba573b7c88c012bc3aa98f",
+      "bytes": 19273
+    },
+    {
+      "path": "ft-pbr/TextureArrayAndMipStreamer.js",
+      "sha256": "4841921b99aa20164f2cfd0c0c14b71cf33e3ff6026532d1046f63608009f24b",
+      "bytes": 13261
+    },
+    {
+      "path": "gpu-driven-render/GpuDrivenContracts.js",
+      "sha256": "14f5a6a76d51f039acb00a99c3c3ef518d690d99087370ea1d5c0051eef3ffda",
+      "bytes": 9327
+    },
+    {
+      "path": "gpu-driven-render/GpuDrivenSceneBufferPool.js",
+      "sha256": "7a5b7b7c87d320d2187ba52132dbd1f521c9145c7e1252513bb64edce6ee5843",
+      "bytes": 14970
+    },
+    {
+      "path": "gpu-driven-render/GpuDrivenSceneRenderer.js",
+      "sha256": "b0e1c267e19f7cdd780cd954bb355004eb1448e739d9e48cb89befde66ecf6b4",
+      "bytes": 14882
+    },
+    {
+      "path": "gpu-driven-render/GpuDrivenShadersAndTSL.js",
+      "sha256": "326157bcb39e6b7ecb83a816d8b8301544b47eb88018ea2e04b30bd2458b9709",
+      "bytes": 12900
+    },
+    {
+      "path": "gpu-driven-render/HiZOcclusionPyramid.js",
+      "sha256": "9c955858d26fec378a96a12d8289c51c43fa60a01cb986773bd19b19f4cfb09b",
+      "bytes": 13977
+    },
+    {
+      "path": "gpu-driven-render/index.js",
+      "sha256": "8817767ed6b783435bc7038e4966e36118c4b8e3e4c5d7a9bc4c95a4343a7f2c",
+      "bytes": 687
+    },
+    {
+      "path": "gpu-driven-render/MeshletBuilder.js",
+      "sha256": "14d14c3c33209e04f4bd587aacd34b7606e5da897a27c928df8829b8ad46ffd2",
+      "bytes": 15394
+    },
+    {
+      "path": "gpu-driven-render/MeshletCullingReference.js",
+      "sha256": "0525e2d45124d67ca88364f52b878ae4dc5e5df88849ef6dbaa033890441f4b8",
+      "bytes": 9916
+    },
+    {
+      "path": "gpu-driven-render/MeshletWorkerBridge.js",
+      "sha256": "39aa03ad4a4ed945be7e1f7fdf48db004d193ad6476c6be61062ed6e8cc8a367",
+      "bytes": 5292
+    },
+    {
+      "path": "gpu-driven-render/PrefabGpuDrivenBridge.js",
+      "sha256": "d061a193318b286020f6a8009f30ffd8a82cf514c31a3d9f7d507378b299aefb",
+      "bytes": 20859
+    },
+    {
+      "path": "gpu-driven-render/README.md",
+      "sha256": "cbf50621b50e77116beda66971931812514c890499cfd7a30c3902c5a990362c",
+      "bytes": 2694
+    },
+    {
+      "path": "gpu-driven-render/SkinnedMeshletCrowdPass.js",
+      "sha256": "cf590243fd96fec608680cbbf5b9f57ba14b9263565b471f5148049ef0b73462",
+      "bytes": 15239
+    },
+    {
+      "path": "gpu-driven-render/SoftwareOccluderRasterizer.js",
+      "sha256": "6d4f56a2d17a0977d98128047f32fa594a7bc325a61b70fe65e1aae41968a083",
+      "bytes": 22783
+    },
+    {
+      "path": "gpu-driven-render/TerrainMeshletPass.js",
+      "sha256": "115fa91e1cb7ebb9b28226abb1f4e92afe7f25e9211aa5b98ff59ddaa624ac8d",
+      "bytes": 1997
+    },
+    {
+      "path": "gpu-driven-render/TwoStageBvhMeshletCuller.js",
+      "sha256": "076704a178b9155aa05719fc907a8c2e6203e47c85c551f54d4d86de9f26d0da",
+      "bytes": 20347
+    },
+    {
+      "path": "interactive-field/index.js",
+      "sha256": "5d0ec40dd9864d160bfc9d3c2ba6c2cb32181de44ba82f3a742bb510d6036059",
+      "bytes": 165
+    },
+    {
+      "path": "interactive-field/LocalInteractiveField2D.js",
+      "sha256": "c4f40c134051e79a60e0f56cdb7ef710e349762205bc3a5203496ccd52b5017a",
+      "bytes": 32100
+    },
+    {
+      "path": "interactive-field/README.md",
+      "sha256": "ecd5a7f0a0f35394a9d90bda709ca9377e833bfcc99db6b195082bad80cf6d3e",
+      "bytes": 829
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "606686daaabc5c33b2f1365e0c4b4042a2e7a65997d8d276a14f906eac1d5aa3",
+      "bytes": 1065
+    },
+    {
+      "path": "physics-kit/CollisionShapes.js",
+      "sha256": "d0be58e70cc81bc3959c29697531b5bb410b878b59e6b935e087698bb0b800f8",
+      "bytes": 163
+    },
+    {
+      "path": "physics-kit/ContinuousCollisionSweeper.js",
+      "sha256": "44a713814863767435dba8d3a56fb675fcd25ccde2e04f5605201fa2360aa8fc",
+      "bytes": 196
+    },
+    {
+      "path": "physics-kit/index.js",
+      "sha256": "4493505abe493361075d30fb479a14c3959f2a16dde650179e471d2108e3db37",
+      "bytes": 175
+    },
+    {
+      "path": "physics-kit/PhysicsWorldAdapter.js",
+      "sha256": "671ae9b410ed7fc3c0a293d6c0ba39687cb916c6925675acf0347bafbcd49543",
+      "bytes": 272
+    },
+    {
+      "path": "physics-kit/README.md",
+      "sha256": "d6ebf664e5d03402edad7655cb9d8467f54ddd6357f60929d26f58598e6b508c",
+      "bytes": 1610
+    },
+    {
+      "path": "physics/CameraOcclusionDitherController.js",
+      "sha256": "602c664cd8740822dd893e08cd89bba6774f1df25475647f9c20ee9ff2cf5601",
+      "bytes": 6918
+    },
+    {
+      "path": "physics/CameraSpringArm.js",
+      "sha256": "8a051de4c0f35a81dbada28185524c19365017061f013125d2b74c7d46ee57cc",
+      "bytes": 11611
+    },
+    {
+      "path": "physics/ClothSimulator.js",
+      "sha256": "248b820c4be4c73bc192dbcdcef1f9bca483ea9e5778f5d13bed4883d17f530f",
+      "bytes": 8839
+    },
+    {
+      "path": "physics/core/CollisionShapes.js",
+      "sha256": "3c5a3dd45e3493fbb6bd75d187eb261fe97ab8eebba37ea62705fe56398c8ae4",
+      "bytes": 45814
+    },
+    {
+      "path": "physics/core/ContinuousCollisionSweeper.js",
+      "sha256": "74a9fa4eeb9193c680dfac78319ed9b8aa8c206469f500a9fc9d4f3e1bc7d767",
+      "bytes": 13826
+    },
+    {
+      "path": "physics/core/ForceFieldMath.js",
+      "sha256": "158b28364633e2d02129398a8921846b46255f620cf9d57be83da66b9c01cee8",
+      "bytes": 8517
+    },
+    {
+      "path": "physics/core/PhysicsCoreContracts.js",
+      "sha256": "6fe85bc9b25b4a1f89f44f2321ddd4d988e1f8e46cbce29ffaa6469dfaf8f027",
+      "bytes": 10122
+    },
+    {
+      "path": "physics/core/TriangleFlatBvh.js",
+      "sha256": "92d4a8a5db89581698343c6c576c0092fc139d19afd192d8bac7671d34620192",
+      "bytes": 29669
+    },
+    {
+      "path": "physics/core/XpbdParticleSolver.js",
+      "sha256": "11fa200f9dfddb753fcd3d7aa026328e5729c156c6c216382b7b6c87362a3f7d",
+      "bytes": 37508
+    },
+    {
+      "path": "physics/ForceFieldVolume.js",
+      "sha256": "97f0edb865635b76143f5a35957e32842b6ed57dc6fcca214a1776d4db41122d",
+      "bytes": 7932
+    },
+    {
+      "path": "physics/index.js",
+      "sha256": "c966b4aa91adc9b2bae95e58d3d11835d44241e7ada3c1f5099ecd0beb347a3f",
+      "bytes": 986
+    },
+    {
+      "path": "physics/JointConstraints.js",
+      "sha256": "4b937fb4a46aa5de6081e38123824d6954607161e6f35f77329525d4d2aedeb3",
+      "bytes": 12882
+    },
+    {
+      "path": "physics/PhysicalAnimationBlender.js",
+      "sha256": "d01b635a3d09334f0a80b21631d9751391f3452a677e4c56432bbed4d7adf905",
+      "bytes": 9162
+    },
+    {
+      "path": "physics/PhysicsDebugDrawer.js",
+      "sha256": "b9b2f7b277c13a7d9b77f61a5281656483181e807a70ec8216af67ce5eae2766",
+      "bytes": 9373
+    },
+    {
+      "path": "physics/PhysicsWorld.js",
+      "sha256": "2d83b629b907b06cef2efcaabb348076b2118cddef1a4487bb9af1a30c1b3254",
+      "bytes": 27840
+    },
+    {
+      "path": "physics/RagdollController.js",
+      "sha256": "8bcaecf225228b604c9705eaa9c7ed958d981250c3af5c62b0bb57175c8452bf",
+      "bytes": 22934
+    },
+    {
+      "path": "physics/README.md",
+      "sha256": "8c473fbd9f35361bb3cba5d96e8360bb36390ba45eb29a33e6bdab412aee5070",
+      "bytes": 2468
+    },
+    {
+      "path": "physics/SleepingBodyManager.js",
+      "sha256": "2b8f78fb6c006a03e88818c5a562efb15778640f33c71be81ea61385dc49252c",
+      "bytes": 6341
+    },
+    {
+      "path": "physics/SoftBodyMetaballSystem.js",
+      "sha256": "37d9e387d8d13c350a6e53f9939974e1ce805100b606378638ef4fa35d21a798",
+      "bytes": 14482
+    },
+    {
+      "path": "physics/ThreePhysicsAdapter.js",
+      "sha256": "4c9a29d30183a55e65748c98225dbbdd4e0c21b931102c2bf1e8f4ef15672d7c",
+      "bytes": 7843
+    },
+    {
+      "path": "physics/TriggerVolumeManager.js",
+      "sha256": "10dc048cf3f3dd3b612f68ddbcb527177247266b19c9aac594eb5072fcab1d92",
+      "bytes": 8226
+    },
+    {
+      "path": "prefab-assembly/index.js",
+      "sha256": "e63d888164e00421161866137c73c25b8de4ca6d3c55571e4d94094af6d175f9",
+      "bytes": 145
+    },
+    {
+      "path": "prefab-assembly/PrefabRegistry.js",
+      "sha256": "c880426a81e030a7fa0b4dc219a449cd5c4d121a7982ba17fd255103589cca47",
+      "bytes": 20800
+    },
+    {
+      "path": "prefab-assembly/PrefabValidator.js",
+      "sha256": "8618e26c1d944ba96e08621fde01ec01f4c2bc65be7422aa172011a32af7f24c",
+      "bytes": 8088
+    },
+    {
+      "path": "prefab-assembly/README.md",
+      "sha256": "d2432cfabb3b2ef582e79c492078a7a70b425995bd30f48b596d3ec21c5efd4e",
+      "bytes": 2095
+    },
+    {
+      "path": "scene-spatial/index.js",
+      "sha256": "311ff3c70ebfbbdbb242b695fa62d8e2a685b087ed23a443129555d5240e807f",
+      "bytes": 268
+    },
+    {
+      "path": "scene-spatial/MultiScaleSpatialGrid.js",
+      "sha256": "7fca48fcd7c0359585c14cb3b2c1974a9303d3266394b587702b55e200bf9c8a",
+      "bytes": 22737
+    },
+    {
+      "path": "scene-spatial/README.md",
+      "sha256": "7311b2b7f9617218629711e2a5df284b897350c7fad843556732cd9635b5cfb1",
+      "bytes": 1552
+    },
+    {
+      "path": "scene-spatial/StaticFlatBvh.js",
+      "sha256": "267d84c9bdaed0876fa65c6caa5f8d50d8a539b6539a1be616ddecd9b1d96b9e",
+      "bytes": 35271
+    },
+    {
+      "path": "scene-spatial/UnifiedSceneSpatialIndex.js",
+      "sha256": "0a6c3f02a1963a18482f9e131dd76ec9c3f9632abf741ccfbeea0d3277a254c7",
+      "bytes": 16305
+    },
+    {
+      "path": "scene-spatial/ZonePortalGraph.js",
+      "sha256": "958814e09e9353d6299812debe9608478a42855bea500307e825e99ebc2fbd74",
+      "bytes": 11963
+    },
+    {
+      "path": "sky-environment/EnvironmentProbeSystem.js",
+      "sha256": "822742b6ef2abd47967a4a4eb5464bb560569777be292652b56cb065297e9c4f",
+      "bytes": 24766
+    },
+    {
+      "path": "sky-environment/index.js",
+      "sha256": "ab7ae2d655d9d13e1a21dbf43edc52a255ed61c6c055c93564cd561de9d51523",
+      "bytes": 381
+    },
+    {
+      "path": "sky-environment/ProceduralSkyAndClouds.js",
+      "sha256": "8d4ae2f9f6cd1277058f188130e4fb009baabd60923d54f7f354ef8cc333fda5",
+      "bytes": 41523
+    },
+    {
+      "path": "sky-environment/README.md",
+      "sha256": "9709b8e6962cc7630244f0f2e12875cf5bb1f63c8570ba52ce36447b3dd7a995",
+      "bytes": 1733
+    },
+    {
+      "path": "sky-environment/SphericalHarmonicsCore.js",
+      "sha256": "5014d609733965dd95da5d26939a4c5b23c20e719559cee376280212c52502de",
+      "bytes": 16088
+    },
+    {
+      "path": "sky-environment/ThreeSkyAndProbeAdapter.js",
+      "sha256": "6a3ee0c56e26032e08eeaa24cb1dbc3bd214d25cf0e162e4b50006b64d763f96",
+      "bytes": 7589
+    },
+    {
+      "path": "story-runtime/index.js",
+      "sha256": "62ba0f26ced61970083be2abaa8338e19cc4b4b732e7393543bc66db141e92f3",
+      "bytes": 267
+    },
+    {
+      "path": "story-runtime/README.md",
+      "sha256": "85547684f2b8c28231e8f7a84d067ba512c3b6ccf82f9d950b349828e08e81d6",
+      "bytes": 1100
+    },
+    {
+      "path": "story-runtime/StoryRunner.js",
+      "sha256": "eeee090e0df03878b148dd9e9a9611d7ea13f7e8df065c440288f259ab3fc92d",
+      "bytes": 17950
+    },
+    {
+      "path": "story-runtime/StorySchemaValidator.js",
+      "sha256": "b7f9f9645ad604ef61d28faff6930de2cb26f57bf892c5fdd21c40834a73f5d7",
+      "bytes": 10572
+    },
+    {
+      "path": "story-runtime/StoryWorldAdapter.js",
+      "sha256": "cbf7131a5598972df3f4cf530ada24af62e3c16ab42521c6bb629d207a8c1a12",
+      "bytes": 12924
+    },
+    {
+      "path": "terrain-system/DeformableHeightField.js",
+      "sha256": "3b31c36c0ee8fecc99250dc6e3717719c1a2da5e9ad16f936653a73641995280",
+      "bytes": 20913
+    },
+    {
+      "path": "terrain-system/index.js",
+      "sha256": "0571204d084277de630d6b2ca711a653f3cbb9d3e597b1b1b5ee8e9cd7fd8961",
+      "bytes": 488
+    },
+    {
+      "path": "terrain-system/README.md",
+      "sha256": "3ac37a45d9e244a3344e8325d7e05ea5eb2082ac284458c7fb8a0838689f1361",
+      "bytes": 2283
+    },
+    {
+      "path": "terrain-system/SemanticTerrainGenerator.js",
+      "sha256": "6ca11791e24381690ec84d30e3d91e29efe0424a5541679aa38261c6267f3a83",
+      "bytes": 29254
+    },
+    {
+      "path": "terrain-system/SplineWaterRenderer.js",
+      "sha256": "fd49e4c407bb0ddc8f31f38ccd5e6965b704c154c6a883a17c3a1004817b1a44",
+      "bytes": 20267
+    },
+    {
+      "path": "terrain-system/TerrainMaterialSystem.js",
+      "sha256": "f637f4ef538dbdb1c119589f463cba12623a6a20c149602a2f85686958509f6a",
+      "bytes": 14735
+    },
+    {
+      "path": "terrain-system/TerrainMeshletBuilder.js",
+      "sha256": "c3c2779c6e4de2fffb5bb3f6599213c69c68ab50b6184c72d7c24f9efaffb541",
+      "bytes": 20378
+    },
+    {
+      "path": "terrain-system/ThreeTerrainAndWaterAdapter.js",
+      "sha256": "3ee7296cbc0df428dcfe527afad4f5b42f5503c2855b12ba3240d7358f6f458d",
+      "bytes": 8557
+    },
+    {
+      "path": "terrain-system/WaterSplashSystem.js",
+      "sha256": "c236fdcb6ffeba14bfaa881fc179c41cc1dab78513d0107b5829ff1de8655ca4",
+      "bytes": 18965
+    },
+    {
+      "path": "traversal-optics-kit/index.js",
+      "sha256": "017f68e8e515cee8dc22bc037914b4daf6133c8de7ba1502e0202cad8219b3eb",
+      "bytes": 206
+    },
+    {
+      "path": "traversal-optics-kit/InputSourceAdapter.js",
+      "sha256": "ad87788cfeb02515eac291a1b28eadb149f6ee4bf978f2c890e89694553535e5",
+      "bytes": 22117
+    },
+    {
+      "path": "traversal-optics-kit/LadderClimbAndRollController.js",
+      "sha256": "7aeac680988bfacb8028d9d2843dd9709355895509b2ec1d0abeafb0c166750e",
+      "bytes": 24034
+    },
+    {
+      "path": "traversal-optics-kit/OpticsSpotterRig.js",
+      "sha256": "afb174cb906b08b671a0962b2f30656e6e3f3d3f54d5d1390455f8d1fe53d121",
+      "bytes": 17773
+    },
+    {
+      "path": "traversal-optics-kit/README.md",
+      "sha256": "e3abb337c10d6c4134b42e19f2717c82e06d96bffec66d98a4c1988259e7f309",
+      "bytes": 2453
+    },
+    {
+      "path": "vfx-runtime/DeclarativeGpuVfxSystem.js",
+      "sha256": "78d0f223f0c21d774d2b3d315e33932ecf654b7a922f3643bcc62f345141d5c3",
+      "bytes": 21633
+    },
+    {
+      "path": "vfx-runtime/index.js",
+      "sha256": "8afecda7e0455d05394bd6bcdb1a194a4b4d4557ab3b0eeb4f48bccd6570222f",
+      "bytes": 331
+    },
+    {
+      "path": "vfx-runtime/README.md",
+      "sha256": "c07f738026750b28d80bbe6d680e4dce4e754f19e6237b52ca675d00f6ea3464",
+      "bytes": 1728
+    },
+    {
+      "path": "vfx-runtime/SharedVfxPool.js",
+      "sha256": "8f4704f6d4d321af10ec1e5f4c3a982fe8edcb86cd9c88fccdcdbaeba518cab2",
+      "bytes": 37167
+    },
+    {
+      "path": "vfx-runtime/VfxRecipeSchema.js",
+      "sha256": "38575bcd8d1351eee77ea397775bec6f0e26464a87bb6ce4d60e55f1b08ec7e0",
+      "bytes": 12686
+    },
+    {
+      "path": "vfx-runtime/WastelandMechWeathering.js",
+      "sha256": "775162a021ad52285f34087bf9d21258b767e8d3b427fe1823234bc8cb251538",
+      "bytes": 14601
+    },
+    {
+      "path": "weather-daytime/DayTimeSystem.js",
+      "sha256": "b67cac8a70b361c0f8d7f6a7a00099694fd9ac0ab53f9c507908da4e4252c54a",
+      "bytes": 14959
+    },
+    {
+      "path": "weather-daytime/index.js",
+      "sha256": "8728c34d15625c441553171a8cd5ea6df4f1f5f7ea860703ef773d3f6bb73ac5",
+      "bytes": 308
+    },
+    {
+      "path": "weather-daytime/README.md",
+      "sha256": "6adc60ba0d1d2a42e25ad9fed20d28ef45edc7a121c7c7b32464c158a7ebc668",
+      "bytes": 1150
+    },
+    {
+      "path": "weather-daytime/ThreeDayTimeWeatherAdapter.js",
+      "sha256": "e7712d55a357e492ec1b2b8506bc64e9d1c9dd4e026c78e8ce8e80ce429f5347",
+      "bytes": 6803
+    },
+    {
+      "path": "weather-daytime/WeatherDaytimePresets.js",
+      "sha256": "a55bb38132d02813765f08be9bcc10b037a390ca212148d8bc20f548bcb7d327",
+      "bytes": 14000
+    },
+    {
+      "path": "weather-daytime/WeatherSystem.js",
+      "sha256": "a53ae54fd12360766e05a80530eedc6c4a776599caf777177835becddef9d650",
+      "bytes": 15553
+    },
+    {
+      "path": "world-overhead-ui/index.js",
+      "sha256": "b68644968489fc0a5980d7f156c537300ab7a55b0299d9dc4c408ce15beb5995",
+      "bytes": 249
+    },
+    {
+      "path": "world-overhead-ui/README.md",
+      "sha256": "542d7b5d1f95a4b5f861a89a5a7d70c229d4112638fdc4fb6bd213332d827491",
+      "bytes": 951
+    },
+    {
+      "path": "world-overhead-ui/WorldOverheadAnchorProjector.js",
+      "sha256": "a5f0a2a5dbad59f642595e5a1ed8c18c9043563b28581e127e7ae2921b7afdb8",
+      "bytes": 10775
+    },
+    {
+      "path": "world-overhead-ui/WorldOverheadHudOverlay.js",
+      "sha256": "4e17db57ff77024c737a406d0c05e5725e782f17e7fbcbbab9039427e6aad8de",
+      "bytes": 7423
+    },
+    {
+      "path": "world-scale-render/EventDrivenCsmShadowSystem.js",
+      "sha256": "054cb2a2cd64f9cb2f50100df90f4137d4776691fa70866a9f3770b531caa448",
+      "bytes": 15307
+    },
+    {
+      "path": "world-scale-render/FtWorldRenderPipeline.js",
+      "sha256": "343b60973cded5685e69a8da36d05c8571e21a78cf15740341cbe7406447c45a",
+      "bytes": 11112
+    },
+    {
+      "path": "world-scale-render/index.js",
+      "sha256": "91dd1de659111f0e928f8a8a5956b59b987b7ecb3b160585bf5a888b3f076ada",
+      "bytes": 299
+    },
+    {
+      "path": "world-scale-render/ProceduralFoliageScatterer.js",
+      "sha256": "11357ff318ca67d738af68bb2388bfd10a9d8e785758acb0f81bf863f4cb13d2",
+      "bytes": 18375
+    },
+    {
+      "path": "world-scale-render/README.md",
+      "sha256": "ff68367d480226e0ec32cb9a33010105f0487d05dedfc2af5fc5ef27f3a77cfc",
+      "bytes": 1639
+    },
+    {
+      "path": "world-scale-render/ThreeRingStreamingController.js",
+      "sha256": "9477f084067d845f0c3ea9a9db023765919dd97b3046706575980f32602a0bb2",
+      "bytes": 17108
+    }
+  ]
+}

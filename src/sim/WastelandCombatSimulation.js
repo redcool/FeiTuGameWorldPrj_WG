@@ -1406,7 +1406,12 @@ export function createWastelandCombatSimulation(options = {}) {
 
   function getEffectiveNpcDisplayName(npc) {
     if (!npc) return '';
-    if (worldSave.flags.zhangyuan_in_clinic && npc.displayNameInClinic) {
+    // SP-27：东村口交接婴儿石头至陈姐怀中的瞬间，短发女流民名牌立即切回无“（怀抱石头）”后缀
+    if (
+      (worldSave.flags.zhangyuan_in_clinic ||
+        (npc.npcId === 'npc_traveler_woman' && !npc.isCarryingBaby)) &&
+      npc.displayNameInClinic
+    ) {
       return npc.displayNameInClinic;
     }
     return npc.displayName;
@@ -1494,6 +1499,10 @@ export function createWastelandCombatSimulation(options = {}) {
     const prologueSnap = prologueDirector.getSnapshot();
     const stage = prologueSnap.stage;
     const flags = worldSave.flags;
+    const storySnap = storyRunner.getSnapshot();
+    const activeStoryId = storySnap.activeStoryId || storySnap.storyId;
+    const isArrivalStoryRunning =
+      storySnap.state === 'running' && activeStoryId === 'ch0_zhangyuan_arrival';
     const descriptors = [];
 
     for (const npc of activeVillageNpcs.values()) {
@@ -1506,7 +1515,8 @@ export function createWastelandCombatSimulation(options = {}) {
       } else if (stage === PROLOGUE_STAGES.STAGE_4_CLIMB_OPTICS && npc.npcId === 'npc_wang_guard') {
         questState = QUEST_MARKER_STATES.AVAILABLE;
       } else if (stage === PROLOGUE_STAGES.STAGE_5_ARRIVAL_DEPART) {
-        if (!flags.FLAG_SHITOU_RESCUED && npc.npcId === 'npc_zhang_yuan') {
+        // SP-27：触发张远接应护送剧情瞬间即隐去张远头顶 ?，避免护送行进中仍悬停过时任务图标
+        if (!flags.FLAG_SHITOU_RESCUED && !isArrivalStoryRunning && npc.npcId === 'npc_zhang_yuan') {
           questState = QUEST_MARKER_STATES.AVAILABLE;
         } else if (flags.FLAG_SHITOU_RESCUED && !flags.FLAG_OILCLOTH_RECEIVED) {
           if (npc.npcId === 'npc_zhou_chief' || (flags.zhangyuan_in_clinic && npc.npcId === 'npc_chen_doc')) {

@@ -4,9 +4,17 @@
 const SAFE_PREFAB_PATH_REGEX = /^content\/data\/prefabs\/[a-zA-Z0-9._/-]+\.prefab\.json$/;
 const SAFE_SCENE_PATH_REGEX = /^content\/data\/scenes\/[a-zA-Z0-9._/-]+\.scene\.json$/;
 const SAFE_STORY_PATH_REGEX = /^content\/data\/stories\/[a-zA-Z0-9._/-]+\.story\.json$/;
+const SAFE_WORLD_PATH_REGEX = /^content\/data\/worlds\/[a-zA-Z0-9._/-]+\.(world|manifest)\.json$/;
+const SAFE_ANIMATION_PATH_REGEX = /^content\/data\/animations\/[a-zA-Z0-9._/-]+\.anim\.json$/;
+const SAFE_LAYOUT_PATH_REGEX = /^content\/data\/editor-layouts\/[a-zA-Z0-9._/-]+\.layout\.json$/;
+const SAFE_DAYTIME_PATH_REGEX = /^content\/data\/daytime\/[a-zA-Z0-9._/-]+\.daytime\.json$/;
+const SAFE_WEATHER_PATH_REGEX = /^content\/data\/weather\/[a-zA-Z0-9._/-]+\.weather\.json$/;
+const SAFE_AUDIO_PATH_REGEX = /^content\/data\/audio\/[a-zA-Z0-9._/-]+\.audio\.json$/;
+const SAFE_VFX_PATH_REGEX = /^content\/data\/vfx\/[a-zA-Z0-9._/-]+\.vfx\.json$/;
+const SAFE_MATERIAL_PATH_REGEX = /^content\/data\/materials\/[a-zA-Z0-9._/-]+\.mat\.json$/;
 
 /**
- * 校验编辑器写回相对路径是否严格处于允许白名单内。
+ * 校验编辑器写回相对路径是否严格处于允许白名单内（对齐 9 类运行期 JSON + editor-layouts 安全白名单）。
  */
 export function validateEditorSavePath(targetPath, kind = 'prefab') {
   if (typeof targetPath !== 'string' || !targetPath.trim()) {
@@ -16,21 +24,37 @@ export function validateEditorSavePath(targetPath, kind = 'prefab') {
   if (normalized.includes('..') || /^[a-zA-Z]:/.test(normalized) || normalized.startsWith('/')) {
     return { valid: false, reason: 'path_traversal_or_absolute_forbidden' };
   }
-  const ok =
-    kind === 'scene'
-      ? SAFE_SCENE_PATH_REGEX.test(normalized)
-      : kind === 'story'
-        ? SAFE_STORY_PATH_REGEX.test(normalized)
-        : SAFE_PREFAB_PATH_REGEX.test(normalized);
-  if (!ok) {
+  const regexByKind = {
+    prefab: SAFE_PREFAB_PATH_REGEX,
+    scene: SAFE_SCENE_PATH_REGEX,
+    story: SAFE_STORY_PATH_REGEX,
+    world: SAFE_WORLD_PATH_REGEX,
+    animation: SAFE_ANIMATION_PATH_REGEX,
+    layout: SAFE_LAYOUT_PATH_REGEX,
+    daytime: SAFE_DAYTIME_PATH_REGEX,
+    weather: SAFE_WEATHER_PATH_REGEX,
+    audio: SAFE_AUDIO_PATH_REGEX,
+    vfx: SAFE_VFX_PATH_REGEX,
+    material: SAFE_MATERIAL_PATH_REGEX,
+  };
+  const reasonByKind = {
+    prefab: 'prefab 路径必须匹配 content/data/prefabs/<name>.prefab.json',
+    scene: 'scene 路径必须匹配 content/data/scenes/<name>.scene.json',
+    story: 'story 路径必须匹配 content/data/stories/<name>.story.json',
+    world: 'world 路径必须匹配 content/data/worlds/<name>.world.json 或 world.manifest.json',
+    animation: 'animation 路径必须匹配 content/data/animations/<name>.anim.json',
+    layout: 'layout 路径必须匹配 content/data/editor-layouts/<name>.layout.json',
+    daytime: 'daytime 路径必须匹配 content/data/daytime/<name>.daytime.json',
+    weather: 'weather 路径必须匹配 content/data/weather/<name>.weather.json',
+    audio: 'audio 路径必须匹配 content/data/audio/<name>.audio.json',
+    vfx: 'vfx 路径必须匹配 content/data/vfx/<name>.vfx.json',
+    material: 'material 路径必须匹配 content/data/materials/<name>.mat.json',
+  };
+  const pattern = regexByKind[kind] || SAFE_PREFAB_PATH_REGEX;
+  if (!pattern.test(normalized)) {
     return {
       valid: false,
-      reason:
-        kind === 'scene'
-          ? 'scene 路径必须匹配 content/data/scenes/<name>.scene.json'
-          : kind === 'story'
-            ? 'story 路径必须匹配 content/data/stories/<name>.story.json'
-            : 'prefab 路径必须匹配 content/data/prefabs/<name>.prefab.json',
+      reason: reasonByKind[kind] || reasonByKind.prefab,
     };
   }
   return { valid: true, normalizedPath: normalized };

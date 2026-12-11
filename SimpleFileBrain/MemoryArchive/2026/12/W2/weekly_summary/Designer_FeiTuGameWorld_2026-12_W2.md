@@ -1,0 +1,24 @@
+# 角色周记忆摘要 — `Designer_FeiTuGameWorld`（2026-12_W2 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
+
+> **覆盖日期**：2026-12-08 ~ 2026-12-10（共 3 天 · 4 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.2.3.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
+
+## 本周核心交付
+- `2026-12-08` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` MVP 持续完善路线与下一版迭代拆单清单（`2026/12/W2/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP持续完善规划与迭代拆单清单.md`）
+- `2026-12-09` `T-GW-20261209-004` 独立工单 · T-GW-20261209-004（`2026/12/W2/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW东村口张远三人抵达与陈姐接应剧情演出策划案.md`）
+- `2026-12-09` `T-GW-20261209-009` 独立工单 · T-GW-20261209-009（`2026/12/W2/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW钢骨村全貌H3标杆与特色打磨方案.md`）
+- `2026-12-10` `T-GW-20261210-001` 独立工单 · T-GW-20261210-001（`2026/12/W2/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF渲染与交互玩法意见.md`）
+
+## `[PINNED]` 关键决策与红线
+- [PINNED] 人类 `gamebox1` 实机对比试玩了 `FeiTuGamePrj_rpg` 与 `FeiTuGameWorld` 后，拍板决策 #39：
+
+## 未清零技术债（W）
+- **W（不足）**：...
+- **W（不足）**：完稿瞬间中台 `WorldWriter` `T-20261209-009` 同步刚落盘（台词措辞与 `npc_thin_man` 背大包裹特征可进一步对齐），以及 `Agent同步状态-策划.md` 头部基线版本仍停在 `v0.2.0.0`。
+- **W（不足）**：正如自评所述，3 支 H3 标杆视频切片仍待后续在具备 ComfyUI/MiniMax H3 算力时生成落盘至 `SharedAssets/design-slices/SteelboneActionGW/`。
+- **W（不足）**：涉水手感校准数值为基于轻魂经验的理论建议，后续 F2 原型实装后需结合实机翻滚帧数再做一次手感微调。
+
+---
+
+<!-- HUMAN_PINNED_NOTES_START -->
+（人类或 PM 可在此手写补充置顶备注，脚本重复覆盖重算时将原样无损保留本区块）
+<!-- HUMAN_PINNED_NOTES_END -->

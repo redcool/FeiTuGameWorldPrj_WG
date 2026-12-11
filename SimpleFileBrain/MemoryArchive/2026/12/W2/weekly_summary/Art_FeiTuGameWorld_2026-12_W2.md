@@ -1,0 +1,15 @@
+# 角色周记忆摘要 — `Art_FeiTuGameWorld`（2026-12_W2 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
+
+> **覆盖日期**：2026-12-08 ~ 2026-12-08（共 1 天 · 1 份原档）
+
+## 本周核心交付
+- `2026-12-08` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉、光照、UI 与特效打磨规格（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
+
+## 未清零技术债（W）
+- **W（不足）**：...
+
+---
+
+<!-- HUMAN_PINNED_NOTES_START -->
+（人类或 PM 可在此手写补充置顶备注，脚本重复覆盖重算时将原样无损保留本区块）
+<!-- HUMAN_PINNED_NOTES_END -->

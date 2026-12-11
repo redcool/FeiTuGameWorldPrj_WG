@@ -95,3 +95,24 @@
 - **completed_at**: 2026-12-10 09:22
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF硬门禁与回归风险意见.md`
 - **reply**: 已完工自评（98/100，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）：精读 Phase F 渲染路线设计案 v1.0，输出 1 页纸精炼评审意见 `FeiTuGameWorld/SimpleFileBrain/QA/PhaseF渲染路线评审意见-GW测试.md`（总评：有条件赞同立项），提出 Phase F1~F3 4 组「自动断言 + 多帧截图目检」实机硬门禁（① `BaseMap+4-Splat` 省电采样<=6/全血RVT 2~3/地形1 DC/风浪非传送带；② `24B DeformStamp` 禁 `readPixels` + 16点 `<=0.005m` CPU/GPU 高度一致 + 脚底0浮空陷地；③ `LocalInteractiveField2D` `<1MB`/`<0.15ms`/省电轨V字白沫非圆圈/涉水全员一致；④ `BoxSceneFog` 1帧劈路+4~8s顺风回笼4连拍/`Box`/`Sphere` 0闪烁/`Quad` 360° 0误剔）、3 项最易隐藏回归的高危风险防线（100m 三连漂移多场撕裂、WebGL2 `R16F` 写扩展缺失致 CPU/GPU 静默分离、80+55=135 全量单测及 B05 5× 90m 望远镜剪影防雾化）及 1 处 `3.5m` vs `7m` 机甲身高口径对齐提醒。严守 0 源码改动/0 二进制/0 自行 Git，已按要求带 `--no-wake` 原子投递 `R-GW-20261210-002`。
+
+### [DONE] T-GW-20261211-002 | [P0·决策#53终验] v0.2.5.0 6 项新增渲染/物理/编辑器硬门禁 + 全动线零回归自玩终验（双模式×双视口 4 轮显存清零判定）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-11 19:57
+- **completed_at**: 2026-12-11 20:14
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_FTEngine32渲染管线与弹簧臂Dither及FTEditor2终验.md`
+- **reply**: 已完工自评（90/100 按 85 分反通胀基准，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）· **裁决：暂缓放行（门禁 #1/#2/#3/#4 与自动化发行门禁全绿 PASS，实机逐张审图+DOM 核验穿透单测盲区实锤 1 项 P0 `SP-28` + 1 项 P1 `SP-27`，建议 15 分钟定向热修后执 R2 同位帧清零发布）**。独立复跑 `61/61` 单测 PASS、`sync-ft-engine --check` 0 漂移（`0.000000m` 漂移误差、`14/16` 纹理槽、`../FTEngine` 零修改）、`gate` 0 违规 (305 文件)、双模式×双视口 `--dwell 3500 --memory-rounds 4` `smoke` 全过且 4 轮显存净增 **`+0/+0`**、`startGame.bat` 纯 CRLF、普通 URL `0` 条 `ft-editor` 请求；实拍 15 张高清截图（`tmp/qa-v0250-r1/`）100% `read_file` 目检，确认天空云/B05 5× 90m 清晰度/B01~B04 探针与随身灯/东北 `BoxSceneFog`/32B BLAS 弹簧臂与 IGN 屏门 Dither（0 额外纹理槽）/390×844 零重叠/B04 蟑螂清零全绿，同时精准定位 **`SP-28`（P0 · 门禁 #5）**：`FTEditor v2.0` 切 Agent 布局后因 `leftPanel=none` + `gridTemplateColumns='0px 1fr 0px'` 致 `#ftEdCanvas` 塌缩为 `w=0px` 全黑（`domCanvasRatio=0`），且顶栏 `布局:Human/Agent` 按钮被 `renderTopbar()` 重写 `innerHTML` 清空（`toggleBtnPresent=false`）；以及 **`SP-27`（P1 · 门禁 #6）**：`WastelandCombatSimulation.js:1504` 误读 `storySnap.storyId`（实为 `activeStoryId`）致护送中张远头顶仍高悬 `?`（短发女去后缀已过）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0250-r1.md`，严守 0 改码/0 残留进程/0 自行 Git，已用 `post-receipt.mjs` 原子投递 `R-GW-20261211-002`（含 `Next Plan`）。
+
+
+### [DONE] T-GW-20261211-004 | [P0·决策#53 R2极速清零] v0.2.5.0 同位帧复测销号 SP-28(Agent全视口+1:1像素+按钮自愈)与 SP-27(护送张远无?) + 6/6硬门禁放行
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-11 20:24
+- **completed_at**: 2026-12-11 20:27
+- **run_id**: `ad_6f6f5f26`
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_R2同位帧极速清零放行.md`
+- **ref**: `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0250-r1.md`
+- **reply**: **6/6 决策 #53 硬门禁全绿清零 PASS ✅（`0 P0 + 0 高体感 P1` · 准予单口提交推送发布 `v0.2.5.0` · 自评 `89/100` 按 85 分基准，独立工单置 `[REVIEWING]` 待终审）**：独立实拍 4 张 R2 同位高清图（`tmp/qa-v0250-r2/`）100% `read_file` 审看，`SP-28` 与 `SP-27` 2/2 铁证销号——① **`SP-28` 销号**：Human 顶栏 `布局:Human` 按钮历经点击 `E 旋`/`B05`/`W 移` 3 次 `renderTopbar()` 重绘后 100% 存活；点击切换 Agent 及往返、URL 直达 `?ftEditor=1&ftLayout=agent` 均稳定呈现饱满 3D 视口与实心圆锥箭头 Gizmo，真实 DOM `#ftEdCanvas` 为 `1280×764`（`domCanvasRatio=0.955 >= 0.85`）且画布像素 `1280×764`（`pixelMatch1to1=true` 零拉伸）、普通 URL `0` 条 `ft-editor` 请求；② **`SP-27` 销号**：护送启动与行进中张远 `questState` 全程 `available->none->none->none` 头顶彻底无黄色 `?`，短发女保持 `短发女流民`，B04 终态间距 `2.00m`、蟑螂 `4->0` 清退零回归；③ 自动化发行门禁全绿：`62/62` 单测 PASS、`sync-ft-engine --check` 0 漂移、`../FTEngine` 零修改、`gate` 0 违规 (305 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 商业追踪/0 改码/0 残留进程/0 自行 Git。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0250-r2.md`，已用 `post-receipt.mjs` 原子投递 `R-GW-20261211-004`（含 `Next Plan`）。
