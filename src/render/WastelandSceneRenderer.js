@@ -11,13 +11,13 @@ import {
   PLAYER_ACTION_STATES,
 } from '../sim/WastelandCombatSimulation.js';
 import { setBlendLayerWeight } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
-import { createThirdPersonFollowCamera } from '../../vendor/FTEngine/character-camera-rig/index.js';
+import { createThirdPersonFollowCamera } from '../../vendor/FTEngine/animation/character-camera-rig/index.js';
 import {
   createIsolatedUnitWeatheringMaterial,
   createSharedVfxPool,
   mountSharedVfxPoolToThree,
-} from '../../vendor/FTEngine/vfx-runtime/index.js';
-import { probeWebGpuDrivenReadiness } from '../../vendor/FTEngine/gpu-driven-render/index.js';
+} from '../../vendor/FTEngine/rendering/vfx/index.js';
+import { probeWebGpuDrivenReadiness } from '../../vendor/FTEngine/rendering/meshlet/index.js';
 import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
 import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
 import {
@@ -57,16 +57,23 @@ export class WastelandSceneRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
 
-    // v0.2.5.0：接入官方 FtWorldRenderPipeline（Sky1+1-Tap 3D云 / EnvironmentProbeVolume IBL+SH /
-    // ExplorerLanternLightRig / DualTiling BoxSceneFog / 32B BLAS TriangleFlatBvh 零穿面弹簧臂 + IGN 屏门 Dither）
+    // v0.2.6.0（决策 #57 Phase J-1）：接入 FTEngine v0.1.9.1 全栈 13-Domain 管线（__ftProfiler v2 / Quality+DRS /
+    // Phase I-1~I-4 渲染与 3D SDF 1 DC / BoxCloudShadow / BoxDecal / StandardMaterialDitherInjector / 32B BLAS 弹簧臂）
+    this.baseViewportWidth = 1280;
+    this.baseViewportHeight = 720;
+    this.basePixelRatio = 1;
+    this.currentDrsScale = 1.0;
     const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 720;
     this.ftWorldPipelineBridge = createFtWorldPipelineBridge({
       THREE,
       scene: this.scene,
+      canvas: canvasElement,
+      renderer: this.renderer,
       isMobileTier: isNarrowMobile,
       nearMeters: 0.35,
       fovDegrees: 54,
       aspect: 16 / 9,
+      attachProfilerToWindow: true,
     });
 
     // 接入 FTEngine 魂系第三人称摄影机 + Phase H1 32B BLAS 零穿面弹簧臂碰撞解析：
@@ -1791,12 +1798,22 @@ export class WastelandSceneRenderer {
       }
     });
 
-    this.simulation.on('enemyDamaged', ({ enemy, position, wasFrontShieldDeflect, isWeakBackHit }) => {
+    this.simulation.on('enemyDamaged', ({ enemy, position, damageAmount, wasFrontShieldDeflect, isWeakBackHit }) => {
       const hitPos = { x: position.x, y: enemy.isBoss ? 1.8 : 1.2, z: position.z };
       const visual = this.enemyVisuals.get(enemy.spawnId);
       // 独立受击闪白（仅闪中弹单位，严禁串闪同图集其他单位）
       visual?.weatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.45 : 1.0);
       visual?.formaWeatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.45 : 1.0);
+
+      // Phase I-4：1-DC 3D 动态 SDF 伤害飘字 + BoxDecal 战斗地面痕迹
+      if (Number(damageAmount) > 0) {
+        this.ftWorldPipelineBridge?.spawnFloatingDamageNumber(position, damageAmount, {
+          isCritical: Boolean(isWeakBackHit),
+        });
+      }
+      if (!wasFrontShieldDeflect) {
+        this.ftWorldPipelineBridge?.spawnCombatDecal(position, 'scorch', 0.85);
+      }
 
       if (wasFrontShieldDeflect) {
         // MK-4 正面重钢板：走冷铁跳弹碎屑（与有效命中金橙火花视觉区分）
@@ -1925,6 +1942,7 @@ export class WastelandSceneRenderer {
       const blastPos = { x: position.x, y: (position.y || 0) + 1.0, z: position.z };
       this.spawnSparkBurst(blastPos, 0xff5518, 0xffd24a, 42, 8.8);
       this.spawnGroundShockwaveRing(position, 0xff5a1f, 6.5);
+      this.ftWorldPipelineBridge?.spawnCombatDecal(position, 'scorch', 2.4);
       this.sharedVfxPool?.emitAmmoHit({
         ammoType: 'HE',
         origin: { x: blastPos.x, y: blastPos.y + 0.5, z: blastPos.z },
@@ -1935,16 +1953,35 @@ export class WastelandSceneRenderer {
   }
 
   resize(widthPixels, heightPixels, pixelRatio = 1, verticalFovDegrees = 54) {
-    this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setSize(widthPixels, heightPixels, false);
-    this.camera.aspect = Math.max(0.2, widthPixels / Math.max(1, heightPixels));
+    this.baseViewportWidth = Math.max(1, Math.round(widthPixels));
+    this.baseViewportHeight = Math.max(1, Math.round(heightPixels));
+    this.basePixelRatio = Math.max(0.5, Number(pixelRatio) || 1);
+    const effectiveRatio = Math.max(0.5, this.basePixelRatio * this.currentDrsScale);
+    this.renderer.setPixelRatio(effectiveRatio);
+    // 严格保持 CSS 满屏铺满（updateStyle=false，由 CSS width/height 100% 铺满），确保 390×844 DRS 0.75× 右底零黑边
+    this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
+    this.camera.aspect = Math.max(0.2, this.baseViewportWidth / Math.max(1, this.baseViewportHeight));
     this.camera.fov = verticalFovDegrees;
     this.camera.updateProjectionMatrix();
+    this.ftWorldPipelineBridge?.setViewportSize(this.baseViewportWidth, this.baseViewportHeight);
     this.ftWorldPipelineBridge?.updateProjectionMetrics({
       nearMeters: this.camera.near,
       fovDegrees: this.camera.fov,
       aspect: this.camera.aspect,
     });
+  }
+
+  setDrsScale(nextScale = 1.0) {
+    const clamped = Math.max(0.75, Math.min(1.0, Number(nextScale) || 1.0));
+    this.currentDrsScale = clamped;
+    this.ftWorldPipelineBridge?.setDrsScale(clamped);
+    this.renderer.setPixelRatio(Math.max(0.5, this.basePixelRatio * clamped));
+    this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
+    return clamped;
+  }
+
+  setQualityTier(tier) {
+    return this.ftWorldPipelineBridge?.setQualityTier(tier) || null;
   }
 
   updateAndRender(deltaSeconds) {
@@ -1956,9 +1993,15 @@ export class WastelandSceneRenderer {
     this.updateVfxPools(deltaSeconds);
     this.updateCameraWithMicroShake(deltaSeconds);
 
-    // v0.2.5.0：推进官方 FtWorldRenderPipeline（过程天空+1-Tap 3D云 / 探针 / 室内柔光 / DualTiling 尘雾盒）
+    // v0.2.6.0：推进 FTEngine v0.1.9.1 全栈管线（Sky1+1-Tap 云 / 6 探针 / BoxCloudShadow / DualTiling 尘雾 / 3D SDF 1 DC / __ftProfiler v2）
     const atmosphere = this.simulation.getAtmosphereSnapshot();
     const opticsSnap = this.simulation.getOpticsSnapshot?.();
+    const playerState = this.simulation.player.actionState;
+    const inCombat =
+      Boolean(this.simulation.player.lockedEnemySpawnId) ||
+      playerState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
+      playerState === PLAYER_ACTION_STATES.ATTACK_HEAVY ||
+      playerState === PLAYER_ACTION_STATES.ROLL;
     this.ftWorldPipelineBridge?.updateEnvironment(deltaSeconds, {
       camera: this.camera,
       playerPosition: this.simulation.player.position,
@@ -1966,6 +2009,8 @@ export class WastelandSceneRenderer {
       playerVelocity: this.simulation.player.velocity,
       isInterior: Boolean(atmosphere?.activeBuildingId),
       opticsActive: Boolean(opticsSnap?.isActive),
+      inCombat,
+      aiMetrics: this.simulation.getAiDiagnostics?.() || null,
     });
 
     // 太阳阴影跟随主角位置，始终保持 58m 范围高清晰阴影

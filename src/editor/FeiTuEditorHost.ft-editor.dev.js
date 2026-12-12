@@ -1,19 +1,18 @@
 // FeiTuEditorHost.ft-editor.dev.js — 严格开发态按需挂载的 FTEditor v2.0 宿主桥接器（发包构建自动剥离，0 KB 残留）。
 // 职责：
-//   1. 仅当 URL 携带 ?ftEditor=1 / ?editor=1 或在 localhost 按下 F1 时动态加载 vendor/FTEngine/ft-editor/*；
-//   2. 升级接入 FTEditor v2.0（Human/Agent >=80% 双布局预设切换、UE 零 Transform 虚拟目录大纲、
-//      3D 实心圆锥箭头直拖 Gizmo、EnvironmentProbeVolume/BoxSceneFog 体积盒 Gizmo 与 9 类 JSON 写回）；
+//   1. 仅当 URL 携带 ?ftEditor=1 / ?editor=1 或在 localhost 按下 F1 时动态加载 vendor/FTEngine/editor/*；
+//   2. 原生接入 FTEngine v0.1.9.1 editor/FtEditorWorkbench（Human/Agent >=80% 双布局预设、原生 toggle-layout 顶栏按钮、
+//      UE 零 Transform 虚拟目录大纲、3D 实心圆锥箭头直拖 Gizmo、EnvironmentProbeVolume/BoxSceneFog 体积盒 Gizmo 与 9 类 JSON 写回）；
 //   3. 将钢骨村场景对象（含东大门 VILLAGE_EAST_GATE、9 段 PERIM_*、6 组环境探针盒与东北尘雾盒）、
 //      武器 Prefab 与东村口剧情双向同步至游戏运行期。
 
-import { mountFtEditorIfDev } from '../../vendor/FTEngine/ft-editor/mountFtEditorIfDev.js';
+import { mountFtEditorIfDev } from '../../vendor/FTEngine/editor/mountFtEditorIfDev.js';
 import {
   EDITOR_LAYOUT_PRESETS,
   computeLayoutMetrics,
-  createEditorLayoutManager,
   parseLayoutPresetFromUrl,
-} from '../../vendor/FTEngine/ft-editor/EditorLayoutManager.js';
-import { createFolderOutlinerState } from '../../vendor/FTEngine/ft-editor/FolderOutlinerState.js';
+} from '../../vendor/FTEngine/editor/EditorLayoutManager.js';
+import { createFolderOutlinerState } from '../../vendor/FTEngine/editor/FolderOutlinerState.js';
 import {
   DEFAULT_STEELBONE_SCENE_CONFIG,
   DEFAULT_WEAPONS_PREFAB_CONFIG,
@@ -202,9 +201,7 @@ export async function bootstrapFeiTuEditorDevHost({
   const prefabs = buildEditorPrefabsFromWeaponsConfig(weaponsCfg);
   const urlLayoutPreset =
     typeof window !== 'undefined' ? parseLayoutPresetFromUrl(window.location?.search || '') : null;
-  const layoutManager = createEditorLayoutManager({
-    initialPreset: urlLayoutPreset || EDITOR_LAYOUT_PRESETS.HUMAN,
-  });
+  const initialLayoutPreset = urlLayoutPreset || EDITOR_LAYOUT_PRESETS.HUMAN;
   const outlinerState = buildUeVirtualFolderOutliner(sceneObjects);
 
   // 定制 fetchImpl：把 FTEditor 9 类声明式 JSON 保存路径映射为本项目规范配置文件，且实时同步内存配置
@@ -254,107 +251,19 @@ export async function bootstrapFeiTuEditorDevHost({
     return globalThis.fetch(url, init);
   };
 
-  let topbarObserver = null;
-  let isInjectingToolbarButton = false;
-
-  function syncToolbarToggleLabel(rootEl) {
-    const btn = rootEl?.querySelector?.('#ftEdV2LayoutToggle');
-    if (!btn) return;
-    const cur = layoutManager.getState().preset;
-    btn.textContent = cur === EDITOR_LAYOUT_PRESETS.AGENT ? '布局:Agent(>=80%)' : '布局:Human';
-    btn.classList.toggle('active', cur === EDITOR_LAYOUT_PRESETS.AGENT);
-  }
-
-  function injectV2ToolbarControls(workbench) {
-    const rootEl = workbench?.root;
-    const topbar = rootEl?.querySelector?.('#ftEdTopbar');
-    if (!topbar) return;
-    const existing = topbar.querySelector('#ftEdV2LayoutToggle');
-    if (existing) {
-      syncToolbarToggleLabel(rootEl);
-      return;
+  // 决策 #57 Phase J-1：已退役旧 SP-28 临时 MutationObserver 与 CSS 覆盖，全面切回 FTEngine v0.1.9.1 原生 editor/FtEditorWorkbench 布局引擎
+  function syncNativeViewportAfterLayoutChange(workbench) {
+    workbench?.viewport?.resize?.();
+    if (typeof window !== 'undefined' && typeof Event === 'function') {
+      window.dispatchEvent(new Event('resize'));
     }
-    if (isInjectingToolbarButton) return;
-    isInjectingToolbarButton = true;
-    try {
-      const btn = document.createElement('button');
-      btn.id = 'ftEdV2LayoutToggle';
-      btn.className = 'ft-ed-btn amber';
-      btn.title = '切换 FTEditor v2.0 Human / Agent(>=80%视口) 双布局预设';
-      btn.addEventListener('click', () => {
-        const nextPreset =
-          layoutManager.getState().preset === EDITOR_LAYOUT_PRESETS.AGENT
-            ? EDITOR_LAYOUT_PRESETS.HUMAN
-            : EDITOR_LAYOUT_PRESETS.AGENT;
-        applyLayoutPresetToWorkbenchDom(workbench, nextPreset);
-      });
-      const brandEl = topbar.querySelector('.ft-ed-brand');
-      if (brandEl && brandEl.nextSibling) {
-        topbar.insertBefore(btn, brandEl.nextSibling);
-      } else {
-        topbar.appendChild(btn);
-      }
-      syncToolbarToggleLabel(rootEl);
-    } finally {
-      isInjectingToolbarButton = false;
-    }
-  }
-
-  // SP-28 防退化：FtEditorWorkbench.renderTopbar() 会重写 #ftEdTopbar.innerHTML，挂幂等 MutationObserver 自动补回布局切换按钮
-  function ensureTopbarResilienceObserver(workbench) {
-    const topbar = workbench?.root?.querySelector?.('#ftEdTopbar');
-    if (!topbar || typeof MutationObserver !== 'function') return;
-    topbarObserver?.disconnect?.();
-    topbarObserver = new MutationObserver(() => {
-      if (isInjectingToolbarButton) return;
-      if (!topbar.querySelector('#ftEdV2LayoutToggle')) {
-        injectV2ToolbarControls(workbench);
-      }
-    });
-    topbarObserver.observe(topbar, { childList: true });
-  }
-
-  function applyLayoutPresetToWorkbenchDom(workbench, presetName) {
-    const state = layoutManager.setPreset(presetName);
-    const rootEl = workbench?.root;
-    if (!rootEl) return state;
-    const isAgent = state.preset === EDITOR_LAYOUT_PRESETS.AGENT;
-    const leftPanel = rootEl.querySelector('#ftEdLeft');
-    const rightPanel = rootEl.querySelector('#ftEdRight');
-    const centerCol = rootEl.querySelector('.ft-ed-center-col');
-    const footerEl = rootEl.querySelector('.ft-ed-footer');
-    if (leftPanel) leftPanel.style.display = isAgent ? 'none' : '';
-    if (rightPanel) rightPanel.style.display = isAgent ? 'none' : '';
-    if (footerEl) footerEl.style.display = isAgent ? 'none' : '';
-    // SP-28 根治：Agent 模式切单列 1fr 并显式占满 .ft-ed-center-col，杜绝隐藏左栏后落入 0px 轨道导致黑屏塌缩
-    rootEl.style.gridTemplateColumns = isAgent ? '1fr' : '236px 1fr 308px';
-    rootEl.style.gridTemplateRows = isAgent ? '36px 1fr' : '42px 1fr 28px';
-    if (centerCol) {
-      centerCol.style.gridColumn = isAgent ? '1 / -1' : '';
-      centerCol.style.gridRow = isAgent ? '2' : '';
-    }
-    rootEl.dataset.ftLayout = state.preset;
-    injectV2ToolbarControls(workbench);
-
-    // 同步重排并刷新 WebGL2 视口分辨率（确保 #ftEdCanvas 实际像素与 CSS 尺寸严格同步，零拉伸黑屏）
-    const syncViewportSize = () => {
-      workbench?.viewport?.resize?.();
-      if (typeof window !== 'undefined' && typeof Event === 'function') {
-        window.dispatchEvent(new Event('resize'));
-      }
-      workbench?.viewport?.stepAndRender?.(1 / 60);
-    };
-    syncViewportSize();
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(syncViewportSize);
-    }
-    return state;
+    workbench?.viewport?.stepAndRender?.(1 / 60);
   }
 
   const handle = mountFtEditorIfDev({
     autoOpen,
     silentOnMissingModule: true,
-    initialLayoutPreset: urlLayoutPreset || EDITOR_LAYOUT_PRESETS.HUMAN,
+    initialLayoutPreset,
     getContext: () => ({
       sceneObjects,
       prefabs,
@@ -396,35 +305,36 @@ export async function bootstrapFeiTuEditorDevHost({
     }),
   });
 
-  const originalDispose = handle.dispose?.bind(handle);
-  handle.dispose = () => {
-    topbarObserver?.disconnect?.();
-    topbarObserver = null;
-    originalDispose?.();
-  };
-
   if (autoOpen) {
     const workbench = await handle.mountNow();
     if (workbench) {
-      injectV2ToolbarControls(workbench);
-      ensureTopbarResilienceObserver(workbench);
-      applyLayoutPresetToWorkbenchDom(
-        workbench,
-        urlLayoutPreset || EDITOR_LAYOUT_PRESETS.HUMAN
-      );
+      workbench.setLayout?.(initialLayoutPreset);
+      syncNativeViewportAfterLayoutChange(workbench);
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => syncNativeViewportAfterLayoutChange(workbench));
+      }
     }
-    // 扩展 window.__ftEditor 暴露 FTEditor v2.0 双布局 / UE 虚拟目录大纲 / 体积盒探针 API
+    // 扩展 window.__ftEditor 暴露 FTEditor v2.0 原生布局探针 / UE 虚拟目录大纲 / 体积盒探针 API
     if (globalThis.__ftEditor) {
       globalThis.__ftEditor.v2Enabled = true;
-      globalThis.__ftEditor.setLayout = (preset) =>
-        applyLayoutPresetToWorkbenchDom(handle.getWorkbench(), preset);
+      globalThis.__ftEditor.nativeEngineEditor = true;
+      const nativeSetLayout = globalThis.__ftEditor.setLayout?.bind(globalThis.__ftEditor);
+      globalThis.__ftEditor.setLayout = (preset) => {
+        const wb = handle.getWorkbench();
+        const next = nativeSetLayout ? nativeSetLayout(preset) : wb?.setLayout?.(preset);
+        syncNativeViewportAfterLayoutChange(wb);
+        return next;
+      };
       globalThis.__ftEditor.getLayoutMetrics = () => {
+        const wb = handle.getWorkbench();
         const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
         const h = typeof window !== 'undefined' ? window.innerHeight : 800;
-        const baseMetrics = computeLayoutMetrics(layoutManager.getState(), w, h);
-        const canvasEl = handle.getWorkbench()?.root?.querySelector?.('#ftEdCanvas');
+        const nativeVpMetrics = wb?.getViewportMetrics?.() || null;
+        const stateSnap = wb?.layoutManager?.getState?.() || { preset: initialLayoutPreset };
+        const baseMetrics = computeLayoutMetrics(stateSnap, w, h);
+        const canvasEl = wb?.root?.querySelector?.('#ftEdCanvas');
         let domCanvasRect = null;
-        let domCanvasRatio = baseMetrics.viewportAreaRatio;
+        let domCanvasRatio = nativeVpMetrics?.viewportAreaRatio ?? baseMetrics.viewportAreaRatio;
         if (canvasEl && typeof canvasEl.getBoundingClientRect === 'function') {
           const rect = canvasEl.getBoundingClientRect();
           const rw = Math.max(0, Math.round(rect.width));
@@ -439,9 +349,10 @@ export async function bootstrapFeiTuEditorDevHost({
         }
         return {
           ...baseMetrics,
+          ...(nativeVpMetrics || {}),
           domCanvasRect,
           domCanvasRatio,
-          toggleBtnPresent: Boolean(handle.getWorkbench()?.root?.querySelector?.('#ftEdV2LayoutToggle')),
+          toggleBtnPresent: Boolean(wb?.root?.querySelector?.('[data-act="toggle-layout"]')),
         };
       };
       globalThis.__ftEditor.getOutlinerSummary = () => ({
@@ -453,17 +364,6 @@ export async function bootstrapFeiTuEditorDevHost({
           affectsTransform: f.affectsTransform,
         })),
       });
-      // 包装会触发 renderTopbar() 的关键探针方法，保证同步脚本在同一事件轮询内立即检测到 #ftEdV2LayoutToggle
-      for (const methodName of ['selectById', 'setGizmoMode', 'setTab']) {
-        const origFn = globalThis.__ftEditor[methodName];
-        if (typeof origFn === 'function') {
-          globalThis.__ftEditor[methodName] = (...args) => {
-            const ret = origFn(...args);
-            injectV2ToolbarControls(handle.getWorkbench());
-            return ret;
-          };
-        }
-      }
       // 默认聚焦选中东大门（VILLAGE_EAST_GATE）并激活 W 3D 实心圆锥箭头直拖 Gizmo
       globalThis.__ftEditor.selectById?.('VILLAGE_EAST_GATE');
       globalThis.__ftEditor.setGizmoMode?.('translate');

@@ -16,8 +16,8 @@ import {
 import {
   createIsolatedUnitWeatheringMaterial,
   createSharedVfxPool,
-} from '../vendor/FTEngine/vfx-runtime/index.js';
-import { probeWebGpuDrivenReadiness } from '../vendor/FTEngine/gpu-driven-render/index.js';
+} from '../vendor/FTEngine/rendering/vfx/index.js';
+import { probeWebGpuDrivenReadiness } from '../vendor/FTEngine/rendering/meshlet/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');

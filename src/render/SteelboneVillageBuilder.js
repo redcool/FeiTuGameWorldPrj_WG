@@ -20,7 +20,7 @@ import {
   STEELBONE_PROLOGUE_NPCS,
 } from '../sim/SteelboneVillageBlueprint.js';
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
-import { groundObjectToFloorY } from '../../vendor/FTEngine/character-controller/index.js';
+import { groundObjectToFloorY } from '../../vendor/FTEngine/animation/character-controller/index.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 

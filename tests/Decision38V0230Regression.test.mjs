@@ -24,8 +24,8 @@ import {
   composeSocketLocalMatrixColumnMajor,
 } from '../src/render/CharacterSocketSystem.js';
 import { trimAnimationClipTimeWindow } from '../src/core/AnimationClipTrimUtils.js';
-import { validateStoryScript } from '../vendor/FTEngine/story-runtime/index.js';
-import { createIsolatedUnitWeatheringMaterial } from '../vendor/FTEngine/vfx-runtime/index.js';
+import { validateStoryScript } from '../vendor/FTEngine/world/story-runtime/index.js';
+import { createIsolatedUnitWeatheringMaterial } from '../vendor/FTEngine/rendering/vfx/index.js';
 import { auditReleaseBundle } from '../../FTCommonTools/qa-automation-toolkit/ReleaseBundleAuditor.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

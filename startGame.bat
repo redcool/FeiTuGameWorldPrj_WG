@@ -12,7 +12,7 @@ if errorlevel 1 (
 
 set "FT_PORT=5171"
 echo ============================================================
-echo   《废土中的正义》FeiTuGameWorld v0.2.5.0 本地试玩启动
+echo   《废土中的正义》FeiTuGameWorld v0.2.6.0 本地试玩启动
 echo   默认端口：%FT_PORT%（遇占用自动顺延，自动挂载 SharedAssets）
 echo   开发态编辑：URL 加 ?ftEditor=1 或按 F1 启动 FTEditor 并支持 Ctrl+S 落盘
 echo   关闭本窗口或按 Ctrl+C 即可安全停止本地服务

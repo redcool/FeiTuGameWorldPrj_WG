@@ -11,13 +11,13 @@ import { intersectRayAndAabb3D } from '../../vendor/FTCommonTools/core-math/Geom
 import {
   createAabbShape,
   createPhysicsWorldAdapter,
-} from '../../vendor/FTEngine/physics-kit/index.js';
+} from '../../vendor/FTEngine/physics/index.js';
 import {
   NAV_CELL_BLOCKED,
   NAV_CELL_WALKABLE_DEFAULT,
   createNavigationGrid,
   findGridAStarPath,
-} from '../../vendor/FTEngine/ai-kit/index.js';
+} from '../../vendor/FTEngine/ai/index.js';
 import {
   OUTDOOR_STEELBONE_ATMOSPHERE,
   PLAYER_COLLISION_RADIUS_METERS,

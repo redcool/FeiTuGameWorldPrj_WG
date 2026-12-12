@@ -10,7 +10,7 @@ import {
   cloneSkinnedHierarchy,
   createHumanoidAnimationClipPlayer,
   diagnoseSkinnedRig,
-} from '../../vendor/FTEngine/character-camera-rig/index.js';
+} from '../../vendor/FTEngine/animation/character-camera-rig/index.js';
 
 const SHARED_TEXTURE_PATHS = Object.freeze({
   apoc01: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp',

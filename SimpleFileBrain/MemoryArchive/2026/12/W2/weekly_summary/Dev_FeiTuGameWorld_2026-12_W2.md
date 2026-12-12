@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Dev_FeiTuGameWorld`（2026-12_W2 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-11（共 3 天 · 10 份原档） · **涉及版本**：v0.2.1.0 / v0.0.1.7 / v0.2.1.1 / v0.2.2.0 / v0.0.1.9 / v0.2.2 · **实测**：98/100 PASS / 50/50 PASS / 142/142 PASS / 62/62 PASS
+> **覆盖日期**：2026-12-08 ~ 2026-12-12（共 4 天 · 12 份原档） · **涉及版本**：v0.2.1.0 / v0.0.1.7 / v0.2.1.1 / v0.2.2.0 / v0.0.1.9 / v0.2.2 · **实测**：98/100 PASS / 50/50 PASS / 142/142 PASS / 62/62 PASS
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-001` 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿墙相机 / 角色腿部武器 NPC / 翻滚防滑步+爬梯+下落动作 / 室内零闪烁与保持亮度）（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-08_v0.2.1.0魂系相机与角色控制器及九项实机体验根治.md`）
@@ -13,9 +13,13 @@
 - `2026-12-11` `T-GW-20261211-005` 独立工单：T-GW-20261211-005（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW研发视角Arch20大重构意见.md`）
 - `2026-12-11` `T-GW-20261211-001` 独立工单：T-GW-20261211-001（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_v0.2.5.0_接入FTEngine_v0.0.1.32完全体与FtWorldRenderPipeline及零穿面弹簧臂.md`）
 - `2026-12-11` `T-GW-20261211-003` 独立工单 · T-GW-20261211-003（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_v0.2.5.0_热修SP28_Agent视口黑屏与按钮蒸发及SP27张远问号.md`）
+- `2026-12-12` `T-GW-20261212-005` 独立工单：T-GW-20261212-005（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-12_决策57_PhaseJ1_v0.2.6.0_接入FTEngine_v0.1.9.1与31旧路径清零及PhaseI实装.md`）
+- `2026-12-12` `T-GW-20261212-003` 独立工单：T-GW-20261212-003（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-002_PhaseI后演进与v0190接入意见.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] 人类 `gamebox1` 拍板决策 #39：**暂不急推进村外后续剧情发展，继续把钢骨村打磨到精品水准！** 并明确指出 `FeiTuGameWorld` 应吸收 RPG 钢骨村广受好评的亮点（四面围合关卡、更丰富 NPC、室内暖色头灯、空中微尘、清晰罗盘指引），同时保持动作版钢骨村的立体攀爬探索特色！
+- [PINNED] **发起人**：`PM`（顶层总控 PM · **决策 #57 Phase J-1**：按 `M-20261212-002` 5/5 全票定案全面升级接入 **`FTEngine v0.1.9.1`**！）
+- [PINNED] **标题**：决策 #57 `Phase J-1`：`FeiTuGameWorld v0.2.6.0` 通过 `sync-ft-engine v2` 全面升级接入 `FTEngine v0.1.9.1`（31 处旧路径清零 + Phase I 渲染/3D SDF + Stage R3B AI 6 件套 + `window.__ftProfiler` v2）
 
 ## 未清零技术债（W）
 - **W（不足）**：...

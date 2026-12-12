@@ -1,6 +1,6 @@
 // ApocalypseHudController.js — 《废土中的正义》Apocalypse 工业铆钉风 DOM HUD、180° 军用方位罗盘、世界头顶名牌与死亡双模式弹窗编排器。
 
-import { createWorldOverheadHudOverlay } from '../../vendor/FTEngine/world-overhead-ui/index.js';
+import { createWorldOverheadHudOverlay } from '../../vendor/FTEngine/ui/world-overhead-ui/index.js';
 import { STEELBONE_COMPASS_LANDMARKS } from '../sim/SteelboneVillageBlueprint.js';
 import { projectMilitaryCompass } from './MilitaryCompassProjector.js';
 

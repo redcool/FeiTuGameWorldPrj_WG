@@ -27,8 +27,8 @@ import {
   EDITOR_LAYOUT_PRESETS,
   computeLayoutMetrics,
   createEditorLayoutManager,
-} from '../vendor/FTEngine/ft-editor/EditorLayoutManager.js';
-import { createFolderOutlinerState } from '../vendor/FTEngine/ft-editor/FolderOutlinerState.js';
+} from '../vendor/FTEngine/editor/EditorLayoutManager.js';
+import { createFolderOutlinerState } from '../vendor/FTEngine/editor/FolderOutlinerState.js';
 import { DEFAULT_RUNTIME_JSON_SAVE_PREFIXES } from '../vendor/FTCommonTools/static-dev-server/EditorSaveEndpoint.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,11 +46,11 @@ test('TC-V0250-01 官方 ft-engine.sync.json 递归同步锁存在且 --check �
   assert.equal(manifest.enginePath, '../FTEngine');
   assert.equal(manifest.targetDir, 'vendor/FTEngine');
   assert.equal(manifest.includeDevEditor, true);
-  assert.ok(lock.syncedModules.includes('world-scale-render'), '锁文件必须包含 world-scale-render');
-  assert.ok(lock.syncedModules.includes('sky-environment'), '锁文件必须包含 sky-environment');
+  assert.ok(lock.syncedModules.includes('rendering/pipeline'), '锁文件必须包含 rendering/pipeline');
+  assert.ok(lock.syncedModules.includes('rendering/sky'), '锁文件必须包含 rendering/sky');
   assert.ok(lock.syncedModules.includes('physics'), '锁文件必须包含 physics');
-  assert.ok(lock.syncedModules.includes('box-render'), '锁文件必须包含 box-render');
-  assert.ok(lock.syncedModules.includes('ft-editor'), '锁文件必须包含 ft-editor');
+  assert.ok(lock.syncedModules.includes('rendering/box-render'), '锁文件必须包含 rendering/box-render');
+  assert.ok(lock.syncedModules.includes('editor'), '锁文件必须包含 editor');
 
   const officialCli = path.resolve(
     projectRoot,
@@ -233,10 +233,10 @@ test('TC-V0250-05 FTEditor v2.0 双布局（Agent>=80%）/ UE 虚拟目录零 Tr
   // 3) 9 类运行期 JSON 白名单完整就绪
   assert.equal(DEFAULT_RUNTIME_JSON_SAVE_PREFIXES.length, 9, '官方保存端点必须覆盖全部 9 类运行期 JSON');
 
-  // 4) 普通运行入口严禁静态导入 ft-editor 或 rapier3d，且版本号升至 0.2.5.0
+  // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.2.6.0
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-  assert.ok(mainSrc.includes("version: '0.2.5.0'"), 'src/main.js 版本号必须为 0.2.5.0');
-  assert.ok(!/from\s+['"][^'"]*ft-editor/.test(mainSrc), 'src/main.js 严禁静态导入 ft-editor');
+  assert.ok(mainSrc.includes("version: '0.2.6.0'"), 'src/main.js 版本号必须为 0.2.6.0');
+  assert.ok(!/from\s+['"][^'"]*(?:FTEngine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
   assert.ok(!/rapier3d/.test(mainSrc), 'src/main.js 严禁静态导入 rapier3d');
   assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'Plugins')), 'vendor/FTEngine 严禁残留 Plugins/rapier3d');
 });
@@ -288,9 +288,13 @@ test('TC-V0250-06 SP-27 回归：婴儿交接瞬间短发女名牌去后缀 + �
   assert.equal(zhangMidway?.questState, 'none', '护送行进中张远头顶必须保持无 ?');
 });
 
-test('TC-V0250-07 SP-28 回归：FTEditor v2.0 Agent 布局防 0px 塌缩、强制视口 resize 与顶栏按钮 MutationObserver 自愈', () => {
+test('TC-V0250-07 SP-28 回归：FTEditor v2.0 切回原生 editor/FtEditorWorkbench 布局引擎（零 0px 塌缩 + 原生 toggle-layout + 视口 resize）', () => {
   const hostSrc = fs.readFileSync(
     path.join(projectRoot, 'src', 'editor', 'FeiTuEditorHost.ft-editor.dev.js'),
+    'utf8'
+  );
+  const nativeWorkbenchSrc = fs.readFileSync(
+    path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'FtEditorWorkbench.js'),
     'utf8'
   );
   assert.ok(
@@ -298,13 +302,14 @@ test('TC-V0250-07 SP-28 回归：FTEditor v2.0 Agent 布局防 0px 塌缩、强�
     'SP-28：禁止使用 0px 1fr 0px 导致隐藏左栏后 .ft-ed-center-col 掉入 0px 轨道全黑'
   );
   assert.ok(
-    hostSrc.includes("gridTemplateColumns = isAgent ? '1fr'") &&
-      hostSrc.includes("gridColumn = isAgent ? '1 / -1' : ''"),
-    'SP-28：Agent 模式必须使用单列 1fr 且显式占满 .ft-ed-center-col'
+    !hostSrc.includes('vendor/FTEngine/ft-editor/'),
+    'v0.2.6.0：FeiTuEditorHost 必须全面切换至 vendor/FTEngine/editor/* 原生路径'
   );
   assert.ok(
-    hostSrc.includes('MutationObserver') && hostSrc.includes('topbarObserver?.disconnect'),
-    'SP-28：必须为 #ftEdTopbar 挂载幂等 MutationObserver 并在 dispose 时释放，防止 renderTopbar 清空按钮'
+    nativeWorkbenchSrc.includes('.ft-ed-root.ft-ed-layout-agent .ft-ed-center-col') &&
+      nativeWorkbenchSrc.includes('grid-column: 1 / -1') &&
+      nativeWorkbenchSrc.includes('data-act="toggle-layout"'),
+    'SP-28：原生 FtEditorWorkbench 必须内置 .ft-ed-layout-agent 1 / -1 全宽视口与原生 toggle-layout 按钮'
   );
   assert.ok(
     hostSrc.includes("dispatchEvent(new Event('resize'))") &&

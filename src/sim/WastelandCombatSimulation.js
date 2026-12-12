@@ -5,11 +5,13 @@ import { createWorldStreamingOrchestrator } from '../../vendor/FTCommonTools/wor
 import {
   ACTION_BITS,
   createEntityControlRouter,
-  createLadderClimbAndRollController,
   createManualInputSource,
-  createOpticsSpotterRig,
   hasActionBit,
-} from '../../vendor/FTEngine/traversal-optics-kit/index.js';
+} from '../../vendor/FTEngine/input/index.js';
+import {
+  createLadderClimbAndRollController,
+  createOpticsSpotterRig,
+} from '../../vendor/FTEngine/animation/traversal-optics-kit/index.js';
 import {
   DEFAULT_ROLL_VELOCITY_CURVE,
   DEFAULT_SOULS_CONTROLLER_CONFIG,
@@ -17,11 +19,20 @@ import {
   SOULS_CHARACTER_STATES,
   evaluateRollVelocityMetersPerSec,
   resolveRollWeightPreset,
-} from '../../vendor/FTEngine/character-controller/index.js';
+} from '../../vendor/FTEngine/animation/character-controller/index.js';
 import {
   createStoryRunner,
   createStoryWorldAdapter,
-} from '../../vendor/FTEngine/story-runtime/index.js';
+} from '../../vendor/FTEngine/world/story-runtime/index.js';
+import {
+  AI_PERCEPTION_STATES,
+  AI_SOUND_CATEGORIES,
+  COMBAT_TOKEN_POOLS,
+  PASSAGE_PRIORITIES,
+  createAiPerceptionSystem,
+  createCombatTokenCoordinator,
+  createLocalAvoidanceRvoLite,
+} from '../../vendor/FTEngine/ai/index.js';
 import {
   getAllLootRewards,
   getChunkContentDefinition,
@@ -53,7 +64,7 @@ import {
 } from './DeterministicLootSystem.js';
 import { createInitialHeroProfile, createInitialWorldSave } from './WorldSaveSchema.js';
 import { PROLOGUE_STAGES, createSteelbonePrologueDirector } from './SteelbonePrologueDirector.js';
-import { QUEST_MARKER_STATES } from '../../vendor/FTEngine/world-overhead-ui/index.js';
+import { QUEST_MARKER_STATES } from '../../vendor/FTEngine/ui/world-overhead-ui/index.js';
 
 export const PLAYER_ACTION_STATES = Object.freeze({
   IDLE: 'idle',
@@ -174,6 +185,46 @@ export function createWastelandCombatSimulation(options = {}) {
 
   // 钢骨村 5 栋可进建筑碰撞/滞回系统 + 确定性 4 档防 SL 随机奖励管理器（预留 playerUid 盐值）
   const buildingSystem = createBuildingCollisionAndZoneSystem();
+  // 决策 #57 Phase J-1（Stage R3B AI 三件套）：多感官纯枚举感知 + 魂系双池攻击令牌 + 窄门 RVO-lite 避障
+  let worldStreamingRef = null;
+  const aiPerception = createAiPerceptionSystem({
+    physicsQuery: {
+      hasLineOfSight: (from, to) =>
+        buildingSystem.hasEnemyWallLineOfSight(
+          { x: from[0], y: from[1], z: from[2] },
+          { x: to[0], y: to[1], z: to[2] }
+        ),
+    },
+    safeZoneGuard: (rx, rz) => {
+      const logical = worldStreamingRef
+        ? worldStreamingRef.renderToLogicalPosition({ x: rx, y: 0, z: rz })
+        : { x: rx, z: rz };
+      // 保护钢骨村出生中心广场 r=15m 与 B01 03 号安全掩体室内，杜绝外院游荡怪越界追杀
+      const inBirthPlaza = Math.hypot(logical.x - 50, logical.z - 50) <= 15.0;
+      const inB01Shelter =
+        logical.x >= 33.0 && logical.x <= 45.0 && logical.z >= 49.5 && logical.z <= 60.5;
+      return inBirthPlaza || inB01Shelter;
+    },
+    defaultSightRangeMeters: 22.0,
+    defaultHearingRangeMeters: 26.0,
+  });
+  const combatTokenCoordinator = createCombatTokenCoordinator({
+    maxMeleeTokens: 2,
+    maxRangedTokens: 2,
+    postHitCooldownSeconds: 0.65,
+    maxTokenHoldSeconds: 2.4,
+    innerRingRadiusMeters: 2.4,
+    outerRingRadiusMeters: 5.2,
+  });
+  const localAvoidanceRvo = createLocalAvoidanceRvoLite({
+    neighborHorizonMeters: 2.6,
+    escortMinSpacingMeters: 1.1,
+    clipDisplacementByWalls: (agent, dx, dz) => {
+      const probe = { x: agent.x + dx, y: agent.y || 0, z: agent.z + dz };
+      buildingSystem.resolveEntityMovement(probe, agent.radius || 0.45, { isEnemy: true });
+      return { dx: probe.x - agent.x, dz: probe.z - agent.z };
+    },
+  });
   const lootManager = createDeterministicLootManager({
     worldSeed: worldSave.worldSeed,
     playerUid: heroProfile.playerUid,
@@ -705,6 +756,16 @@ export function createWastelandCombatSimulation(options = {}) {
       enemy.patrolDestination.z = enemy.position.z;
 
       activeEnemies.set(enemy.spawnId, enemy);
+      aiPerception.registerAgent({
+        id: enemy.spawnId,
+        x: enemy.position.x,
+        y: enemy.position.y || 0,
+        z: enemy.position.z,
+        facingX: Math.sin(enemy.facingYawRadians),
+        facingZ: Math.cos(enemy.facingYawRadians),
+        sightRangeMeters: enemy.detectionRadiusMeters,
+        hearingRangeMeters: enemy.detectionRadiusMeters + 6,
+      });
       createdHandle.enemyIds.push(enemy.spawnId);
     }
 
@@ -741,6 +802,8 @@ export function createWastelandCombatSimulation(options = {}) {
         if (player.lockedEnemySpawnId === enemyId) {
           player.lockedEnemySpawnId = null;
         }
+        aiPerception.unregisterAgent(enemyId);
+        combatTokenCoordinator.releaseToken(enemyId);
         activeEnemies.delete(enemyId);
       }
       for (const nodeId of handle.scavengeIds) {
@@ -797,6 +860,21 @@ export function createWastelandCombatSimulation(options = {}) {
         shiftEvent.renderTranslationOffset.x,
         shiftEvent.renderTranslationOffset.z
       );
+      aiPerception.applyOriginShift(
+        shiftEvent.renderTranslationOffset.x,
+        0,
+        shiftEvent.renderTranslationOffset.z
+      );
+      combatTokenCoordinator.applyOriginShift(
+        shiftEvent.renderTranslationOffset.x,
+        0,
+        shiftEvent.renderTranslationOffset.z
+      );
+      localAvoidanceRvo.applyOriginShift(
+        shiftEvent.renderTranslationOffset.x,
+        0,
+        shiftEvent.renderTranslationOffset.z
+      );
       emit('originShifted', shiftEvent);
     },
     onTrackedChunkChanged(previousChunk, nextChunk) {
@@ -806,6 +884,7 @@ export function createWastelandCombatSimulation(options = {}) {
   });
 
   // 初始化区块 (0,0) 九宫格
+  worldStreamingRef = worldStreaming;
   worldStreaming.updateTrackedRenderPosition(player.position);
 
   function isPlayerAlive() {
@@ -1034,6 +1113,8 @@ export function createWastelandCombatSimulation(options = {}) {
       // 决策 #38 反馈 #4：阵亡瞬间立即清零受击闪白计时与 A* 路径，避免死亡后全白或残留寻路
       enemy.hitFlashSeconds = 0;
       enemy.navPath = [];
+      combatTokenCoordinator.releaseToken(enemy.spawnId);
+      aiPerception.unregisterAgent(enemy.spawnId);
       if (!enemy.isBoss) {
         defeatedEnemySpawnIds.add(enemy.spawnId);
       }
@@ -1085,6 +1166,8 @@ export function createWastelandCombatSimulation(options = {}) {
     const damageAmount = calculateCombatDamage(attackerPower, effectiveDefence);
     player.health = Math.max(0, player.health - damageAmount);
     player.postHitInvulnerabilitySeconds = 0.55;
+    // Stage R3B：玩家受击瞬间触发全局攻击令牌冷却窗，杜绝外圈敌人 1 帧零间隔补刀
+    combatTokenCoordinator.notifyPlayerHitOrRollEnd();
 
     emit('playerDamaged', {
       damageAmount,
@@ -2629,6 +2712,7 @@ export function createWastelandCombatSimulation(options = {}) {
         player.actionElapsedSeconds = 0;
         player.velocity.x = 0;
         player.velocity.z = 0;
+        combatTokenCoordinator.notifyPlayerHitOrRollEnd(0.35);
       }
       return;
     }
@@ -2742,6 +2826,37 @@ export function createWastelandCombatSimulation(options = {}) {
   function updateEnemies(deltaSeconds) {
     const alivePlayer = isPlayerAlive();
     const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
+    // Stage R3B：每帧推进双池攻击令牌过期回收与受击后冷却，并更新多感官纯枚举感知状态机
+    combatTokenCoordinator.update(deltaSeconds);
+    for (const enemy of activeEnemies.values()) {
+      if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+      if (!aiPerception.getAgentPerception(enemy.spawnId)) {
+        aiPerception.registerAgent({
+          id: enemy.spawnId,
+          x: enemy.position.x,
+          y: enemy.position.y || 0,
+          z: enemy.position.z,
+          facingX: Math.sin(enemy.facingYawRadians),
+          facingZ: Math.cos(enemy.facingYawRadians),
+          sightRangeMeters: enemy.detectionRadiusMeters,
+          hearingRangeMeters: enemy.detectionRadiusMeters + 6,
+        });
+      } else {
+        aiPerception.updateAgentPose(enemy.spawnId, {
+          x: enemy.position.x,
+          y: enemy.position.y || 0,
+          z: enemy.position.z,
+          facingX: Math.sin(enemy.facingYawRadians),
+          facingZ: Math.cos(enemy.facingYawRadians),
+        });
+      }
+    }
+    aiPerception.update(deltaSeconds, {
+      targets: alivePlayer
+        ? [{ x: player.position.x, y: (player.position.y || 0) + 1.2, z: player.position.z }]
+        : [],
+    });
+
     // 钢骨村出生广场安全区保护（半径 15m 内不主动索敌追杀）+ 东村口剧情演出期保护（防止外院游荡探测犬打断陈姐接应演出）
     const playerInBirthSafePlaza =
       Math.hypot(playerLogical.x - 50, playerLogical.z - 50) <= 15.0;
@@ -2752,14 +2867,21 @@ export function createWastelandCombatSimulation(options = {}) {
       playerLogical.z >= 0 &&
       playerLogical.z <= 100;
 
+    // 收集本帧需要 RVO-lite 窄门礼让 + 墙体裁切求解的移动敌方单位
+    const rvoMoveRequests = [];
+
     for (const enemy of activeEnemies.values()) {
       if (enemy.hitFlashSeconds > 0) {
         enemy.hitFlashSeconds = Math.max(0, enemy.hitFlashSeconds - deltaSeconds);
       }
       if (enemy.state === ENEMY_COMBAT_STATES.DEAD) {
         enemy.hitFlashSeconds = 0;
+        combatTokenCoordinator.releaseToken(enemy.spawnId);
         continue;
       }
+
+      const perceptionSnap = aiPerception.getAgentPerception(enemy.spawnId);
+      enemy.perceptionState = perceptionSnap?.state || AI_PERCEPTION_STATES.UNAWARE;
 
       enemy.stateElapsedSeconds += deltaSeconds;
       const deltaX = player.position.x - enemy.position.x;
@@ -2771,7 +2893,7 @@ export function createWastelandCombatSimulation(options = {}) {
         enemy.spawnId !== 'hound_b03_ambush' &&
         enemy.health >= enemy.maxHealth;
       const canReachVertically = verticalDelta <= 2.4 && !blockedBySafePlaza;
-      // 决策 #38 反馈 #4：接入 FTEngine physics-kit 墙体视线阻断（LOS），隔实心墙/闭门严禁出刀或造成伤害
+      // 决策 #38 反馈 #4：接入 FTEngine physics 墙体视线阻断（LOS），隔实心墙/闭门严禁出刀或造成伤害
       const hasWallLos =
         distanceToPlayer <= enemy.loseTargetRadiusMeters + 2
           ? buildingSystem.hasEnemyWallLineOfSight(enemy.position, player.position)
@@ -2779,6 +2901,7 @@ export function createWastelandCombatSimulation(options = {}) {
 
       switch (enemy.state) {
         case ENEMY_COMBAT_STATES.STAGGERED:
+          combatTokenCoordinator.releaseToken(enemy.spawnId);
           if (enemy.stateElapsedSeconds >= enemy.staggerDurationSeconds) {
             enemy.state = alivePlayer ? ENEMY_COMBAT_STATES.CHASE : ENEMY_COMBAT_STATES.IDLE;
             enemy.stateElapsedSeconds = 0;
@@ -2788,6 +2911,7 @@ export function createWastelandCombatSimulation(options = {}) {
         case ENEMY_COMBAT_STATES.ATTACK_WINDUP:
           // 隔墙立刻中止蓄力转入 A* 绕墙追击（绝不隔墙空挥或隔墙命中）
           if (!alivePlayer || !canReachVertically || !hasWallLos) {
+            combatTokenCoordinator.releaseToken(enemy.spawnId);
             enemy.state = alivePlayer && canReachVertically ? ENEMY_COMBAT_STATES.CHASE : ENEMY_COMBAT_STATES.IDLE;
             enemy.stateElapsedSeconds = 0;
             break;
@@ -2812,12 +2936,14 @@ export function createWastelandCombatSimulation(options = {}) {
             tryApplyEnemyDamageToPlayer(enemy.attackPower);
           }
           if (enemy.stateElapsedSeconds >= enemy.attackActiveSeconds) {
+            combatTokenCoordinator.releaseToken(enemy.spawnId);
             enemy.state = ENEMY_COMBAT_STATES.ATTACK_RECOVERY;
             enemy.stateElapsedSeconds = 0;
           }
           break;
 
         case ENEMY_COMBAT_STATES.ATTACK_RECOVERY:
+          combatTokenCoordinator.releaseToken(enemy.spawnId);
           if (enemy.stateElapsedSeconds >= enemy.attackRecoverySeconds) {
             enemy.state =
               alivePlayer && canReachVertically && distanceToPlayer <= enemy.loseTargetRadiusMeters
@@ -2829,20 +2955,49 @@ export function createWastelandCombatSimulation(options = {}) {
 
         case ENEMY_COMBAT_STATES.CHASE:
           if (!alivePlayer || !canReachVertically || distanceToPlayer > enemy.loseTargetRadiusMeters) {
+            combatTokenCoordinator.releaseToken(enemy.spawnId);
             enemy.state = ENEMY_COMBAT_STATES.IDLE;
             enemy.stateElapsedSeconds = 0;
             enemy.navPath = [];
           } else if (hasWallLos && distanceToPlayer <= enemy.attackRangeMeters) {
-            enemy.state = ENEMY_COMBAT_STATES.ATTACK_WINDUP;
-            enemy.stateElapsedSeconds = 0;
-            enemy.navPath = [];
+            // Stage R3B：出刀前必须申请近战令牌（最多 2 怪并发，受击后冷却窗内严禁零间隔补刀）
+            const tokenRes = combatTokenCoordinator.requestToken(
+              enemy.spawnId,
+              COMBAT_TOKEN_POOLS.MELEE,
+              { holdSeconds: enemy.attackWindupSeconds + enemy.attackActiveSeconds + 0.6 }
+            );
+            if (tokenRes.granted) {
+              enemy.state = ENEMY_COMBAT_STATES.ATTACK_WINDUP;
+              enemy.stateElapsedSeconds = 0;
+              enemy.navPath = [];
+            } else if (distanceToPlayer > 0.01) {
+              // 未获令牌者外环横移威慑待命，严禁原地挤死或硬穿玩家
+              const tangX = -deltaZ / distanceToPlayer;
+              const tangZ = deltaX / distanceToPlayer;
+              const strafeSpeed = enemy.patrolSpeedMetersPerSecond * 0.72;
+              rvoMoveRequests.push({
+                enemy,
+                agent: {
+                  id: enemy.spawnId,
+                  x: enemy.position.x,
+                  y: enemy.position.y || 0,
+                  z: enemy.position.z,
+                  radius: enemy.collisionRadiusMeters || 0.45,
+                  maxSpeed: enemy.chaseSpeedMetersPerSecond,
+                  prefVx: tangX * strafeSpeed,
+                  prefVz: tangZ * strafeSpeed,
+                  passagePriority: PASSAGE_PRIORITIES.MELEE,
+                },
+                faceX: deltaX,
+                faceZ: deltaZ,
+              });
+            }
           } else if (distanceToPlayer > 0.01) {
-            const step = enemy.chaseSpeedMetersPerSecond * deltaSeconds;
             let moveDirX = deltaX / distanceToPlayer;
             let moveDirZ = deltaZ / distanceToPlayer;
 
             if (!hasWallLos) {
-              // 视线被建筑墙体阻断：调用 FTEngine ai-kit GridAStarAndFlowField 8 方向 A* 绕门洞寻路（每 0.35s 或玩家位移 >1m 重算）
+              // 视线被建筑墙体阻断：调用 FTEngine ai GridAStarAndFlowField 8 方向 A* 绕门洞寻路（每 0.35s 或玩家位移 >1m 重算）
               enemy.navReplanCooldown = Math.max(0, (enemy.navReplanCooldown || 0) - deltaSeconds);
               const lastGoal = enemy.navLastGoal;
               const goalShifted =
@@ -2878,18 +3033,28 @@ export function createWastelandCombatSimulation(options = {}) {
             }
 
             if (Math.hypot(moveDirX, moveDirZ) > 0.01) {
-              enemy.position.x += moveDirX * step;
-              enemy.position.z += moveDirZ * step;
-              enemy.facingYawRadians = Math.atan2(moveDirX, moveDirZ);
-              buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
-                isEnemy: true,
+              rvoMoveRequests.push({
+                enemy,
+                agent: {
+                  id: enemy.spawnId,
+                  x: enemy.position.x,
+                  y: enemy.position.y || 0,
+                  z: enemy.position.z,
+                  radius: enemy.collisionRadiusMeters || 0.45,
+                  maxSpeed: enemy.chaseSpeedMetersPerSecond,
+                  prefVx: moveDirX * enemy.chaseSpeedMetersPerSecond,
+                  prefVz: moveDirZ * enemy.chaseSpeedMetersPerSecond,
+                  passagePriority: PASSAGE_PRIORITIES.MELEE,
+                },
+                faceX: moveDirX,
+                faceZ: moveDirZ,
               });
-              separateEnemyFromVillageNpcs(enemy);
             }
           }
           break;
 
         case ENEMY_COMBAT_STATES.PATROL: {
+          combatTokenCoordinator.releaseToken(enemy.spawnId);
           if (alivePlayer && canReachVertically && distanceToPlayer <= enemy.detectionRadiusMeters) {
             enemy.state = ENEMY_COMBAT_STATES.CHASE;
             enemy.stateElapsedSeconds = 0;
@@ -2902,20 +3067,30 @@ export function createWastelandCombatSimulation(options = {}) {
             enemy.state = ENEMY_COMBAT_STATES.IDLE;
             enemy.stateElapsedSeconds = 0;
           } else {
-            const step = Math.min(patrolDistance, enemy.patrolSpeedMetersPerSecond * deltaSeconds);
-            enemy.position.x += (toPatrolX / patrolDistance) * step;
-            enemy.position.z += (toPatrolZ / patrolDistance) * step;
-            enemy.facingYawRadians = Math.atan2(toPatrolX, toPatrolZ);
-            buildingSystem.resolveEntityMovement(enemy.position, enemy.collisionRadiusMeters || 0.45, {
-              isEnemy: true,
+            const patrolSpeed = Math.min(patrolDistance / Math.max(0.016, deltaSeconds), enemy.patrolSpeedMetersPerSecond);
+            rvoMoveRequests.push({
+              enemy,
+              agent: {
+                id: enemy.spawnId,
+                x: enemy.position.x,
+                y: enemy.position.y || 0,
+                z: enemy.position.z,
+                radius: enemy.collisionRadiusMeters || 0.45,
+                maxSpeed: enemy.patrolSpeedMetersPerSecond,
+                prefVx: (toPatrolX / patrolDistance) * patrolSpeed,
+                prefVz: (toPatrolZ / patrolDistance) * patrolSpeed,
+                passagePriority: PASSAGE_PRIORITIES.MELEE,
+              },
+              faceX: toPatrolX,
+              faceZ: toPatrolZ,
             });
-            separateEnemyFromVillageNpcs(enemy);
           }
           break;
         }
 
         default:
           // Idle
+          combatTokenCoordinator.releaseToken(enemy.spawnId);
           if (alivePlayer && canReachVertically && distanceToPlayer <= enemy.detectionRadiusMeters) {
             enemy.state = ENEMY_COMBAT_STATES.CHASE;
             enemy.stateElapsedSeconds = 0;
@@ -2931,6 +3106,27 @@ export function createWastelandCombatSimulation(options = {}) {
             enemy.stateElapsedSeconds = 0;
           }
           break;
+      }
+    }
+
+    if (rvoMoveRequests.length > 0) {
+      const rvoResults = localAvoidanceRvo.stepAgents(
+        rvoMoveRequests.map((req) => req.agent),
+        deltaSeconds
+      );
+      for (let i = 0; i < rvoMoveRequests.length; i += 1) {
+        const req = rvoMoveRequests[i];
+        const res = rvoResults[i];
+        if (!res) continue;
+        req.enemy.position.x = res.nextX;
+        req.enemy.position.z = res.nextZ;
+        if (Math.hypot(req.faceX, req.faceZ) > 0.01) {
+          req.enemy.facingYawRadians = Math.atan2(req.faceX, req.faceZ);
+        }
+        buildingSystem.resolveEntityMovement(req.enemy.position, req.enemy.collisionRadiusMeters || 0.45, {
+          isEnemy: true,
+        });
+        separateEnemyFromVillageNpcs(req.enemy);
       }
     }
   }
@@ -3415,6 +3611,27 @@ export function createWastelandCombatSimulation(options = {}) {
     };
   }
 
+  function getAiDiagnostics() {
+    const perceptionDiag = aiPerception.getDiagnostics();
+    const tokenDiag = combatTokenCoordinator.getDiagnostics();
+    const rvoDiag = localAvoidanceRvo.getDiagnostics();
+    return {
+      activeAgents: perceptionDiag.agentCount,
+      activeTokens: tokenDiag.activeTokenHolders,
+      maxTokens: tokenDiag.maxTokens,
+      activeMeleeHolders: tokenDiag.activeMeleeHolders,
+      activeRangedHolders: tokenDiag.activeRangedHolders,
+      postHitCooldownRemaining: tokenDiag.postHitCooldownRemaining,
+      safeZoneBlockedCount: perceptionDiag.safeZoneBlockedCount,
+      stuckRecoveries: rvoDiag.stuckRecoveries,
+      wallClipCount: rvoDiag.wallClipCount,
+      yieldEventsCount: rvoDiag.yieldEventsCount,
+      alertCount: perceptionDiag.alertCount,
+      suspiciousCount: perceptionDiag.suspiciousCount,
+      searchingCount: perceptionDiag.searchingCount,
+    };
+  }
+
   return {
     player,
     worldSave,
@@ -3427,6 +3644,10 @@ export function createWastelandCombatSimulation(options = {}) {
     opticsSpotter,
     prologueDirector,
     storyRunner,
+    aiPerception,
+    combatTokenCoordinator,
+    localAvoidanceRvo,
+    getAiDiagnostics,
     registerStoryScripts,
     applySceneAnchors,
     applySceneConfigObjects: (sceneObjects) => buildingSystem.applyScenePerimeterObjects(sceneObjects),

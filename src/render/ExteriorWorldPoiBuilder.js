@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { EXTERIOR_WORLD_POIS } from '../sim/SteelboneVillageBlueprint.js';
-import { groundObjectToFloorY } from '../../vendor/FTEngine/character-controller/index.js';
+import { groundObjectToFloorY } from '../../vendor/FTEngine/animation/character-controller/index.js';
 
 /**
  * 为指定村外区块构建 L1/L2/L3 场景丰度几何体并返回可卸载与更新句柄。

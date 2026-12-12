@@ -8,7 +8,7 @@ import {
   bakeBoneTextureFromThreeSkinnedMesh,
   createBoneDataTexture,
 } from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
-import { sanitizeAnimationClipForSkeleton } from '../../vendor/FTEngine/character-camera-rig/HumanoidAnimationClipPlayer.js';
+import { sanitizeAnimationClipForSkeleton } from '../../vendor/FTEngine/animation/character-camera-rig/HumanoidAnimationClipPlayer.js';
 import { trimAnimationClipTimeWindow } from '../core/AnimationClipTrimUtils.js';
 import { computeBoneSocketOffsetMatrices } from './ThreeMultiClipBlendAdapter.js';
 

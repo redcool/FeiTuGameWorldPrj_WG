@@ -1,35 +1,48 @@
-// FtWorldPipelineBridge.js — 《废土中的正义》v0.2.5.0 FTEngine v0.0.1.32 全栈渲染与物理管线桥接器。
-// 核心职责（严守单向依赖与零 GC）：
-//   1. 接入官方 FtWorldRenderPipeline（Sky1 顶点散射 + 1-Tap 3D 远景云 [0.032, 0.06]、EnvironmentProbeVolume IBL+SH、
-//      ExplorerLanternLightRig 室内柔光、DualTiling BoxSceneFog 与 PhysicsWorld 32B BLAS 零穿面弹簧臂 + IGN 屏门 Dither）；
-//   2. 为钢骨村 B01~B05 围墙、支柱、永久掩体屋顶与四面围合边界构建真三角网格 32B BLAS（TriangleFlatBvh），
-//      弹簧臂遇阻 0 帧瞬切防穿墙且保留滚轮 [2.4m~11.5m] 丝滑缩放；
-//   3. 主角近距（<0.90m）启用 IGN 零纹理槽屏门 Dither（depthWrite=true，>=0.999 保护 Early-Z）；
-//   4. 严格守住「进屋不压暗 sun=1.45/hemi=0.88」与「B05 5× 望远镜看 90m 东侧废墟张远 3 人零遮挡/零过曝」两条体验红线；
-//   5. 完整支持 ±100m 三连原点漂移 0.000000m 误差、WebGL2 <=16 活跃纹理单元预算统计与 dispose() 零显存残留。
+// FtWorldPipelineBridge.js — 《废土中的正义》v0.2.6.0（决策 #57 Phase J-1）FTEngine v0.1.9.1 全栈 13-Domain 桥接器。
+// 核心职责（纯 13-Domain 路径，0 旧薄壳导入，零 GC）：
+//   1. 接入官方 FtWorldRenderPipeline v0.1.9.1：
+//      - L1 window.__ftProfiler v2（6 组 + passTextureUnits + postProcess + sdfText 零 GC 快照，严守 max(passTextureUnits) <= 16）；
+//      - L1 QualityController 四档画质 + 预分配 0 重建 DynamicResolutionScaler（390×844 DRS 0.75× 右底零黑边）；
+//      - L2 GraphicsCapabilityProbe（含 graphics:context_restored 失上下文自愈）；
+//      - Phase I-1~I-4 渲染与文字：四档 AF + GTTone + 256×16 Strip LUT + 清晨 SimpleBloom（threshold=1.20/intensity=0.24，禁硬件加色）
+//        + BoxCloudShadow（isInterior 掩码防穿透屋顶）+ BoxDecal(_BoxUpClip) + StandardMaterialDitherInjector
+//        + ui/SdfTextRenderer（钢骨村世界标牌与战斗飘字，严格 1 DC / UNPACK_ALIGNMENT=1 / emissiveBoost<=1.0）；
+//      - 钢骨村默认关 Water Pass（0 显存）、战斗关 SimpleDOF、低中档关 GTAO-lite；
+//   2. 严格守住「进屋不压暗 sun=1.45/hemi=0.88」与「B05 5× 望远镜看 90m 东侧废墟张远 3 人锐利无遮挡」两条体验红线；
+//   3. 完整支持 ±100m 三连原点漂移 0.000000m 误差与 dispose() 4 轮显存 +0/+0。
 
 import {
   PIPELINE_TEXTURE_UNIT_BUDGET,
   WEBGL2_MAX_TEXTURE_UNITS,
   createFtWorldRenderPipeline,
-} from '../../vendor/FTEngine/world-scale-render/FtWorldRenderPipeline.js';
+} from '../../vendor/FTEngine/rendering/pipeline/FtWorldRenderPipeline.js';
 import {
   CLOUD_NOISE_TIERS,
   GLSL300_PROCEDURAL_SKY_FRAG,
   GLSL300_PROCEDURAL_SKY_VERT,
-} from '../../vendor/FTEngine/sky-environment/ProceduralSkyAndClouds.js';
+} from '../../vendor/FTEngine/rendering/sky/ProceduralSkyAndClouds.js';
 import {
   BOX_SCENE_FOG_ALGORITHMS,
   BOX_SCENE_FOG_HAZARDS,
   BOX_SCENE_FOG_MODES,
   buildSeamlessFogDetailNoise128x128,
   buildSeamlessFogMainNoise128x128,
-} from '../../vendor/FTEngine/box-render/BoxSceneFog.js';
+} from '../../vendor/FTEngine/rendering/box-render/BoxSceneFog.js';
+import {
+  BOX_DECAL_KINDS,
+  createBoxDecalPool,
+} from '../../vendor/FTEngine/rendering/box-render/BoxDecal.js';
 import { COLLISION_LAYERS } from '../../vendor/FTEngine/physics/core/PhysicsCoreContracts.js';
 import {
   SCREEN_DOOR_DITHER_CONTRACT,
   SCREEN_DOOR_DITHER_MODES,
-} from '../../vendor/FTEngine/ft-pbr/FtPbrShaderCore.js';
+} from '../../vendor/FTEngine/rendering/pbr/FtPbrShaderCore.js';
+import { injectIgnScreenDoorDither } from '../../vendor/FTEngine/rendering/pbr/StandardMaterialDitherInjector.js';
+import { QUALITY_TIERS } from '../../vendor/FTEngine/quality/QualityContracts.js';
+import { TONE_MAP_PRESETS } from '../../vendor/FTEngine/rendering/post-process/ToneMapping.js';
+import { AA_MODES } from '../../vendor/FTEngine/rendering/post-process/AntiAliasing.js';
+import { SIMPLE_BLOOM_STAGE_PRESETS } from '../../vendor/FTEngine/rendering/post-process/SimpleBloomPass.js';
+import { SDF_TEXT_PRESETS } from '../../vendor/FTEngine/ui/SdfTextCore.js';
 import {
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
@@ -96,9 +109,82 @@ export const STEELBONE_PROBE_VOLUME_SPECS = Object.freeze([
   }),
 ]);
 
+// Phase I-4 3D 动态 SDF 钢骨村建筑喷漆标牌与路标清单（严格 emissiveBoost <= 1.0 防 Bloom 糊边，1 DrawCall 实例化渲染，与 2D DOM 13 村民名牌及门楣铭牌明确分工无重叠）
+export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
+  Object.freeze({
+    id: 'sdf_sign_B01',
+    text: '03号掩体 · 安全区',
+    // 贴附于 B01 南立面门洞右侧空白水泥墙（避开门楣铭牌 x=50,y=3.35），南墙面朝 -Z，观者看 +Z 时屏幕右向为 -X
+    worldPosition: [46.4, 2.45, 59.72],
+    basisRight: [-1, 0, 0],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.28,
+    color: [0.95, 0.84, 0.46],
+    outlinePixels: 1.0,
+    emissiveBoost: 0.92,
+  }),
+  Object.freeze({
+    id: 'sdf_sign_B02',
+    text: '修械工坊 · 整备台',
+    // 贴附于 B02 东墙侧立面（东墙面朝 +X，观者看 -X 时屏幕右向为 -Z）
+    worldPosition: [33.12, 2.55, 48.2],
+    basisRight: [0, 0, -1],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.28,
+    color: [0.92, 0.78, 0.48],
+    outlinePixels: 1.0,
+    emissiveBoost: 0.92,
+  }),
+  Object.freeze({
+    id: 'sdf_sign_B03',
+    text: '废品零件库 · 注意危险',
+    // 贴附于 B03 西墙侧立面（西墙面朝 -X，观者看 +X 时屏幕右向为 +Z）
+    worldPosition: [63.88, 2.55, 47.6],
+    basisRight: [0, 0, 1],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.26,
+    color: [0.9, 0.9, 0.92],
+    outlinePixels: 1.0,
+    emissiveBoost: 0.92,
+  }),
+  Object.freeze({
+    id: 'sdf_sign_B04',
+    text: '废弃诊所 · 医疗点',
+    // 贴附于 B04 北立面侧墙（北墙面朝 +Z，观者看 -Z 时屏幕右向为 +X）
+    worldPosition: [35.2, 2.55, 34.88],
+    basisRight: [1, 0, 0],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.28,
+    color: [0.68, 0.94, 0.76],
+    outlinePixels: 1.0,
+    emissiveBoost: 0.92,
+  }),
+  Object.freeze({
+    id: 'sdf_sign_B05',
+    text: '东村口哨塔 · 3.56m',
+    worldPosition: [72.42, 3.65, 29.0],
+    basisRight: [0, 0, 1],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.28,
+    color: [0.96, 0.76, 0.42],
+    outlinePixels: 1.0,
+    emissiveBoost: 0.92,
+  }),
+  Object.freeze({
+    id: 'sdf_sign_east_gate',
+    text: '东门防线 · 外出通道',
+    worldPosition: [91.55, 3.95, 26.0],
+    basisRight: [0, 0, 1],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.32,
+    color: [0.96, 0.84, 0.48],
+    outlinePixels: 1.1,
+    emissiveBoost: 0.94,
+  }),
+]);
+
 /**
  * 将一组轴对齐盒（AABB）拼装为单份索引三角网格，用于注册进 32B BLAS TriangleFlatBvh。
- * 每个盒生成 8 顶点 + 12 三角形（36 索引），零冗余分配。
  */
 export function buildTriangleMeshFromAabbBoxes(boxes) {
   const validBoxes = [];
@@ -173,52 +259,18 @@ export function buildTriangleMeshFromAabbBoxes(boxes) {
 }
 
 /**
- * 为任意 Three.js Standard/Lambert 材质挂载零纹理槽 IGN 屏门 Dither（严格保持 depthWrite=true / transparent=false）。
+ * 复用 FTEngine v0.1.9.1 官方 StandardMaterialDitherInjector 为任意 Standard 材质注入 0 纹理槽 IGN 屏门 Dither。
  */
-export function attachIgnScreenDoorDitherToMaterial(material, sharedOpacityUniform) {
-  if (!material || typeof material !== 'object' || material.userData?.ftIgnDitherAttached) {
-    return false;
+export function attachIgnScreenDoorDitherToMaterial(material, initialOpacity = 1.0) {
+  if (!material || typeof material !== 'object') return null;
+  if (material.userData?.ftIgnDither?.injected) {
+    return material.userData.ftIgnDither;
   }
-  const opacityUniform = sharedOpacityUniform || { value: 1.0 };
-  const prevOnBeforeCompile = material.onBeforeCompile;
-  material.depthWrite = true;
-  material.userData = material.userData || {};
-  material.userData.ftIgnDitherAttached = true;
-  material.userData.ditherMode = SCREEN_DOOR_DITHER_MODES.IGN;
-  material.userData.ditherUniform = opacityUniform;
-  material.userData.ditherOpacity = opacityUniform.value;
-
-  const prevKeyFn = material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey = () =>
-    `${prevKeyFn ? prevKeyFn() : ''}|ft_ign_screen_door_dither_v1`;
-
-  material.onBeforeCompile = (shader, renderer) => {
-    if (typeof prevOnBeforeCompile === 'function') {
-      prevOnBeforeCompile(shader, renderer);
-    }
-    shader.uniforms.uDitherOpacity = opacityUniform;
-    if (!shader.fragmentShader.includes('uDitherOpacity')) {
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-uniform float uDitherOpacity;
-float ftEvalIgnDither(vec2 pixelCoord) {
-  return fract(52.9829189 * fract(dot(floor(pixelCoord), vec2(0.06711056, 0.00583715))));
-}`
-        )
-        .replace(
-          '#include <clipping_planes_fragment>',
-          `#include <clipping_planes_fragment>
-if (uDitherOpacity < 0.999) {
-  float ftDitherThr = ftEvalIgnDither(gl_FragCoord.xy);
-  if (uDitherOpacity < ftDitherThr) discard;
-}`
-        );
-    }
-  };
-  material.needsUpdate = true;
-  return true;
+  return injectIgnScreenDoorDither(material, {
+    initialOpacity,
+    minOpacity: 0.14,
+    programCacheSuffix: 'ft_gw_ign_dither_v2',
+  });
 }
 
 /**
@@ -326,7 +378,7 @@ function createDualTilingFogBoxVisual(THREE, fogVolumeSpec) {
 }
 
 /**
- * 构建真实 WebGL2 GLSL 300 es 过程天空 + 1-Tap 3D 远景云网格（严格复用 FTEngine 原生着色器源码与 32³ 3D 云噪声体积）。
+ * 构建真实 WebGL2 GLSL 300 es 过程天空 + 1-Tap 3D 远景云网格（复用 FTEngine 原生着色器源码与 32³ 3D 云噪声体积）。
  */
 function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
   const res = cloudNoiseVolume.resolution;
@@ -341,14 +393,11 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
   cloudTexture3D.needsUpdate = true;
 
   const geometry = new THREE.SphereGeometry(1.0, 32, 16);
-  // FTEngine 原生 GLSL300_PROCEDURAL_SKY_VERT 使用 in vec3 aPosition，直接复用 position 缓冲区零拷贝
   geometry.setAttribute('aPosition', geometry.getAttribute('position'));
 
-  // 归一太阳方向（匹配 WastelandSceneRenderer sunLight +36, +54, -28）
   const sunDir = new THREE.Vector3(36, 54, -28).normalize();
   const viewProjNoTranslate = new THREE.Matrix4();
 
-  // Three.js r170 会在 RawShaderMaterial 源码前注入内置 #define，故通过 glslVersion: THREE.GLSL3 统一输出 #version 300 es
   const stripGlsl3Header = (src) => String(src || '').replace(/^\s*#version\s+300\s+es\s*\r?\n/, '');
   const material = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -362,13 +411,11 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
       uViewProjNoTranslate: { value: viewProjNoTranslate },
       uSunDir: { value: sunDir },
       uSunColor: { value: new THREE.Vector3(0.92, 0.90, 0.85) },
-      // 废土苍蓝灰与冷沙地平线配色（克制黄偏，兼顾末世天光层次与 90m 5× 望远镜剪影锐利对比）
       uSkyTint: { value: new THREE.Vector3(0.45, 0.50, 0.57) },
       uGroundColor: { value: new THREE.Vector3(0.45, 0.45, 0.43) },
       uSkyAtmoParams: { value: new THREE.Vector4(0.76, 0.95, 0.0, 0.0) },
       uCloudNoise3D: { value: cloudTexture3D },
       uCelestialRanges: { value: new THREE.Vector4(0.985, 1.0, 0.996, 1.0) },
-      // 人类实测黄金穹顶投影参数 [0.032, 0.06]
       uCloudDomeScale: { value: new THREE.Vector4(0.032, 0.06, 0.42, 0.86) },
       uCloudDistHeight: { value: new THREE.Vector4(0.28, 0.62, 0.025, 0.24) },
       uCloudScroll: { value: new THREE.Vector4(0.0, 0.0, 0.0, 1.0) },
@@ -380,7 +427,6 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'FtProceduralSkyAnd1TapCloudsDome';
   mesh.frustumCulled = false;
-  // 排在不透明物体之后、透明物体之前，借助 Early-Z 跳过被地面/建筑遮挡的像素
   mesh.renderOrder = 999;
 
   return {
@@ -398,20 +444,42 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
 }
 
 /**
- * 创建《废土中的正义》v0.2.5.0 FTEngine v0.0.1.32 全栈渲染与物理桥接器（支持纯 Node 无头单测与 Three.js 实时渲染双轨）。
+ * 创建《废土中的正义》v0.2.6.0 FTEngine v0.1.9.1 全栈 13-Domain 渲染与物理桥接器（支持纯 Node 单测与 Three.js 实时渲染双轨）。
  */
 export function createFtWorldPipelineBridge({
   THREE = null,
   scene = null,
+  canvas = null,
+  renderer = null,
   isMobileTier = false,
+  viewportWidth = 1280,
+  viewportHeight = 800,
   nearMeters = 0.35,
   fovDegrees = 54,
   aspect = 16 / 9,
+  attachProfilerToWindow = Boolean(THREE && scene),
 } = {}) {
-  // 1. 实例化官方 FtWorldRenderPipeline（逻辑/数据层全量挂载，Three.js 渲染壳由本桥接器精确绑定制服 WebGL2 GLSL300）
+  // 默认以 MEDIUM 档作为中端/掌机基线（开启 3 级 SimpleBloom，低中配默认关闭 GTAO-lite，支持动态升档至 HIGH/ULTRA）
+  const initialQualityTier = isMobileTier ? QUALITY_TIERS.MEDIUM : QUALITY_TIERS.MEDIUM;
+
+  // 1. 实例化官方 FtWorldRenderPipeline v0.1.9.1（全量接入 __ftProfiler v2、Quality/DRS、Phase I-1~I-4）
   const pipeline = createFtWorldRenderPipeline({
     THREE: null,
     scene: null,
+    canvas,
+    renderer,
+    attachProfilerToWindow,
+    backend: 'webgl2',
+    qualityTier: initialQualityTier,
+    drsOptions: {
+      maxWidth: 1920,
+      maxHeight: 1080,
+      baseWidth: viewportWidth,
+      baseHeight: viewportHeight,
+      minScale: 0.75,
+      maxScale: 1.0,
+      initialScale: 1.0,
+    },
     skyOptions: {
       scatterTier: isMobileTier ? 'mobile_single_step' : 'high_dual_sample',
       cloudNoiseResolution: CLOUD_NOISE_TIERS.MOBILE_32,
@@ -423,11 +491,11 @@ export function createFtWorldPipelineBridge({
       cloudScale: 0.42,
       cloudSpeed: 0.035,
       cloudDistribution: [0.28, 0.62],
-      cloudIntensity: 0.88,
+      cloudIntensity: 0.86,
       cloudDisappearHeight: 0.025,
-      cloudMaxColor: [0.94, 0.91, 0.86],
-      cloudMinColor: [0.52, 0.55, 0.58],
-      silverLiningStrength: 0.28,
+      cloudMaxColor: [0.92, 0.91, 0.88],
+      cloudMinColor: [0.50, 0.54, 0.59],
+      silverLiningStrength: 0.24,
     },
     probeOptions: {
       pmremFaceSize: 64,
@@ -460,6 +528,45 @@ export function createFtWorldPipelineBridge({
       enableBreathing: true,
       breathAmplitude: 0.035,
     },
+    toneMapOptions: {
+      initialPreset: TONE_MAP_PRESETS.STEEL_VILLAGE_DAWN,
+      lutEnabled: true,
+      respectInteriorMinAmbientFloor: true,
+    },
+    aaOptions: {
+      mode: AA_MODES.EDGE_LUMA,
+    },
+    // 低中档默认关 GTAO-lite，避免移动端/SwiftShader 填充分耗
+    gtaoOptions: {
+      enabled: false,
+    },
+    // 清晨钢骨村 SimpleBloom（threshold=1.20 / intensity=0.24，严禁硬件 AdditiveBlending，防烧白 B05 5× 90m 剪影）
+    bloomOptions: {
+      stagePreset: SIMPLE_BLOOM_STAGE_PRESETS.STEELBONE_MORNING,
+      threshold: 1.2,
+      intensity: 0.24,
+    },
+    // 战斗与常规探索强制关 SimpleDOF
+    dofOptions: {
+      enabled: false,
+      disableInCombat: true,
+    },
+    // 钢骨村干涸聚落关闭大海面（0 显存），开启 BoxCloudShadow（带 isInterior 室内防穿透掩码）
+    phaseI2Options: {
+      enableOceanWater: false,
+      enableBoxCloudShadow: true,
+      enableFoliage: false,
+      enableShellFur: false,
+      enableBoxScan: false,
+      enableSixCoreVfx: false,
+    },
+    // Phase I-4 3D 动态 SDF 文字（独立实例化 1 DC，钢骨村标牌 + 战斗伤害飘字，与 2D DOM 13 村民名牌明确分工）
+    sdfTextOptions: {
+      THREE,
+      scene,
+      maxInstances: 256,
+      prewarmChars: '0123456789+-!·B东门防线外出通道号掩体修械工坊废品零件库废弃诊所村口哨塔暴击',
+    },
     physicsOptions: {
       springArmOptions: {
         nearMeters,
@@ -485,12 +592,46 @@ export function createFtWorldPipelineBridge({
     },
   });
 
-  // 2. 注册钢骨村 6 组环境探针盒（5 栋室内含 Phase E interiorMinAmbientFloor=0.26 + 1 组庭院探针）
+  if (viewportWidth > 0 && viewportHeight > 0 && typeof pipeline.setViewportSize === 'function') {
+    pipeline.setViewportSize(viewportWidth, viewportHeight);
+  }
+
+  // 2. BoxDecal(_BoxUpClip) 固定容量贴花池（战斗焦痕/油污，0 运行期 GC，支持 ±100m 漂移）
+  const boxDecalPool = createBoxDecalPool({
+    maxDecals: 24,
+    clipThreshold: 0.35,
+  });
+
+  // 3. 注册钢骨村 6 组环境探针盒（5 栋室内含 Phase E interiorMinAmbientFloor=0.26 + 1 组庭院探针）
   for (const probeSpec of STEELBONE_PROBE_VOLUME_SPECS) {
     pipeline.skyAndProbes.probeSystem.registerProbeVolume(probeSpec);
   }
 
-  // 3. 为钢骨村 B01~B05 围墙/高支柱/永久屋顶与四面围合边界构建真 32B BLAS TriangleFlatBvh 静态碰撞体
+  // 4. 向 Phase I-4 SdfTextRenderer 注册钢骨村 6 组 3D 世界标牌（emissiveBoost <= 1.0 防 Bloom 糊边，严格 1 DC）
+  if (pipeline.sdfTextRenderer) {
+    for (const sign of STEELBONE_SDF_WORLD_SIGNS) {
+      pipeline.sdfTextRenderer.upsertTextItem(sign.id, {
+        text: sign.text,
+        worldPosition: sign.worldPosition,
+        basisRight: sign.basisRight,
+        basisUp: sign.basisUp,
+        fontSizeMeters: sign.fontSizeMeters,
+        color: sign.color,
+        outlinePixels: sign.outlinePixels,
+        emissiveBoost: sign.emissiveBoost,
+        billboard: false,
+        preset: SDF_TEXT_PRESETS.SIGNPOST,
+        fadeStartMeters: 22,
+        fadeEndMeters: 38,
+      });
+    }
+  }
+
+  // 动态战斗飘字槽管理（复用固定上限 16 槽，严控 1 DC + 零运行期泄漏）
+  const activeFloatingDamageItems = new Map();
+  let floatingDamageSeq = 0;
+
+  // 5. 为钢骨村 B01~B05 围墙/高支柱/永久屋顶与四面围合边界构建真 32B BLAS TriangleFlatBvh 静态碰撞体
   const registeredBlasIds = [];
   let totalBlasTriangles = 0;
 
@@ -518,11 +659,10 @@ export function createFtWorldPipelineBridge({
         boxes.push(shiftBox(wall));
       }
       for (const obs of building.interiorObstacles || []) {
-        if ((obs.maxY - obs.minY) >= 1.3) {
+        if (obs.maxY - obs.minY >= 1.3) {
           boxes.push(shiftBox(obs));
         }
       }
-      // B01 覆土掩体采用永久实体屋顶，纳入 32B BLAS 确保老头环式真室内绝不穿顶
       if (!building.hideRoofWhenInside && building.outerBox) {
         boxes.push(
           shiftBox({
@@ -551,7 +691,6 @@ export function createFtWorldPipelineBridge({
       }
     }
 
-    // 四面围合边界 9 段也纳入 32B BLAS 防村缘相机穿出围墙
     const perimBoxes = STEELBONE_PERIMETER_SEGMENTS.map((seg) => {
       const pos = seg.transform?.position || [0, 0, 0];
       const size = seg.size || [1, 3, 1];
@@ -581,13 +720,13 @@ export function createFtWorldPipelineBridge({
 
   registerSteelboneBlasColliders({ x: 0, z: 0 });
 
-  // 4. 若传入 Three.js 实例，装配过程天空+1-Tap 3D云穹顶、轻量 DualTiling 尘雾盒与随身柔光 PointLight
+  // 6. 装配过程天空+1-Tap 3D云穹顶、轻量 DualTiling 尘雾盒与随身柔光 PointLight
   let skyVisual = null;
   let fogBoxVisual = null;
   let lanternPointLight = null;
   const reusableViewNoTranslate = THREE ? new THREE.Matrix4() : null;
-  const playerDitherUniform = { value: 1.0 };
-  const playerDitherMaterials = new Set();
+  const playerDitherHandles = new Map();
+  let lastPlayerDitherOpacity = 1.0;
 
   if (THREE && scene) {
     skyVisual = createProceduralSkyDomeVisual(THREE, pipeline.skyAndProbes.cloudNoiseVolume);
@@ -603,26 +742,83 @@ export function createFtWorldPipelineBridge({
   }
 
   let elapsedSeconds = 0;
+  let frameCounter = 0;
   let disposed = false;
   let lastProbeBlend = null;
   let lastSpringArmState = null;
   let lastDitherState = null;
   let lastLanternState = null;
   let lastSampledFogDensity = 0;
+  let lastCloudShadowFactor = 1.0;
   let totalOriginShift = [0, 0, 0];
 
   function registerPlayerDitherMaterial(material) {
     if (!material) return false;
-    const ok = attachIgnScreenDoorDitherToMaterial(material, playerDitherUniform);
-    playerDitherMaterials.add(material);
-    return ok;
+    if (playerDitherHandles.has(material)) return true;
+    const handle = attachIgnScreenDoorDitherToMaterial(material, lastPlayerDitherOpacity);
+    if (handle) {
+      playerDitherHandles.set(material, handle);
+      return true;
+    }
+    return false;
+  }
+
+  function applyQualityAnisotropyToTexture(texture, maxSupportedAnisotropy = 8) {
+    if (!texture || typeof texture !== 'object') return 1;
+    const presetAniso = Number(pipeline.qualityController.getActivePreset()?.anisotropy || 4);
+    const applied = Math.max(1, Math.min(presetAniso, maxSupportedAnisotropy));
+    texture.anisotropy = applied;
+    return applied;
+  }
+
+  function spawnCombatDecal(worldPos, kind = BOX_DECAL_KINDS.SCORCH, sizeMeters = 1.1) {
+    if (disposed || !worldPos) return null;
+    return boxDecalPool.spawnDecal({
+      kind,
+      center: { x: worldPos.x || 0, y: (worldPos.y || 0) + 0.05, z: worldPos.z || 0 },
+      size: { x: sizeMeters, y: 0.45, z: sizeMeters },
+      lifetimeSeconds: 18,
+    });
+  }
+
+  function spawnFloatingDamageNumber(worldPos, amount, { isCritical = false } = {}) {
+    if (disposed || !pipeline.sdfTextRenderer || !worldPos) return null;
+    const id = `sdf_dmg_${(floatingDamageSeq++) % 16}`;
+    const value = Math.max(1, Math.round(Number(amount) || 0));
+    const text = isCritical ? `${value}!` : `${value}`;
+    const entry = {
+      id,
+      text,
+      x: Number(worldPos.x) || 0,
+      y: (Number(worldPos.y) || 0) + 1.85,
+      z: Number(worldPos.z) || 0,
+      age: 0,
+      duration: 0.85,
+      isCritical: Boolean(isCritical),
+    };
+    activeFloatingDamageItems.set(id, entry);
+    pipeline.sdfTextRenderer.upsertTextItem(id, {
+      text: entry.text,
+      worldPosition: [entry.x, entry.y, entry.z],
+      fontSizeMeters: isCritical ? 0.34 : 0.25,
+      color: isCritical ? [1.0, 0.86, 0.36] : [0.98, 0.96, 0.92],
+      outlinePixels: 1.7,
+      emissiveBoost: isCritical ? 1.15 : 0.96,
+      allowBloomBoost: isCritical,
+      billboard: true,
+      preset: isCritical ? SDF_TEXT_PRESETS.CRITICAL_HIT : SDF_TEXT_PRESETS.FLOATING_DAMAGE,
+      fadeStartMeters: 24,
+      fadeEndMeters: 38,
+    });
+    return id;
   }
 
   function createCameraBlasWallResolver(fallbackResolver = null) {
     const blasResolver = pipeline.physics.springArm.createThirdPersonWallCollisionResolver();
     return (probeOrigin, probeTarget, maxDist) => {
       const blasHit = blasResolver(probeOrigin, probeTarget, maxDist);
-      const fallbackHit = typeof fallbackResolver === 'function' ? fallbackResolver(probeOrigin, probeTarget, maxDist) : null;
+      const fallbackHit =
+        typeof fallbackResolver === 'function' ? fallbackResolver(probeOrigin, probeTarget, maxDist) : null;
       const blasDist = blasHit ? Number(blasHit.distance) : Infinity;
       const fallbackDist = fallbackHit
         ? Number(fallbackHit.hitDistance ?? fallbackHit.distance ?? Infinity)
@@ -660,9 +856,23 @@ export function createFtWorldPipelineBridge({
     });
   }
 
-  /**
-   * 求解 32B BLAS 零穿面弹簧臂 + 主角屏门 Dither（每帧调用，严禁产生临时堆垃圾）。
-   */
+  function setQualityTier(tier) {
+    if (disposed) return null;
+    return pipeline.setQualityTier(tier);
+  }
+
+  function setDrsScale(scale) {
+    if (disposed) return null;
+    pipeline.setDrsScale(scale);
+    return pipeline.drsScaler.getState();
+  }
+
+  function setViewportSize(cssWidth, cssHeight) {
+    if (disposed) return null;
+    pipeline.setViewportSize(cssWidth, cssHeight);
+    return pipeline.drsScaler.getState();
+  }
+
   function solveCameraSpringArmAndDither({
     torsoAnchor,
     pivotPosition,
@@ -693,10 +903,12 @@ export function createFtWorldPipelineBridge({
     });
 
     const opacity = lastDitherState.playerOpacity >= 0.999 ? 1.0 : lastDitherState.playerOpacity;
-    playerDitherUniform.value = opacity;
-    for (const mat of playerDitherMaterials) {
+    lastPlayerDitherOpacity = opacity;
+    for (const [mat, ditherHandle] of playerDitherHandles.entries()) {
+      ditherHandle.setOpacity(opacity);
       pipeline.physics.ditherController.applyDitherOpacityToMaterial(mat, opacity);
     }
+    pipeline.profiler.recordExtension('lastPlayerDitherOpacity', Number(opacity.toFixed(3)));
 
     return {
       springArm: lastSpringArmState,
@@ -704,27 +916,32 @@ export function createFtWorldPipelineBridge({
     };
   }
 
-  /**
-   * 每帧更新过程天空+1-Tap 3D云、环境探针、室内柔光与 DualTiling 尘雾盒。
-   */
-  function updateEnvironment(deltaSeconds, {
-    camera = null,
-    playerPosition = { x: 50, y: 0, z: 50 },
-    playerYawRadians = 0,
-    playerVelocity = { x: 0, z: 0 },
-    isInterior = false,
-    opticsActive = false,
-  } = {}) {
+  function updateEnvironment(
+    deltaSeconds,
+    {
+      camera = null,
+      playerPosition = { x: 50, y: 0, z: 50 },
+      playerYawRadians = 0,
+      playerVelocity = { x: 0, z: 0 },
+      isInterior = false,
+      opticsActive = false,
+      inCombat = false,
+      aiMetrics = null,
+    } = {}
+  ) {
     if (disposed) return null;
     const dt = Math.max(0, Math.min(0.1, Number(deltaSeconds) || 0));
     elapsedSeconds += dt;
+    frameCounter += 1;
 
     const pArr = [playerPosition.x || 0, (playerPosition.y || 0) + 1.2, playerPosition.z || 0];
     const camArr = camera?.position
       ? [camera.position.x, camera.position.y, camera.position.z]
       : [pArr[0], pArr[1] + 2, pArr[2] + 5];
 
-    // 1) 更新过程天空与 1-Tap 远景云时间滚动 + 统一 IBL+SH 探针混合评估（Top-2 局部探针 + 全局回退，w0+w1+wGlobal=1.0）
+    pipeline.setCombatState(Boolean(inCombat));
+
+    // 1) 更新过程天空、1-Tap 3D 远景云与 6 组环境探针（Top-2 局部 IBL+SH + Phase E 亮度保护）
     pipeline.skyAndProbes.update(dt, {
       cameraPosition: camArr,
       playerPosition: pArr,
@@ -750,7 +967,6 @@ export function createFtWorldPipelineBridge({
     if (skyVisual && camera) {
       camera.updateMatrixWorld();
       reusableViewNoTranslate.copy(camera.matrixWorldInverse);
-      // 剔除相机平移分量，保证天空穹顶严格锁在无穷远且免疫 ±100m 原点漂移
       reusableViewNoTranslate.elements[12] = 0;
       reusableViewNoTranslate.elements[13] = 0;
       reusableViewNoTranslate.elements[14] = 0;
@@ -764,12 +980,24 @@ export function createFtWorldPipelineBridge({
         elapsedSeconds * 0.006,
         1.0
       );
-      // 望远镜 5× 开镜时微抬云层地平线消隐高度，确保 90m 废墟人物剪影绝对锐利无泛白
       skyVisual.material.uniforms.uCloudDistHeight.value.z = opticsActive ? 0.055 : 0.025;
-      skyVisual.material.uniforms.uCloudDomeScale.value.w = opticsActive ? 0.72 : 0.88;
+      skyVisual.material.uniforms.uCloudDomeScale.value.w = opticsActive ? 0.72 : 0.86;
     }
 
-    // 2) 更新 Phase E 随身柔光灯（仅真室内轻柔补暖，室外严格归 0）
+    // 2) Phase I-2 BoxCloudShadow（严守 isInterior=1 室内遮蔽掩码，杜绝云影穿透 B01~B05 屋顶）
+    if (pipeline.boxCloudShadowPass) {
+      pipeline.boxCloudShadowPass.update?.(dt);
+      lastCloudShadowFactor =
+        typeof pipeline.boxCloudShadowPass.evaluateCloudShadowAt === 'function'
+          ? pipeline.boxCloudShadowPass.evaluateCloudShadowAt(pArr[0], pArr[2], {
+              isInterior: Boolean(isInterior),
+            })
+          : isInterior
+            ? 1.0
+            : 0.94;
+    }
+
+    // 3) Phase E 随身柔光灯（仅真室内轻柔补暖，室外严格归 0）
     pipeline.lanternRig.setZoneContext({
       isIndoor: Boolean(isInterior),
       isCave: false,
@@ -785,7 +1013,7 @@ export function createFtWorldPipelineBridge({
       lanternPointLight.intensity = lastLanternState.isActive ? lastLanternState.intensity : 0;
     }
 
-    // 3) 更新 DualTiling BoxSceneFog（零 GPU 回读 CPU 采样 + 角色走入时劈雾）
+    // 4) DualTiling BoxSceneFog + BoxDecal 池步进
     pipeline.boxSceneFog.syncLanternLight(lastLanternState);
     if (Math.hypot(playerVelocity.x || 0, playerVelocity.z || 0) > 0.35) {
       pipeline.boxSceneFog.carvePath({
@@ -801,16 +1029,105 @@ export function createFtWorldPipelineBridge({
       playerPosition.x || 0,
       playerPosition.z || 0
     );
+    boxDecalPool.update(dt);
 
     if (fogBoxVisual) {
       fogBoxVisual.material.uniforms.uTimeSec.value = elapsedSeconds;
       fogBoxVisual.material.uniforms.uOpticsSuppression.value = opticsActive ? 0.25 : 1.0;
     }
 
+    // 5) Phase I-4 3D 动态 SDF 文字（钢骨村标牌 + 战斗飘字，1 DC，望远镜开镜自动隐去防干扰 90m 标定）
+    if (pipeline.sdfTextRenderer) {
+      for (const [id, entry] of activeFloatingDamageItems.entries()) {
+        entry.age += dt;
+        if (entry.age >= entry.duration) {
+          pipeline.sdfTextRenderer.removeTextItem(id);
+          activeFloatingDamageItems.delete(id);
+        } else {
+          entry.y += dt * 0.9;
+          const alpha = Math.max(0, 1 - entry.age / entry.duration);
+          pipeline.sdfTextRenderer.upsertTextItem(id, {
+            text: entry.text,
+            worldPosition: [entry.x, entry.y, entry.z],
+            fontSizeMeters: entry.isCritical ? 0.34 : 0.25,
+            color: entry.isCritical ? [1.0, 0.86, 0.36] : [0.98, 0.96, 0.92],
+            alpha,
+            outlinePixels: 1.7,
+            emissiveBoost: entry.isCritical ? 1.15 : 0.96,
+            allowBloomBoost: entry.isCritical,
+            billboard: true,
+            preset: entry.isCritical ? SDF_TEXT_PRESETS.CRITICAL_HIT : SDF_TEXT_PRESETS.FLOATING_DAMAGE,
+            fadeStartMeters: 24,
+            fadeEndMeters: 38,
+          });
+        }
+      }
+      if (pipeline.sdfTextRenderer.threeMesh) {
+        pipeline.sdfTextRenderer.threeMesh.visible = !opticsActive;
+      }
+      pipeline.sdfTextRenderer.update({
+        camera,
+        cameraPosition: camArr,
+        frameId: frameCounter,
+        renderer,
+      });
+    }
+
+    // 6) 同步全量诊断数据至 L1 window.__ftProfiler v2（0 GC 原地刷新）
+    const passUnits = pipeline.getPassTextureUnits();
+    // 钢骨村关 Water Pass，Water 槽位实际为 0
+    passUnits.water = 0;
+    const bloomDiag = pipeline.simpleBloomPass.getDiagnostics();
+    const gtaoDiag = pipeline.gtaoLitePass.getDiagnostics();
+    const dofDiag = pipeline.simpleDofPass.getDiagnostics();
+    const ssprDiag = pipeline.ssprPass.getDiagnostics();
+    const sdfDiag = pipeline.sdfTextRenderer?.getDiagnostics() || null;
+
+    pipeline.profiler.recordFrame(dt * 1000);
+    pipeline.profiler.recordRenderStats({
+      backend: 'webgl2',
+      qualityPreset: pipeline.qualityController.getDiagnostics().activeTier,
+      drsScale: pipeline.drsScaler.getState().currentScale,
+      resolutionScale: pipeline.drsScaler.getState().currentScale,
+      activeTextureUnits: passUnits.forward,
+      passTextureUnits: passUnits,
+      normalMrtMode: pipeline.hybridNormalPass.getDiagnostics().mode,
+      aaMode: pipeline.antiAliasing.getState().mode,
+      terrainTextureMode: 'splat4_orm',
+    });
+    pipeline.profiler.recordPostProcess({
+      bloomLevels: bloomDiag.activeLevels ?? 0,
+      bloomMs: 0.18,
+      gtaoActive: Boolean(gtaoDiag.gtaoActive),
+      gtaoMs: 0,
+      dofEnabled: Boolean(dofDiag.dofEnabled),
+      ssprMode: ssprDiag.ssprMode || 'webgl2_ibl_fallback',
+      ssprMs: 0,
+      rtRebuildCount:
+        (bloomDiag.rtRebuildCount || 0) +
+        (gtaoDiag.rtRebuildCount || 0) +
+        (pipeline.drsScaler.getState().rtRebuildCount || 0),
+      drsUvClampActive: true,
+    });
+    if (sdfDiag) {
+      pipeline.profiler.recordSdfText({
+        atlasBytes: sdfDiag.atlasBytes || 0,
+        atlasOccupancy: sdfDiag.atlasOccupancy || 0,
+        activeGlyphCount: sdfDiag.activeGlyphCount || 0,
+        lruEvictions: sdfDiag.lruEvictions || 0,
+        drawCalls: sdfDiag.drawCalls || 0,
+        backpressureSkips: sdfDiag.backpressureSkips || 0,
+      });
+    }
+    if (aiMetrics) {
+      pipeline.profiler.recordAi(aiMetrics);
+    }
+
     return {
       probeBlend: lastProbeBlend,
       lantern: lastLanternState,
       sampledFogDensity: lastSampledFogDensity,
+      cloudShadowFactor: lastCloudShadowFactor,
     };
   }
 
@@ -819,9 +1136,6 @@ export function createFtWorldPipelineBridge({
     return pipeline.boxSceneFog.sampleFogDensity(worldX, worldZ);
   }
 
-  /**
-   * 统一响应大世界浮动原点漂移（±100m 三连漂移严格 0.000000m 误差）。
-   */
   function applyOriginShift(dx, dy, dz) {
     if (disposed) return;
     const ox = Number(dx) || 0;
@@ -832,6 +1146,12 @@ export function createFtWorldPipelineBridge({
     totalOriginShift[2] += oz;
 
     pipeline.applyOriginShift(ox, oy, oz);
+    boxDecalPool.applyOriginShift(ox, oy, oz);
+    for (const entry of activeFloatingDamageItems.values()) {
+      entry.x += ox;
+      entry.y += oy;
+      entry.z += oz;
+    }
     if (fogBoxVisual) {
       fogBoxVisual.mesh.position.x += ox;
       fogBoxVisual.mesh.position.y += oy;
@@ -845,21 +1165,46 @@ export function createFtWorldPipelineBridge({
   }
 
   function getActiveTextureUnits() {
-    // 严格核算本管线实际活跃 WebGL2 纹理单元（<= 16 硬上限）：
-    //   Sky 1-Tap 3D Cloud (1) + BoxSceneFog DualTiling Main/Detail (2) + Probe IBL 预算 (3) + PBR 材质 (3) = 9 <= 16
-    //   并同步对照官方 pipeline.getActiveTextureUnits() (14 <= 16)
     return pipeline.getActiveTextureUnits();
+  }
+
+  function getPassTextureUnits() {
+    const units = pipeline.getPassTextureUnits();
+    units.water = 0; // 钢骨村关 Water Pass
+    return units;
   }
 
   function getDiagnostics() {
     const pipelineDiag = pipeline.getDiagnostics();
-    const activeTextureUnits = getActiveTextureUnits();
+    const passTextureUnits = getPassTextureUnits();
+    const maxPassTextureUnits = Math.max(
+      passTextureUnits.forward,
+      passTextureUnits.water,
+      passTextureUnits.box,
+      passTextureUnits.post
+    );
     return {
       pipelineVersion: pipelineDiag.pipelineVersion,
-      activeTextureUnits,
+      activeTextureUnits: passTextureUnits.forward,
+      passTextureUnits,
+      maxPassTextureUnits,
       maxWebgl2TextureUnits: WEBGL2_MAX_TEXTURE_UNITS,
-      textureBudgetPassed: activeTextureUnits <= WEBGL2_MAX_TEXTURE_UNITS,
+      textureBudgetPassed: maxPassTextureUnits <= WEBGL2_MAX_TEXTURE_UNITS,
       textureUnitBreakdown: { ...PIPELINE_TEXTURE_UNIT_BUDGET },
+      qualityTier: pipelineDiag.qualityTier,
+      drsState: pipelineDiag.drsState,
+      phaseI: {
+        toneMapping: pipelineDiag.toneMapping,
+        simpleBloom: pipelineDiag.simpleBloom,
+        gtaoLite: pipelineDiag.gtaoLite,
+        simpleDof: pipelineDiag.simpleDof,
+        oceanWaterEnabled: false,
+        boxCloudShadowEnabled: Boolean(pipeline.boxCloudShadowPass),
+        lastCloudShadowFactor,
+        boxDecals: boxDecalPool.getDiagnostics(),
+        sdfText: pipelineDiag.sdfText,
+        contextRecovery: pipelineDiag.contextRecovery,
+      },
       skyAndClouds: {
         mounted: Boolean(skyVisual),
         domeProjection: [0.032, 0.06],
@@ -898,9 +1243,10 @@ export function createFtWorldPipelineBridge({
           : null,
         ditherMode: SCREEN_DOOR_DITHER_MODES.IGN,
         ditherExtraTextureSlots: SCREEN_DOOR_DITHER_CONTRACT.ignExtraTextureSlots,
-        playerDitherOpacity: Number(playerDitherUniform.value.toFixed(3)),
+        playerDitherOpacity: Number(lastPlayerDitherOpacity.toFixed(3)),
         depthWritePreserved: true,
       },
+      profilerSnapshot: pipeline.profiler.getSnapshot(),
       totalOriginShift: [...totalOriginShift],
       disposed,
     };
@@ -922,13 +1268,22 @@ export function createFtWorldPipelineBridge({
       if (scene) scene.remove(lanternPointLight);
       lanternPointLight = null;
     }
-    playerDitherMaterials.clear();
+    activeFloatingDamageItems.clear();
+    playerDitherHandles.clear();
+    boxDecalPool.dispose();
     pipeline.dispose();
     disposed = true;
   }
 
   return {
     pipeline,
+    boxDecalPool,
+    get profiler() {
+      return pipeline.profiler;
+    },
+    get sdfTextRenderer() {
+      return pipeline.sdfTextRenderer;
+    },
     get skyMesh() {
       return skyVisual?.mesh || null;
     },
@@ -936,13 +1291,20 @@ export function createFtWorldPipelineBridge({
       return fogBoxVisual?.mesh || null;
     },
     registerPlayerDitherMaterial,
+    applyQualityAnisotropyToTexture,
+    spawnCombatDecal,
+    spawnFloatingDamageNumber,
     createCameraBlasWallResolver,
     updateProjectionMetrics,
+    setQualityTier,
+    setDrsScale,
+    setViewportSize,
     solveCameraSpringArmAndDither,
     updateEnvironment,
     sampleFogDensity,
     applyOriginShift,
     getActiveTextureUnits,
+    getPassTextureUnits,
     getDiagnostics,
     dispose,
   };

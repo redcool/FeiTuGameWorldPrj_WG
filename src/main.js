@@ -3,6 +3,11 @@
 import { StructuredLogger } from '../vendor/FTCommonTools/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '../vendor/FTCommonTools/responsive-viewport/ViewportListener.js';
 import { createFloatingJoystickListener } from '../vendor/FTCommonTools/floating-joystick/FloatingJoystickListener.js';
+import {
+  INPUT_DEVICE_CHANGED_EVENT,
+  INPUT_DEVICE_TYPES,
+  createInputManager,
+} from '../vendor/FTEngine/input/index.js';
 import { createWindowInputGuard } from './core/WindowInputGuard.js';
 import { createWastelandCombatSimulation } from './sim/WastelandCombatSimulation.js';
 import { loadDeclarativeWorldConfigs } from './data/WorldConfigLoader.js';
@@ -40,9 +45,35 @@ createViewportListener({
   },
 });
 
-// 轻量输入采集与切屏失焦防卡键守卫
+// 轻量输入采集、切屏失焦防卡键守卫与 FTEngine v0.1.9.1 多端统一 InputManager（last-input-wins 设备提示 + 失焦归零）
 const inputGuard = createWindowInputGuard();
 inputGuard.bindWindowFocusGuards(window, document);
+
+const engineEventBus = sceneRenderer.ftWorldPipelineBridge?.pipeline?.eventBus || null;
+const inputManager = createInputManager({
+  eventBus: engineEventBus,
+  targetWindow: window,
+  targetDocument: document,
+  slotId: 'player_0',
+});
+let latestDevicePromptState = {
+  device: inputManager.getActiveDevice(),
+  prompts: inputManager.getActivePrompts(),
+};
+if (engineEventBus && typeof engineEventBus.on === 'function') {
+  engineEventBus.on(INPUT_DEVICE_CHANGED_EVENT, (payload) => {
+    latestDevicePromptState = {
+      device: payload.device,
+      prompts: payload.prompts,
+    };
+    if (rootElement) {
+      rootElement.dataset.inputDevice = payload.device;
+    }
+  });
+}
+if (rootElement) {
+  rootElement.dataset.inputDevice = latestDevicePromptState.device;
+}
 
 // SP-02：挂载 FTCommonTools 浮动虚拟摇杆 + 手机端触屏动作簇与可点按交互提示胶囊
 const mobileJoystickZone = document.getElementById('mobile-joystick-zone');
@@ -57,6 +88,11 @@ const floatingJoystick = mobileJoystickZone
       },
       onChange(state) {
         mobileJoystickZone.classList.toggle('is-active', Boolean(state.active));
+        if (state.active) {
+          inputManager.setTouchVirtualStick(state.horizontal || 0, -(state.vertical || 0));
+        } else {
+          inputManager.setTouchVirtualStick(0, 0);
+        }
         if (mobileJoystickKnob) {
           const ox = Number(state.knobOffsetX || 0).toFixed(1);
           const oy = Number(state.knobOffsetY || 0).toFixed(1);
@@ -73,6 +109,9 @@ function bindTouchEdgeButton(buttonId, queueField) {
     event.preventDefault();
     event.stopPropagation();
     audioController.unlock();
+    if (event.pointerType === 'touch') {
+      inputManager.setActiveDevice(INPUT_DEVICE_TYPES.TOUCH, 'touch_button');
+    }
     buttonEl.blur?.();
     inputGuard.edgePressQueue[queueField] = true;
   };
@@ -160,6 +199,7 @@ canvasElement.addEventListener('pointerdown', (event) => {
   audioController.unlock();
   // 手机单指滑动空白画布旋转视角，PC 左键攻击 / 右键拖拽旋转视角
   if (event.pointerType === 'touch') {
+    inputManager.setActiveDevice(INPUT_DEVICE_TYPES.TOUCH, 'touch_orbit');
     inputGuard.isOrbitDragging = true;
     previousPointerX = event.clientX;
     previousPointerY = event.clientY;
@@ -256,7 +296,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.4.0',
+  version: '0.2.6.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -275,7 +315,7 @@ const configsReadyPromise = loadDeclarativeWorldConfigs()
   })
   .catch(() => null);
 
-// 严格开发态按需挂载 FTEditor：普通运行 URL 绝不请求 ft-editor/ 或 *.ft-editor.dev.js；
+// 严格开发态按需挂载 FTEditor：普通运行 URL 绝不请求 editor/、ft-editor/ 或 *.ft-editor.dev.js；
 // 仅在 localhost/127.0.0.1 且 URL 含 ?ftEditor=1 / ?editor=1（或手动按 F1）时动态 import 加载。
 const isLocalDevHost =
   typeof window !== 'undefined' &&
@@ -343,13 +383,17 @@ window.__FEITU_DEBUG__ = {
   hudController,
   audioController,
   inputGuard,
+  inputManager,
   floatingJoystick,
   logger,
   getDeclarativeConfigs: () => loadedDeclarativeConfigs,
   isDevEditorMounted: () => Boolean(devEditorHandle?.isMounted?.()),
+  getInputDevicePrompt: () => ({ ...latestDevicePromptState, diagnostics: inputManager.getDiagnostics() }),
+  setDrsScale: (scale) => sceneRenderer.setDrsScale(scale),
+  setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.5.0',
+      version: '0.2.6.0',
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
@@ -377,8 +421,12 @@ window.__FEITU_DEBUG__ = {
       deathModalOpen: simulation.getDeathDecisionState().isOpen,
       heldKeyCount: inputGuard.heldKeyCodes.size,
       focusClearCount: inputGuard.totalFocusClearCount,
+      inputDevice: inputManager.getActiveDevice(),
+      inputPrompts: inputManager.getActivePrompts(),
+      aiDiagnostics: simulation.getAiDiagnostics(),
       streaming: simulation.worldStreaming.getSnapshot(),
       renderMetrics: sceneRenderer.getRenderMetrics(),
+      profilerSnapshot: typeof window !== 'undefined' ? window.__ftProfiler?.getSnapshot?.() || null : null,
       audioPlayedCount: audioController.totalPlayedCount,
       lastAudioCue: audioController.lastPlayedCue,
       devEditorMounted: Boolean(devEditorHandle?.isMounted?.()),

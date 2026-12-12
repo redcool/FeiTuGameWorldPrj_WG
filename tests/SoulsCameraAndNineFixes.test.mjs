@@ -24,12 +24,12 @@ import {
   STEELBONE_LADDERS,
 } from '../src/sim/SteelboneVillageBlueprint.js';
 import { DEFAULT_CHARACTER_SOCKET_SPECS } from '../src/render/CharacterSocketSystem.js';
-import { createThirdPersonFollowCamera } from '../vendor/FTEngine/character-camera-rig/index.js';
+import { createThirdPersonFollowCamera } from '../vendor/FTEngine/animation/character-camera-rig/index.js';
 import {
   DEFAULT_ROLL_VELOCITY_CURVE,
   evaluateRollSpeedMultiplier,
   groundObjectToFloorY,
-} from '../vendor/FTEngine/character-controller/index.js';
+} from '../vendor/FTEngine/animation/character-controller/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
