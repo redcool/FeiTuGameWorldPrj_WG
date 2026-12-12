@@ -1,7 +1,7 @@
 # 周记忆总摘要 — 2026-12_W2（项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖时间段**：2026-12-08 ~ 2026-12-11（共 4 天 · 49 份不可变原档） · **活跃角色**：9 席 · **重跑策略**：支持周内/周后随时重复覆盖刷新
-> **本周关键词**：决策 决策#30 / 决策#29 / 决策#33 / 决策#34 / 决策#38 / 决策#39 / 决策#2 / 决策#44 / 决策#53 · 版本 v0.2.0.0 / v0.1.2.0 / v0.0.6.0 / v0.0.1.14 / v0.0.1.2 / v0.0.1.3 / v0.0.1.0 / v0.0.2.0 / v0.0.3.0 / v0.0.3.2
+> **覆盖时间段**：2026-12-08 ~ 2026-12-12（共 5 天 · 59 份不可变原档） · **活跃角色**：9 席 · **重跑策略**：支持周内/周后随时重复覆盖刷新
+> **本周关键词**：决策 决策#30 / 决策#29 / 决策#33 / 决策#34 / 决策#38 / 决策#39 / 决策#2 / 决策#44 / 决策#53 / 决策#54 · 版本 v0.2.0.0 / v0.1.2.0 / v0.0.6.0 / v0.0.1.14 / v0.0.1.2 / v0.0.1.3 / v0.0.1.0 / v0.0.2.0 / v0.0.3.0 / v0.0.3.2
 
 ## 1. `[PINNED]` 本周决策、红线与永不遗忘事项（衰变 = 0）
 - [PINNED] **S（优势）**：19 张独立高清实拍 + 量化遥测全量 `read_file` 目检，完整补齐翻滚中帧/起身 `0.000m` 防滑步连拍、B01 西柱 1 帧瞬切 `11.5m→1.496m`、完整爬梯→5.0× 望远镜标定张远 `0 Uncaught` 及高台自由落体→落地缓冲铁证，决策 #29 11/11 硬门禁 + 4/4 P0 止血 + 双模…（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-08_v0.2.1.0九项硬门禁与连续截屏终验.md`）
@@ -45,15 +45,15 @@
 ## 3. 活跃角色周摘要索引
 | 角色 | 原档数 | 角色周摘要路径 | 本周要点 |
 | --- | ---: | --- | --- |
-| `Art_FeiTuGameWorld` | 1（含工单 1） | `2026/12/W2/weekly_summary/Art_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉… |
+| `Art_FeiTuGameWorld` | 2（含工单 2） | `2026/12/W2/weekly_summary/Art_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉… |
 | `Designer_FeiTuGameWorld` | 4（含工单 4） | `2026/12/W2/weekly_summary/Designer_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` M… |
-| `Dev_FeiTuGameWorld` | 9（含工单 9） | `2026/12/W2/weekly_summary/Dev_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿… |
-| `QA_FeiTuGameWorld` | 12（含工单 12） | `2026/12/W2/weekly_summary/QA_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） |
-| `执行PM` | 4（含工单 0） | `2026/12/W2/weekly_summary/执行PM_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·执行PM（`PM_Ops_FeiTuGameWorld` · 项目大脑总控与中台对接唯… |
-| `测试` | 4（含工单 0） | `2026/12/W2/weekly_summary/测试_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·测试（`QA_FeiTuGameWorld` · 已继承本项目历史复测报告） |
-| `研发` | 4（含工单 0） | `2026/12/W2/weekly_summary/研发_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·研发（`Dev_FeiTuGameWorld` · 已无损继承原 `FeiTuGame… |
+| `Dev_FeiTuGameWorld` | 10（含工单 10） | `2026/12/W2/weekly_summary/Dev_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿… |
+| `QA_FeiTuGameWorld` | 14（含工单 14） | `2026/12/W2/weekly_summary/QA_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） |
+| `执行PM` | 5（含工单 0） | `2026/12/W2/weekly_summary/执行PM_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·执行PM（`PM_Ops_FeiTuGameWorld` · 项目大脑总控与中台对接唯… |
+| `测试` | 5（含工单 0） | `2026/12/W2/weekly_summary/测试_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·测试（`QA_FeiTuGameWorld` · 已继承本项目历史复测报告） |
+| `研发` | 5（含工单 0） | `2026/12/W2/weekly_summary/研发_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·研发（`Dev_FeiTuGameWorld` · 已无损继承原 `FeiTuGame… |
 | `策划` | 4（含工单 0） | `2026/12/W2/weekly_summary/策划_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·策划（`Designer_FeiTuGameWorld` · 已继承中台历史策划资产） |
-| `艺术` | 2（含工单 0） | `2026/12/W2/weekly_summary/艺术_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·艺术（`Art_FeiTuGameWorld` · 已继承中台视觉总圣经） |
+| `艺术` | 3（含工单 0） | `2026/12/W2/weekly_summary/艺术_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·艺术（`Art_FeiTuGameWorld` · 已继承中台视觉总圣经） |
 
 ## 4. 本周未清零技术债（W）与待办风险
 - **W（不足）**：...（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
@@ -73,7 +73,8 @@
 - `2026-12-08`（15 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-08.md`
 - `2026-12-09`（17 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-09.md`
 - `2026-12-10`（7 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-10.md`
-- `2026-12-11`（10 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-11.md`
+- `2026-12-11`（12 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-11.md`
+- `2026-12-12`（8 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-12.md`
 - 周原档完整清单：`2026/12/W2/MANIFEST.md`
 
 ---

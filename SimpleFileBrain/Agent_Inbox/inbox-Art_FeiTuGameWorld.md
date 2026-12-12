@@ -14,3 +14,13 @@
 - **completed_at**: 2026-12-08 18:16
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`
 - **reply**: 已完工交付 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/GW_MVP视觉UI与特效打磨清单.md`（纯 `.md`、0 二进制、0 业务源码改动、0 自行 Git）；全面落实「进屋不降亮度」覆盖参数、消除承重柱/过梁 Z-fighting 与断桥穿地、3 步 `DC ≤ 112 < 160` H3 升级（对齐 `SharedAssets` 204 条目与 Prefab 规范，含 LOD0/双面/去 POLICE/柔红披风）、`1280×800` & `390×844` 双视口 HUD 与望远镜防重叠、6 大全池化 Three.js VFX 配方及拟转报中台 `AssetDev` 资产清单；已同步 `Agent同步状态-艺术.md` 并投递验收单 `R-GW-20261208-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。
+
+### [DONE] T-GW-20261212-001 | [P0·决策#55前置圆桌 M-20261212-001] 从动作版写实废土美术/TA 视角评审 Phase I 渲染全案与 3D SDF 文字（1页纸纯.md）
+- **from**: PM
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-12 18:54
+- **completed_at**: 2026-12-12 18:57
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW艺术视角PhaseI渲染与SDF文字意见.md`
+- **reply**: ✅ 严格纯文档零改码完工（按纪律第 24 条 85 分反通胀基准自评 **`88/100`** 含 `W1~W2`，独立工单已置 `[REVIEWING]` 并填 `Next Plan`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261212-001` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制 / 0 自行 Git）：产出 1 页纸 35 行纯 `.md` 评审意见至 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/PhaseI渲染与UI评审意见-GW艺术.md`：① 明确赞同 Phase I 3 份设计案及 PM #5 拆 `I-1→I-4`，附议 PM #1/#3/#4；② 结合 `GW v0.2.5.0` 给出 `ASTC 4×4 ≤ 2 张`、双法线 Detail 收紧至 `8~16m`、4S `wrap 0.28~0.35 / #B85A42`、眼球视差列 P2、`SimpleBloom threshold=1.20` 防烧白与 `GTTone + 双 Strip LUT` 守住进屋不压暗红线；③ 排出 T1/T2/T3 实战取舍（`BoxDecal _BoxUpClip` / `BoxScan` / 室内掩码 `BoxCloudShadow` / 白河 64 帧海面 + 6 核 VFX 优先，短毛壳体限 `≤ 4` 层，战斗关 `SimpleDOF`）；④ 切分 2D DOM vs 3D SDF 职责、像素描边厚度（路牌 `0.8~1.2px` / 飘字 `1.6~2.0px`）、`38m` 淡出防糊及 4 行写实 SWOT，0 旧称/0 禁用词。

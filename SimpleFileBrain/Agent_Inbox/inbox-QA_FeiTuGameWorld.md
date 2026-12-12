@@ -126,3 +126,13 @@
 - **write_domain**: qa
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW测试视角Arch20大重构意见.md`
 - **reply**: 已完工自评（`88/100` 按纪律第 24 条 85 分反通胀基准，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）：精读 `DESIGN-ENG-ARCH-2.0 v1.1` 与会议文件 `M-20261211-001`，产出 1 页纸精炼评审意见 `FeiTuGameWorld/SimpleFileBrain/QA/Arch20大重构评审意见-GW测试.md`（38 行纯 `.md`）。① **明确表态**：有条件赞同立项，强烈支持 PM #4 将 `Stage R3` 拆为 `R3A/R3B/R3C` 及 PM #1/#5；② **`window.__ftProfiler` 必含 6 组强契约字段**（渲染与画质/显存与 `soakDelta`/吸收 `SP-28` 教训的真实 DOM `domCanvasRatio` & `pixelMatch1to1`/流式上传耗时与 Worker 模式/AI 活跃数与 Token 持有人/失上下文与零 GC）；③ **高危新模块测试门禁**（`GraphicsCapabilityProbe` 三路降级与 `WEBGL_lose_context` `+0/+0` 恢复、`quality/` 4 档往返与 DRS `0.75×` 不偏移不拉糊 HUD、`EdgeLumaAA` 0 偏移/0 DC 与 `TAA` 快转/开镜防拖影、`Dual-Paraboloid` 赤道 4 向无接缝与半分辨率防漏光、AI `activeTokenHolders<=2` 与护送零回归）；④ **Stage R4 双轨压测红线**（无头 SwiftShader 锁 `DC<=135`/纹理槽 `<=16`/上传 `<=2.0ms`/4 轮 `+0/+0` vs 真机 GPU 锁 `45/30/60 FPS` 分口口径）及 4 行精简 SWOT。严守纯文档 0 改码/0 触碰 `../FTEngine/`/0 自行 Git，已带 `--no-wake` 原子投递 `R-GW-20261211-006` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。
+
+### [DONE] T-GW-20261212-002 | [P0·决策#55前置圆桌 M-20261212-001] 从实机测试与视觉门禁视角评审 Phase I 渲染全案与 3D SDF 文字（1页纸纯.md）
+- **from**: PM
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-12 18:54
+- **completed_at**: 2026-12-12 18:52
+- **write_domain**: qa
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW测试视角PhaseI渲染与SDF门禁意见.md`
+- **reply**: 已完工自评（`88/100` 按纪律第 24 条 85 分反通胀基准，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）：精读 Phase I 全部 3 份设计案（`RENDER-PBR-001` / `RENDER-WORLD-001` / `UI-TEXT-001`）与会议文件 `M-20261212-001`，产出 1 页纸精炼评审意见 `FeiTuGameWorld/SimpleFileBrain/QA/PhaseI渲染与UI评审意见-GW测试.md`（42 行纯 `.md`）。① **明确表态**：有条件赞同立项，强烈支持 PM #5 拆分为 `Phase I-1 ~ I-4` 4 期逐期清零；② **PM #1/#3 16 槽与 `DRS 0.75×` 防黑边硬门禁**：明确 Forward PBR `<=16` 槽（视差/双法线/三层 4S/全局云影 `+0` 槽，`MatCap`/`SSS LUT` 仅可替换不可叠加）vs `Water/Box/Post` 独立重绑定，要求 `window.__ftProfiler.passTextureUnits` 按 Pass 断言 `<=16`，设计 `DRS 0.75×` + 4 级 Dual-Kawase Bloom + 半分辨率 GTAO 右/底 4px 边缘亮度防黑边实拍、4 轮往返切档 `rtRebuildCount===0` & 显存 `+0/+0`、及 `SimpleBloom` 禁 `AdditiveBlending` 静态审计；③ **PM #4 3D 动态 SDF 硬门禁**：提出 `512×512 R8`（实容 100~256 槽）超容压测（常驻 60 字 + 4 轮 1000+ 飘字 `+0/+0`、`frameStamp` 防同帧淘汰闪字、300 飘字 1 DC、`±100m` 漂移 `0.000000m`）及 `2m vs 30m` 恒定像素描边、`70°` 大掠射角 `fwidth` 防糊黑、深度遮挡 3 组实拍对照；④ **WebGPU 任意平面 `SSPR`（水平积水+垂直镜墙 `<=0.35ms`）vs WebGL2 Box-Projected IBL 降级验证分口口径**与 4 行 SWOT。严守纯文档 0 改码/0 二进制/0 自行 Git，已带 `--no-wake` 原子投递 `R-GW-20261212-002` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。

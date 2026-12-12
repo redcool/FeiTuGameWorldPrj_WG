@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `QA_FeiTuGameWorld`（2026-12_W2 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-11（共 4 天 · 12 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1.0 / v0.2.1.1 / v0.2.2.0 / v0.0.1.7 / v0.2.2 · **实测**：28/28 PASS / 33/33 PASS / 39/39 PASS / 11/11 PASS
+> **覆盖日期**：2026-12-08 ~ 2026-12-12（共 5 天 · 14 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1.0 / v0.2.1.1 / v0.2.2.0 / v0.0.1.7 / v0.2.2 · **实测**：28/28 PASS / 33/33 PASS / 39/39 PASS / 11/11 PASS
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-002` 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情）（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-08_连续截屏全维度体检报告_v0.2.0.0.md`）
@@ -13,8 +13,8 @@
 - `2026-12-09` `T-GW-20261209-006` 独立工单 · T-GW-20261209-006（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.3.0六条人类专项硬门禁实机终验.md`）
 - `2026-12-09` `T-GW-20261209-011` 独立工单 · T-GW-20261209-011（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.4.0特色钢骨村5项亮点与零回归实机终验.md`）
 - `2026-12-10` `T-GW-20261210-002` 独立工单 · T-GW-20261210-002（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF硬门禁与回归风险意见.md`）
+- `2026-12-11` `T-GW-20261211-006` 独立工单：T-GW-20261211-006（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW测试视角Arch20大重构意见.md`）
 - `2026-12-11` `T-GW-20261211-002` 独立工单 · T-GW-20261211-002（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_FTEngine32渲染管线与弹簧臂Dither及FTEditor2终验.md`）
-- `2026-12-11` `T-GW-20261211-004` 独立工单 · T-GW-20261211-004（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_R2同位帧极速清零放行.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] **S（优势）**：19 张独立高清实拍 + 量化遥测全量 `read_file` 目检，完整补齐翻滚中帧/起身 `0.000m` 防滑步连拍、B01 西柱 1 帧瞬切 `11.5m→1.496m`、完整爬梯→5.0× 望远镜标定张远 `0 Uncaught` 及高台自由落体→落地缓冲铁证，决策 #29 11/11 硬门禁 + 4/4 P0 止血 + 双模…

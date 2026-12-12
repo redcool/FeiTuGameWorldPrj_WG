@@ -15,3 +15,7 @@
 | `T-GW-20261208-009` | `[DONE]`（**96分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #34：**`v0.2.2.0`** 同步 `FTEngine v0.0.1.9` + 4 件新烟火气 Forma + 清剿 `SP-13~SP-18`（43/43 PASS / gate 0 违规） |
 | `T-GW-20261209-001` | `[DONE]`（**97分 ✅ 暂缓放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #34 R1 终验：`v0.2.2.0` 21 帧 8 维找茬（0 P0 + 3 高体感 P1 `SP-19~21` + 2 P2，核心特性全绿） |
 | `T-GW-20261209-002` | `[DONE]`（**98分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #34 热修：`v0.2.2.0` 极速清零 `SP-19~23`（44/44 PASS / gate 0 违规 / 5 帧同位目检全过） |
+| `T-GW-20261209-003` | `[DONE]`（**98分 ✅ 清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #34 R2 极速清零：8 帧同位销号 `SP-19~23` + 补拍 B03 招牌 + 双模式双视口门禁全绿，达成 `0 P0 + 0 P1 + 0 P2` 准予发版 |
+| `T-GW-20261209-004` | `[DONE]`（**97分 ✅**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #38：输出《GW 东村口张远三人抵达与陈姐接应剧情演出策划案》（`GD-GW-STORY-001`，Schema v1.0 校验 PASS + B05 怪与搜刮箱校准规格） |
+| `T-GW-20261209-005` | `[DONE]`（**96分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #38：**`v0.2.3.0`** 接入 `FTEditor` + `ai-kit` 寻路与 LOS + `story-runtime` + 根治人类 5 类实机反馈（49/49 PASS / gate 0 违规） |
+| `T-GW-20261209-006` | `[DONE]`（**98分 ✅ 暂缓放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #38 R1 终验：`v0.2.3.0` 25 帧实拍 5/6 硬门禁 PASS，实锤 1 高体感 P1（`SP-24` 护送叠模/B04 堵门）+ 2 P2（`SP-25/26`） |
