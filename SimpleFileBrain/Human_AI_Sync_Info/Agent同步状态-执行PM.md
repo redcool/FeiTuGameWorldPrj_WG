@@ -97,3 +97,8 @@
   1. **验收 `T-GW-20261212-001`（`Art_FeiTuGameWorld` · `89/100`）**：严格纯 `.md`（35 行）0 改码/0 二进制/0 旧称/0 禁用词；完全赞同 Phase I 三案与 `I-1~I-4` 拆分，给出 `ASTC 4×4<=2`、Detail `8~16m`、4S `wrap 0.28~0.35/#B85A42`、`SimpleBloom threshold=1.20` + `GTTone` 双 Strip LUT 守住室内保亮与 `B05 5× 90m` 清晰度、`isInterior` 屏蔽 `BoxCloudShadow`、T1~T3 优先级取舍及 2D DOM vs 3D SDF 描边与 `<=1.0` 防泛光硬边界。
   2. **验收 `T-GW-20261212-002`（`QA_FeiTuGameWorld` · `90/100`）**：严格纯 `.md`（34 行）0 改码/0 二进制；有条件赞同立项并强力支持 `I-1~I-4` 拆分，细化 `window.__ftProfiler.passTextureUnits` 分 Pass 16 槽总账、`DRS 0.75×` 右/底 4px 边缘防黑边 + 4 轮切档 `rtRebuildCount===0` & `+0/+0` + 禁 `AdditiveBlending`、`512² R8` 满槽超容压测（`frameStamp` 防闪字 + `2m/30m/70°` 实拍）及 WebGPU 任意平面 SSPR vs WebGL2 IBL 分口验证口径。
   3. **单口归档推送与自动回传**：核验纯 `.md` 0 代码/0 二进制/0 触碰 `../FTEngine/`，单口 `git commit & push origin main`，同步更新中台同步档并发送 `GOAL_SATISFIED` 自动唤醒中台 `PM_Ops` 收敛圆桌！
+
+- **2026-12-12 22:39 | `ad_fa7eaaa7` 圆桌会议 `M-20261212-002`（Phase I 后引擎演进、轨道 B 真机清单与 `FTEngine v0.1.9.0` 接入）Dev+QA 双席并发验收闭环与单口归档推送**：
+  1. **验收 `T-GW-20261212-003`（`Dev_FeiTuGameWorld` · `90/100`）**：严格纯 `.md`（33 行）0 改码/0 二进制/0 触碰中台；静态实查 `FeiTuGameWorld` 全部 31 处旧引擎路径导入（10 `src/` + 7 `tests/`）及 `v0.2.6.0` On/Off 性能选配清单；投方案 A `world/camera/`（L3 不增域）并提 `SoulsCameraRig` 收敛、4 项动作版 AI Gizmo、先双游直切 `v2` 后归档 19 薄壳与 `BVH/XPBD→软光栅/FlowField→EDT→KTX2` WASM 排序。
+  2. **验收 `T-GW-20261212-004`（`QA_FeiTuGameWorld` · `90/100`）**：严格纯 `.md`（30 行）0 改码/0 二进制/0 触碰中台；与研发完全一致投方案 A `world/camera/` 与“先切 `v2` 后软归档 19 薄壳”，输出可实操的轨道 B 5 分钟三端真机实测清单、`window.__ftProfiler` 升级防回归硬门禁、AI Gizmos 0 KB 与全仓 0 旧引用扫描防呆，以及 WASM/JS 四类热点量化误差与 `?wasm=off`/CSP + 1000 批处理 `+0` 泄漏压测口径。
+  3. **单口归档推送与自动回传**：核验 `FeiTuGameWorld` 纯 `.md` 0 改码/0 二进制，单口 `git commit & push origin main`，更新中台同步档并发送 `GOAL_SATISFIED` 自动唤醒中台 `PM_Ops` 收敛圆桌！

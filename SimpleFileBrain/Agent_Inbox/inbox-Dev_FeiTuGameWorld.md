@@ -101,3 +101,14 @@
 - **write_domain**: code
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW研发视角Arch20大重构意见.md`
 - **reply**: ✅ 严格纯文档零改码完工（自评 **`88/100`** 含 `W1~W2`，工单置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261211-005` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 触碰中台 / 0 自行 Git）：已产出 1 页纸纯 `.md` 评审意见至 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/Arch20大重构评审意见-GW研发.md`：① 明确同意按总纲 13 域 + DAG 推进并强烈赞同 PM #4 将 Stage R3 拆为 `R3A / R3B / R3C`；② 结合 `GW v0.2.5.0` 提出 `sync-ft-engine` 子域粒度同步与 `core/IPhysicsQueryContract` L2 解耦契约建议；③ 结合钢骨村 1.8m 门洞/B04 护送与 SteamDeck 提出 RVO-lite `passagePriority` + `clipDisplacementByWalls` + FlowField `applyOriginShift`、`CombatTokenCoordinator` 近/远分池与受击冷却窗、`input/` last-input-wins 与内置防卡键守卫 3 条校准建议；④ 补充 3 项未列入 PM #5 的 `v0.2.5.0` 上游实锤遗漏痛点（`ThreeSkyAndProbeAdapter` GLSL3/`aPosition`/`evaluateAtPosition` 脱节、`BoxSceneFog.step` 命名统一 + `ScreenDoorDither` 标准材质注入器、`editor/` 顶栏 `customToolbarActions` 与版本硬编码）及精简 4 行 SWOT。
+
+### [DONE] T-GW-20261212-003 | [P0·圆桌 M-20261212-002·纯文档零改码] 从动作版大世界研发视角评审 Phase I 后引擎演进与 v0.1.9.0 接入清单（1 页纸纯 `.md`）
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-12 22:33
+- **completed_at**: 2026-12-12 22:38
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-002_PhaseI后演进与v0190接入意见.md`
+- **detail**: 详见独立工单 `ticket_file`（圆桌 `M-20261212-002`：严格纯文档 0 改码/0 触碰中台/0 自行 Git，在 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/PhaseI后演进与v0190接入意见-GW研发.md` 落盘 30~50 行 1 页纸意见，按 85 分基准自评并用 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261212-003` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯文档零改码完工（自评 **`88/100`** 含写实短板 `W1~W2` 与 `Next Plan`，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261212-003` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 触碰中台 / 0 自行 Git）：在 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/PhaseI后演进与v0190接入意见-GW研发.md` 落盘 1 页纸精炼意见（35 行纯 `.md`）：① 实查全仓 10 个 `src/` + 7 个 `tests/` 共 31 处旧路径并给出 `sync-ft-engine v2` 2 段子域迁移清单与 `GW` 首批 On（`__ftProfiler`/`quality`/`ai` 6 件套/`GTTone+EdgeLumaAA+SimpleBloom`/`ui/SdfTextRenderer`/`input`）vs 钢骨村默认 Off（64 帧海面仅白河断桥开、`terrain-rvt`/`TAA`/`BoxReflection`）策略；② 明确投票支持方案 A `world/camera/`（L3 组合域保 13 域）并建议收敛 `SoulsCameraRig` 消灭两段式求解；③ 给出钢骨村最急需 4 项零 GC `AI` 调试 Gizmos 与“先双游直切 13-Domain 终验、后归档旧 19 薄壳”退场节奏；④ 给出 `GW` 帧耗体感 WASM/JS 4 级热点排序（P1 `physics-core` BVH/XPBD > P2 软光栅+FlowField > P3 3D SDF EDT > P4 KTX2 软转码）与精简 4 行 SWOT。

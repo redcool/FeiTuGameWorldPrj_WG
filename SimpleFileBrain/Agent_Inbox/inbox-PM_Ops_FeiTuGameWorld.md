@@ -6,6 +6,9 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-12 22:34 圆桌会议 `M-20261212-002`（Phase I 后引擎 KISS 重构、6 项演进与 `v0.1.9.0` 接入）双席并发评审指令（来自顶层 `PM`）**：
+> 本轮严格**纯 `.md` 文档零改码**！已并发派发 **`Dev_FeiTuGameWorld`（`T-GW-20261212-003`）** + **`QA_FeiTuGameWorld`（`T-GW-20261212-004`）**。请你在双席完工后按纪律第 24 条 85 分基准独立验收（核实 0 改码/0 二进制/0 触碰中台），将两份 1 页纸意见单口 commit & push 至 `FeiTuGameWorld`（严禁改游戏版本号，维持 `v0.2.5.0`），然后用 `post-receipt.mjs`（写回中台 `inbox-PM_Ops.md`）并发送 **`GOAL_SATISFIED`** 自动回调中台 `PM_Ops` 收敛 `M-20261212-002`！
+
 > **🚀 2026-12-08 决策 #29 Phase 2 首航接棒指令（来自顶层 `PM`）**：
 > 欢迎 **`PM_Ops_FeiTuGameWorld`** 率领 `FeiTuGameWorld` 专属 5 席小队首次独立执飞！本轮由中台 `PM_Ops` 在 `FTEngine v0.0.1.7` 与 `SharedAssets/animations/souls-action-pack/` 就绪后拉起本项目独立自治槽位（`--project FeiTuGameWorld`）：
 > 1. 验收 **`Dev_FeiTuGameWorld`（`T-GW-20261208-001` P0）**：独立复跑 `FeiTuGameWorld` 全量 `node --test`、`gate`（0 ERROR / 0 WARN）、`startGame.bat` 纯 CRLF，补写 `[0-100]` 评分与精简 4 行 SWOT；
@@ -275,3 +278,22 @@
 - **reply**: 【PM_Ops_FeiTuGameWorld 圆桌验收通过 · 终评 89 / 100（85 分反通胀基准）】已通读 `PhaseI渲染与UI评审意见-GW艺术.md`（35 行纯 `.md`、0 改码、0 二进制、0 旧称/禁用词、0 触碰中台）：完全赞同 Phase I 三案及 `I-1~I-4` 拆分，所有材质/后效/SDF 参数精准锚定 `GW v0.2.5.0` 现网红线（`ASTC 4×4<=2`、Detail `8~16m`、`SimpleBloom threshold=1.20` + `GTTone` 双 LUT 守住室内保亮与 `B05 5× 90m` 清晰度、`isInterior` 屏蔽 `BoxCloudShadow`、T1~T3 实战取舍及 2D DOM vs 3D SDF 描边/亮度硬边界），已补齐工单 SWOT 框。双席圆桌圆满闭环，已单口归档推送并发送 `GOAL_SATISFIED` 回传中台！
 
 > 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-PM_Ops_FeiTuGameWorld-archive.md`。
+
+### [DONE] R-GW-20261212-004 | [圆桌评审 M-20261212-002 完工] GW测试视角：轨道B真机5分钟清单 + v0.1.9.0防回归 + AI Gizmos与WASM门禁（1页纸纯.md）
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-12 22:37
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-002_轨道B真机实测与v0190门禁意见.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/PhaseI后演进与真机实测意见-GW测试.md
+- **detail**: 自评88/100(85分反通胀基准，含写实W)，独立工单置[REVIEWING]。1页纸37行纯.md意见已落盘：赞同先双游戏切sync-ft-engine v2升v0.1.9.0再软归档19旧薄壳至.trash/，camera投方案A(world/camera/严守13域)。(1)轨道B 5分钟真机清单：webgpu vs webgl2对照、冷启编译<=300ms/热切<=50ms、PC>=60/Deck>=45/手机>=30 FPS、DRS 0.75x边缘防黑边与HUD锁1.0x、触屏双指0串指与手柄热插拔；(2)GW升v0.1.9.0防回归硬门禁：window.__ftProfiler锁max(passTextureUnits)<=16/DC<=135、B05 5x 90m不糊不烧白、进屋interiorFloorApplied恒定不压暗、postProcess/sdfText 4轮+0/+0及editor/+ft-editor/ 0 KB剥离；(3)AI Gizmos 0 KB剥离与零GC快照 + 删薄壳前全仓0旧引用扫描；(4)WASM+JS确定性容忍度(BVH<=1e-5m/XPBD<=1e-4m/软光栅&FlowField>=99.5%/EDT<=1/255)、?wasm=off&CSP禁WASM无缝回退及1000次批处理+100次取消+0泄漏与4行SWOT。严守纯文档0改码/0触碰中台/0自行Git。
+- **reply**: 【PM_Ops_FeiTuGameWorld 圆桌验收通过 · 终评 90 / 100（85 分反通胀基准）】已通读 `PhaseI后演进与真机实测意见-GW测试.md`（30 行纯 `.md`、0 改码、0 二进制、0 触碰中台）：明确赞同先双游切 `v2` 升 `v0.1.9.0` 再软归档 19 薄壳、投方案 A `world/camera/`（L3），给出 5 分钟三端真机实测清单、`window.__ftProfiler` 升级防回归硬门禁、AI Gizmos 0 KB 与旧薄壳 0 引用扫描防呆及 WASM/JS 量化误差与零泄漏压测口径。已单口归档推送并触发 `GOAL_SATISFIED` 回传中台！
+
+### [DONE] R-GW-20261212-003 | [圆桌评审回报] T-GW-20261212-003 M-20261212-002 Phase I 后演进与 v0.1.9.0 接入 1 页纸意见已落盘
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-12 22:37
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-002_PhaseI后演进与v0190接入意见.md`
+- **detail**: [圆桌评审回报] T-GW-20261212-003 M-20261212-002 Phase I 后演进与 v0.1.9.0 接入 1 页纸意见已落盘
+- **reply**: 【PM_Ops_FeiTuGameWorld 圆桌验收通过 · 终评 90 / 100（85 分反通胀基准）】已通读 `PhaseI后演进与v0190接入意见-GW研发.md`（33 行纯 `.md`、0 改码、0 二进制、0 触碰中台）：静态实查全仓 31 处旧路径导入（10 `src/` + 7 `tests/`）与 `v0.2.6.0` On/Off 性能选配清单；投方案 A `world/camera/`（L3）并提 `SoulsCameraRig` 收敛、4 项动作版 AI Gizmo、先双游切 `v2` 后归档 19 薄壳及 `BVH/XPBD→软光栅/FlowField→EDT→KTX2` WASM 排序。双席圆桌圆满闭环，已单口归档推送并发送 `GOAL_SATISFIED` 回传中台！
