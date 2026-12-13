@@ -2,11 +2,17 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.6.1`
-- **开源通用底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.2.0.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.2.7.0`
+- **开源通用底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.2.0.1`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.6.1）
+## 核心特性（v0.2.7.0）
+
+0. **决策 #60 Wave 2 全量清零与中台深度接线**：
+   - **原生 360° 右肩前滚 GLB v2（`anim_roll_forward.glb`）**：全面退役 `v0.2.6.1` 的 `Land+Run` 合成前滚代偿，直驱 50/50 满骨无漂移原生前肩滚，保留暗红披风翻滚收抬防插地与末段零滑步。
+   - **L3 `world/camera/SoulsCameraRig` 唯一单段式弹簧臂收口**：接入 `FTEngine v0.2.0.1` 单段权威 32B BLAS 球扫弹簧臂（含动态门扇同步）+ IGN 屏门 Dither（永保 `depthWrite=true`）+ 零 GC 只读 `CameraPoseSnapshot`，彻底终结两段式弹簧臂。
+   - **L1 `AiDebugSnapshotContract` + L4 `AiDebugGizmosOverlay`（正式包 0 KB 剥离）**：常规游玩态默认 `debugEnabled=false`（严格 0 B 内存 / 0 开销、普通 URL 0 请求 `editor/`）；仅在 `?ftEditor=1` 挂载 4 层色盲友好 AI 调试区域 Gizmos（默认 `L1+L2 <= 2` 层，零黄问号撞形）。
+   - **武器与室内细节打磨**：右手废土砍刀待机外展角内收 `4°`（`[214, -28, 0]`）兼顾正背视紧凑持握；B02 修械棚西侧后墙灯光与漫反射微亮升级（严守 `sun=1.45/hemi=0.88` 室内不压暗）。
 
 1. **FTEngine v0.1.9.1 13-Domain 全面接入 + Phase I-1~I-4 渲染与 1 DC 3D 动态 SDF 文本**：
    - **官方 `sync-ft-engine v2` 同步与 31 处旧路径清零**：`ft-engine.sync.json` 全面切换至 13-Domain 两段式模块路径（`rendering/pipeline`、`rendering/sky`、`rendering/box-render`、`rendering/pbr`、`rendering/post-process`、`ai`、`input`、`quality`、`profiler`、`ui`、`editor` 等），`src/` 与 `tests/` 零旧顶层壳路径残留，`--check` 零漂移。

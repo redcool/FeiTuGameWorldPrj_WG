@@ -1,9 +1,10 @@
-// FtWorldPipelineBridge.js — 《废土中的正义》v0.2.6.0（决策 #57 Phase J-1）FTEngine v0.1.9.1 全栈 13-Domain 桥接器。
+// FtWorldPipelineBridge.js — 《废土中的正义》v0.2.7.0（决策 #60 Wave 2）FTEngine v0.2.0.1 全栈 13-Domain 桥接器。
 // 核心职责（纯 13-Domain 路径，0 旧薄壳导入，零 GC）：
-//   1. 接入官方 FtWorldRenderPipeline v0.1.9.1：
+//   1. 接入官方 FtWorldRenderPipeline v0.2.0.1 + L3 world/camera/SoulsCameraRig 单段式权威 32B BLAS 弹簧臂：
 //      - L1 window.__ftProfiler v2（6 组 + passTextureUnits + postProcess + sdfText 零 GC 快照，严守 max(passTextureUnits) <= 16）；
 //      - L1 QualityController 四档画质 + 预分配 0 重建 DynamicResolutionScaler（390×844 DRS 0.75× 右底零黑边）；
 //      - L2 GraphicsCapabilityProbe（含 graphics:context_restored 失上下文自愈）；
+//      - L3 world/camera/SoulsCameraRig 单段式权威 SphereCast 弹簧臂 + IGN 屏门 Dither（永保 depthWrite=true）+ 零 GC 只读 CameraPoseSnapshot；
 //      - Phase I-1~I-4 渲染与文字：四档 AF + GTTone + 256×16 Strip LUT + 清晨 SimpleBloom（threshold=1.20/intensity=0.24，禁硬件加色）
 //        + BoxCloudShadow（isInterior 掩码防穿透屋顶）+ BoxDecal(_BoxUpClip) + StandardMaterialDitherInjector
 //        + ui/SdfTextRenderer（钢骨村世界标牌与战斗飘字，严格 1 DC / UNPACK_ALIGNMENT=1 / emissiveBoost<=1.0）；
@@ -16,6 +17,7 @@ import {
   WEBGL2_MAX_TEXTURE_UNITS,
   createFtWorldRenderPipeline,
 } from '../../vendor/FTEngine/rendering/pipeline/FtWorldRenderPipeline.js';
+import { createSoulsCameraRig } from '../../vendor/FTEngine/world/camera/index.js';
 import {
   CLOUD_NOISE_TIERS,
   GLSL300_PROCEDURAL_SKY_FRAG,
@@ -638,8 +640,9 @@ export function createFtWorldPipelineBridge({
   const activeFloatingDamageItems = new Map();
   let floatingDamageSeq = 0;
 
-  // 5. 为钢骨村 B01~B05 围墙/高支柱/永久屋顶与四面围合边界构建真 32B BLAS TriangleFlatBvh 静态碰撞体
+  // 5. 为钢骨村 B01~B05 围墙/高支柱/永久屋顶、四面围合边界与可开关门扇构建真 32B BLAS TriangleFlatBvh 静态碰撞体
   const registeredBlasIds = [];
+  const registeredDoorBlasIds = new Set();
   let totalBlasTriangles = 0;
 
   function registerSteelboneBlasColliders(originOffset = { x: 0, z: 0 }) {
@@ -758,6 +761,116 @@ export function createFtWorldPipelineBridge({
   let lastSampledFogDensity = 0;
   let lastCloudShadowFactor = 1.0;
   let totalOriginShift = [0, 0, 0];
+  let boundSoulsCameraRig = null;
+
+  /**
+   * 同步钢骨村可开关门扇至 32B BLAS（闭门纳入单段式弹簧臂阻挡，开门即时移出），保证 SoulsCameraRig 严格单段求解。
+   */
+  function syncDynamicDoorColliders(doorsIterable) {
+    if (disposed || !doorsIterable) return 0;
+    for (const oldDoorId of registeredDoorBlasIds) {
+      pipeline.physics.world.removeStaticCollider(oldDoorId);
+    }
+    registeredDoorBlasIds.clear();
+
+    const ox = totalOriginShift[0];
+    const oz = totalOriginShift[2];
+    let addedCount = 0;
+    for (const door of doorsIterable) {
+      if (!door || !door.doorBox || door.state === 'OPEN' || (door.openRatio || 0) >= 0.85) {
+        continue;
+      }
+      const meshData = buildTriangleMeshFromAabbBoxes([
+        {
+          minX: door.doorBox.minX + ox,
+          maxX: door.doorBox.maxX + ox,
+          minY: door.doorBox.minY,
+          maxY: door.doorBox.maxY,
+          minZ: door.doorBox.minZ + oz,
+          maxZ: door.doorBox.maxZ + oz,
+        },
+      ]);
+      if (meshData.triangleCount > 0) {
+        const blasId = `blas_steelbone_door_${door.openingId}`;
+        pipeline.physics.world.addStaticTriangleMesh({
+          id: blasId,
+          positions: meshData.positions,
+          indices: meshData.indices,
+          layer: COLLISION_LAYERS.STATIC_WORLD | COLLISION_LAYERS.CAMERA_COLLISION,
+          materialId: 'metal',
+        });
+        registeredDoorBlasIds.add(blasId);
+        addedCount += 1;
+      }
+    }
+    return addedCount;
+  }
+
+  /**
+   * 将 FTEngine v0.2.0.1 L3 world/camera/SoulsCameraRig 绑定至唯一权威 32B BLAS 弹簧臂与 IGN Dither 控制器。
+   */
+  function createBoundSoulsCameraRig({
+    cameraOptions = {},
+    near = nearMeters,
+    far = 320,
+    aspect: rigAspect = aspect,
+  } = {}) {
+    // 零 GC 单段弹簧臂适配壳：
+    //   1. 兼容守卫 FTEngine v0.2.0.1 SoulsCameraRig.js:229 向 ThirdPersonFollowCamera.update 传对象参数导致 pivot 丢失 targetPosition 的偏差，
+    //      在 solve 前原地对齐 pivotPosition 至 torsoAnchor（引擎 v0.2.0.2 修复后自动退化为零成本透传），确保弹簧臂与 Dither 均以真世界坐标求解；
+    //   2. applyOriginShift 交由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移，严防二次平移。
+    const authoritativeSpringArmAdapter = {
+      solve(params) {
+        const { torsoAnchor, pivotPosition } = params || {};
+        if (torsoAnchor && pivotPosition) {
+          const driftXZ = Math.hypot(
+            (torsoAnchor.x || 0) - (pivotPosition.x || 0),
+            (torsoAnchor.z || 0) - (pivotPosition.z || 0)
+          );
+          if (driftXZ > 1e-3 || Math.abs((torsoAnchor.y || 0) - (pivotPosition.y || 0)) > 0.5) {
+            pivotPosition.x = torsoAnchor.x;
+            pivotPosition.y = torsoAnchor.y;
+            pivotPosition.z = torsoAnchor.z;
+          }
+        }
+        const res = pipeline.physics.springArm.solve(params);
+        lastSpringArmState = res;
+        return res;
+      },
+      updateProjectionMetrics(metrics) {
+        return pipeline.physics.springArm.updateProjectionMetrics(metrics);
+      },
+      applyOriginShift() {
+        // 已由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移
+      },
+      getDiagnostics() {
+        return pipeline.physics.springArm.getDiagnostics();
+      },
+    };
+
+    boundSoulsCameraRig = createSoulsCameraRig({
+      physicsWorld: pipeline.physics.world,
+      springArm: authoritativeSpringArmAdapter,
+      ditherController: pipeline.physics.ditherController,
+      cameraOptions,
+      near,
+      far,
+      aspect: rigAspect,
+    });
+    return boundSoulsCameraRig;
+  }
+
+  function applyPlayerDitherOpacity(opacity) {
+    const clamped = Math.max(0.14, Math.min(1.0, Number.isFinite(opacity) ? opacity : 1.0));
+    const resolved = clamped >= 0.999 ? 1.0 : clamped;
+    lastPlayerDitherOpacity = resolved;
+    for (const [mat, ditherHandle] of playerDitherHandles.entries()) {
+      ditherHandle.setOpacity(resolved);
+      pipeline.physics.ditherController.applyDitherOpacityToMaterial(mat, resolved);
+    }
+    pipeline.profiler.recordExtension('lastPlayerDitherOpacity', Number(resolved.toFixed(3)));
+    return resolved;
+  }
 
   function registerPlayerDitherMaterial(material) {
     if (!material) return false;
@@ -1265,7 +1378,7 @@ export function createFtWorldPipelineBridge({
           : [...DEFAULT_EAST_RUIN_FOG_VOLUME.center],
       },
       physicsSpringArm: {
-        blasMeshCount: registeredBlasIds.length,
+        blasMeshCount: registeredBlasIds.length + registeredDoorBlasIds.size,
         blasTriangleCount: totalBlasTriangles,
         probeRadiusMeters: pipeline.physics.springArm.getDiagnostics().probeRadiusMeters,
         lastBlocked: Boolean(lastSpringArmState?.blocked),
@@ -1277,6 +1390,8 @@ export function createFtWorldPipelineBridge({
         ditherExtraTextureSlots: SCREEN_DOOR_DITHER_CONTRACT.ignExtraTextureSlots,
         playerDitherOpacity: Number(lastPlayerDitherOpacity.toFixed(3)),
         depthWritePreserved: true,
+        singleStageSoulsCameraRig: Boolean(boundSoulsCameraRig),
+        soulsCameraRig: boundSoulsCameraRig ? boundSoulsCameraRig.getDiagnostics() : null,
       },
       profilerSnapshot: pipeline.profiler.getSnapshot(),
       totalOriginShift: [...totalOriginShift],
@@ -1302,6 +1417,11 @@ export function createFtWorldPipelineBridge({
     }
     activeFloatingDamageItems.clear();
     playerDitherHandles.clear();
+    registeredDoorBlasIds.clear();
+    if (boundSoulsCameraRig) {
+      boundSoulsCameraRig.dispose();
+      boundSoulsCameraRig = null;
+    }
     boxDecalPool.dispose();
     pipeline.dispose();
     disposed = true;
@@ -1323,6 +1443,9 @@ export function createFtWorldPipelineBridge({
       return fogBoxVisual?.mesh || null;
     },
     registerPlayerDitherMaterial,
+    syncDynamicDoorColliders,
+    createBoundSoulsCameraRig,
+    applyPlayerDitherOpacity,
     applyQualityAnisotropyToTexture,
     spawnCombatDecal,
     spawnFloatingDamageNumber,

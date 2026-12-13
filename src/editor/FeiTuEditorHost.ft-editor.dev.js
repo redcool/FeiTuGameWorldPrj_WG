@@ -1,11 +1,13 @@
 // FeiTuEditorHost.ft-editor.dev.js — 严格开发态按需挂载的 FTEditor v2.0 宿主桥接器（发包构建自动剥离，0 KB 残留）。
 // 职责：
 //   1. 仅当 URL 携带 ?ftEditor=1 / ?editor=1 或在 localhost 按下 F1 时动态加载 vendor/FTEngine/editor/*；
-//   2. 原生接入 FTEngine v0.1.9.1 editor/FtEditorWorkbench（Human/Agent >=80% 双布局预设、原生 toggle-layout 顶栏按钮、
+//   2. 原生接入 FTEngine v0.2.0.1 editor/FtEditorWorkbench（Human/Agent >=80% 双布局预设、原生 toggle-layout 顶栏按钮、
 //      UE 零 Transform 虚拟目录大纲、3D 实心圆锥箭头直拖 Gizmo、EnvironmentProbeVolume/BoxSceneFog 体积盒 Gizmo 与 9 类 JSON 写回）；
-//   3. 将钢骨村场景对象（含东大门 VILLAGE_EAST_GATE、9 段 PERIM_*、6 组环境探针盒与东北尘雾盒）、
+//   3. 接入 FTEngine v0.2.0.1 L4 editor/AiDebugGizmosOverlay（4 层色盲友好开关、默认 L1+L2 <= 2 层、零黄问号撞形、正式包 0 KB 物理剥离）；
+//   4. 将钢骨村场景对象（含东大门 VILLAGE_EAST_GATE、9 段 PERIM_*、6 组环境探针盒与东北尘雾盒）、
 //      武器 Prefab 与东村口剧情双向同步至游戏运行期。
 
+import * as THREE from 'three';
 import { mountFtEditorIfDev } from '../../vendor/FTEngine/editor/mountFtEditorIfDev.js';
 import {
   EDITOR_LAYOUT_PRESETS,
@@ -13,6 +15,12 @@ import {
   parseLayoutPresetFromUrl,
 } from '../../vendor/FTEngine/editor/EditorLayoutManager.js';
 import { createFolderOutlinerState } from '../../vendor/FTEngine/editor/FolderOutlinerState.js';
+import {
+  AI_GIZMO_COLORBLIND_PALETTE,
+  AI_GIZMO_LAYER_IDS,
+  AI_GIZMO_LAYER_SPECS,
+  createAiDebugGizmosOverlay,
+} from '../../vendor/FTEngine/editor/AiDebugGizmosOverlay.js';
 import {
   DEFAULT_STEELBONE_SCENE_CONFIG,
   DEFAULT_WEAPONS_PREFAB_CONFIG,
@@ -251,13 +259,273 @@ export async function bootstrapFeiTuEditorDevHost({
     return globalThis.fetch(url, init);
   };
 
-  // 决策 #57 Phase J-1：已退役旧 SP-28 临时 MutationObserver 与 CSS 覆盖，全面切回 FTEngine v0.1.9.1 原生 editor/FtEditorWorkbench 布局引擎
+  // 决策 #60 Wave 2：L4 开发期 AI Debug Gizmos 叠加层（仅在 FTEditor 挂载时开启 L1 快照，默认 L1+L2 <= 2 层，严格 0 黄 ? 撞形）
+  const aiDebugGizmosOverlay = createAiDebugGizmosOverlay();
+  const aiDebugThreeGroup = sceneRenderer?.scene ? new THREE.Group() : null;
+  if (aiDebugThreeGroup) {
+    aiDebugThreeGroup.name = 'FtEditorAiDebugGizmosGroup';
+    sceneRenderer.scene.add(aiDebugThreeGroup);
+  }
+  const tmpProjCam = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 400);
+  const tmpProjVec = new THREE.Vector3();
+  let aiDebugOverlayCanvas = null;
+  let aiDebugDockEl = null;
+  let aiDebugRafId = 0;
+
+  function projectWorldPointToCanvas(x, y, z, width, height) {
+    tmpProjVec.set(x, y, z).project(tmpProjCam);
+    if (tmpProjVec.z < -1 || tmpProjVec.z > 1) return null;
+    return {
+      x: (tmpProjVec.x * 0.5 + 0.5) * width,
+      y: (-tmpProjVec.y * 0.5 + 0.5) * height,
+    };
+  }
+
+  function renderAiDebugGizmosFrame(workbench) {
+    if (!simulation) return 0;
+    const snapshotView = simulation.getAiDebugSnapshot?.() || null;
+    if (!snapshotView || !snapshotView.debugEnabled) return 0;
+
+    // 1) 同步 3D 线框至游戏 Three.js 场景（便于实时切换透视检查）
+    if (aiDebugThreeGroup) {
+      aiDebugGizmosOverlay.syncToThreeGroup(THREE, aiDebugThreeGroup, snapshotView);
+    }
+
+    // 2) 同步 3D 透视投影至 FTEditor 视口叠层 Canvas（与 #ftEdCanvas 相机 1:1 对齐）
+    const primitives = aiDebugGizmosOverlay.buildDrawPrimitives(snapshotView);
+    if (aiDebugOverlayCanvas && workbench?.viewport?.sceneCamera) {
+      const vpWrap = aiDebugOverlayCanvas.parentElement;
+      const cssW = Math.max(1, Math.round(vpWrap?.clientWidth || 1));
+      const cssH = Math.max(1, Math.round(vpWrap?.clientHeight || 1));
+      if (aiDebugOverlayCanvas.width !== cssW || aiDebugOverlayCanvas.height !== cssH) {
+        aiDebugOverlayCanvas.width = cssW;
+        aiDebugOverlayCanvas.height = cssH;
+      }
+      const ctx = aiDebugOverlayCanvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, cssW, cssH);
+        const sceneCam = workbench.viewport.sceneCamera;
+        const camPose = typeof sceneCam.getCameraPose === 'function' ? sceneCam.getCameraPose() : null;
+        if (!camPose) return primitives.length;
+        const eye = camPose.position;
+        const tgt = camPose.target || { x: 50, y: 0, z: 50 };
+        tmpProjCam.aspect = cssW / Math.max(1, cssH);
+        tmpProjCam.fov = Number(camPose.fovDegrees) || 48;
+        tmpProjCam.near = 0.1;
+        tmpProjCam.far = 400;
+        tmpProjCam.position.set(eye.x, eye.y, eye.z);
+        tmpProjCam.lookAt(tgt.x, tgt.y, tgt.z);
+        tmpProjCam.updateMatrixWorld();
+        tmpProjCam.updateProjectionMatrix();
+
+        const drawPolyline = (worldPts, color, dashed = false, lineWidth = 2) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lineWidth;
+          ctx.setLineDash(dashed ? [6, 4] : []);
+          ctx.beginPath();
+          let started = false;
+          for (let k = 0; k < worldPts.length; k += 1) {
+            const sp = projectWorldPointToCanvas(worldPts[k][0], worldPts[k][1], worldPts[k][2], cssW, cssH);
+            if (!sp) {
+              started = false;
+              continue;
+            }
+            if (!started) {
+              ctx.moveTo(sp.x, sp.y);
+              started = true;
+            } else {
+              ctx.lineTo(sp.x, sp.y);
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        for (let i = 0; i < primitives.length; i += 1) {
+          const p = primitives[i];
+          if (p.kind === 'vision_cone') {
+            const halfAngle = Math.acos(Math.max(-1, Math.min(1, p.fovCosHalf)));
+            const baseYaw = Math.atan2(p.facingX, p.facingZ);
+            const pts = [[p.x, p.y, p.z]];
+            for (let s = 0; s <= 12; s += 1) {
+              const a = baseYaw - halfAngle + (2 * halfAngle * s) / 12;
+              pts.push([p.x + Math.sin(a) * p.range, p.y, p.z + Math.cos(a) * p.range]);
+            }
+            pts.push([p.x, p.y, p.z]);
+            drawPolyline(pts, p.color, p.dashed, 2.2);
+          } else if (p.kind === 'safe_zone_ring' || p.kind === 'sound_ring' || p.kind === 'lod_bucket_ring') {
+            const r = p.kind === 'lod_bucket_ring' ? 0.65 + p.bucket * 0.25 : p.radius;
+            const segs = p.kind === 'safe_zone_ring' ? 36 : 20;
+            const pts = [];
+            for (let s = 0; s <= segs; s += 1) {
+              const a = (s / segs) * Math.PI * 2;
+              pts.push([p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r]);
+            }
+            drawPolyline(pts, p.color, p.dashed, p.kind === 'safe_zone_ring' ? 2.6 : 1.8);
+          } else if (p.kind === 'lkp_diamond') {
+            const d = 0.45;
+            drawPolyline(
+              [
+                [p.x, p.y, p.z - d],
+                [p.x + d, p.y, p.z],
+                [p.x, p.y, p.z + d],
+                [p.x - d, p.y, p.z],
+                [p.x, p.y, p.z - d],
+              ],
+              p.color,
+              true,
+              2.2
+            );
+          } else if (p.kind === 'combat_slot_marker') {
+            const r = p.roleCode === 0 ? 0.55 : 0.42;
+            const pts = [];
+            for (let s = 0; s <= 12; s += 1) {
+              const a = (s / 12) * Math.PI * 2;
+              pts.push([p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r]);
+            }
+            drawPolyline(pts, p.color, p.dashed, 2.0);
+          } else if (p.kind === 'attack_token_beam') {
+            drawPolyline(
+              [
+                [p.x0, p.y0, p.z0],
+                [p.x1, p.y1, p.z1],
+              ],
+              p.color,
+              false,
+              3.0
+            );
+          } else if (p.kind === 'rvo_velocity_arrow') {
+            drawPolyline(
+              [
+                [p.x, p.y, p.z],
+                [p.x + p.actualVx * 0.7, p.y, p.z + p.actualVz * 0.7],
+              ],
+              p.color,
+              false,
+              2.4
+            );
+            drawPolyline(
+              [
+                [p.x, p.y + 0.04, p.z],
+                [p.x + p.prefVx * 0.7, p.y + 0.04, p.z + p.prefVz * 0.7],
+              ],
+              p.prefColor,
+              true,
+              1.8
+            );
+          }
+        }
+      }
+    }
+    return primitives.length;
+  }
+
+  function mountAiDebugViewportUi(workbench) {
+    if (!workbench?.root || typeof document === 'undefined') return;
+    const vpWrap = workbench.root.querySelector('.ft-ed-viewport-wrap');
+    if (!vpWrap) return;
+
+    if (!aiDebugOverlayCanvas || !vpWrap.contains(aiDebugOverlayCanvas)) {
+      aiDebugOverlayCanvas = document.createElement('canvas');
+      aiDebugOverlayCanvas.id = 'ftEdAiDebugCanvas';
+      aiDebugOverlayCanvas.style.cssText =
+        'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;';
+      vpWrap.appendChild(aiDebugOverlayCanvas);
+    }
+
+    if (!aiDebugDockEl || !vpWrap.contains(aiDebugDockEl)) {
+      aiDebugDockEl = document.createElement('div');
+      aiDebugDockEl.id = 'ftEdAiDebugDock';
+      aiDebugDockEl.style.cssText =
+        'position:absolute;left:12px;bottom:12px;z-index:6;background:rgba(13,18,24,0.88);' +
+        'border:1px solid rgba(56,189,248,0.45);border-radius:8px;padding:8px 10px;' +
+        'color:#e2e8f0;font:12px/1.45 "Microsoft YaHei",system-ui,sans-serif;min-width:215px;' +
+        'box-shadow:0 4px 16px rgba(0,0,0,0.45);backdrop-filter:blur(4px);';
+
+      const layerColors = {
+        [AI_GIZMO_LAYER_IDS.L1_PERCEPTION_AND_SAFEZONE]: AI_GIZMO_COLORBLIND_PALETTE.perceptionCone,
+        [AI_GIZMO_LAYER_IDS.L2_COMBAT_RINGS_AND_TOKENS]: AI_GIZMO_COLORBLIND_PALETTE.attackTokenBeam,
+        [AI_GIZMO_LAYER_IDS.L3_RVO_AND_NARROW_DOOR]: AI_GIZMO_COLORBLIND_PALETTE.rvoActualVelocity,
+        [AI_GIZMO_LAYER_IDS.L4_AI_LOD_BUCKETS]: AI_GIZMO_COLORBLIND_PALETTE.lodMid,
+      };
+      const shortLabels = {
+        [AI_GIZMO_LAYER_IDS.L1_PERCEPTION_AND_SAFEZONE]: 'L1 感知视野 / 安全区',
+        [AI_GIZMO_LAYER_IDS.L2_COMBAT_RINGS_AND_TOKENS]: 'L2 攻防双环 / 令牌线',
+        [AI_GIZMO_LAYER_IDS.L3_RVO_AND_NARROW_DOOR]: 'L3 RVO 矢量 / 窄门',
+        [AI_GIZMO_LAYER_IDS.L4_AI_LOD_BUCKETS]: 'L4 AI LOD 三环分桶',
+      };
+
+      const renderDock = () => {
+        const st = aiDebugGizmosOverlay.getState();
+        const summary = st.lastBuildSummary || {};
+        aiDebugDockEl.innerHTML =
+          `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">` +
+          `<strong style="color:#38bdf8;font-size:12px;">AI Gizmos (L4 色盲友好)</strong>` +
+          `<span id="ftEdAiDebugCountBadge" style="font-size:11px;color:#94a3b8;">${st.activeLayerCount}/4 层 · ${summary.primitiveCount || 0} 图元</span>` +
+          `</div>` +
+          Object.values(AI_GIZMO_LAYER_IDS)
+            .map((layerId) => {
+              const checked = st.layers[layerId] ? 'checked' : '';
+              const swatch = layerColors[layerId];
+              return (
+                `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:3px 0;">` +
+                `<input type="checkbox" data-ai-layer="${layerId}" ${checked} style="accent-color:${swatch};margin:0;" />` +
+                `<span style="width:9px;height:9px;border-radius:2px;background:${swatch};display:inline-block;flex:0 0 auto;"></span>` +
+                `<span>${shortLabels[layerId] || AI_GIZMO_LAYER_SPECS[layerId]?.label}</span>` +
+                `</label>`
+              );
+            })
+            .join('');
+
+        aiDebugDockEl.querySelectorAll('input[data-ai-layer]').forEach((inputEl) => {
+          inputEl.addEventListener('change', () => {
+            const lid = inputEl.getAttribute('data-ai-layer');
+            aiDebugGizmosOverlay.setLayerEnabled(lid, inputEl.checked);
+            renderAiDebugGizmosFrame(workbench);
+            renderDock();
+          });
+        });
+      };
+
+      renderDock();
+      vpWrap.appendChild(aiDebugDockEl);
+      aiDebugDockEl._refreshBadge = () => {
+        const badge = aiDebugDockEl.querySelector('#ftEdAiDebugCountBadge');
+        if (badge) {
+          const st = aiDebugGizmosOverlay.getState();
+          badge.textContent = `${st.activeLayerCount}/4 层 · ${st.lastBuildSummary?.primitiveCount || 0} 图元`;
+        }
+      };
+    }
+
+    simulation?.setAiDebugEnabled?.(true);
+    renderAiDebugGizmosFrame(workbench);
+    aiDebugDockEl?._refreshBadge?.();
+
+    if (typeof requestAnimationFrame === 'function' && !aiDebugRafId) {
+      const tickOverlay = () => {
+        if (!handle.isMounted()) {
+          aiDebugRafId = 0;
+          simulation?.setAiDebugEnabled?.(false);
+          return;
+        }
+        renderAiDebugGizmosFrame(handle.getWorkbench());
+        aiDebugDockEl?._refreshBadge?.();
+        aiDebugRafId = requestAnimationFrame(tickOverlay);
+      };
+      aiDebugRafId = requestAnimationFrame(tickOverlay);
+    }
+  }
+
+  // 决策 #57 Phase J-1：已退役旧 SP-28 临时 MutationObserver 与 CSS 覆盖，全面切回 FTEngine v0.2.0.1 原生 editor/FtEditorWorkbench 布局引擎
   function syncNativeViewportAfterLayoutChange(workbench) {
     workbench?.viewport?.resize?.();
     if (typeof window !== 'undefined' && typeof Event === 'function') {
       window.dispatchEvent(new Event('resize'));
     }
     workbench?.viewport?.stepAndRender?.(1 / 60);
+    renderAiDebugGizmosFrame(workbench);
   }
 
   const handle = mountFtEditorIfDev({
@@ -309,15 +577,49 @@ export async function bootstrapFeiTuEditorDevHost({
     const workbench = await handle.mountNow();
     if (workbench) {
       workbench.setLayout?.(initialLayoutPreset);
+      mountAiDebugViewportUi(workbench);
       syncNativeViewportAfterLayoutChange(workbench);
       if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => syncNativeViewportAfterLayoutChange(workbench));
       }
     }
-    // 扩展 window.__ftEditor 暴露 FTEditor v2.0 原生布局探针 / UE 虚拟目录大纲 / 体积盒探针 API
+    // 扩展 window.__ftEditor 暴露 FTEditor v2.0 原生布局探针 / UE 虚拟目录大纲 / 体积盒探针 / L4 AI Debug Gizmos API
     if (globalThis.__ftEditor) {
       globalThis.__ftEditor.v2Enabled = true;
       globalThis.__ftEditor.nativeEngineEditor = true;
+      globalThis.__ftEditor.aiDebugGizmos = {
+        getState: () => aiDebugGizmosOverlay.getState(),
+        setLayerEnabled: (layerId, flag) => {
+          const applied = aiDebugGizmosOverlay.setLayerEnabled(layerId, flag);
+          renderAiDebugGizmosFrame(handle.getWorkbench());
+          aiDebugDockEl?._refreshBadge?.();
+          return applied;
+        },
+        toggleLayer: (layerId) => {
+          const applied = aiDebugGizmosOverlay.toggleLayer(layerId);
+          renderAiDebugGizmosFrame(handle.getWorkbench());
+          aiDebugDockEl?._refreshBadge?.();
+          return applied;
+        },
+        setVisible: (flag) => {
+          const applied = aiDebugGizmosOverlay.setVisible(flag);
+          renderAiDebugGizmosFrame(handle.getWorkbench());
+          aiDebugDockEl?._refreshBadge?.();
+          return applied;
+        },
+        refreshNow: () => renderAiDebugGizmosFrame(handle.getWorkbench()),
+        getSnapshotSummary: () => {
+          const snap = simulation?.getAiDebugSnapshot?.() || null;
+          if (!snap) return null;
+          return {
+            debugEnabled: snap.debugEnabled,
+            allocated: snap.allocated,
+            memoryBytes: snap.memoryBytes,
+            frameId: snap.frameId,
+            counts: { ...snap.counts },
+          };
+        },
+      };
       const nativeSetLayout = globalThis.__ftEditor.setLayout?.bind(globalThis.__ftEditor);
       globalThis.__ftEditor.setLayout = (preset) => {
         const wb = handle.getWorkbench();

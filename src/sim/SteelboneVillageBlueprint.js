@@ -267,8 +267,9 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         },
       },
       ambientLights: [
-        { lampId: 'LAMP_B02_MAIN', colorHex: 0xf5c78e, intensity: 2.3, distance: 14, decay: 1.5, localPos: { x: 27.2, y: 4.1, z: 52.0 } },
-        { lampId: 'LAMP_B02_LATHE', colorHex: 0x84d4f4, intensity: 1.3, distance: 9, decay: 1.6, localPos: { x: 22.6, y: 2.85, z: 54.4 } },
+        { lampId: 'LAMP_B02_MAIN', colorHex: 0xf5c78e, intensity: 2.35, distance: 15, decay: 1.45, localPos: { x: 27.2, y: 4.1, z: 52.0 } },
+        // v0.2.7.0（GW-R3）：补亮 B02 修械棚西侧后墙与维护架作业面（严守不增额外光源预算、不压暗环境光 sun=1.45/hemi=0.88）
+        { lampId: 'LAMP_B02_LATHE', colorHex: 0xe3eef5, intensity: 2.45, distance: 14.5, decay: 1.35, localPos: { x: 21.8, y: 3.15, z: 52.2 } },
       ],
     });
   })(),

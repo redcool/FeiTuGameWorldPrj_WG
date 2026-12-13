@@ -345,7 +345,7 @@ test('TC-PROLOGUE-04 东村口隔离门阻挡/通行、序章纯徒步锁与演�
   const batText = batBuffer.toString('utf8');
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须为纯 CRLF 换行');
-  assert.ok(batText.includes('5171') && batText.includes('v0.2.6.1'));
+  assert.ok(batText.includes('5171') && batText.includes('v0.2.7.0'));
 });
 
 test('TC-PROLOGUE-05 浮动原点连续漂移回归：ThirdPersonFollowCamera 三参平移零 NaN 灰屏且渲染器调用点合规', () => {
@@ -404,16 +404,16 @@ test('TC-PROLOGUE-05 浮动原点连续漂移回归：ThirdPersonFollowCamera �
     }
   }
 
-  // 3. 静态回归守门：确保 WastelandSceneRenderer.js 中 followCamera.applyOriginShift 严格传满 3 参
+  // 3. 静态回归守门：确保 WastelandSceneRenderer.js 中 soulsCameraRig.applyOriginShift 严格传满 3 参
   const rendererSrc = fs.readFileSync(
     path.join(PROJECT_ROOT, 'src', 'render', 'WastelandSceneRenderer.js'),
     'utf8'
   );
-  const callMatch = rendererSrc.match(/this\.followCamera\?\.applyOriginShift\(([^)]+)\)/);
-  assert.ok(callMatch, 'WastelandSceneRenderer.js 存在 followCamera?.applyOriginShift 调用');
+  const callMatch = rendererSrc.match(/this\.soulsCameraRig\?\.applyOriginShift\(([^)]+)\)/);
+  assert.ok(callMatch, 'WastelandSceneRenderer.js 存在 soulsCameraRig?.applyOriginShift 调用');
   const argCount = callMatch[1]
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean).length;
-  assert.equal(argCount, 3, `followCamera.applyOriginShift 必须传 3 参 (x, y, z)，当前仅 ${argCount} 参`);
+  assert.equal(argCount, 3, `soulsCameraRig.applyOriginShift 必须传 3 参 (x, y, z)，当前仅 ${argCount} 参`);
 });

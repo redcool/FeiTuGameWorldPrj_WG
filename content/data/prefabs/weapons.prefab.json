@@ -9,7 +9,7 @@
       "socketId": "Socket_Hand_R",
       "glbUrl": "./assets/models/synty/weapon_machete.glb",
       "offset": [0.032, 0.075, -0.015],
-      "rotationDegrees": [215, -32, 0],
+      "rotationDegrees": [214, -28, 0],
       "scale": [1, 1, 1],
       "colliders": [
         { "type": "box", "offset": [0, 0, 0.38], "size": [0.09, 0.22, 1.0] }

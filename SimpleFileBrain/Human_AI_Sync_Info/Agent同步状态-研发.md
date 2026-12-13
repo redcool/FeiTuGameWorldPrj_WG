@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.6.1`** 决策 #59 周一试玩精品版清零 `PMD-01~07` + 同步 `FTEngine v0.2.0.0` 完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.7.0`** 决策 #60 Wave 2 全量清零 `GW-R1~R3` + 深度接线 L3 `SoulsCameraRig` & L1/L4 `AiDebugGizmosOverlay` + 同步 `FTEngine v0.2.0.1` 完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.2.0.0`（纯净 13+1 Domain 封版，通过 `sync-ft-engine v2` 同步 33 模块 247 文件并锁定 `.ft-engine-sync-lock.json`，`--check` 0 漂移）
+> - **公共开源底座**：`FTCommonTools v0.0.1.35` + `FTEngine v0.2.0.1`（`6bfd2e5`，通过 `sync-ft-engine v2` 同步 33 模块 247 文件并锁定 `.ft-engine-sync-lock.json`，`--check` 0 漂移）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -160,3 +160,8 @@
   2. **`PMD-03`（翻滚前倾姿态 + 披风收抬 + 待机右手砍刀自然垂持）**：持双械翻滚改以 `Land` 低蹲屈膝 + `Run` 突进叠加 `+41°` 前倾低姿护肩突进并高收红披风，消除坐地举手与披风插地且保持末段 `maxTailSpeed=0` 零滑步；校准右手砍刀 `weapons.prefab.json` 为 `[215,-32,0]` 自然外斜下垂于身侧不再横插腿前。
   3. **`PMD-04~08`（双轨罗盘 + 东门公路去黑柱 + 首屏指路桩西移 + 名牌/DRS/引擎同步）**：顶部 180° 罗盘拆为上下两行微轨（上轨方位/`★`，下轨地标 `>=38px` 防碰撞避让）；chunk `(1,0)` 公路入口电塔 `(22,24)` 北移至 `(26,68)` 并提亮 `darkSteel`，东门外视野通透；广场指路桩西移至 `(44.4,55.6)` 配碰撞体让开周村长；村民名牌抬高至 `2.26m`（王磊清晰离额）、DRS `<0.9` 轻补 SDF 描边至 `1.3px` 并收窄竖屏剧情横幅；因 `../FTEngine` 干净封版 `v0.2.0.0`（`10c6299`）同步减重至 247 文件并软迁旧 `ft-editor/` 至 `.trash/`。
   4. **全量验证绿灯**：升版 `v0.2.6.1`，`node --test` **68/68 PASS（747ms）**、`sync-ft-engine --check` 0 漂移、`gate` **0 违规（586 文件）**、`startGame.bat` 纯 CRLF 无 BOM、`bareConsole=0`、`leftoverProcs=0`、8 张同位对比图落盘 `tmp/v0261-polish/` 逐张 `read_file` 目检 PASS。
+- **`v0.2.7.0`（2026-12-13 工单 `T-GW-20261213-004` 决策 #60 Wave 2：清零 `GW-R1~R3` + 深度接线 L3 `SoulsCameraRig` & L1/L4 `AiDebugGizmosOverlay` + 同步 `FTEngine v0.2.0.1` `[REVIEWING]`，自评 `88/100`，已通过 `--no-wake` 投递 `R-GW-20261213-004`）**：
+  1. **同步 `FTEngine v0.2.0.1`（`6bfd2e5`）与 `GW-R1~R3` 清零**：官方 `sync-ft-engine` 增量同步 247 文件（`--check` 0 漂移）；`WastelandSceneRenderer.js` 退役 `Land+Run` 合成翻滚与 `bodyPivot` 人工倾角，满权重直驱原生 360° 右肩前滚 `anim_roll_forward.glb` v2（`rollWeight=1, landWeight=0, bodyPivotRotX=0`），保留红披风收抬与末段零滑步；砍刀 `rotationDegrees` 三源同步微调为 `[214,-28,0]`（背视内收 `4°` 且正面不插腿）；B02 升级 `LAMP_B02_LATHE`（保 2 灯预算）+ 提亮 `workshopMetal` 且严守 `sun=1.45/hemi=0.88`。
+  2. **`GW-R4a` L3 `world/camera/SoulsCameraRig` 单段收口**：淘汰旧两段式分散弹簧臂胶水，全面接线单段权威 32B BLAS `SoulsCameraRig`（含闭门动态同步、`damping=0`、滚轮 `[2.4~11.5m]`、IGN Dither `depthWrite=true`、零 GC `CameraPoseSnapshot` 与 `±100m` 三连漂移零误差）；针对上游 `SoulsCameraRig.js:229` 双参/对象签名偏差在 `FtWorldPipelineBridge.js` 挂接零 GC 透明守卫并上报 `W1`。
+  3. **`GW-R4b` L1 `AiDebugSnapshotContract` + L4 `AiDebugGizmosOverlay`（正式包 0 KB）**：`WastelandCombatSimulation.js` 接入 L1 零 GC 预分配 6 通道快照（默认关闭严格 `0 B` 内存）；仅开发态 `FeiTuEditorHost.ft-editor.dev.js` 按需挂载 L4 4 层色盲友好开关（默认 `L1+L2=2/4` 层、`32` 图元、零黄 `?`、`#ftEdAiDebugCanvas` 3D 透视叠画），正常 URL 对 `editor/`/`AiDebugGizmosOverlay` 请求严格 `0` 条且通过 `ReleaseBundleAuditor` 0 KB 审计。
+  4. **全量验证绿灯**：新增 `tests/Decision60V0270Integration.test.mjs`（`TC-V0270-01~04`），`node --check` 0 错、`node --test` **72/72 PASS（806ms）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（584 文件）/ 0 旧薄壳**、双视口 `smoke` PASS（`1280×800` FPS `40.4` / `390×844` FPS `52.1`、显存 `+0/+0`、`0px` 溢出）、`startGame.bat` 纯 CRLF 无 BOM、`bareConsole=0`、`leftoverProcs=0`、7 张实拍图存 `tmp/v0270-selfcheck/` 逐张 `read_file` 目检 PASS。

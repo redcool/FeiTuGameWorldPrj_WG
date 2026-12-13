@@ -24,3 +24,6 @@
 | `T-GW-20261209-009` | `[DONE]`（**97分 ✅**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #39：输出《动作版「钢骨村全貌」H3 标杆提示词与特色打磨方案》（`GD-GW-SB-H3-001`，3 支 H3 校验 PASS + 四面围合/13 村民/暖灯微尘/180° 罗盘规格） |
 | `T-GW-20261209-010` | `[DONE]`（**98分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #39：**`v0.2.4.0`** 动作版特色钢骨村深度打磨（四面围合/180° 军用罗盘/13 村民+`world-overhead-ui` 名牌`?`/`!`/10 暖灯与单 DC 微尘，55/55 PASS / gate 0 违规） |
 | `T-GW-20261209-011` | `[DONE]`（**98分 ✅ 首轮清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #39 终验：18 帧 + 706 帧 rAF 验证 5/5 新亮点 + 6/6 硬门禁零回归全绿（`0 P0 + 0 高体感 P1`），准予发版 |
+| `T-GW-20261210-001` | `[DONE]`（**97分 ✅ 已归档推送**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #44 圆桌评审 `M-20261210-001`：动作版策划视角评审 Phase F 渲染路线（同意 F1→F3 + 正典 2.2~2.8m 勘误/防黏手涉水/`sampleFogDensity`） |
+| `T-GW-20261210-002` | `[DONE]`（**98分 ✅ 已归档推送**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 决策 #44 圆桌评审 `M-20261210-001`：测试视角评审 Phase F（4 组 WebGL2 双档自动断言与目检门禁 + `R16F`/100m 漂移/`90m` 剪影 3 条高危防线） |
+| `T-GW-20261211-001` | `[DONE]`（**89分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #53：**`v0.2.5.0`** 官方 `sync-ft-engine` 同步 `FTEngine v0.0.1.32`（21 模块 168 文件）+ `FtWorldRenderPipeline`/天空云/探针/32B BLAS 弹簧臂/IGN 屏门 Dither + `FTEditor v2.0` |

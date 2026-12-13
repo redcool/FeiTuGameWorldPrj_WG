@@ -34,6 +34,10 @@ import {
   createLocalAvoidanceRvoLite,
 } from '../../vendor/FTEngine/ai/index.js';
 import {
+  AI_DEBUG_LOD_BUCKET_CODES,
+  createAiDebugSnapshotBuffer,
+} from '../../vendor/FTEngine/core/AiDebugSnapshotContract.js';
+import {
   getAllLootRewards,
   getChunkContentDefinition,
   getEnemyDefinitionById,
@@ -225,6 +229,12 @@ export function createWastelandCombatSimulation(options = {}) {
       return { dx: probe.x - agent.x, dz: probe.z - agent.z };
     },
   });
+  // v0.2.7.0（决策 #60 Wave 2）：接入 L1 core/AiDebugSnapshotContract 零 GC 预分配快照（默认 debugEnabled=false，严格 0 B 内存 / 0 开销）
+  const aiDebugSnapshotBuffer = createAiDebugSnapshotBuffer({
+    debugEnabled: Boolean(options.aiDebugEnabled),
+  });
+  let lastRvoAgentsForDebug = [];
+  let lastRvoResultsForDebug = [];
   const lootManager = createDeterministicLootManager({
     worldSeed: worldSave.worldSeed,
     playerUid: heroProfile.playerUid,
@@ -875,6 +885,13 @@ export function createWastelandCombatSimulation(options = {}) {
         0,
         shiftEvent.renderTranslationOffset.z
       );
+      if (aiDebugSnapshotBuffer.debugEnabled) {
+        aiDebugSnapshotBuffer.applyOriginShift(
+          shiftEvent.renderTranslationOffset.x,
+          0,
+          shiftEvent.renderTranslationOffset.z
+        );
+      }
       emit('originShifted', shiftEvent);
     },
     onTrackedChunkChanged(previousChunk, nextChunk) {
@@ -3111,10 +3128,12 @@ export function createWastelandCombatSimulation(options = {}) {
     }
 
     if (rvoMoveRequests.length > 0) {
-      const rvoResults = localAvoidanceRvo.stepAgents(
-        rvoMoveRequests.map((req) => req.agent),
-        deltaSeconds
-      );
+      const rvoAgents = rvoMoveRequests.map((req) => req.agent);
+      const rvoResults = localAvoidanceRvo.stepAgents(rvoAgents, deltaSeconds);
+      if (aiDebugSnapshotBuffer.debugEnabled) {
+        lastRvoAgentsForDebug = rvoAgents;
+        lastRvoResultsForDebug = rvoResults;
+      }
       for (let i = 0; i < rvoMoveRequests.length; i += 1) {
         const req = rvoMoveRequests[i];
         const res = rvoResults[i];
@@ -3129,7 +3148,118 @@ export function createWastelandCombatSimulation(options = {}) {
         });
         separateEnemyFromVillageNpcs(req.enemy);
       }
+    } else if (aiDebugSnapshotBuffer.debugEnabled) {
+      lastRvoAgentsForDebug = [];
+      lastRvoResultsForDebug = [];
     }
+
+    if (aiDebugSnapshotBuffer.debugEnabled) {
+      populateAiDebugSnapshot();
+    }
+  }
+
+  /**
+   * v0.2.7.0（GW-R4b）：仅在 debugEnabled === true 时向 L1 AiDebugSnapshotContract 预分配 Float32Array 写入 6 通道调试快照。
+   * 常规游玩态 debugEnabled === false，严格零调用、零分配、零内存开销。
+   */
+  function populateAiDebugSnapshot() {
+    if (!aiDebugSnapshotBuffer.debugEnabled) return;
+    aiDebugSnapshotBuffer.beginFrame();
+
+    const plazaCenterRender = worldStreaming.logicalToRenderPosition({ x: 50, y: 0, z: 50 });
+    const shelterCenterRender = worldStreaming.logicalToRenderPosition({ x: 50, y: 0, z: 68 });
+    const safeZoneDescriptors = [
+      { centerX: plazaCenterRender.x, centerZ: plazaCenterRender.z, radius: 15.0, minY: 0, maxY: 4.0 },
+      { centerX: shelterCenterRender.x, centerZ: shelterCenterRender.z, radius: 7.5, minY: 0, maxY: 3.8 },
+    ];
+    // 1. L1 感知视野锥 / LKP / 听觉波纹 / 安全区边界
+    aiPerception.exportDebugSnapshot(aiDebugSnapshotBuffer, { safeZoneDescriptors });
+
+    // 2. L2 攻防双环站位槽与 Attack Token 令牌连线 + L4 AI LOD 三环分桶
+    const combatants = [];
+    const agentPositionsById = new Map();
+    for (const enemy of activeEnemies.values()) {
+      if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+      if (!aiPerception.getAgentPerception(enemy.spawnId)) {
+        aiPerception.registerAgent({
+          id: enemy.spawnId,
+          x: enemy.position.x,
+          y: enemy.position.y || 0,
+          z: enemy.position.z,
+          facingX: Math.sin(enemy.facingYawRadians),
+          facingZ: Math.cos(enemy.facingYawRadians),
+          sightRangeMeters: enemy.detectionRadiusMeters,
+          hearingRangeMeters: enemy.detectionRadiusMeters + 6,
+        });
+      }
+      const dist = Math.hypot(enemy.position.x - player.position.x, enemy.position.z - player.position.z);
+      combatants.push({
+        id: enemy.spawnId,
+        x: enemy.position.x,
+        z: enemy.position.z,
+        pool: COMBAT_TOKEN_POOLS.MELEE,
+        preferRanged: false,
+      });
+      agentPositionsById.set(enemy.spawnId, enemy.position);
+
+      const bucketCode =
+        dist <= 25
+          ? AI_DEBUG_LOD_BUCKET_CODES.near
+          : dist <= 65
+            ? AI_DEBUG_LOD_BUCKET_CODES.mid
+            : AI_DEBUG_LOD_BUCKET_CODES.far;
+      const tickRateHz = bucketCode === 0 ? 60 : bucketCode === 1 ? 20 : 5;
+      aiDebugSnapshotBuffer.pushLodState(enemy.position.x, enemy.position.z, bucketCode, false, tickRateHz, dist);
+    }
+    // 若开启首帧此前尚未注册感知体，补齐一次感知导出保证首帧即有数据
+    if (aiDebugSnapshotBuffer.getReadOnlyView().counts.perception === 0 && combatants.length > 0) {
+      aiPerception.exportDebugSnapshot(aiDebugSnapshotBuffer, { safeZoneDescriptors: null });
+    }
+    if (combatants.length > 0) {
+      const assignedSlots = combatTokenCoordinator.assignRingSlots(player.position, combatants);
+      combatTokenCoordinator.exportDebugSnapshot(
+        aiDebugSnapshotBuffer,
+        assignedSlots,
+        player.position,
+        agentPositionsById
+      );
+    }
+
+    // 3. L3 RVO-lite 速度矢量与窄门通行优先级
+    if (lastRvoAgentsForDebug.length > 0) {
+      localAvoidanceRvo.exportDebugSnapshot(
+        aiDebugSnapshotBuffer,
+        lastRvoAgentsForDebug,
+        lastRvoResultsForDebug
+      );
+    } else {
+      for (const enemy of activeEnemies.values()) {
+        if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+        aiDebugSnapshotBuffer.pushRvoVector(
+          enemy.position.x,
+          enemy.position.z,
+          Math.sin(enemy.facingYawRadians) * 0.4,
+          Math.cos(enemy.facingYawRadians) * 0.4,
+          0,
+          0,
+          enemy.collisionRadiusMeters || 0.45,
+          PASSAGE_PRIORITIES.MELEE,
+          false,
+          false
+        );
+      }
+    }
+  }
+
+  function setAiDebugEnabled(enabled) {
+    const applied = aiDebugSnapshotBuffer.setDebugEnabled(Boolean(enabled));
+    if (applied) {
+      populateAiDebugSnapshot();
+    } else {
+      lastRvoAgentsForDebug = [];
+      lastRvoResultsForDebug = [];
+    }
+    return applied;
   }
 
   function updateVillageContainers(deltaSeconds) {
@@ -3648,6 +3778,9 @@ export function createWastelandCombatSimulation(options = {}) {
     aiPerception,
     combatTokenCoordinator,
     localAvoidanceRvo,
+    setAiDebugEnabled,
+    isAiDebugEnabled: () => aiDebugSnapshotBuffer.debugEnabled,
+    getAiDebugSnapshot: () => aiDebugSnapshotBuffer.getReadOnlyView(),
     getAiDiagnostics,
     registerStoryScripts,
     applySceneAnchors,

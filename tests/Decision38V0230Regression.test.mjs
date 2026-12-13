@@ -42,7 +42,7 @@ test('TC-V0230-01 武器手心与朝向根治：weapons.prefab.json 合法且 Ha
   // SM_Chr_Hunter_Male_01 Hand_R +X 为掌心，offset[0] 必须为正（落入掌心，绝非旧版 -0.068 手背穿透）
   assert.ok(machete.offset[0] > 0, `右手砍刀 offset.x=${machete.offset[0]} 必须 > 0 落入掌心`);
   assert.ok(machete.offset[1] > 0.05, `右手砍刀 offset.y=${machete.offset[1]} 应落在掌心中央`);
-  assert.deepEqual(machete.rotationDegrees, [215, -32, 0]);
+  assert.deepEqual(machete.rotationDegrees, [214, -28, 0]);
   assert.ok(wrench.offset[0] < 0, `左手管钳 offset.x=${wrench.offset[0]} 必须 < 0 落入左掌心`);
 
   const merged = applyWeaponPrefabConfigToSocketSpecs(DEFAULT_CHARACTER_SOCKET_SPECS, weaponsCfg);

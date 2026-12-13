@@ -296,7 +296,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.6.1',
+  version: '0.2.7.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -393,7 +393,7 @@ window.__FEITU_DEBUG__ = {
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.6.1',
+      version: '0.2.7.0',
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,
@@ -424,6 +424,8 @@ window.__FEITU_DEBUG__ = {
       inputDevice: inputManager.getActiveDevice(),
       inputPrompts: inputManager.getActivePrompts(),
       aiDiagnostics: simulation.getAiDiagnostics(),
+      aiDebugEnabled: simulation.isAiDebugEnabled(),
+      aiDebugMemoryBytes: simulation.getAiDebugSnapshot().memoryBytes,
       streaming: simulation.worldStreaming.getSnapshot(),
       renderMetrics: sceneRenderer.getRenderMetrics(),
       profilerSnapshot: typeof window !== 'undefined' ? window.__ftProfiler?.getSnapshot?.() || null : null,

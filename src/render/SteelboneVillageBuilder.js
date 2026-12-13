@@ -63,7 +63,14 @@ export function buildSteelboneVillageVisuals({
       new THREE.MeshStandardMaterial({ color: 0xa6a298, roughness: 0.86, metalness: 0.04 })
     ),
     workshopMetal: trackMat(
-      new THREE.MeshStandardMaterial({ color: 0x626970, roughness: 0.72, metalness: 0.34 })
+      // v0.2.7.0（GW-R3）：微亮 B02 修械棚金属后墙漫反射并降低无环境贴图金属压黑，保留硬朗工坊钢板质感
+      new THREE.MeshStandardMaterial({
+        color: 0x767e86,
+        emissive: 0x1a1e24,
+        emissiveIntensity: 0.3,
+        roughness: 0.76,
+        metalness: 0.22,
+      })
     ),
     watchtowerSteel: trackMat(
       // SP-26：提升 --no-commercial 洁净模式 B05 钢墙基色明度并降低无环境贴图金属压黑，补微弱漫反射环境基底防止背光面死黑

@@ -11,7 +11,7 @@ export const DEFAULT_WEAPONS_PREFAB_CONFIG = Object.freeze({
       socketId: 'Socket_Hand_R',
       glbUrl: './assets/models/synty/weapon_machete.glb',
       offset: [0.032, 0.075, -0.015],
-      rotationDegrees: [215, -32, 0],
+      rotationDegrees: [214, -28, 0],
       scale: [1, 1, 1],
     }),
     weapon_pipe_wrench: Object.freeze({

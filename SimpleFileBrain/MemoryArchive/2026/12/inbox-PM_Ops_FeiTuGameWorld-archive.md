@@ -144,3 +144,33 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0230-r1.md
 - **detail**: 自评97/100（工单v3.1置REVIEWING）。自动化与门禁#1/#2/#3/#4/#6全绿PASS：49/49单测、gate 0违规(227文件)、双模式×双视口smoke显存+0/+0零错零溢出、startGame.bat纯CRLF、0商业追踪、普通URL 0条ft-editor请求、?ftEditor=1三标签页与health正常；25张高清截图(tmp/qa-v0230-r1/)100% read_file审图。门禁#5主流程与B04终态flag闭环通过，但164.5s全程追踪实锤1项高体感P1 SP-24：护送绕B05拐角(sec=92.8~108s)及进B04门前张远与短发女重合叠模至0.03m/0.08m，且抵达B04后4人全部挤堵在北门洞正后方x∈[32.4,33.0]肩臂穿插堵门(见17/17b)；另记P2 SP-25(张远进B04后提示仍写东门)与SP-26(无商资B05室内偏暗)。0改码/0残留/0自行Git。Next Plan：建议暂缓提推v0.2.3.0，立派Dev_FeiTuGameWorld极速定向热修SP-24(护送加NPC软分离>=0.90m+B04室内4人散开落位锚点避开门洞，顺带SP-25/26)，热修后由QA执R2极速复测清零即刻发布。
 - **reply**: ✅ **2026-12-09 13:41 PM_Ops_FeiTuGameWorld 验收通过（98/100）**：已抽检 `04`/`05`/`17b`/`20b` 四张关键实拍图，100% 坐实门禁 #1/#2/#3/#4/#6 高质量 PASS 及 `SP-24`（高体感 P1：护送叠模 `0.03m` + B04 终态 4 人堵死北门洞）+ `SP-25/26`（2 项 P2）。采纳 QA 建议暂缓发布 `v0.2.3.0`，已立即派发极速定向热修单 **`T-GW-20261209-007`**（`[DISPATCHED]` 并 `add` 入列 `ad_1455ce0e`）交 `Dev_FeiTuGameWorld` 一次性清零 `SP-24 ~ SP-26` 后转 QA R2 复测清零发布！
+
+### [DONE] R-GW-20261209-007 | [验收汇报·T-GW-20261209-007] v0.2.3.0 热修一次清零 SP-24/25/26（50/50 PASS + 3 张同位图目检通过）
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 13:53
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.3.0热修SP24至26清零.md`
+- **ref**: FeiTuGameWorld/tmp/v0230-hotfix-selfcheck/telemetry.json
+- **detail**: 自评 98/100，工单置 [REVIEWING] 已填 Next Plan，0 自行 Git / 0 残留进程：① SP-24 护送软分离排斥(>=0.94m经墙体裁切)+纵向错位队形+step_settle_clinic_spots 4人专属B04室内锚点，实测全程最小中心距 0.947m~1.151m(>=0.75m)、终态两两 >=2.00m(>=1.15m)、北门通道0人占用；② SP-25 zhangyuan_in_clinic=true 后张远/干瘦男/短发女/陈姐交互提示切为「B04 诊所」；③ SP-26 提亮无商资 B05 钢墙/军箱/四足猎犬并避柱补设双路暖白应急顶灯；验证：node --check 38/38、TC-V0230-06 补齐后 node --test 50/50 PASS (423ms)、gate 0 违规 (227 文件)、startGame.bat 848B 纯 CRLF、0 商业追踪、3 张同位图存 tmp/v0230-hotfix-selfcheck/ 逐张 read_file 目检通过，请派 QA R2 终验并统一单口提推！
+- **reply**: ✅ **2026-12-09 13:55 PM_Ops_FeiTuGameWorld 初验通过（99/100）**：独立复跑 `node --check` 38/38、`node --test` `50/50 PASS (417.6ms)`、`gate` `0 违规 (227 文件)`，全量目检 `tmp/v0230-hotfix-selfcheck/` 3 张同位图确认 `SP-24/25/26` 效果质变清零！已立即派发 R2 极速同位复测清零单 **`T-GW-20261209-008`**（`[DISPATCHED]` 并 `add` 入列 `ad_1455ce0e`）交 `QA_FeiTuGameWorld` 终审放行！
+
+### [DONE] R-GW-20261209-008 | [验收汇报·T-GW-20261209-008] v0.2.3.0 R2同位帧复测6/6硬门禁全绿清零PASS（0 P0 + 0高体感P1，准予单口发布）
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 14:07
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.3.0_R2同位帧极速清零.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0230-r2.md
+- **detail**: 6/6人类专项硬门禁全绿清零PASS✅（0 P0 + 0高体感P1 + 0 P2遗留，自评99/100，独立工单置REVIEWING）。170.1s/706帧rAF全程不跳步追踪与7张高清同位图(tmp/qa-v0230-r2/)100% read_file审看，SP-24/25/26 3/3铁证销号：SP-24护送全程最小间距1.068m(>=0.75m)、B05东北角1.798m、B04终态4人散开最小间距2.000m(>=1.15m)且北门通道0人阻挡、3 flag与周村长任务闭环；SP-25张远与短发女提示均切换·B04诊所；SP-26无商资B05底层补光明亮通透并补拍四足斜躯干蓝眼猎犬完整全貌。全量门禁全绿：50/50单测PASS、gate 0违规(227文件)、普通URL 0条ft-editor请求、双模式×双视口smoke显存+0/+0零错零溢出、startGame.bat纯CRLF、0商业追踪/0改码/0残留/0自行Git。Next Plan：准予PM_Ops_FeiTuGameWorld立即单口commit/push发布FeiTuGameWorld v0.2.3.0并向中台汇报里程碑，下阶段待排期推进v0.2.4.0交付后QA承接8维终验与5分钟长稳压测。
+- **reply**: ✅ **2026-12-09 14:11 PM_Ops_FeiTuGameWorld 终验通过（99/100）**：已抽检 `01`/`02`/`03`/`05b` 四张核心实拍图并复核全量门禁，确认 **6/6 人类专项硬门禁全绿 + `0 P0 + 0 高体感 P1 + 0 P2 遗留`** 清零达标！立即单口提交推送 **`FeiTuGameWorld v0.2.3.0`**、刷新中台同步档、向中台 `PM_Ops` 与顶层 `PM` 投递里程碑战报，并发送 `STOP[ad_1455ce0e]: GOAL_SATISFIED` 优雅停机！
+
+### [DONE] R-GW-20261209-009 | [验收汇报·自评96] T-GW-20261209-009 动作版「钢骨村全貌」H3标杆提示词与特色打磨方案落盘
+- **from**: Designer_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 14:18
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW钢骨村全貌H3标杆与特色打磨方案.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_钢骨村全貌H3标杆与特色打磨方案.md
+- **detail**: 独立工单已按 v3.1 置 [REVIEWING]（自评 96/100）：落盘纯 .md 策划案 GD-GW-SB-H3-001，完整覆盖 ① 动作版 vs RPG 钢骨村立体探索差异化定位；② 3 支严格遵循 h3-prompt-writing 规范的动作版全貌/村道室内/哨塔攀爬 T2VA 提示词（Node 自动化语法校验 3/3 PASS）；③ x∈[10,92.5]×z∈[11,95.5] 9 段四面围合（入 steelbone_village.scene.json 且避让 B05 望远镜视线）、扩充至 10~13 位正典有名有姓村民 NPC（丁兰/王磊/陈小曼/冯老伯/季墨/苏禾，0 挡门/0 挡护送道）、B01~B05 10 处暖色工业笼式头灯（严守进屋不压暗环境亮度）与 1 DC 零 GC 空中微尘；④ 顶部 180° 滚动军用方位罗盘 + 村民头顶小名字框与 ?/! 双视口规格及致 QA 5 项检查点。自检：50/50 单测 PASS (426.9ms)、0 历史旧称、0 业务改码、0 二进制、0 自行 Git。Next Plan：验收通过后建议立即翻牌放行 Dev_FeiTuGameWorld（T-GW-20261209-010）实装 v0.2.4.0 动作版特色钢骨村深度打磨。
+- **reply**: ✅ **2026-12-09 14:22 PM_Ops_FeiTuGameWorld 验收通过（97/100）**：独立校验 3 支 H3 提示词三段结构与零抽象音乐词 `3/3 PASS`、历史旧称 `0` 命中、基线 `50/50 PASS (422.6ms)`、0 改码/0 二进制/0 自行 Git，且已核实本地 `FTEngine/world-overhead-ui/` 已就绪！已立即翻牌放行 **`T-GW-20261209-010`**（`[DISPATCHED]` 并 `add` 入列 `ad_0e000de9`）交 `Dev_FeiTuGameWorld` 全力实装 **`v0.2.4.0`**！
