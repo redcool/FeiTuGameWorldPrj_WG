@@ -2,11 +2,17 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.7.0`
-- **开源通用底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.2.0.1`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.2.8.0`
+- **开源通用底座**：`FTCommonTools v0.0.1.41` + `FTEngine v0.3.3.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.7.0）
+## 核心特性（v0.2.8.0）
+
+- **决策 #64 夜班 Round 1 Step C（钢骨村与村外正式见玩家级实装 + `FTEngine v0.3.3.0` 全特性榨干）**：
+  - **真 GPU 后效合成器（`ThreePostProcessComposer`）**：全链路 Dual-Kawase Bloom + 真 ZLIB 解压 `256×16` `.ktx2` Strip LUT（钢骨村清晨 ↔ 村外黄昏 ↔ 白河酸雾平滑过渡）、全屏均匀 `uInteriorBlend` 室内亮度保护、`390×844 DRS 0.75×` 零黑边、`rtRebuildCount === 0`。
+  - **真 GPU 地形水体与三挂载器**：白河浅滩 `ThreeTerrainAndWaterAdapter`（`worldOrigin=[250,0,140]`，钢骨村 0 显存休眠，白河自动激活支持 `wadingActors[]` 多人涉水与爆桶弹坑）+ `mountBoxCloudShadowToThree`（`isInterior=true` 零穿透）+ `mountFoliageWindToThree`（荒原枯草浪+踩草）+ `mountBoxScanToThree`（`[X]` 32m 废土探测扫描）。
+  - **刀光、顿帧与 6-DOF 内聚屏震**：`TrailRenderer` 双锚点砍刀刀光（`breakStrip()` 防跨屏鬼丝，移动端安全混合）、`CameraImpulseAndHitstop`（轻 `32ms`/重 `52ms`/破 `65ms`/终结 `90ms` + 严格锁死决策 `#N1` 0 伤冷铁 `0ms`）直挂 `SoulsCameraRig` 内聚防穿墙、`AnimationStateMachine` 翻滚→轻砍取消窗。
+  - **多槽存档、多语言预热与活人感**：`SaveSystem`（`storageMode:'auto'`、`F5/F9` 与里程碑自动存档+坏档自愈）、`LocalizationManager` + `SdfTextRenderer.prewarm()` 首帧零缺字（望远镜开镜零巨字透出）、13 位正典村民三层递进对话 + `ambientBark`、B02 战备试刀靶桩、建筑 0.28m 防潮踢脚带、91m 张远三人低模人形剪影、`dist-web/` `0 KB` 剥离 `editor/` 与 `static-dev-server/`。
 
 0. **决策 #60 Wave 2 全量清零与中台深度接线**：
    - **原生 360° 右肩前滚 GLB v2（`anim_roll_forward.glb`）**：全面退役 `v0.2.6.1` 的 `Land+Run` 合成前滚代偿，直驱 50/50 满骨无漂移原生前肩滚，保留暗红披风翻滚收抬防插地与末段零滑步。

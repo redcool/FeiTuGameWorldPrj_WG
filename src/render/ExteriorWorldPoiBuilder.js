@@ -277,10 +277,15 @@ export function buildExteriorChunkPois({
       new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.88, metalness: 0.02 })
     );
 
+    // ART-GW-PROD-001 §1.1：升级 91m 处张远三人剪影为分段低模人形（双腿+收腰躯干+双臂+球头+帆布大包裹/婴儿襁褓），彻底告别方块盒
+    const headGeo = trackGeo(new THREE.SphereGeometry(0.145, 8, 6));
+    const limbGeo = trackGeo(new THREE.CylinderGeometry(0.075, 0.065, 0.76, 6));
+    const torsoGeo = trackGeo(new THREE.CylinderGeometry(0.24, 0.19, 0.68, 7));
+    const packGeo = trackGeo(new THREE.SphereGeometry(0.24, 8, 6));
     const memberSpecs = [
-      { id: 'zhangyuan', dx: -1.1, dz: -0.2, height: 1.84, phase: 0.0, coat: silhouetteScarfMat, hasBaby: false },
-      { id: 'companion', dx: 0.7, dz: -1.3, height: 1.76, phase: 2.1, coat: silhouetteCoatMat, hasBaby: false },
-      { id: 'woman_baby', dx: 0.9, dz: 1.2, height: 1.66, phase: 4.2, coat: silhouetteCoatMat, hasBaby: true },
+      { id: 'zhangyuan', dx: -1.1, dz: -0.2, height: 1.84, phase: 0.0, coat: silhouetteScarfMat, hasBaby: false, hasPack: false },
+      { id: 'companion', dx: 0.7, dz: -1.3, height: 1.76, phase: 2.1, coat: silhouetteCoatMat, hasBaby: false, hasPack: true },
+      { id: 'woman_baby', dx: 0.9, dz: 1.2, height: 1.66, phase: 4.2, coat: silhouetteCoatMat, hasBaby: true, hasPack: false },
     ];
     for (const member of memberSpecs) {
       const fig = new THREE.Group();
@@ -288,21 +293,37 @@ export function buildExteriorChunkPois({
       fig.rotation.y = -Math.PI * 0.5;
       const scaleH = member.height / 1.75;
 
-      const legs = new THREE.Mesh(unitBox, sharedMaterials.darkSteel);
-      legs.position.y = 0.42 * scaleH;
-      legs.scale.set(0.42, 0.84 * scaleH, 0.28);
-      const torso = new THREE.Mesh(unitBox, member.coat);
-      torso.position.y = 1.14 * scaleH;
-      torso.scale.set(0.58, 0.74 * scaleH, 0.36);
-      const head = new THREE.Mesh(unitBox, sharedMaterials.skinTone);
-      head.position.y = 1.66 * scaleH;
-      head.scale.set(0.32, 0.32, 0.32);
-      fig.add(legs, torso, head);
+      const leftLeg = new THREE.Mesh(limbGeo, sharedMaterials.darkSteel);
+      leftLeg.position.set(-0.11, 0.4 * scaleH, 0);
+      leftLeg.scale.set(1, scaleH, 1);
+      const rightLeg = new THREE.Mesh(limbGeo, sharedMaterials.darkSteel);
+      rightLeg.position.set(0.11, 0.4 * scaleH, 0);
+      rightLeg.scale.set(1, scaleH, 1);
+      const torso = new THREE.Mesh(torsoGeo, member.coat);
+      torso.position.y = 1.12 * scaleH;
+      torso.scale.set(1, scaleH, 0.78);
+      const leftArm = new THREE.Mesh(limbGeo, member.coat);
+      leftArm.position.set(-0.27, 1.1 * scaleH, 0.05);
+      leftArm.rotation.z = 0.16;
+      leftArm.scale.set(0.76, 0.78 * scaleH, 0.76);
+      const rightArm = new THREE.Mesh(limbGeo, member.coat);
+      rightArm.position.set(0.27, 1.1 * scaleH, 0.05);
+      rightArm.rotation.z = -0.16;
+      rightArm.scale.set(0.76, 0.78 * scaleH, 0.76);
+      const head = new THREE.Mesh(headGeo, sharedMaterials.skinTone);
+      head.position.y = 1.62 * scaleH;
+      fig.add(leftLeg, rightLeg, torso, leftArm, rightArm, head);
 
+      if (member.hasPack) {
+        const pack = new THREE.Mesh(packGeo, silhouetteSwaddleMat);
+        pack.position.set(0, 1.16 * scaleH, -0.26);
+        pack.scale.set(1.15, 1.35, 0.9);
+        fig.add(pack);
+      }
       if (member.hasBaby) {
-        const baby = new THREE.Mesh(unitBox, silhouetteSwaddleMat);
-        baby.position.set(0, 1.12 * scaleH, 0.28);
-        baby.scale.set(0.36, 0.22, 0.22);
+        const baby = new THREE.Mesh(packGeo, silhouetteSwaddleMat);
+        baby.position.set(0, 1.1 * scaleH, 0.24);
+        baby.scale.set(0.85, 0.55, 0.55);
         fig.add(baby);
       }
       travelerPartyGroup.add(fig);

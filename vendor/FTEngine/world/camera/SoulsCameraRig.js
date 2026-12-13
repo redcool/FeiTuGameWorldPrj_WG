@@ -6,6 +6,7 @@
 //   3. 集成 physics/CameraOcclusionDitherController（CAMERA_DITHER 屏门透明 + 极近距主角淡出，depthWrite=true 永不破坏）与 4 档声明式运镜轨（复用 ft-animation）；
 //   4. 对外唯一输出零 GC 预分配纯只读 CameraPoseSnapshot，原生支持 ±100m 三连漂移 0 误差。
 
+import { sanitizeFinite, clampScalar } from '../../core/NumericGuards.js';
 import {
   CAMERA_MODE_DEFAULTS,
   CAMERA_MOUNT_PRESETS,
@@ -22,19 +23,16 @@ import {
 import { createCameraOcclusionDitherController } from '../../physics/CameraOcclusionDitherController.js';
 import { createCameraPoseSnapshot } from './CameraPoseSnapshot.js';
 import {
+  applyCameraImpulseToPoseInto,
+  createCameraImpulseOutSlot,
+} from './ImpulseDecayMath.js';
+import {
   CAMERA_TRACK_TIERS,
   DEFAULT_PART_AIM_UI_LIFT_METERS,
   createDeclarativeCameraTrackPlayer,
 } from './DeclarativeCameraTrackPlayer.js';
 
-function sanitizeFinite(value, fallback = 0) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-}
-
-function clamp(v, lo, hi) {
-  return v < lo ? lo : v > hi ? hi : v;
-}
+const clamp = clampScalar;
 
 function toVec3(v, out) {
   if (Array.isArray(v)) {
@@ -56,6 +54,7 @@ export function createSoulsCameraRig({
   physicsWorld = null,
   springArm: externalSpringArm = null,
   ditherController: externalDitherController = null,
+  impulseRig: externalImpulseRig = null,
   wallCollisionResolver = null,
   cameraOptions = {},
   springArmOptions = {},
@@ -111,12 +110,22 @@ export function createSoulsCameraRig({
     desiredDistance: followCamera.getDesiredDistance(),
   });
 
+  let activeImpulseRig = externalImpulseRig || null;
+  const tmpImpulseOut = createCameraImpulseOutSlot();
+  const tmpCamUp = { x: 0, y: 1, z: 0 };
+  const tmpShockedCamPos = { x: 0, y: 1.6, z: 5.2 };
+  const tmpShockedLookAt = { x: 0, y: 1.55, z: 0 };
+  const tmpShockArmDir = { x: 0, y: 0, z: 1 };
+
   // 零 GC 复用临时槽
   const tmpTorso = { x: 0, y: 0, z: 0 };
   const tmpPivot = { x: 0, y: 0, z: 0 };
   const tmpArmDir = { x: 0, y: 0.25, z: 1 };
   const tmpCamPos = { x: 0, y: 1.6, z: 5.2 };
   const tmpLookAt = { x: 0, y: 1.55, z: 0 };
+  const tmpFollowPos = { x: 0, y: 0, z: 0 };
+  const tmpFollowAim = { x: 0, y: 0, z: 0 };
+  const tmpFollowTargetState = { position: tmpFollowPos, aimTarget: null };
 
   let currentNear = Math.max(0.01, sanitizeFinite(near, 0.08));
   let currentFar = Math.max(currentNear + 1, sanitizeFinite(far, 1500));
@@ -126,10 +135,11 @@ export function createSoulsCameraRig({
   let lastFrameCount = 0;
   let disposed = false;
 
-  function setMode(mode, { playDefaultTrack = false } = {}) {
-    followCamera.setMode(mode);
+  function setMode(mode, modeOptions = {}) {
+    const opts = modeOptions && typeof modeOptions === 'object' ? modeOptions : {};
+    followCamera.setMode(mode, opts);
     const applied = followCamera.getSnapshot().mode;
-    if (playDefaultTrack) {
+    if (opts.playDefaultTrack) {
       if (applied === CAMERA_RIG_MODES.TACTICAL_ORBIT) {
         trackPlayer.playTrack(CAMERA_TRACK_TIERS.T2_TACTICAL_SWEEP);
       } else if (applied === CAMERA_RIG_MODES.PART_AIM_CLOSEUP) {
@@ -200,6 +210,9 @@ export function createSoulsCameraRig({
       springArm.applyOriginShift(dx, dy, dz);
     }
     poseSnapshot.applyOriginShift(dx, dy, dz);
+    if (activeImpulseRig && typeof activeImpulseRig.applyOriginShift === 'function') {
+      activeImpulseRig.applyOriginShift(dx, dy, dz);
+    }
   }
 
   /**
@@ -225,12 +238,15 @@ export function createSoulsCameraRig({
     const trackOffsets = trackPlayer.update(dt);
     const trackW = trackPlayer.activeWeight;
 
-    // 2. 解算纯运动学理想位姿（有物理弹簧臂时严格单段，不走二次射线碰撞）
-    const kin = followCamera.update({
-      deltaSeconds: dt,
-      targetPosition,
-      focusTargetPosition,
-    });
+    // 2. 解算纯运动学理想位姿（严格匹配 ThirdPersonFollowCamera.update(dt, targetState) 双位置参签名且零 GC）
+    toVec3(targetPosition, tmpFollowPos);
+    if (focusTargetPosition) {
+      toVec3(focusTargetPosition, tmpFollowAim);
+      tmpFollowTargetState.aimTarget = tmpFollowAim;
+    } else {
+      tmpFollowTargetState.aimTarget = null;
+    }
+    const kin = followCamera.update(dt, tmpFollowTargetState);
 
     const activeMode = kin.mode;
     const modePartAimLift = activeMode === CAMERA_RIG_MODES.PART_AIM_CLOSEUP ? configuredPartAimLift : 0.0;
@@ -316,6 +332,49 @@ export function createSoulsCameraRig({
       lastSpringArmResult = null;
     }
 
+    // 3.5 可选 CameraImpulseRig 6-DOF 屏震叠加（受权威弹簧臂/BLAS 夹紧防穿墙，且将 rollRad 写入相机 up 向量）
+    tmpCamUp.x = 0;
+    tmpCamUp.y = 1;
+    tmpCamUp.z = 0;
+    if (activeImpulseRig && typeof activeImpulseRig.update === 'function') {
+      activeImpulseRig.update(dt, tmpImpulseOut);
+      if (!tmpImpulseOut.isSettled) {
+        applyCameraImpulseToPoseInto(tmpCamPos, tmpLookAt, tmpImpulseOut, tmpShockedCamPos, tmpShockedLookAt, tmpCamUp);
+        if (springArm && physicsWorld) {
+          // 经 BLAS 弹簧臂二次夹紧：屏震绝不可把相机震穿墙体背面
+          const sdx = tmpShockedCamPos.x - tmpPivot.x;
+          const sdy = tmpShockedCamPos.y - tmpPivot.y;
+          const sdz = tmpShockedCamPos.z - tmpPivot.z;
+          const sDist = Math.hypot(sdx, sdy, sdz);
+          if (sDist > 1e-4) {
+            tmpShockArmDir.x = sdx / sDist;
+            tmpShockArmDir.y = sdy / sDist;
+            tmpShockArmDir.z = sdz / sDist;
+            const clampedRes = springArm.solve({
+              torsoAnchor: tmpTorso,
+              pivotPosition: tmpPivot,
+              armDirection: tmpShockArmDir,
+              desiredDistance: sDist,
+              deltaSeconds: dt,
+              instant: true,
+            });
+            tmpCamPos.x = clampedRes.cameraPosition.x;
+            tmpCamPos.y = clampedRes.cameraPosition.y;
+            tmpCamPos.z = clampedRes.cameraPosition.z;
+            resolvedDistance = clampedRes.currentDistance;
+            if (clampedRes.blocked) isWallBlocked = true;
+          }
+        } else {
+          tmpCamPos.x = tmpShockedCamPos.x;
+          tmpCamPos.y = tmpShockedCamPos.y;
+          tmpCamPos.z = tmpShockedCamPos.z;
+        }
+        tmpLookAt.x = tmpShockedLookAt.x;
+        tmpLookAt.y = tmpShockedLookAt.y;
+        tmpLookAt.z = tmpShockedLookAt.z;
+      }
+    }
+
     // 4. Dither 屏门透明与极近距主角淡出（绝不触发弹簧臂拉近，永保 depthWrite=true）
     lastDitherResult = ditherController.update({
       cameraPosition: tmpCamPos,
@@ -346,9 +405,9 @@ export function createSoulsCameraRig({
       targetX: tmpLookAt.x,
       targetY: tmpLookAt.y,
       targetZ: tmpLookAt.z,
-      upX: 0,
-      upY: 1,
-      upZ: 0,
+      upX: tmpCamUp.x,
+      upY: tmpCamUp.y,
+      upZ: tmpCamUp.z,
       forwardX: kin.forwardDirectionXZ.x,
       forwardZ: kin.forwardDirectionXZ.z,
       rightX: kin.rightDirectionXZ.x,
@@ -444,6 +503,9 @@ export function createSoulsCameraRig({
     stopTrack,
     registerTrack,
     applyOriginShift,
+    get impulseRig() { return activeImpulseRig; },
+    setImpulseRig: (rig) => { activeImpulseRig = rig || null; },
+    addCameraImpulse: (spec) => (activeImpulseRig && typeof activeImpulseRig.addImpulse === 'function' ? activeImpulseRig.addImpulse(spec) : 0),
     update,
     attachDomInput,
     getPoseSnapshot,

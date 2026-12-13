@@ -587,6 +587,16 @@ export async function bootstrapFeiTuEditorDevHost({
     if (globalThis.__ftEditor) {
       globalThis.__ftEditor.v2Enabled = true;
       globalThis.__ftEditor.nativeEngineEditor = true;
+      if (!globalThis.__ftEditor.commandBridge) {
+        globalThis.__ftEditor.commandBridge = {
+          select: (id) => globalThis.__ftEditor.selectById?.(id) || null,
+          setLayout: (preset) => globalThis.__ftEditor.setLayout?.(preset) || null,
+          setGizmoMode: (mode) => globalThis.__ftEditor.setGizmoMode?.(mode) || null,
+          focusSelected: (immediate = true) => globalThis.__ftEditor.focusSelected?.(immediate) || null,
+          getObjects: () => globalThis.__ftEditor.getObjects?.() || [],
+          getDiagnostics: () => globalThis.__ftEditor.getDiagnostics?.() || null,
+        };
+      }
       globalThis.__ftEditor.aiDebugGizmos = {
         getState: () => aiDebugGizmosOverlay.getState(),
         setLayerEnabled: (layerId, flag) => {

@@ -7,7 +7,10 @@
 //   5. 1 DrawCall 实例化渲染（固定上限预分配 InstancedBufferGeometry，0 帧内 GC），支持 part_aim_closeup 上移 +0.35m 不压 2D DOM HP/EN/HT；
 //   6. WarFog 雾内隐藏敌方 3D 标识 + FP64 applyOriginShift(0.000000m) + 订阅 graphics:context_restored 原地重建图集（显存 +0/+0）。
 
-import { ENGINE_EVENTS } from '../core/EngineEventBus.js';
+import {
+  uploadSubTextureSafe,
+  createManagedGpuResourceRegistry,
+} from '../core/GpuResourceLifecycleContract.js';
 import {
   DEFAULT_PREWARM_ASCII,
   DEFAULT_PREWARM_CN_40,
@@ -104,24 +107,24 @@ void main() {
 }
 `;
 
-// Three.js WebGL2 ShaderMaterial 兼容版（无需手动写 #version 300 es 头，由 Three.js 注入内置 matrices）
+// Three.js WebGL2 ShaderMaterial(glslVersion: THREE.GLSL3) 兼容版（无需手动写 #version 300 es 头，由 Three.js 注入内置 matrices）
 export const THREE_SDF_TEXT_VERT = /* glsl */ `
-attribute vec3 aOriginPos;
-attribute vec4 aLocalOffsetScale;
-attribute vec4 aAtlasUvRect;
-attribute vec4 aColorAlpha;
-attribute vec4 aStyleParams;
-attribute vec3 aBasisRight;
-attribute vec3 aBasisUp;
+in vec3 aOriginPos;
+in vec4 aLocalOffsetScale;
+in vec4 aAtlasUvRect;
+in vec4 aColorAlpha;
+in vec4 aStyleParams;
+in vec3 aBasisRight;
+in vec3 aBasisUp;
 
 uniform vec3 uCameraRight;
 uniform vec3 uCameraUp;
 
-varying vec2 vAtlasUv;
-varying vec4 vColorAlpha;
-varying float vOutlinePixels;
-varying float vEmissiveBoost;
-varying float vFadeAlpha;
+out vec2 vAtlasUv;
+out vec4 vColorAlpha;
+out float vOutlinePixels;
+out float vEmissiveBoost;
+out float vFadeAlpha;
 
 void main() {
   bool isBillboard = aStyleParams.z > 0.5;
@@ -144,17 +147,19 @@ void main() {
 export const THREE_SDF_TEXT_FRAG = /* glsl */ `
 precision highp float;
 
-varying vec2 vAtlasUv;
-varying vec4 vColorAlpha;
-varying float vOutlinePixels;
-varying float vEmissiveBoost;
-varying float vFadeAlpha;
+in vec2 vAtlasUv;
+in vec4 vColorAlpha;
+in float vOutlinePixels;
+in float vEmissiveBoost;
+in float vFadeAlpha;
 
 uniform sampler2D uSdfAtlas;
 uniform vec3 uOutlineColor;
 
+out vec4 fragColor;
+
 void main() {
-  float dist = texture2D(uSdfAtlas, vAtlasUv).r;
+  float dist = texture(uSdfAtlas, vAtlasUv).r;
   float pxWidth = clamp(fwidth(dist), 0.001, 0.25);
 
   float faceAlpha = smoothstep(0.5 - pxWidth, 0.5 + pxWidth, dist);
@@ -164,7 +169,7 @@ void main() {
   vec3 finalRgb = mix(uOutlineColor, vColorAlpha.rgb * vEmissiveBoost, faceAlpha);
   float finalAlpha = outlineAlpha * vColorAlpha.a * vFadeAlpha;
   if (finalAlpha < 0.01) discard;
-  gl_FragColor = vec4(finalRgb, finalAlpha);
+  fragColor = vec4(finalRgb, finalAlpha);
 }
 `;
 
@@ -245,29 +250,17 @@ export function createBrowserCanvasGlyphRasterizer({
 }
 
 /**
- * 按硬契约执行单字增量 texSubImage2D 上传（强制 gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1) 杜绝 R8 单通道斜切撕裂）。
+ * 按硬契约执行单字增量 texSubImage2D 上传（统一委托至 L1/GpuTextureAndBufferTools 共享单源 uploadSubTextureSafe）。
  */
 export function uploadDirtyGlyphsToWebGl2(gl, glTexture, dirtyUploads = []) {
-  if (!gl || !glTexture || !Array.isArray(dirtyUploads) || dirtyUploads.length === 0) {
-    return { uploadedRects: 0, unpackAlignmentApplied: false };
-  }
-  const prevAlignment = typeof gl.getParameter === 'function' ? gl.getParameter(gl.UNPACK_ALIGNMENT) : 4;
-  const target = gl.TEXTURE_2D ?? 0x0de1;
-  const format = gl.RED ?? gl.LUMINANCE ?? 0x1903;
-  const type = gl.UNSIGNED_BYTE ?? 0x1401;
-
-  gl.bindTexture(target, glTexture);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT ?? 0x0cf5, 1);
-
-  for (let i = 0; i < dirtyUploads.length; i += 1) {
-    const u = dirtyUploads[i];
-    gl.texSubImage2D(target, 0, u.x, u.y, u.width, u.height, format, type, u.pixels);
-  }
-
-  if (Number.isFinite(prevAlignment) && prevAlignment !== 1) {
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT ?? 0x0cf5, prevAlignment);
-  }
-  return { uploadedRects: dirtyUploads.length, unpackAlignmentApplied: true };
+  const res = uploadSubTextureSafe(gl, glTexture, {
+    format: 'r8',
+    rects: dirtyUploads,
+  });
+  return {
+    uploadedRects: res.uploadedRects,
+    unpackAlignmentApplied: res.unpackAlignmentApplied,
+  };
 }
 
 /**
@@ -314,9 +307,11 @@ export function createSdfTextRenderer({
   prewarmChars = `${DEFAULT_PREWARM_ASCII}${DEFAULT_PREWARM_CN_40}`,
   outlineColor = [0.05, 0.07, 0.10],
   fogVisibilityResolver = null,
+  minVisibleDistanceMeters = 0,
   glyphMaskRasterizer = null,
 } = {}) {
   let passEnabled = Boolean(enabled);
+  const defaultMinVisibleDist = Math.max(0, Number(minVisibleDistanceMeters) || 0);
   const capacity = Math.max(32, Math.trunc(Number(maxGlyphInstances) || 1024));
   const rasterizer = glyphMaskRasterizer || createBrowserCanvasGlyphRasterizer() || rasterizeGlyphFallbackMask;
 
@@ -410,6 +405,7 @@ export function createSdfTextRenderer({
       threeAtlasTexture.needsUpdate = true;
 
       threeMaterial = new THREE.ShaderMaterial({
+        ...(THREE.GLSL3 ? { glslVersion: THREE.GLSL3 } : {}),
         transparent: true,
         depthTest: true,
         depthWrite: false,
@@ -450,13 +446,12 @@ export function createSdfTextRenderer({
     return getDiagnostics();
   }
 
-  // 自动订阅失上下文恢复（graphics:context_restored）：原地重建图集，显存严格 +0/+0
-  let unsubContextRestored = null;
-  if (eventBus && typeof eventBus.on === 'function') {
-    unsubContextRestored = eventBus.on(ENGINE_EVENTS.GRAPHICS_CONTEXT_RESTORED, () => {
-      handleContextRestored();
-    });
-  }
+  // 经统一受管 GPU 资源注册表自动订阅失上下文恢复（graphics:context_restored）：原地重建图集，显存严格 +0/+0
+  const managedGpuResources = createManagedGpuResourceRegistry(eventBus);
+  managedGpuResources.register('sdf_text_atlas', {
+    rebuildInPlace: () => handleContextRestored(),
+    getVramBytes: () => (atlasManager ? atlasManager.getDiagnostics().atlasBytes : 0),
+  });
 
   function handleContextRestored() {
     if (disposed || !atlasManager) return { geometriesDelta: 0, texturesDelta: 0, rebuildCount: 0 };
@@ -505,8 +500,10 @@ export function createSdfTextRenderer({
       emissiveBoost,
       fadeStartMeters: Number(config.fadeStartMeters ?? preset.fadeStartMeters),
       fadeEndMeters: Number(config.fadeEndMeters ?? preset.fadeEndMeters),
+      minVisibleDistanceMeters: Math.max(0, Number(config.minVisibleDistanceMeters ?? defaultMinVisibleDist) || 0),
       partAimVerticalOffsetMeters: Number(config.partAimVerticalOffsetMeters ?? preset.partAimVerticalOffsetMeters),
       priority: Number(config.priority ?? preset.priority),
+      tag: config.tag || config.group ? String(config.tag || config.group) : 'default',
       isEnemyLabel: Boolean(config.isEnemyLabel),
       visible: config.visible !== false,
     };
@@ -514,22 +511,32 @@ export function createSdfTextRenderer({
     return item;
   }
 
-  function removeTextItem(id) {
-    return items.delete(String(id));
+  function setGroupVisible(tag, flag) {
+    const targetTag = String(tag || 'default');
+    const vis = Boolean(flag);
+    let updated = 0;
+    for (const item of items.values()) {
+      if (item.tag === targetTag) { item.visible = vis; updated += 1; }
+    }
+    return updated;
   }
 
-  function clearTextItems() {
-    items.clear();
+  function prewarm(chars) {
+    if (disposed || !passEnabled) return 0;
+    ensureAllocatedOnce();
+    if (!atlasManager) return 0;
+    const warmed = atlasManager.prewarm(chars, { rasterizer });
+    if (threeAtlasTexture && warmed > 0) {
+      threeAtlasTexture.unpackAlignment = 1;
+      threeAtlasTexture.needsUpdate = true;
+    }
+    return warmed;
   }
 
-  function setPartAimCloseup(active) {
-    partAimCloseupActive = Boolean(active);
-    return partAimCloseupActive;
-  }
-
-  function setFogVisibilityResolver(fn) {
-    fogVisibilityResolver = typeof fn === 'function' ? fn : null;
-  }
+  function removeTextItem(id) { return items.delete(String(id)); }
+  function clearTextItems() { items.clear(); }
+  function setPartAimCloseup(active) { partAimCloseupActive = Boolean(active); return partAimCloseupActive; }
+  function setFogVisibilityResolver(fn) { fogVisibilityResolver = typeof fn === 'function' ? fn : null; }
 
   /**
    * 全量 FP64 原点漂移（±100m 三连漂移严格 0.000000m 误差）。
@@ -594,6 +601,7 @@ export function createSdfTextRenderer({
       const oy = item.worldPosition[1] + (partAimCloseupActive && item.billboard ? item.partAimVerticalOffsetMeters : 0);
       const oz = item.worldPosition[2];
       const distMeters = Math.hypot(ox - camPos[0], oy - camPos[1], oz - camPos[2]);
+      if (item.minVisibleDistanceMeters > 0 && distMeters < item.minVisibleDistanceMeters) continue;
       const fadeT = clamp((distMeters - item.fadeStartMeters) / Math.max(0.01, item.fadeEndMeters - item.fadeStartMeters), 0, 1);
       const fadeAlpha = 1.0 - fadeT;
       if (fadeAlpha <= 0.01) continue;
@@ -698,83 +706,40 @@ export function createSdfTextRenderer({
   }
 
   function getDiagnostics() {
-    const atlasDiag = atlasManager
-      ? atlasManager.getDiagnostics()
-      : {
-          atlasWidth: 0,
-          atlasHeight: 0,
-          cellWidth: 0,
-          cellHeight: 0,
-          slotWidthAligned4px: true,
-          unpackAlignment: 1,
-          atlasBytes: 0,
-          maxSlots: 0,
-          activeGlyphCount: 0,
-          atlasOccupancy: 0,
-          currentFrame: 0,
-          lruEvictions: 0,
-          backpressureSkips: 0,
-          totalUploads: 0,
-          rebuildCount: 0,
-        };
+    const atlasDiag = atlasManager ? atlasManager.getDiagnostics() : {
+      atlasWidth: 0, atlasHeight: 0, cellWidth: 0, cellHeight: 0, slotWidthAligned4px: true,
+      unpackAlignment: 1, atlasBytes: 0, maxSlots: 0, activeGlyphCount: 0, atlasOccupancy: 0,
+      currentFrame: 0, lruEvictions: 0, backpressureSkips: 0, totalUploads: 0, rebuildCount: 0,
+    };
     return {
-      ...atlasDiag,
-      enabled: !disposed && passEnabled,
-      memoryBytes: atlasDiag.atlasBytes,
-      capacity,
-      itemCount: items.size,
-      activeInstanceCount,
-      drawCalls: lastDrawCalls,
-      fogHiddenItemsCount,
-      partAimCloseupActive,
-      contextRestoredCount,
-      unpackAlignmentUploads,
-      subImageFastPathUploads,
-      totalOriginShift: [...totalOriginShift],
-      rtRebuildCount: 0,
-      shaderGuards: { ...SDF_RENDERER_SHADER_GUARDS },
-      disposed,
+      ...atlasDiag, enabled: !disposed && passEnabled, memoryBytes: atlasDiag.atlasBytes,
+      capacity, itemCount: items.size, activeInstanceCount, drawCalls: lastDrawCalls,
+      fogHiddenItemsCount, partAimCloseupActive, contextRestoredCount, unpackAlignmentUploads,
+      subImageFastPathUploads, totalOriginShift: [...totalOriginShift], rtRebuildCount: 0,
+      shaderGuards: { ...SDF_RENDERER_SHADER_GUARDS }, disposed,
     };
   }
 
   function dispose() {
     if (disposed) return;
     disposed = true;
-    if (typeof unsubContextRestored === 'function') unsubContextRestored();
+    managedGpuResources.disposeAll();
     items.clear();
-    if (threeMesh && threeMesh.parent && typeof threeMesh.parent.remove === 'function') {
-      threeMesh.parent.remove(threeMesh);
-    }
-    if (threeGeometry && typeof threeGeometry.dispose === 'function') threeGeometry.dispose();
-    if (threeMaterial && typeof threeMaterial.dispose === 'function') threeMaterial.dispose();
-    if (threeAtlasTexture && typeof threeAtlasTexture.dispose === 'function') threeAtlasTexture.dispose();
-    threeMesh = null;
-    threeGeometry = null;
-    threeMaterial = null;
-    threeAtlasTexture = null;
+    if (threeMesh?.parent?.remove) threeMesh.parent.remove(threeMesh);
+    threeGeometry?.dispose?.(); threeMaterial?.dispose?.(); threeAtlasTexture?.dispose?.();
+    threeMesh = null; threeGeometry = null; threeMaterial = null; threeAtlasTexture = null;
   }
 
   return {
     get atlasManager() { return atlasManager; },
     get mesh() { return threeMesh; },
     get atlasTexture() { return threeAtlasTexture; },
-    setEnabled,
-    upsertTextItem,
-    removeTextItem,
-    clearTextItems,
-    setPartAimCloseup,
-    setFogVisibilityResolver,
-    applyOriginShift,
-    handleContextRestored,
-    update,
-    getDiagnostics,
-    dispose,
+    setEnabled, prewarm, setGroupVisible, upsertTextItem, removeTextItem, clearTextItems,
+    setPartAimCloseup, setFogVisibilityResolver, applyOriginShift, handleContextRestored,
+    update, getDiagnostics, dispose,
     shaders: {
-      glsl300Vertex: GLSL300_SDF_TEXT_VERT,
-      glsl300Fragment: GLSL300_SDF_TEXT_FRAG,
-      threeVertex: THREE_SDF_TEXT_VERT,
-      threeFragment: THREE_SDF_TEXT_FRAG,
-      wgsl: WGSL_SDF_TEXT_SHADER,
+      glsl300Vertex: GLSL300_SDF_TEXT_VERT, glsl300Fragment: GLSL300_SDF_TEXT_FRAG,
+      threeVertex: THREE_SDF_TEXT_VERT, threeFragment: THREE_SDF_TEXT_FRAG, wgsl: WGSL_SDF_TEXT_SHADER,
     },
   };
 }

@@ -30,3 +30,4 @@
 | `T-GW-20261211-002` | `[DONE]`（**92分 ✅ R1 拦截真缺陷**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #53 R1 终验：15 帧实拍 4/6 硬门禁硬核 PASS（4 轮显存 `+0/+0`），实锤 P0 `SP-28`（Agent 视口 `0px` 全黑+按钮蒸发）与 P1 `SP-27`（张远护送仍挂 `?`） |
 | `T-GW-20261211-003` | `[DONE]`（**90分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #53 定向极速热修：一次清零 `SP-28`（Agent 全视口 `0.955` 1:1 像素 + 顶栏 `MutationObserver` 自愈）与 `SP-27`（`activeStoryId` 修复），62/62 PASS / gate 0 违规 |
 | `T-GW-20261211-004` | `[DONE]`（**90分 ✅ R2 清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #53 R2 极速清零：4 张同位图销号 `SP-28`/`SP-27` + 62/62 单测 + 双模式 4 轮 `smoke` 显存 `+0/+0` + 6/6 硬门禁全绿，准予单口发布 `v0.2.5.0` |
+| `T-GW-20261211-005` | `[DONE]`（**90分 ✅ 已归档推送**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 圆桌评审 `M-20261211-001`：动作版研发视角评审 `DESIGN-ENG-ARCH-2.0`（同意 13 Domain + R3A/B/C + `sync-ft-engine` 子域粒度 + `IPhysicsQueryContract` + 3 项上游实锤痛点） |

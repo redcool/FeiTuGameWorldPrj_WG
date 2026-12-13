@@ -29,7 +29,7 @@ import {
   createEditorLayoutManager,
 } from '../vendor/FTEngine/editor/EditorLayoutManager.js';
 import { createFolderOutlinerState } from '../vendor/FTEngine/editor/FolderOutlinerState.js';
-import { DEFAULT_RUNTIME_JSON_SAVE_PREFIXES } from '../vendor/FTCommonTools/static-dev-server/EditorSaveEndpoint.js';
+import { DEFAULT_RUNTIME_JSON_SAVE_PREFIXES } from '../../FTCommonTools/static-dev-server/EditorSaveEndpoint.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -235,7 +235,7 @@ test('TC-V0250-05 FTEditor v2.0 双布局（Agent>=80%）/ UE 虚拟目录零 Tr
 
   // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.2.7.0
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-  assert.ok(mainSrc.includes("version: '0.2.7.0'"), 'src/main.js 版本号必须为 0.2.7.0');
+  assert.ok(mainSrc.includes("version: '0.2.8.0'"), 'src/main.js 版本号必须为 0.2.8.0');
   assert.ok(!/from\s+['"][^'"]*(?:FTEngine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
   assert.ok(!/rapier3d/.test(mainSrc), 'src/main.js 严禁静态导入 rapier3d');
   assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'Plugins')), 'vendor/FTEngine 严禁残留 Plugins/rapier3d');
@@ -293,10 +293,14 @@ test('TC-V0250-07 SP-28 回归：FTEditor v2.0 切回原生 editor/FtEditorWorkb
     path.join(projectRoot, 'src', 'editor', 'FeiTuEditorHost.ft-editor.dev.js'),
     'utf8'
   );
-  const nativeWorkbenchSrc = fs.readFileSync(
+  const nativeWorkbenchSrc = [
     path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'FtEditorWorkbench.js'),
-    'utf8'
-  );
+    path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'workbench', 'FtEditorWorkbenchStylesAndDefaults.js'),
+    path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'workbench', 'FtEditorWorkbenchPanelsRenderer.js'),
+  ]
+    .filter((p) => fs.existsSync(p))
+    .map((p) => fs.readFileSync(p, 'utf8'))
+    .join('\n');
   assert.ok(
     !hostSrc.includes("'0px 1fr 0px'") && !hostSrc.includes('"0px 1fr 0px"'),
     'SP-28：禁止使用 0px 1fr 0px 导致隐藏左栏后 .ft-ed-center-col 掉入 0px 轨道全黑'

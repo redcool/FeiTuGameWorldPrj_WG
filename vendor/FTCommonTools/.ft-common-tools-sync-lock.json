@@ -1,0 +1,244 @@
+{
+  "schemaVersion": "1.0.0",
+  "commonToolsVersion": "0.0.1.41",
+  "includeDevTools": false,
+  "syncedModules": [
+    "anim-texture",
+    "audio-mixer",
+    "core-math",
+    "csv-binary-table",
+    "data-memory",
+    "floating-joystick",
+    "input-actions",
+    "net-sync",
+    "physics-core",
+    "procedural-audio",
+    "responsive-viewport",
+    "structured-logger",
+    "world-streaming"
+  ],
+  "fileCount": 55,
+  "contentSha256": "4b0a63700a18abd09bac5925bc1d0534263b76d303f62b6b07d1eed441dba741",
+  "files": {
+    "anim-texture/AnimTexturePlayback.js": {
+      "sha256": "159014a1a2c19d3431d90bf16054dd34aaae5758e56c470cd875949b3ad63525",
+      "bytes": 13813
+    },
+    "anim-texture/BoneSpringPhysics.js": {
+      "sha256": "a5a23bc3b711291b6572d3f6e9c06ca568ac03988f4bdd4a97146ca768b870a9",
+      "bytes": 22194
+    },
+    "anim-texture/BoneTextureCodec.js": {
+      "sha256": "e3498d3cfa65c2dc0555fb723a3f8eedb82461d2a41e6ca9b579ffc141af424e",
+      "bytes": 17219
+    },
+    "anim-texture/index.js": {
+      "sha256": "dedcc5e2f9073c2608db27000c70bdf60cb1004ed1a70376c9b69cc406e802ab",
+      "bytes": 415
+    },
+    "anim-texture/MultiClipBlendTree.js": {
+      "sha256": "8fc9547e9d1b0e84a5a8a4be304c56b67dee487c58f12217d8dcd8a0f0622108",
+      "bytes": 14320
+    },
+    "anim-texture/SocketRegistry.js": {
+      "sha256": "1737796b7127b287301a9082b101be736875d1d59094f771891cc289eacf0821",
+      "bytes": 32513
+    },
+    "anim-texture/ThreeBoneTextureAdapter.js": {
+      "sha256": "febe47af9a611d332a31e97d0391ba189cc2e4665929f8fd1ff82e0a9e2b889b",
+      "bytes": 21838
+    },
+    "audio-mixer/AudioMixerMath.js": {
+      "sha256": "263f48d63b87c7535185fd1c464cd56051475b047133bc1c14b4ac9027d48600",
+      "bytes": 5042
+    },
+    "audio-mixer/index.js": {
+      "sha256": "0f100a7b71f39523eaca28d74c0aeb6b07fc954bc4eb5baf8bb22a1da6c664d2",
+      "bytes": 199
+    },
+    "audio-mixer/WebAudioMixer.js": {
+      "sha256": "4af19f7029c4297674200e09d6a47fb26642271dc2dbf3866e046348dd5ea19c",
+      "bytes": 16659
+    },
+    "core-math/DeterministicRandomGenerator.js": {
+      "sha256": "19e306c70fa498c9f70714fa5d19ddd2df8fed32c4c533d09bdb27d272da9948",
+      "bytes": 6874
+    },
+    "core-math/GeometryIntersection.js": {
+      "sha256": "15f36b51683eaa1e783433e3528cdc5bc58f5f3267492c1661274bab39291322",
+      "bytes": 15736
+    },
+    "core-math/index.js": {
+      "sha256": "440061aa45d7a9605e61f9ce5e74efe8fd2eade2721310b1bba5e2c08dd6bde6",
+      "bytes": 316
+    },
+    "core-math/InterpolationAndSpring.js": {
+      "sha256": "9fc8b7f49ea066689336ecbc7ec1c1c4ae0b692e328499219738f2cd7b49bce7",
+      "bytes": 8781
+    },
+    "core-math/SpatialHashGrid.js": {
+      "sha256": "f9cfd65112730e0cbc4ac69d20ba7ac25d0e9a66ddc3931e290a4f466756f382",
+      "bytes": 16979
+    },
+    "core-math/VectorMath.js": {
+      "sha256": "1afb4d4f6470f2e4b005a42fbe2d5bb3afdd60a2f985485e70de05ce33caa33c",
+      "bytes": 14130
+    },
+    "csv-binary-table/BinaryTableCodec.js": {
+      "sha256": "4da0f27959eaf4429a2f584f005307d2e05da7981a01fde3c186e6c33d1991b2",
+      "bytes": 10577
+    },
+    "csv-binary-table/CsvModuleCompiler.js": {
+      "sha256": "3210eeac3a088a3199c8a3c7ab15f5fbb9aab935dbcb7de09175bc97fb3dfe54",
+      "bytes": 5820
+    },
+    "csv-binary-table/CsvParser.js": {
+      "sha256": "b3d8973316b8ece07aa0f1b16ee596d86d8c5db1040c204c5b67b3363ed9f14a",
+      "bytes": 9756
+    },
+    "csv-binary-table/index.js": {
+      "sha256": "31bfcecd7505065ed109117965333d3508363df223cca6201e7785dcc74ae478",
+      "bytes": 248
+    },
+    "data-memory/AlignedStructBuffer.js": {
+      "sha256": "0a8ed6c02b5e30654c7edb0c38ba8e8657b803226c6387f8db235293ac9f9c10",
+      "bytes": 17171
+    },
+    "data-memory/AlignedStructLayout.js": {
+      "sha256": "cf79b9b5eb0da79015c4608aee95fdb4a575bcf9d9f1e3f63f336934daf8fc3f",
+      "bytes": 10211
+    },
+    "data-memory/index.js": {
+      "sha256": "5ad4298bc15a7af7aa2e903a745b71810539cffd50eeba5d7774640168a1e3b1",
+      "bytes": 180
+    },
+    "data-memory/ResourceRegistry.js": {
+      "sha256": "052f751b39192a7efcb745fb5e0fa0d7810c73f784ce733ad23d80aa49be9b27",
+      "bytes": 18835
+    },
+    "floating-joystick/FloatingJoystickListener.js": {
+      "sha256": "adb1e47eb251f2a61ce649f6c52d7d3960caae676b2b717fd3d3b2a5b82d2a30",
+      "bytes": 3848
+    },
+    "floating-joystick/index.js": {
+      "sha256": "c8b29a2edf9af6c32fc029074140341aa45ce1d1fe34daa54da02d9f8cfdd711",
+      "bytes": 199
+    },
+    "floating-joystick/JoystickMath.js": {
+      "sha256": "8765598349adbc10845144876ada1f51dd913beaccea7dbfa5defad7d4b011e0",
+      "bytes": 3030
+    },
+    "input-actions/ActionBindings.js": {
+      "sha256": "e7d90b6c49e8b4300d69f9763678c0a72e82456ec4294e9325ed1fe5edf0811e",
+      "bytes": 3869
+    },
+    "input-actions/ActionSnapshot.js": {
+      "sha256": "9219bda61f0664ce282be57a0a2234ffeb124e7f40c06c6709d822e6339d3f1d",
+      "bytes": 4190
+    },
+    "input-actions/GamepadInputSource.js": {
+      "sha256": "6902cbf1d9fea37fb57cccd7ff63ea8e30e616c6f34f8565f60b60fb93aa78e9",
+      "bytes": 1266
+    },
+    "input-actions/index.js": {
+      "sha256": "610b427a839960c871e9264dbfd921aec61ee0532f099027a3b48bface31dd12",
+      "bytes": 316
+    },
+    "input-actions/InputActionResolver.js": {
+      "sha256": "5a1aa81786e250b6ec3b89c09dbac4453861813a1cddc266b664b6e59b03c968",
+      "bytes": 3311
+    },
+    "input-actions/KeyboardInputSource.js": {
+      "sha256": "c7824d4621147f226ef517b1d8e07aa73f4997661b4b287e3cade1cb10090d3d",
+      "bytes": 1072
+    },
+    "LICENSE": {
+      "sha256": "7e5ff12c692a0a969bcdab99573cd1f0c01980e0d9264cc39a88dc4bdc8ddf12",
+      "bytes": 1064
+    },
+    "net-sync/ClientPredictionRollback.js": {
+      "sha256": "b10a669b5c672048dfc55972f73a27ededae8956cc0a8d3daae605ea0239b317",
+      "bytes": 8883
+    },
+    "net-sync/index.js": {
+      "sha256": "8821b8c1ae802227f5a1323c5cc9a817db7b5dc068bf616fe0a7ba266c3aa6ae",
+      "bytes": 692
+    },
+    "net-sync/ParallelWorldProtocol.js": {
+      "sha256": "223ec2495e3972066c520ec3162fa3ad6dbd3b199a8d9a772ff416c4d04adb76",
+      "bytes": 15247
+    },
+    "net-sync/SnapshotInterpolator.js": {
+      "sha256": "4eb1fe18b3addc332bbf24c2f6c1287495af250e277edd7e3c607ebf981450e2",
+      "bytes": 10719
+    },
+    "net-sync/TransportAdapter.js": {
+      "sha256": "7e6f91de4cbcc1892bc9bebf0c4aa49ca54269696645bb99cd3b84e9082fb7d2",
+      "bytes": 10984
+    },
+    "physics-core/CollisionShapes.js": {
+      "sha256": "3c5a3dd45e3493fbb6bd75d187eb261fe97ab8eebba37ea62705fe56398c8ae4",
+      "bytes": 45814
+    },
+    "physics-core/ContinuousCollisionSweeper.js": {
+      "sha256": "74a9fa4eeb9193c680dfac78319ed9b8aa8c206469f500a9fc9d4f3e1bc7d767",
+      "bytes": 13826
+    },
+    "physics-core/ForceFieldMath.js": {
+      "sha256": "158b28364633e2d02129398a8921846b46255f620cf9d57be83da66b9c01cee8",
+      "bytes": 8517
+    },
+    "physics-core/index.js": {
+      "sha256": "cdd809efdaa33ab1d56cdfda81618c6cd078d3fd592a6fa00f1589a5238243d0",
+      "bytes": 383
+    },
+    "physics-core/PhysicsCoreContracts.js": {
+      "sha256": "6fe85bc9b25b4a1f89f44f2321ddd4d988e1f8e46cbce29ffaa6469dfaf8f027",
+      "bytes": 10122
+    },
+    "physics-core/TriangleFlatBvh.js": {
+      "sha256": "92d4a8a5db89581698343c6c576c0092fc139d19afd192d8bac7671d34620192",
+      "bytes": 29669
+    },
+    "physics-core/XpbdParticleSolver.js": {
+      "sha256": "11fa200f9dfddb753fcd3d7aa026328e5729c156c6c216382b7b6c87362a3f7d",
+      "bytes": 37508
+    },
+    "procedural-audio/ProceduralAudio.js": {
+      "sha256": "75a0cb3d56a5c1949aa295cd309776c9eee3296efe94996fc6f40f950ba78d20",
+      "bytes": 4424
+    },
+    "responsive-viewport/index.js": {
+      "sha256": "2a41a7beca9001c52c4e7b9a7a1dd56d2b40e5268c73e613e0072a9b1e67496e",
+      "bytes": 202
+    },
+    "responsive-viewport/ViewportLayout.js": {
+      "sha256": "6a39f1f32d5e1419d2003193cbfaa0a378cac81e108daa73bcdf4c2d28980eff",
+      "bytes": 6070
+    },
+    "responsive-viewport/ViewportListener.js": {
+      "sha256": "de5e881f475a7fd19273061b33e43451057bb29c20725e07e369840bb03fc851",
+      "bytes": 2786
+    },
+    "structured-logger/index.js": {
+      "sha256": "6e9cbc2c38a0842b54ade54c7d9a166e701bc7182e65b03002191061809145a9",
+      "bytes": 163
+    },
+    "structured-logger/StructuredLogger.js": {
+      "sha256": "abe148a75a9789f1c7e96ad4f6c1809e50a8e26390bdd6b05dbb15c383662276",
+      "bytes": 3964
+    },
+    "world-streaming/index.js": {
+      "sha256": "7afda45e096b84b95c534c4923fed2c1f98d8fcf7454365795cf9b991e092300",
+      "bytes": 237
+    },
+    "world-streaming/WorldStreamingMath.js": {
+      "sha256": "052d6a882aab167d70ef13a2aea7d61f0218d44f09ac40e31429188ba2611624",
+      "bytes": 13662
+    },
+    "world-streaming/WorldStreamingOrchestrator.js": {
+      "sha256": "a5cf4d3195c1af57fff5a55b5e75e374ddf29f4b559d88dbc46ccc97479bf82b",
+      "bytes": 6656
+    }
+  }
+}

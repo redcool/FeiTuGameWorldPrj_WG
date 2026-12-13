@@ -129,7 +129,6 @@ test('FTCommonTools v0.0.1.9 全部 12 个运行期模块已同步且 core-math 
     'input-actions',
     'procedural-audio',
     'responsive-viewport',
-    'static-dev-server',
     'structured-logger',
     'world-streaming',
   ];

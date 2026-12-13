@@ -56,6 +56,16 @@ export class WastelandSceneRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
 
+    // SP-31：监听 WebGL2 上下文丢失与恢复，转发 postComposer.onContextRestored() 保障失上下文自愈计数与 LUT/RT 恢复
+    if (canvasElement && typeof canvasElement.addEventListener === 'function') {
+      canvasElement.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault?.();
+      });
+      canvasElement.addEventListener('webglcontextrestored', () => {
+        this.ftWorldPipelineBridge?.onContextRestored?.();
+      });
+    }
+
     // v0.2.6.0（决策 #57 Phase J-1）：接入 FTEngine v0.1.9.1 全栈 13-Domain 管线（__ftProfiler v2 / Quality+DRS /
     // Phase I-1~I-4 渲染与 3D SDF 1 DC / BoxCloudShadow / BoxDecal / StandardMaterialDitherInjector / 32B BLAS 弹簧臂）
     this.baseViewportWidth = 1280;
@@ -208,6 +218,7 @@ export class WastelandSceneRenderer {
       }
     });
     this.sharedVillageAssets.loadIfAvailable().then((loaded) => {
+      this.ftWorldPipelineBridge?.effectsV0330?.setCommercialAssetsAvailable(Boolean(loaded));
       if (loaded) {
         this.rebuildSteelboneVillageChunk();
       }
@@ -1793,18 +1804,19 @@ export class WastelandSceneRenderer {
     });
 
     this.simulation.on('weaponSwing', ({ isHeavyAttack, comboStep, position, facingYawRadians }) => {
-      this.spawnSlashArcEffect(position, facingYawRadians, isHeavyAttack, comboStep || 1);
+      // v0.2.8.0：正式接入 FTEngine TrailRenderer 砍刀双锚点刀光拖尾（breakStrip 断带防跨屏鬼丝，取代旧平地圆环）
+      this.ftWorldPipelineBridge?.effectsV0330?.beginBladeSwing(Boolean(isHeavyAttack));
       if (isHeavyAttack) {
         this.spawnGroundShockwaveRing(position, 0xff9b38, 3.6);
       }
     });
 
-    this.simulation.on('enemyDamaged', ({ enemy, position, damageAmount, wasFrontShieldDeflect, isWeakBackHit }) => {
+    this.simulation.on('enemyDamaged', ({ enemy, position, damageAmount, wasFrontShieldDeflect, isWeakBackHit, isHeavyAttack }) => {
       const hitPos = { x: position.x, y: enemy.isBoss ? 1.8 : 1.2, z: position.z };
       const visual = this.enemyVisuals.get(enemy.spawnId);
       // 独立受击闪白（仅闪中弹单位，严禁串闪同图集其他单位）
-      visual?.weatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.45 : 1.0);
-      visual?.formaWeatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.45 : 1.0);
+      visual?.weatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.25 : 1.0);
+      visual?.formaWeatheringController?.triggerHitFlash(wasFrontShieldDeflect ? 0.25 : 1.0);
 
       // Phase I-4：1-DC 3D 动态 SDF 伤害飘字 + BoxDecal 战斗地面痕迹
       if (Number(damageAmount) > 0) {
@@ -1816,10 +1828,21 @@ export class WastelandSceneRenderer {
         this.ftWorldPipelineBridge?.spawnCombatDecal(position, 'scorch', 0.85);
       }
 
-      if (wasFrontShieldDeflect) {
+      // v0.2.8.0：接入 FTEngine CameraImpulseAndHitstop（轻32ms/重52ms + 严格锁定决策 #N1 0 伤冷铁 0ms）
+      const fx = this.ftWorldPipelineBridge?.effectsV0330;
+      if (wasFrontShieldDeflect || Number(damageAmount) <= 0) {
+        fx?.triggerCombatHitstop('ZERO_DAMAGE_DEFLECT', { isZeroDamageDeflect: true });
+        fx?.addCombatImpulse({ linear: [0.02, 0.01, -0.02], angular: [0.008, 0, 0.012], priority: 1 });
         // MK-4 正面重钢板：走冷铁跳弹碎屑（与有效命中金橙火花视觉区分）
         this.sharedVfxPool?.emitDeflectZeroDamage({ position: hitPos, normal: { x: 0, y: 0.4, z: 1 } });
       } else {
+        const hitPreset = isHeavyAttack || isWeakBackHit ? 'HEAVY_HIT' : 'LIGHT_HIT';
+        fx?.triggerCombatHitstop(hitPreset, { priority: hitPreset === 'HEAVY_HIT' ? 2 : 1 });
+        fx?.addCombatImpulse({
+          linear: [0, isHeavyAttack ? -0.08 : -0.04, isHeavyAttack ? 0.12 : 0.06],
+          angular: [isHeavyAttack ? 0.025 : 0.014, 0, (Math.random() - 0.5) * 0.024],
+          priority: 2,
+        });
         this.spawnSparkBurst(
           hitPos,
           isWeakBackHit ? 0xffe86b : 0xffa828,
@@ -1831,13 +1854,16 @@ export class WastelandSceneRenderer {
           this.sharedVfxPool?.emitPartBreakBurst({ position: hitPos });
         }
       }
-      this.addCameraShakeTrauma(enemy.isBoss ? 0.36 : wasFrontShieldDeflect ? 0.14 : 0.26);
+      this.addCameraShakeTrauma(enemy.isBoss ? 0.36 : wasFrontShieldDeflect ? 0.06 : 0.26);
     });
 
     this.simulation.on('enemyDied', ({ enemy, position }) => {
       const deadVisual = this.enemyVisuals.get(enemy.spawnId);
       // 决策 #38 反馈 #4：阵亡同一帧强制清零全部独立做旧材质的 uHitFlash=0.0，彻底根除倒地全白发亮卡死
       this.clearEnemyVisualHitFlash(deadVisual);
+      const fx = this.ftWorldPipelineBridge?.effectsV0330;
+      fx?.triggerCombatHitstop(enemy.isBoss ? 'BOSS_FINISHER' : 'PART_BREAK', { priority: 4 });
+      fx?.addCombatImpulse({ linear: [0, -0.12, 0.18], angular: [0.036, 0, 0.028], priority: 4 });
       const hitPos = { x: position.x, y: 1.2, z: position.z };
       this.spawnSparkBurst(hitPos, 0xff5518, 0xffe46b, enemy.isBoss ? 44 : 28, 8.2);
       this.spawnGroundShockwaveRing(position, 0xff6228, enemy.isBoss ? 6.4 : 4.2);
@@ -1947,6 +1973,9 @@ export class WastelandSceneRenderer {
       this.spawnSparkBurst(blastPos, 0xff5518, 0xffd24a, 42, 8.8);
       this.spawnGroundShockwaveRing(position, 0xff5a1f, 6.5);
       this.ftWorldPipelineBridge?.spawnCombatDecal(position, 'scorch', 2.4);
+      this.ftWorldPipelineBridge?.effectsV0330?.stampExplosionCrater(position.x, position.z, 2.8, 0.38);
+      this.ftWorldPipelineBridge?.effectsV0330?.triggerCombatHitstop('PART_BREAK', { priority: 3 });
+      this.ftWorldPipelineBridge?.effectsV0330?.addCombatImpulse({ linear: [0, -0.14, 0.22], angular: [0.04, 0, 0.032], priority: 4 });
       this.sharedVfxPool?.emitAmmoHit({
         ammoType: 'HE',
         origin: { x: blastPos.x, y: blastPos.y + 0.5, z: blastPos.z },
@@ -1954,13 +1983,25 @@ export class WastelandSceneRenderer {
       });
       this.addCameraShakeTrauma(0.55);
     });
+
+    this.simulation.on('practiceDummyHit', ({ position, damageAmount, isHeavyAttack }) => {
+      const hitPos = { x: position.x, y: 1.25, z: position.z };
+      const fx = this.ftWorldPipelineBridge?.effectsV0330;
+      fx?.triggerCombatHitstop(isHeavyAttack ? 'HEAVY_HIT' : 'LIGHT_HIT', { priority: 2 });
+      fx?.addCombatImpulse({ linear: [0, -0.05, 0.08], angular: [0.018, 0, 0.016], priority: 2 });
+      this.ftWorldPipelineBridge?.spawnFloatingDamageNumber(position, damageAmount, { isCritical: Boolean(isHeavyAttack) });
+      this.ftWorldPipelineBridge?.spawnCombatDecal(position, 'scorch', 0.75);
+      this.spawnSparkBurst(hitPos, isHeavyAttack ? 0xffe86b : 0xffa828, 0xe6edf2, isHeavyAttack ? 22 : 14, 5.4);
+      this.addCameraShakeTrauma(isHeavyAttack ? 0.24 : 0.14);
+    });
   }
 
   resize(widthPixels, heightPixels, pixelRatio = 1, verticalFovDegrees = 54) {
     this.baseViewportWidth = Math.max(1, Math.round(widthPixels));
     this.baseViewportHeight = Math.max(1, Math.round(heightPixels));
     this.basePixelRatio = Math.max(0.5, Number(pixelRatio) || 1);
-    const effectiveRatio = Math.max(0.5, this.basePixelRatio * this.currentDrsScale);
+    const hasGpuComposer = Boolean(this.ftWorldPipelineBridge?.effectsV0330?.postComposer?.enabled);
+    const effectiveRatio = hasGpuComposer ? this.basePixelRatio : Math.max(0.5, this.basePixelRatio * this.currentDrsScale);
     this.renderer.setPixelRatio(effectiveRatio);
     // 严格保持 CSS 满屏铺满（updateStyle=false，由 CSS width/height 100% 铺满），确保 390×844 DRS 0.75× 右底零黑边
     this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
@@ -1984,7 +2025,8 @@ export class WastelandSceneRenderer {
     const clamped = Math.max(0.75, Math.min(1.0, Number(nextScale) || 1.0));
     this.currentDrsScale = clamped;
     this.ftWorldPipelineBridge?.setDrsScale(clamped);
-    this.renderer.setPixelRatio(Math.max(0.5, this.basePixelRatio * clamped));
+    const hasGpuComposer = Boolean(this.ftWorldPipelineBridge?.effectsV0330?.postComposer?.enabled);
+    this.renderer.setPixelRatio(hasGpuComposer ? this.basePixelRatio : Math.max(0.5, this.basePixelRatio * clamped));
     this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
     return clamped;
   }
@@ -2011,15 +2053,56 @@ export class WastelandSceneRenderer {
       playerState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
       playerState === PLAYER_ACTION_STATES.ATTACK_HEAVY ||
       playerState === PLAYER_ACTION_STATES.ROLL;
+    // v0.2.8.0：砍刀攻击窗实时采样双锚点刀光拖尾（非攻击态/翻滚态自动 breakStrip 断带防拉鬼丝）
+    const isAttacking =
+      playerState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
+      playerState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
+    if (isAttacking) {
+      const isHeavy = playerState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
+      const pPos = this.simulation.player.position;
+      const pYaw = this.simulation.player.facingYawRadians || 0;
+      const swingProg = Math.min(
+        1,
+        (this.simulation.player.actionElapsedSeconds || 0) /
+          Math.max(0.08, this.simulation.player.actionDurationSeconds || 0.4)
+      );
+      // 沿主角正前方弧面扫过（右→左轻斩 / 上→下重劈），双锚点分别位于刀根 0.55m 与刀尖 1.48m
+      const arcAngle = pYaw + (isHeavy ? 1.1 - swingProg * 2.3 : 1.25 - swingProg * 2.5);
+      const liftY = isHeavy ? 1.85 - swingProg * 1.15 : 1.15 + Math.sin(swingProg * Math.PI) * 0.22;
+      const sinA = Math.sin(arcAngle);
+      const cosA = Math.cos(arcAngle);
+      const rootPos = [pPos.x + sinA * 0.52, (pPos.y || 0) + liftY, pPos.z + cosA * 0.52];
+      const tipPos = [pPos.x + sinA * (isHeavy ? 1.58 : 1.44), (pPos.y || 0) + liftY + (isHeavy ? 0.14 : -0.04), pPos.z + cosA * (isHeavy ? 1.58 : 1.44)];
+      this.ftWorldPipelineBridge?.effectsV0330?.sampleBladeTrail(rootPos, tipPos, isHeavy);
+    } else {
+      this.ftWorldPipelineBridge?.effectsV0330?.endBladeSwing();
+    }
+
+    // 收集白河浅滩涉水敌怪列表（按逻辑坐标判断，确保原点漂移后 (2,1) 河谷敌怪仍正确注入水波）
+    const wadingActors = [];
+    for (const enemy of this.simulation.activeEnemies.values()) {
+      if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+      const enemyLogical = this.simulation.worldStreaming?.renderToLogicalPosition?.(enemy.position) || enemy.position;
+      if (enemyLogical.x >= 200 && enemyLogical.z >= 115 && enemyLogical.z <= 160) {
+        wadingActors.push({
+          position: [enemy.position.x, enemy.position.y || 0, enemy.position.z],
+          speed: 2.5,
+          isWading: true,
+        });
+      }
+    }
+
     this.ftWorldPipelineBridge?.updateEnvironment(deltaSeconds, {
       camera: this.camera,
       playerPosition: this.simulation.player.position,
+      playerLogicalPosition: this.simulation.getPlayerLogicalPosition(),
       playerYawRadians: this.simulation.player.facingYawRadians,
       playerVelocity: this.simulation.player.velocity,
       isInterior: Boolean(atmosphere?.activeBuildingId),
       opticsActive: Boolean(opticsSnap?.isActive),
       inCombat,
       aiMetrics: this.simulation.getAiDiagnostics?.() || null,
+      wadingActors,
     });
 
     // 太阳阴影跟随主角位置，始终保持 58m 范围高清晰阴影
@@ -2028,7 +2111,12 @@ export class WastelandSceneRenderer {
     this.sunLight.target.position.set(playerPos.x, playerPos.y || 0, playerPos.z);
     this.sunLight.target.updateMatrixWorld();
 
-    this.renderer.render(this.scene, this.camera);
+    // v0.2.8.0：正式经由 FTEngine v0.3.3.0 ThreePostProcessComposer 执行真 GPU Dual-Kawase Bloom + ZLIB LUT + GTTone 渲染
+    if (this.ftWorldPipelineBridge?.effectsV0330?.postComposer?.enabled) {
+      this.ftWorldPipelineBridge.renderScene(this.scene, this.camera);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   updateZoneAtmosphereAndVillage(deltaSeconds) {
@@ -2691,30 +2779,9 @@ export class WastelandSceneRenderer {
     // 应用 SoulsCameraRig 求解出的 IGN 屏门 Dither 透明度至全部主角注册材质（永保 depthWrite=true）
     this.ftWorldPipelineBridge?.applyPlayerDitherOpacity(poseView.playerFadeOpacity);
 
-    // 同步 Three.js PerspectiveCamera（兼容守卫 FTEngine v0.2.0.1 SoulsCameraRig.js:229 lookAt 未含 playerPos 偏移，修复后自动直走 syncToThreeCamera）
-    const lookDriftXZ = Math.hypot(
-      poseView.target.x - this.cameraTargetScratch.x,
-      poseView.target.z - this.cameraTargetScratch.z
-    );
-    const pivotHeight = mountKey === 'mech' ? 2.45 : 1.55;
-    const lookX = lookDriftXZ > 0.5 ? this.cameraTargetScratch.x : poseView.target.x;
-    const lookY =
-      lookDriftXZ > 0.5
-        ? this.cameraTargetScratch.y + pivotHeight + (poseView.partAimUiLiftMeters || 0)
-        : poseView.target.y;
-    const lookZ = lookDriftXZ > 0.5 ? this.cameraTargetScratch.z : poseView.target.z;
-
-    this.cameraLookCurrent.set(lookX, lookY, lookZ);
-    if (lookDriftXZ <= 0.5) {
-      this.soulsCameraRig.syncToThreeCamera(this.camera);
-    } else {
-      this.camera.position.set(poseView.position.x, poseView.position.y, poseView.position.z);
-      this.camera.lookAt(lookX, lookY, lookZ);
-      if (Math.abs(this.camera.fov - poseView.fovDegrees) > 0.05) {
-        this.camera.fov = poseView.fovDegrees;
-        this.camera.updateProjectionMatrix();
-      }
-    }
+    // v0.2.8.0：FTEngine v0.3.3.0 已根治 SoulsCameraRig.js:249 传参签名，并内置 CameraImpulseRig 6-DOF rollRad 与 BLAS 防穿墙夹紧，直接同步相机！
+    this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
+    this.soulsCameraRig.syncToThreeCamera(this.camera);
 
     // 仅极端贴脸 (<0.38m) 时硬隐藏，[0.38m~0.90m] 区间完全交给 IGN 屏门 Dither 平滑淡出（depthWrite=true）
     this.playerRig.root.visible = this.cameraDistanceMeters >= 0.38;
@@ -2725,9 +2792,18 @@ export class WastelandSceneRenderer {
     const poseSnap = this.soulsCameraRig?.getPoseSnapshot?.() || null;
     const rigDiag = this.soulsCameraRig?.getDiagnostics?.() || null;
     const worldPipeline = this.ftWorldPipelineBridge?.getDiagnostics?.() || null;
+    const fx = this.ftWorldPipelineBridge?.effectsV0330;
+    const reportedDrawCalls =
+      fx?.postComposer?.enabled && fx.lastSceneDrawCalls > 0
+        ? fx.lastSceneDrawCalls + (fx.postComposer.getDiagnostics()?.lastRender?.drawCalls || 0)
+        : this.renderer.info.render.calls;
+    const reportedTriangles =
+      fx?.postComposer?.enabled && fx.lastSceneTriangles > 0
+        ? fx.lastSceneTriangles
+        : this.renderer.info.render.triangles;
     return {
-      drawCalls: this.renderer.info.render.calls,
-      triangles: this.renderer.info.render.triangles,
+      drawCalls: reportedDrawCalls,
+      triangles: reportedTriangles,
       loadedChunkVisuals: this.chunkGroups.size,
       totalVfxBursts: this.totalVfxBursts,
       totalShakeTriggers: this.totalShakeTriggers,

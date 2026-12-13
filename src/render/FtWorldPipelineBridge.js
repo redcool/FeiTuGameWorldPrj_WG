@@ -45,6 +45,7 @@ import { TONE_MAP_PRESETS } from '../../vendor/FTEngine/rendering/post-process/T
 import { AA_MODES } from '../../vendor/FTEngine/rendering/post-process/AntiAliasing.js';
 import { SIMPLE_BLOOM_STAGE_PRESETS } from '../../vendor/FTEngine/rendering/post-process/SimpleBloomPass.js';
 import { SDF_TEXT_PRESETS } from '../../vendor/FTEngine/ui/SdfTextCore.js';
+import { createFtV0330EffectsSubsystem } from './FtV0330EffectsSubsystem.js';
 import {
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
@@ -420,7 +421,8 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
       uViewProjNoTranslate: { value: viewProjNoTranslate },
       uSunDir: { value: sunDir },
       uSunColor: { value: new THREE.Vector3(0.92, 0.90, 0.85) },
-      uSkyTint: { value: new THREE.Vector3(0.45, 0.50, 0.57) },
+      // ART-GW-PROD-001 §1.2：校准天顶饱和度为低饱和废土灰蓝 (0.46, 0.54, 0.60)，根治 5× 望远镜热带青蓝过饱和
+      uSkyTint: { value: new THREE.Vector3(0.46, 0.54, 0.60) },
       uGroundColor: { value: new THREE.Vector3(0.45, 0.45, 0.43) },
       uSkyAtmoParams: { value: new THREE.Vector4(0.76, 0.95, 0.0, 0.0) },
       uCloudNoise3D: { value: cloudTexture3D },
@@ -605,11 +607,26 @@ export function createFtWorldPipelineBridge({
     pipeline.setViewportSize(viewportWidth, viewportHeight);
   }
 
+  // 1.5 v0.2.8.0（决策 #64 Round 1 Step C）：挂载 FTEngine v0.3.3.0 真 GPU 后效/LUT/地形水波/云影草浪扫描/刀光拖尾/顿帧屏震子系统
+  const effectsV0330 = createFtV0330EffectsSubsystem({
+    THREE,
+    scene,
+    renderer,
+    pipeline,
+    viewportWidth,
+    viewportHeight,
+    isMobileTier,
+    commercialAssetsEnabled: true,
+  });
+
   // 2. BoxDecal(_BoxUpClip) 固定容量贴花池（战斗焦痕/油污，0 运行期 GC，支持 ±100m 漂移）
   const boxDecalPool = createBoxDecalPool({
-    maxDecals: 24,
-    clipThreshold: 0.35,
+    maxDecals: 48,
+    clipThreshold: 0.38,
   });
+  // ART-GW-PROD-001 §2.3：预置钢骨村 B02 车床油渍与东村口弹坑焦痕静态贴花（0 垂直墙面拉丝）
+  boxDecalPool.spawnDecal({ kind: BOX_DECAL_KINDS.OIL_STAIN, center: { x: 24.5, y: 0.04, z: 53.5 }, size: { x: 2.2, y: 0.35, z: 1.8 }, lifetimeSeconds: 99999 });
+  boxDecalPool.spawnDecal({ kind: BOX_DECAL_KINDS.SCORCH, center: { x: 49.5, y: 0.04, z: 48.0 }, size: { x: 1.8, y: 0.35, z: 1.8 }, lifetimeSeconds: 99999 });
 
   // 3. 注册钢骨村 6 组环境探针盒（5 栋室内含 Phase E interiorMinAmbientFloor=0.26 + 1 组庭院探针）
   for (const probeSpec of STEELBONE_PROBE_VOLUME_SPECS) {
@@ -621,6 +638,7 @@ export function createFtWorldPipelineBridge({
     for (const sign of STEELBONE_SDF_WORLD_SIGNS) {
       pipeline.sdfTextRenderer.upsertTextItem(sign.id, {
         text: sign.text,
+        tag: 'world_signs',
         worldPosition: sign.worldPosition,
         basisRight: sign.basisRight,
         basisUp: sign.basisUp,
@@ -630,6 +648,7 @@ export function createFtWorldPipelineBridge({
         emissiveBoost: sign.emissiveBoost,
         billboard: false,
         preset: SDF_TEXT_PRESETS.SIGNPOST,
+        minVisibleDistanceMeters: 0,
         fadeStartMeters: 22,
         fadeEndMeters: 38,
       });
@@ -807,7 +826,7 @@ export function createFtWorldPipelineBridge({
   }
 
   /**
-   * 将 FTEngine v0.2.0.1 L3 world/camera/SoulsCameraRig 绑定至唯一权威 32B BLAS 弹簧臂与 IGN Dither 控制器。
+   * 将 FTEngine v0.3.3.0 L3 world/camera/SoulsCameraRig 绑定至唯一权威 32B BLAS 弹簧臂、IGN Dither 与内聚 CameraImpulseRig（移除旧 v0.2.0.1 偏差守卫）。
    */
   function createBoundSoulsCameraRig({
     cameraOptions = {},
@@ -815,24 +834,10 @@ export function createFtWorldPipelineBridge({
     far = 320,
     aspect: rigAspect = aspect,
   } = {}) {
-    // 零 GC 单段弹簧臂适配壳：
-    //   1. 兼容守卫 FTEngine v0.2.0.1 SoulsCameraRig.js:229 向 ThirdPersonFollowCamera.update 传对象参数导致 pivot 丢失 targetPosition 的偏差，
-    //      在 solve 前原地对齐 pivotPosition 至 torsoAnchor（引擎 v0.2.0.2 修复后自动退化为零成本透传），确保弹簧臂与 Dither 均以真世界坐标求解；
-    //   2. applyOriginShift 交由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移，严防二次平移。
+    // 零 GC 单段弹簧臂适配器：直接透传 pipeline.physics.springArm.solve（FTEngine v0.3.3.0 已根治 SoulsCameraRig.js:249 双参签名），
+    // applyOriginShift 交由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移，严防二次平移。
     const authoritativeSpringArmAdapter = {
       solve(params) {
-        const { torsoAnchor, pivotPosition } = params || {};
-        if (torsoAnchor && pivotPosition) {
-          const driftXZ = Math.hypot(
-            (torsoAnchor.x || 0) - (pivotPosition.x || 0),
-            (torsoAnchor.z || 0) - (pivotPosition.z || 0)
-          );
-          if (driftXZ > 1e-3 || Math.abs((torsoAnchor.y || 0) - (pivotPosition.y || 0)) > 0.5) {
-            pivotPosition.x = torsoAnchor.x;
-            pivotPosition.y = torsoAnchor.y;
-            pivotPosition.z = torsoAnchor.z;
-          }
-        }
         const res = pipeline.physics.springArm.solve(params);
         lastSpringArmState = res;
         return res;
@@ -852,6 +857,7 @@ export function createFtWorldPipelineBridge({
       physicsWorld: pipeline.physics.world,
       springArm: authoritativeSpringArmAdapter,
       ditherController: pipeline.physics.ditherController,
+      impulseRig: effectsV0330.cameraImpulseRig,
       cameraOptions,
       near,
       far,
@@ -984,6 +990,7 @@ export function createFtWorldPipelineBridge({
   function setDrsScale(scale) {
     if (disposed) return null;
     pipeline.setDrsScale(scale);
+    effectsV0330.setDrsScale(scale);
     const drsState = pipeline.drsScaler.getState();
     // PMD-07：DRS < 0.9 低像素缩放下自动将 3D SDF 标牌描边轻补至 1.3px，防止竖屏小字笔画细碎
     if (pipeline.sdfTextRenderer) {
@@ -991,6 +998,7 @@ export function createFtWorldPipelineBridge({
       for (const sign of STEELBONE_SDF_WORLD_SIGNS) {
         pipeline.sdfTextRenderer.upsertTextItem(sign.id, {
           text: sign.text,
+          tag: 'world_signs',
           worldPosition: [
             sign.worldPosition[0] + totalOriginShift[0],
             sign.worldPosition[1] + totalOriginShift[1],
@@ -1004,6 +1012,7 @@ export function createFtWorldPipelineBridge({
           emissiveBoost: sign.emissiveBoost,
           billboard: false,
           preset: SDF_TEXT_PRESETS.WORLD_SIGN,
+          minVisibleDistanceMeters: 0,
           fadeStartMeters: 30,
           fadeEndMeters: 42,
         });
@@ -1015,6 +1024,7 @@ export function createFtWorldPipelineBridge({
   function setViewportSize(cssWidth, cssHeight) {
     if (disposed) return null;
     pipeline.setViewportSize(cssWidth, cssHeight);
+    effectsV0330.setViewportSize(cssWidth, cssHeight);
     return pipeline.drsScaler.getState();
   }
 
@@ -1066,12 +1076,14 @@ export function createFtWorldPipelineBridge({
     {
       camera = null,
       playerPosition = { x: 50, y: 0, z: 50 },
+      playerLogicalPosition = null,
       playerYawRadians = 0,
       playerVelocity = { x: 0, z: 0 },
       isInterior = false,
       opticsActive = false,
       inCombat = false,
       aiMetrics = null,
+      wadingActors = null,
     } = {}
   ) {
     if (disposed) return null;
@@ -1207,6 +1219,9 @@ export function createFtWorldPipelineBridge({
           });
         }
       }
+      if (typeof pipeline.sdfTextRenderer.setGroupVisible === 'function') {
+        pipeline.sdfTextRenderer.setGroupVisible('world_signs', !opticsActive);
+      }
       if (pipeline.sdfTextRenderer.threeMesh) {
         pipeline.sdfTextRenderer.threeMesh.visible = !opticsActive;
       }
@@ -1218,10 +1233,25 @@ export function createFtWorldPipelineBridge({
       });
     }
 
+    // 5.5) 推进 FTEngine v0.3.3.0 真 GPU 后效/LUT/地形水波/云影草浪扫描/刀光拖尾子系统
+    effectsV0330.update(dt, {
+      camera,
+      playerPosition,
+      playerLogicalPosition: playerLogicalPosition || {
+        x: (playerPosition.x || 0) - totalOriginShift[0],
+        y: (playerPosition.y || 0) - totalOriginShift[1],
+        z: (playerPosition.z || 0) - totalOriginShift[2],
+      },
+      playerVelocity,
+      isInterior,
+      opticsActive,
+      wadingActors,
+    });
+
     // 6) 同步全量诊断数据至 L1 window.__ftProfiler v2（0 GC 原地刷新）
     const passUnits = pipeline.getPassTextureUnits();
-    // 钢骨村关 Water Pass，Water 槽位实际为 0
-    passUnits.water = 0;
+    // 钢骨村关 Water Pass，白河浅滩激活时按实计 4 槽（独立 Pass 不挤占 Forward 16 槽）
+    passUnits.water = effectsV0330.baiheTerrainWater.getDiagnostics().waterEnabled ? 4 : 0;
     const bloomDiag = pipeline.simpleBloomPass.getDiagnostics();
     const gtaoDiag = pipeline.gtaoLitePass.getDiagnostics();
     const dofDiag = pipeline.simpleDofPass.getDiagnostics();
@@ -1291,6 +1321,7 @@ export function createFtWorldPipelineBridge({
     totalOriginShift[2] += oz;
 
     pipeline.applyOriginShift(ox, oy, oz);
+    effectsV0330.applyOriginShift(ox, oy, oz);
     boxDecalPool.applyOriginShift(ox, oy, oz);
     for (const entry of activeFloatingDamageItems.values()) {
       entry.x += ox;
@@ -1315,8 +1346,13 @@ export function createFtWorldPipelineBridge({
 
   function getPassTextureUnits() {
     const units = pipeline.getPassTextureUnits();
-    units.water = 0; // 钢骨村关 Water Pass
+    units.water = effectsV0330.baiheTerrainWater.getDiagnostics().waterEnabled ? 4 : 0;
     return units;
+  }
+
+  function renderScene(sceneArg, cameraArg) {
+    if (disposed) return null;
+    return effectsV0330.render(sceneArg || scene, cameraArg);
   }
 
   function getDiagnostics() {
@@ -1394,6 +1430,7 @@ export function createFtWorldPipelineBridge({
         soulsCameraRig: boundSoulsCameraRig ? boundSoulsCameraRig.getDiagnostics() : null,
       },
       profilerSnapshot: pipeline.profiler.getSnapshot(),
+      v0330Effects: effectsV0330.getDiagnostics(),
       totalOriginShift: [...totalOriginShift],
       disposed,
     };
@@ -1401,6 +1438,7 @@ export function createFtWorldPipelineBridge({
 
   function dispose() {
     if (disposed) return;
+    effectsV0330.dispose();
     if (skyVisual) {
       if (scene) scene.remove(skyVisual.mesh);
       skyVisual.dispose();
@@ -1427,9 +1465,19 @@ export function createFtWorldPipelineBridge({
     disposed = true;
   }
 
+  function onContextRestored() {
+    if (disposed) return null;
+    const fxRes = effectsV0330.onContextRestored();
+    const sdfRes = pipeline.sdfTextRenderer?.onContextRestored?.() || null;
+    const pipeRes = pipeline.onContextRestored?.() || null;
+    return { fxRes, sdfRes, pipeRes };
+  }
+
   return {
     pipeline,
     boxDecalPool,
+    effectsV0330,
+    onContextRestored,
     get profiler() {
       return pipeline.profiler;
     },
@@ -1456,6 +1504,7 @@ export function createFtWorldPipelineBridge({
     setViewportSize,
     solveCameraSpringArmAndDither,
     updateEnvironment,
+    renderScene,
     sampleFogDensity,
     applyOriginShift,
     getActiveTextureUnits,

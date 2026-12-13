@@ -56,6 +56,7 @@ import {
   STEELBONE_LIVING_PROPS,
   STEELBONE_MEMORIAL_POINT,
   STEELBONE_OPTICS_TARGETS,
+  STEELBONE_PRACTICE_DUMMY_ANCHOR,
   STEELBONE_PROLOGUE_NPCS,
   STEELBONE_STORY_ANCHORS,
 } from './SteelboneVillageBlueprint.js';
@@ -851,7 +852,8 @@ export function createWastelandCombatSimulation(options = {}) {
     config: {
       chunkSizeMeters,
       loadRadiusChunks: 1,
-      unloadRadiusChunks: 2,
+      // SP-30：返村传送/读档即刻按 loadRadiusChunks=1（3×3 <= 9 块）修剪远端区块，避免滞留 5×5 致钢骨村 DC 偏高
+      unloadRadiusChunks: 1,
       // SP-17：将原点漂移滞回阈值由 75m 调至 96m，确保钢骨村内部（含 B05 哨塔与东门 x<=93）不提前触发原点漂移，出村踏上公路即平滑整格漂移
       originShiftThresholdMeters: 96,
       minChunkX: -2,
@@ -1121,6 +1123,7 @@ export function createWastelandCombatSimulation(options = {}) {
       remainingHealth: enemy.health,
       wasFrontShieldDeflect: Boolean(hitMeta.wasFrontShieldDeflect),
       isWeakBackHit: Boolean(hitMeta.isWeakBackHit),
+      isHeavyAttack: Boolean(hitMeta.isHeavyAttack),
       position: { ...enemy.position },
     });
 
@@ -1868,9 +1871,15 @@ export function createWastelandCombatSimulation(options = {}) {
       return { triggered: false, reason: 'npc_unavailable' };
     }
     const { storyEvent } = prologueDirector.recordNpcDialogue(npc.npcId);
+    const isMidProgress =
+      Boolean(heroProfile.weaponBladeHoned) ||
+      defeatedEnemySpawnIds.size >= 2 ||
+      worldSave.openedContainerIds.length >= 2;
     const line = worldSave.flags.FLAG_ZHANGYUAN_ARRIVED
       ? npc.dialogueAfterArrival || npc.dialogueBeforeArrival
-      : npc.dialogueBeforeArrival;
+      : isMidProgress && npc.dialogueMidProgress
+        ? npc.dialogueMidProgress
+        : npc.dialogueBeforeArrival;
     if (storyEvent) {
       emit('narrativeToast', storyEvent);
     } else if (line) {
@@ -2329,7 +2338,26 @@ export function createWastelandCombatSimulation(options = {}) {
           isWeakBackHit = true;
         }
       }
-      applyDamageToEnemy(enemy, effectiveAttackPower, { wasFrontShieldDeflect, isWeakBackHit });
+      applyDamageToEnemy(enemy, effectiveAttackPower, {
+        wasFrontShieldDeflect,
+        isWeakBackHit,
+        isHeavyAttack: isHeavy,
+      });
+    }
+
+    // GD-GW-POLISH-063 §1.3：B02 门外战备试刀靶桩（安全区测试砍刀刀光、顿帧、3D SDF 飘字与 BoxDecal）
+    const dummyRenderPos = worldStreaming.logicalToRenderPosition(STEELBONE_PRACTICE_DUMMY_ANCHOR.localPosition);
+    const dummyDist = Math.hypot(
+      dummyRenderPos.x - player.position.x,
+      dummyRenderPos.z - player.position.z
+    );
+    if (dummyDist <= Math.max(reachMeters, 2.8)) {
+      emit('practiceDummyHit', {
+        dummyId: STEELBONE_PRACTICE_DUMMY_ANCHOR.id,
+        position: { x: dummyRenderPos.x, y: 0, z: dummyRenderPos.z },
+        damageAmount: attackPower,
+        isHeavyAttack: Boolean(isHeavy),
+      });
     }
 
     // L3 战术交互：挥砍命中村外红色警示油桶触发范围爆炸清怪
@@ -3763,11 +3791,78 @@ export function createWastelandCombatSimulation(options = {}) {
     };
   }
 
+  function scanNearbyTargets(radiusMeters = 32) {
+    const rSq = Math.max(1, Number(radiusMeters) || 32) ** 2;
+    const crates = [];
+    const enemies = [];
+    for (const c of activeVillageContainers.values()) {
+      if (c.claimed || c.isOpened) continue;
+      if (horizontalDistanceSquared(player.position, c.position) <= rSq) {
+        crates.push({ id: c.nodeId, displayName: c.displayName || c.nodeId });
+      }
+    }
+    for (const node of activeScavengeNodes.values()) {
+      if (node.claimed) continue;
+      if (horizontalDistanceSquared(player.position, node.position) <= rSq) {
+        crates.push({ id: node.nodeId, displayName: node.displayName || node.nodeId });
+      }
+    }
+    for (const enemy of activeEnemies.values()) {
+      if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+      if (horizontalDistanceSquared(player.position, enemy.position) <= rSq) {
+        enemies.push({ spawnId: enemy.spawnId, name: enemy.displayName || enemy.spawnId });
+      }
+    }
+    return { radiusMeters, crates, enemies };
+  }
+
+  function restoreFromSavePayload(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (payload.logicalPosition) {
+      teleportPlayerToLogicalPosition({
+        x: Number(payload.logicalPosition.x) || 50,
+        y: Number(payload.logicalPosition.y) || 0,
+        z: Number(payload.logicalPosition.z) || 50,
+      });
+    }
+    if (Number.isFinite(Number(payload.playerHealth))) {
+      player.health = Math.max(1, Math.min(player.maxHealth, Number(payload.playerHealth)));
+    }
+    if (Number.isFinite(Number(payload.playerEnergy))) {
+      player.energy = Math.max(0, Math.min(player.maxEnergy, Number(payload.playerEnergy)));
+    }
+    if (Number.isFinite(Number(payload.alloyBalance))) {
+      player.highEntropyAlloyBalance = Math.max(0, Math.round(Number(payload.alloyBalance)));
+    }
+    if (typeof payload.weaponBladeHoned === 'boolean') {
+      heroProfile.weaponBladeHoned = payload.weaponBladeHoned;
+    }
+    if (Number.isFinite(Number(payload.weaponEnhancementLevel))) {
+      heroProfile.weaponEnhancementLevel = Number(payload.weaponEnhancementLevel);
+    }
+    if (payload.worldFlags && typeof payload.worldFlags === 'object') {
+      Object.assign(worldSave.flags, payload.worldFlags);
+      syncClinicNpcLabelsIfNeeded();
+    }
+    if (Array.isArray(payload.openedContainerIds)) {
+      worldSave.openedContainerIds = [...payload.openedContainerIds];
+    }
+    if (Array.isArray(payload.unlockedDoorIds)) {
+      worldSave.unlockedDoorIds = [...payload.unlockedDoorIds];
+    }
+    if (Array.isArray(payload.spottedTargetIds)) {
+      worldSave.spottedTargetIds = [...payload.spottedTargetIds];
+    }
+    return true;
+  }
+
   return {
     player,
     worldSave,
     heroProfile,
     entitiesById,
+    scanNearbyTargets,
+    restoreFromSavePayload,
     getControlledEntityId: () => controlledEntityId,
     entityControlRouter,
     manualInputSource,

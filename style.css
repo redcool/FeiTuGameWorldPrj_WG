@@ -781,7 +781,7 @@ body,
   position: fixed;
   z-index: 28;
   width: 174px;
-  height: 146px;
+  height: 168px;
   pointer-events: none;
   user-select: none;
 }
@@ -853,6 +853,13 @@ body,
   bottom: 52px;
   border-color: #5ef0cc;
   color: #b5f8e7;
+}
+
+#btn-touch-scan {
+  right: 68px;
+  bottom: 118px;
+  border-color: #38bdf8;
+  color: #bae6fd;
 }
 
 .boss-panel {

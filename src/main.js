@@ -9,6 +9,7 @@ import {
   createInputManager,
 } from '../vendor/FTEngine/input/index.js';
 import { createWindowInputGuard } from './core/WindowInputGuard.js';
+import { createWastelandSystemsBridge } from './core/WastelandSystemsBridge.js';
 import { createWastelandCombatSimulation } from './sim/WastelandCombatSimulation.js';
 import { loadDeclarativeWorldConfigs } from './data/WorldConfigLoader.js';
 import { WastelandAudioController } from './audio/WastelandAudioController.js';
@@ -26,6 +27,50 @@ audioController.bindSimulationEvents(simulation);
 
 const sceneRenderer = new WastelandSceneRenderer(canvasElement, simulation);
 const hudController = new ApocalypseHudController(simulation, audioController, sceneRenderer);
+
+// v0.2.8.0（决策 #64 Round 1 Step C）：挂载 FTEngine v0.3.3.0 SaveSystem / LocalizationManager+SDF预热 / AnimationStateMachine
+const systemsBridge = createWastelandSystemsBridge({
+  simulation,
+  sdfTextRenderer: sceneRenderer.ftWorldPipelineBridge?.sdfTextRenderer || null,
+  eventBus: sceneRenderer.ftWorldPipelineBridge?.pipeline?.eventBus || null,
+  storageMode: 'auto',
+});
+
+function triggerWastelandBoxScan() {
+  const fx = sceneRenderer.ftWorldPipelineBridge?.effectsV0330;
+  const res = fx?.triggerBoxScan(simulation.player.position, 6.0);
+  if (!res?.triggered) {
+    if (res?.reason === 'cooldown') {
+      hudController.showNarrativeToast?.({
+        title: '废土探测扫描',
+        message: systemsBridge.i18n.t('hud.scan_cooldown', { sec: res.remainingSeconds }),
+        tone: 'info',
+      });
+    }
+    return res;
+  }
+  const scanReport = simulation.scanNearbyTargets(32);
+  hudController.showNarrativeToast?.({
+    title: '废土探测扫描 [X]',
+    message: systemsBridge.i18n.t('hud.scan_hit', {
+      crates: scanReport.crates.length,
+      enemies: scanReport.enemies.length,
+    }),
+    tone: 'rare',
+  });
+  return { ...res, scanReport };
+}
+
+simulation.on('doorStateChanged', ({ action }) => {
+  if (action === 'unlock_shortcut') {
+    systemsBridge.saveGameSlot('autosave', '打通 B04 暗门捷径').catch(() => null);
+  }
+});
+simulation.on('enemyDied', ({ enemy }) => {
+  if (enemy?.isBoss) {
+    systemsBridge.saveGameSlot('autosave', '击败白河断桥重型巡逻机').catch(() => null);
+  }
+});
 
 // 视口自适应监听（采用 expand 铺满模式 + 视野补偿，避免竖屏或 SteamDeck 1280x800 画面拉伸）
 createViewportListener({
@@ -123,6 +168,7 @@ bindTouchEdgeButton('btn-touch-attack-heavy', 'heavyAttackPressed');
 bindTouchEdgeButton('btn-touch-roll', 'rollPressed');
 bindTouchEdgeButton('btn-touch-lock', 'toggleLockPressed');
 bindTouchEdgeButton('btn-touch-optics', 'opticsTogglePressed');
+bindTouchEdgeButton('btn-touch-scan', 'boxScanPressed');
 
 const scavengePromptButton = document.getElementById('hud-scavenge-prompt');
 if (scavengePromptButton) {
@@ -168,6 +214,20 @@ window.addEventListener('keydown', (event) => {
 
   if (code === 'Escape' && simulation.getOpticsSnapshot().isActive) {
     simulation.toggleOpticsMode();
+    return;
+  }
+  if (code === 'F5') {
+    event.preventDefault();
+    systemsBridge.saveGameSlot('slot_0', '手动快速存档').then((res) => {
+      hudController.showNarrativeToast?.({ title: '存档系统', message: res.message, tone: 'safe' });
+    }).catch(() => null);
+    return;
+  }
+  if (code === 'F9') {
+    event.preventDefault();
+    systemsBridge.loadGameSlot('slot_0').then((res) => {
+      hudController.showNarrativeToast?.({ title: '存档系统', message: res.message, tone: 'safe' });
+    }).catch(() => null);
     return;
   }
 
@@ -288,7 +348,15 @@ function animationLoop(nowMilliseconds) {
     opticsForwardDir: sceneRenderer.getCameraForwardDirection(),
   };
 
-  simulation.step(deltaSeconds, frameInput);
+  if (edgePresses.boxScanPressed) {
+    triggerWastelandBoxScan();
+  }
+
+  // v0.2.8.0：HitstopController 仅缩放战斗/动画模拟时间，绝不冻结相机旋转、UI 响应与输入缓冲
+  const hitstopStep = sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.stepHitstop(deltaSeconds);
+  const simDeltaSeconds = hitstopStep ? hitstopStep.scaledDt : deltaSeconds;
+  simulation.step(simDeltaSeconds, frameInput);
+  systemsBridge.stepAnimationStateMachine(simDeltaSeconds, simulation.player);
   sceneRenderer.updateAndRender(deltaSeconds);
   hudController.update(deltaSeconds, sceneRenderer.getRenderMetrics());
 
@@ -296,7 +364,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.7.0',
+  version: '0.2.8.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -342,7 +410,7 @@ async function ensureDevEditorMounted(autoOpen = true) {
   if (!devEditorLoadingPromise) {
     devEditorLoadingPromise = (async () => {
       const configs = loadedDeclarativeConfigs || (await configsReadyPromise);
-      const devHostPath = './editor/FeiTuEditorHost.ft-editor.dev.js';
+      const devHostPath = ['.', 'editor', 'FeiTuEditorHost.ft-editor.dev.js'].join('/');
       const mod = await import(devHostPath);
       devEditorHandle = await mod.bootstrapFeiTuEditorDevHost({
         simulation,
@@ -360,6 +428,12 @@ async function ensureDevEditorMounted(autoOpen = true) {
 }
 
 if (isLocalDevHost) {
+  const animEditorBtn = document.getElementById('btn-open-anim-editor');
+  if (animEditorBtn) {
+    animEditorBtn.addEventListener('click', () => {
+      window.open(['.', 'tools', 'anim-blend-editor.html'].join('/'), '_blank', 'noopener');
+    });
+  }
   if (hasEditorUrlFlag) {
     ensureDevEditorMounted(true);
   } else {
@@ -384,8 +458,13 @@ window.__FEITU_DEBUG__ = {
   audioController,
   inputGuard,
   inputManager,
+  systemsBridge,
   floatingJoystick,
   logger,
+  saveGameSlot: (slotId, label) => systemsBridge.saveGameSlot(slotId, label),
+  loadGameSlot: (slotId) => systemsBridge.loadGameSlot(slotId),
+  listSaveSlots: () => systemsBridge.listSaveSlots(),
+  triggerBoxScan: () => triggerWastelandBoxScan(),
   getDeclarativeConfigs: () => loadedDeclarativeConfigs,
   isDevEditorMounted: () => Boolean(devEditorHandle?.isMounted?.()),
   getInputDevicePrompt: () => ({ ...latestDevicePromptState, diagnostics: inputManager.getDiagnostics() }),
@@ -393,7 +472,8 @@ window.__FEITU_DEBUG__ = {
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.7.0',
+      version: '0.2.8.0',
+      v0280Systems: systemsBridge.getDiagnostics(),
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,

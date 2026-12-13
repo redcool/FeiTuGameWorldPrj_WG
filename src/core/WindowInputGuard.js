@@ -50,6 +50,7 @@ export function createWindowInputGuard() {
     opticsTogglePressed: false,
     opticsZoomPressed: false,
     opticsSpotPressed: false,
+    boxScanPressed: false,
   };
 
   let isOrbitDragging = false;
@@ -70,6 +71,7 @@ export function createWindowInputGuard() {
       if (code === 'KeyV') edgePressQueue.opticsTogglePressed = true;
       if (code === 'KeyZ') edgePressQueue.opticsZoomPressed = true;
       if (code === 'KeyF') edgePressQueue.opticsSpotPressed = true;
+      if (code === 'KeyX') edgePressQueue.boxScanPressed = true;
     }
     heldKeyCodes.add(code);
   }
@@ -92,6 +94,7 @@ export function createWindowInputGuard() {
       opticsTogglePressed: edgePressQueue.opticsTogglePressed,
       opticsZoomPressed: edgePressQueue.opticsZoomPressed,
       opticsSpotPressed: edgePressQueue.opticsSpotPressed,
+      boxScanPressed: edgePressQueue.boxScanPressed,
     };
 
     edgePressQueue.rollPressed = false;
@@ -103,6 +106,7 @@ export function createWindowInputGuard() {
     edgePressQueue.opticsTogglePressed = false;
     edgePressQueue.opticsZoomPressed = false;
     edgePressQueue.opticsSpotPressed = false;
+    edgePressQueue.boxScanPressed = false;
     return snapshot;
   }
 
@@ -137,6 +141,7 @@ export function createWindowInputGuard() {
     edgePressQueue.opticsTogglePressed = false;
     edgePressQueue.opticsZoomPressed = false;
     edgePressQueue.opticsSpotPressed = false;
+    edgePressQueue.boxScanPressed = false;
     isOrbitDragging = false;
     totalFocusClearCount += 1;
     lastClearReason = String(reason || 'manual');

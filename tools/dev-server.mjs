@@ -70,6 +70,7 @@ const mimeTypes = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.glb': 'model/gltf-binary',
+  '.ktx2': 'application/octet-stream',
   '.bin': 'application/octet-stream',
   '.ogg': 'audio/ogg',
   '.mp3': 'audio/mpeg',
@@ -93,11 +94,11 @@ if (!disableCommercialAssets && fs.existsSync(staticAssetMountScript)) {
   });
 }
 
-// 挂载开发态 FTEditor 安全写回端点（仅 127.0.0.1/::1 回环 + 白名单路径 + 原子写盘）
+// 挂载开发态 FTEditor 安全写回端点（仅 127.0.0.1/::1 回环 + 白名单路径 + 原子写盘；从兄弟仓 FTCommonTools 解析以保 dist-web 0 KB 隔离）
 let handleEditorSaveEndpoint = null;
-const editorSaveEndpointScript = path.join(
+const editorSaveEndpointScript = path.resolve(
   projectRoot,
-  'vendor',
+  '..',
   'FTCommonTools',
   'static-dev-server',
   'EditorSaveEndpoint.js'

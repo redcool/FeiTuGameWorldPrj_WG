@@ -8,10 +8,12 @@
     "quality",
     "physics",
     "animation",
+    "audio",
     "ai",
     "world",
     "input",
     "ui",
+    "rendering/common",
     "rendering/pipeline",
     "rendering/sky",
     "rendering/box-render",
@@ -19,6 +21,10 @@
     "rendering/vfx",
     "rendering/meshlet",
     "rendering/post-process",
-    "rendering/device"
+    "rendering/device",
+    "rendering/terrain",
+    "rendering/water",
+    "rendering/foliage",
+    "rendering/interactive-field"
   ]
 }

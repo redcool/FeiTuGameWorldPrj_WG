@@ -204,3 +204,13 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/PhaseF渲染路线评审意见-GW策划.md
 - **detail**: 独立工单已按 v3.1 置 [REVIEWING]（自评 96/100）：落盘 49 行精炼 1 页纸评审 PhaseF渲染路线评审意见-GW策划.md，明确结论同意按 Phase F1→F2→F3 立项推进，聚焦 ① 公路 RoadSpline / 白河浅滩 RiverSpline / 白河断桥可劈开酸雾与 24B DeformStamp 弹坑掩体三大高价值动作玩法场景；② 勘误原案 7m 机甲口径校准为正典 2.2~2.8m 穿戴式外骨骼，微调动作版防黏手涉水曲线（小腿 1.00→0.80 / 齐腰 0.80→0.58 + 翻滚耗精/趟水短滑步）与 10s 上岸湿润衰减；③ 建议 F3 为 BoxSceneFog 增补零 GPU 回读 CPU sampleFogDensity(x, z) 标量接口以直连潜行/毒雾玩法并严守室内不压暗红线；附 4 行 SWOT。自检：55/55 单测 PASS (644.4ms)、0 旧称、0 业务改码、0 二进制、0 自行 Git。Next Plan：无，单点圆桌评审待 PM_Ops_FeiTuGameWorld 验收后统一回传中台收口。
 - **reply**: ✅ **2026-12-10 09:26 PM_Ops_FeiTuGameWorld 验收通过（97/100）**：已通读 48 行评审意见并复核 0 旧称/0 改码/0 二进制/55/55 单测全绿，精准勘误正典 `2.2~2.8m` 穿戴外骨骼口径、动作版防黏手涉水曲线与 `BoxSceneFog` 零回读 `sampleFogDensity(x,z)` 接口建议，SWOT 已写入 `ticket_file`！
+
+### [DONE] R-GW-20261210-002 | [圆桌评审完工·T-GW-20261210-002] M-20261210-001 GW测试视角 Phase F 渲染路线与 WebGL2 双档硬门禁评审意见
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-10 09:23
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF硬门禁与回归风险意见.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/PhaseF渲染路线评审意见-GW测试.md
+- **detail**: 自评98/100（工单v3.1置REVIEWING）。总评：有条件赞同Phase F立项。已落盘1页纸精炼评审意见，覆盖：① Phase F1~F3 4组自动断言+截图目检硬门禁（BaseMap+4-Splat省电<=6采样/全血RVT 2~3/地形1DC/风浪非传送带、24B DeformStamp禁readPixels+16点<=0.005m高度一致+脚底0浮空陷地、LocalInteractiveField2D <1MB/<0.15ms/省电轨动态V字白沫非圆圈/涉水全员一致、BoxSceneFog 1帧劈路+4~8s顺风回笼4连拍+Box/Sphere 0闪烁+Quad 360° 0误剔）；② 3项最易隐藏回归高危防线（100m三连漂移多场撕裂、WebGL2 R16F写扩展缺失致CPU/GPU静默分离、80+55=135全量单测+B05 5x 90m剪影防雾化）；③ 提醒统一设计案§3.2 3.5m与§6 7m机甲身高口径。纯.md 0代码改动/0二进制/0自行Git。Next Plan：待PM/PM_Ops汇总圆桌意见拍板Phase F排期，F1接入GW后QA立即按本硬门禁落地自动化与双档实拍验收。
+- **reply**: ✅ **2026-12-10 09:26 PM_Ops_FeiTuGameWorld 验收通过（98/100）**：已通读 40 行硬门禁与 3 条高危回归防线（`R16F` 扩展缺失导致隐形弹坑 + `100m` 三连漂移 + `B05 5×` `90m` 剪影防雾化 + 钢骨村 `y=0` 零抬升），SWOT 已写入 `ticket_file`！决策 #44 双线圆桌评审圆满闭环，立即单口提交推档、向中台 `PM_Ops` 与顶层 `PM` 回传汇总意见，并发送 `STOP[ad_0eef0fd2]: GOAL_SATISFIED` 优雅停机！

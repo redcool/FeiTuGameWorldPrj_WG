@@ -986,7 +986,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: Math.PI,
     requiresFlag: null,
     dialogueBeforeArrival: '林川，先进 B01 地窖拿应急补给箱，再去罗拓修械棚磨好砍刀。',
+    dialogueMidProgress: '刀磨利了就去东边 B05 帮王大爷上塔看看，今早北风带着焦味。',
     dialogueAfterArrival: '躲着活，能活多久？拿着若楠照片和耐辐射高熵合金存储片，去把你爹没走完的路走完。',
+    ambientBark: '北边短波又断了……',
   }),
   Object.freeze({
     npcId: 'npc_luo_smith',
@@ -998,7 +1000,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: Math.PI * 0.5,
     requiresFlag: null,
     dialogueBeforeArrival: '砍刀卷刃了就去车床修械台 [E] 磨一下，顺手查查 10kg 负重，待会儿去 B03 试试身手。',
-    dialogueAfterArrival: '外头机械疯了，路上省着体力翻滚绕背！',
+    dialogueMidProgress: '手感顺多了吧？门外靶桩随便劈几刀试手，攒够 30 块高熵合金我再帮你淬一遍刃。',
+    dialogueAfterArrival: '外头机械疯了，路上省着体力翻滚绕背！白河那头听见履带声就先找掩体。',
+    ambientBark: '碳化硅砂轮快见底了。',
   }),
   Object.freeze({
     npcId: 'npc_wang_guard',
@@ -1010,7 +1014,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -Math.PI * 0.4,
     requiresFlag: null,
     dialogueBeforeArrival: '小子，抓着西侧锈蚀铁梯 [E] 爬上哨塔！按 [V] 举望远镜朝东和东北扫一眼，我听着外头动静不对。',
-    dialogueAfterArrival: '放进栅栏口，叫陈姐先救娃！',
+    dialogueMidProgress: '塔底下那只瘸腿猎犬清干净了吧？快上二层架好望远镜，东废墟好像有人影。',
+    dialogueAfterArrival: '放进栅栏口，叫陈姐先救娃！你出村后往东沿旧公路走，小心废车阵里的伏兵。',
+    ambientBark: '铁网南段明早还得补两道铁丝。',
   }),
   Object.freeze({
     npcId: 'npc_chen_doc',
@@ -1024,7 +1030,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: 0.35,
     requiresFlag: null,
     dialogueBeforeArrival: '止血包放快捷槽里，出事了别硬扛。',
-    dialogueAfterArrival: '开门！这娃脱水又烧得厉害，快递给我！',
+    dialogueMidProgress: '诊所后室还有几盒抗辐射药，顺手把东边暗门插销拔了，回头跑路省一半腿脚。',
+    dialogueAfterArrival: '娃烧退了些，灰瞳倒是少见……你放心走，村里大伙儿会帮张远他们撑着。',
+    ambientBark: '纱布煮完得趁太阳晒透。',
   }),
   // 决策 #38 反馈 #5（GD-GW-STORY-001 & WorldWriter 正典规范）：东村口完整 3 名可见流民 + 怀抱灰瞳婴儿石头（严格仅在 FLAG_ZHANGYUAN_ARRIVED=true 后显现）
   Object.freeze({
@@ -1039,7 +1047,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -Math.PI * 0.5,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
-    dialogueAfterArrival: '水……有水吗？孩子快扛不住了。北边天启生产线醒了，三百台杀人机械爬出地底，二十多个村子全没了。',
+    dialogueMidProgress: '孩子撑不住了，求你们先救救石头！',
+    dialogueAfterArrival: '水……有水吗？孩子快扛不住了。北边天启生产线醒了，白河断桥那头架着一台四足重型巡逻机，别硬顶正面枪口！',
+    ambientBark: '北边二十多个村子……全没了。',
   }),
   Object.freeze({
     npcId: 'npc_thin_man',
@@ -1055,7 +1065,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -Math.PI * 0.55,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
-    dialogueAfterArrival: '别问了，先给娃口水……我们逃了四天三夜。',
+    dialogueMidProgress: '别问了，先给娃口水……我们逃了四天三夜。',
+    dialogueAfterArrival: '包裹里只剩几卷旧铜线和半壶水，你们村这铁围墙真救了命。',
+    ambientBark: '终于能喘口气了……',
   }),
   Object.freeze({
     npcId: 'npc_traveler_woman',
@@ -1071,7 +1083,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -Math.PI * 0.45,
     requiresFlag: 'FLAG_ZHANGYUAN_ARRIVED',
     dialogueBeforeArrival: '',
-    dialogueAfterArrival: '求求你们……娃烧得发烫，从昨天起就不哭了。',
+    dialogueMidProgress: '求求你们……娃烧得发烫，从昨天起就不哭了。',
+    dialogueAfterArrival: '娃睡稳了，灰眼珠盯着顶灯转呢。你们村都是好人。',
+    ambientBark: '别怕，安全了……',
   }),
   // v0.2.4.0（决策 #39 · GD-GW-SB-H3-001 §3.2）：扩充 6 位正典原住民生态村民（常驻 10 位，张远抵达后全村可见 13 位，严守 0 挡门/0 挡护送道）
   Object.freeze({
@@ -1088,7 +1102,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: 0.9,
     requiresFlag: null,
     dialogueBeforeArrival: '麦饼刚出炉，北风硬，出村前记得揣两块！',
-    dialogueAfterArrival: '外头来客人了？炉子里还留着热糊糊，我这就送去诊所。',
+    dialogueMidProgress: '听见 B03 那边叮当响了，没擦伤吧？炉边热饼管够。',
+    dialogueAfterArrival: '刚给诊所端了碗热糊糊，那娃小手抓着陈姐衣角不松呢。',
+    ambientBark: '糊香飘出来了，趁热吃。',
   }),
   Object.freeze({
     npcId: 'npc_wang_lei',
@@ -1103,7 +1119,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -1.1,
     requiresFlag: null,
     dialogueBeforeArrival: '罗叔教的碳化硅打磨法真管用，刀刃利了不少。',
+    dialogueMidProgress: '刚才看你在靶桩挥刀带风，这半熔砍刀真顺手！',
     dialogueAfterArrival: '听王大爷说东门外有异动，我把多余的铁片先焊死！',
+    ambientBark: '这焊缝敲着还挺实诚。',
   }),
   Object.freeze({
     npcId: 'npc_chen_xiaoman',
@@ -1120,7 +1138,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -2.4,
     requiresFlag: null,
     dialogueBeforeArrival: '这批苦艾晒干了，刘婶说防辐射药剂还差两味。',
+    dialogueMidProgress: '诊所里头蟑螂清掉了？可算能安心进后室取药罐了。',
     dialogueAfterArrival: '陈姐正给娃喂温盐水，我把备用的干净纱布拿进去！',
+    ambientBark: '苦艾受潮就废了。',
   }),
   Object.freeze({
     npcId: 'npc_feng_hunter',
@@ -1141,7 +1161,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: 0,
     requiresFlag: null,
     dialogueBeforeArrival: '东坡草动得不对劲，昨晚听见外头有铁爪刮地。',
+    dialogueMidProgress: '西郊废铁沟那头也有猎犬游荡，想练闪避可以先去那儿顺手捞点零件。',
     dialogueAfterArrival: '北边真出大事了……东墙铁丝网我刚巡完，结实着呢。',
+    ambientBark: '风向转硬，机器鼻子灵得很。',
   }),
   Object.freeze({
     npcId: 'npc_ji_mo',
@@ -1157,7 +1179,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: 0.7,
     requiresFlag: null,
     dialogueBeforeArrival: '四十六口人的口粮账都在脑子里，少一斤都过不了冬。',
+    dialogueMidProgress: 'B01 墙上那张村外草图我刚补完，青岩西口那台铁疙瘩可不好惹。',
     dialogueAfterArrival: '多添三口人加一个娃，明早得把地窖底那袋干薯翻出来。',
+    ambientBark: '高熵合金存量：勉强够半月。',
   }),
   Object.freeze({
     npcId: 'npc_su_he',
@@ -1173,7 +1197,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     rotationY: -0.9,
     requiresFlag: null,
     dialogueBeforeArrival: '风向偏北了……林川，今天轮到你上 B05 值守？',
+    dialogueMidProgress: '试试按 [X] 扫一圈村子，旧扫描仪在废墟里找暗箱挺管用。',
     dialogueAfterArrival: '村长把旧存储片交给你了？那玩意儿耐辐射，贴身收好。',
+    ambientBark: '沙尘浓度在涨，快起黄昏风了。',
   }),
 ]);
 
@@ -1395,6 +1421,23 @@ export const EXTERIOR_WORLD_POIS = Object.freeze({
   '-1,0': Object.freeze({
     chunkKey: '-1,0',
     l1Pylons: Object.freeze([{ x: 64, z: 42, height: 16.5, tiltZ: -0.24 }]),
-    l3ExplosiveBarrels: Object.freeze([{ barrelId: 'barrel_m1_0_a', localX: 74, localZ: 52 }]),
+    l3ExplosiveBarrels: Object.freeze([
+      { barrelId: 'barrel_m1_0_a', localX: 74, localZ: 52 },
+      { barrelId: 'barrel_m1_0_b', localX: 54, localZ: 46 },
+    ]),
   }),
 });
+
+// GD-GW-POLISH-063 §1.3：B02 门外战备试刀靶桩（安全区零损耗测试刀光/顿帧/3D SDF 飘字）与隐蔽暗箱锚点
+export const STEELBONE_PRACTICE_DUMMY_ANCHOR = Object.freeze({
+  id: 'P_B02_DUMMY_POST',
+  displayName: 'B02 战备试刀靶桩',
+  localPosition: Object.freeze({ x: 34.2, y: 0, z: 56.2 }),
+  radiusMeters: 0.55,
+});
+
+export const STEELBONE_BONUS_SCAN_STASHES = Object.freeze([
+  Object.freeze({ id: 'P_PLAZA_BULLETIN', displayName: '钢骨村布告栏', localPosition: Object.freeze({ x: 48.2, y: 0, z: 58.0 }) }),
+  Object.freeze({ id: 'L_NORTH_GRAVE_OFFERING', displayName: '林烈碑东侧铁盒', localPosition: Object.freeze({ x: 54.8, y: 0, z: 86.4 }) }),
+  Object.freeze({ id: 'L_SOUTH_SANDBAG_STASH', displayName: '南防线沙袋暗藏备件箱', localPosition: Object.freeze({ x: 50.6, y: 0, z: 14.2 }) }),
+]);

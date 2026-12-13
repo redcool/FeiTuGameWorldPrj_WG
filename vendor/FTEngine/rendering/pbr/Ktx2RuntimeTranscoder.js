@@ -9,6 +9,14 @@
 //   3. 零外网 CDN：支持注入本地 MIT/Apache-2.0 WASM 解码器或本地 Web Worker（Transferable ArrayBuffer 零拷贝）。
 
 import { decodeNormalXyUnorm8, reconstructNormalFromXy } from './FtPbrShaderCore.js';
+import {
+  GPU_TEXTURE_FORMATS,
+  probeGpuTextureFormatCapabilities,
+  resolveOptimalTextureFormat,
+} from '../common/GpuTextureAndBufferTools.js';
+import { unpackKtx2LevelPayload } from './Ktx2ZlibInflateUnit.js';
+
+export { GPU_TEXTURE_FORMATS };
 
 export const KTX2_MAGIC_BYTES = Object.freeze([
   0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -27,21 +35,6 @@ export const KTX2_VK_FORMATS = Object.freeze({
   VK_FORMAT_ASTC_6x6_SRGB_BLOCK: 166,
   VK_FORMAT_ASTC_8x8_UNORM_BLOCK: 171,
   VK_FORMAT_ASTC_8x8_SRGB_BLOCK: 172,
-});
-
-export const GPU_TEXTURE_FORMATS = Object.freeze({
-  BC7_RGBA: 'bc7-rgba',
-  BC7_SRGB: 'bc7-srgb',
-  BC5_RG: 'bc5-rg',
-  ASTC_4X4_RGBA: 'astc-4x4-rgba',
-  ASTC_4X4_SRGB: 'astc-4x4-srgb',
-  ASTC_6X6_RGBA: 'astc-6x6-rgba',
-  ASTC_6X6_SRGB: 'astc-6x6-srgb',
-  ASTC_8X8_RGBA: 'astc-8x8-rgba',
-  ASTC_8X8_SRGB: 'astc-8x8-srgb',
-  ETC2_RGBA: 'etc2-rgba',
-  RGBA8_UNORM: 'rgba8-unorm',
-  RGBA8_SRGB: 'rgba8-srgb',
 });
 
 export const FORMAT_BITS_PER_PIXEL = Object.freeze({
@@ -286,93 +279,25 @@ export function parseKtx2HeaderAndMetadata(bufferOrView) {
 }
 
 /**
- * 自动探测当前 GPU / WebGL2 / WebGPU 的硬件压缩纹理能力（支持注入模拟对象用于三轨确定性单测）。
+ * 自动探测当前 GPU / WebGL2 / WebGPU 的硬件压缩纹理能力（统一委托至 GpuTextureAndBufferTools 单源真源）。
  */
 export function detectCompressedTextureSupport(glOrAdapterOrMock = null) {
-  if (glOrAdapterOrMock && typeof glOrAdapterOrMock === 'object' && 'bc7' in glOrAdapterOrMock) {
-    return {
-      bc7: Boolean(glOrAdapterOrMock.bc7),
-      bc5: Boolean(glOrAdapterOrMock.bc5 ?? glOrAdapterOrMock.bc7),
-      astc: Boolean(glOrAdapterOrMock.astc),
-      etc2: Boolean(glOrAdapterOrMock.etc2),
-      source: glOrAdapterOrMock.source || 'injected',
-    };
-  }
-
-  // WebGPU GPUAdapter / GPUDevice features 探测
-  if (glOrAdapterOrMock && glOrAdapterOrMock.features && typeof glOrAdapterOrMock.features.has === 'function') {
-    const f = glOrAdapterOrMock.features;
-    const hasBc = f.has('texture-compression-bc');
-    return {
-      bc7: hasBc,
-      bc5: hasBc,
-      astc: f.has('texture-compression-astc'),
-      etc2: f.has('texture-compression-etc2'),
-      source: 'webgpu',
-    };
-  }
-
-  // WebGL2RenderingContext 探测
-  if (glOrAdapterOrMock && typeof glOrAdapterOrMock.getExtension === 'function') {
-    const hasBptc = Boolean(glOrAdapterOrMock.getExtension('EXT_texture_compression_bptc'));
-    const hasRgtc = Boolean(glOrAdapterOrMock.getExtension('EXT_texture_compression_rgtc'));
-    const hasAstc = Boolean(glOrAdapterOrMock.getExtension('WEBGL_compressed_texture_astc'));
-    const hasEtc = Boolean(glOrAdapterOrMock.getExtension('WEBGL_compressed_texture_etc'));
-    return {
-      bc7: hasBptc,
-      bc5: hasRgtc || hasBptc,
-      astc: hasAstc,
-      etc2: hasEtc,
-      source: 'webgl2',
-    };
-  }
-
-  return { bc7: false, bc5: false, astc: false, etc2: false, source: 'fallback-none' };
+  const caps = probeGpuTextureFormatCapabilities(glOrAdapterOrMock);
+  return {
+    bc7: caps.bc7,
+    bc5: caps.bc5,
+    astc: caps.astc,
+    etc2: caps.etc2,
+    source: caps.source,
+  };
 }
 
 /**
  * 按平台硬件能力与纹理通道语义（Albedo sRGB / Normal XY Linear / Dual-Normal RG+BA / ORM Linear）选择最优目标显存格式。
- * 强制红线：dual_normal_rg_ba_linear 严禁选 BC5（丢 BA 通道）或 ASTC 8x8（块伪影），仅允许 BC7 / ASTC 4x4 / RGBA8。
+ * 统一委托至 GpuTextureAndBufferTools.resolveOptimalTextureFormat 单源真源。
  */
 export function selectTranscodeTargetFormat(capabilities, options = {}) {
-  const caps = detectCompressedTextureSupport(capabilities);
-  const channelLayout = String(options.channelLayout || 'rgba_srgb').toLowerCase();
-  const isNormalXy = channelLayout === 'normal_xy_linear';
-  const isDualNormal = channelLayout === 'dual_normal_rg_ba_linear';
-  const isSrgb = options.colorSpace === 'srgb' || (!isNormalXy && !isDualNormal && channelLayout === 'rgba_srgb');
-  const preferredAstcBlock = String(options.preferredAstcBlock || options.astcBlockSize || '4x4').toLowerCase();
-
-  if (options.forceFallbackRgba8) {
-    return isSrgb ? GPU_TEXTURE_FORMATS.RGBA8_SRGB : GPU_TEXTURE_FORMATS.RGBA8_UNORM;
-  }
-
-  // 轨 1：PC / SteamDeck / Linux 优先 BC7（仅 2 通道法线允许 BC5；RG+BA 双法线强锁 BC7）
-  if (isNormalXy && !isDualNormal && caps.bc5) {
-    return GPU_TEXTURE_FORMATS.BC5_RG;
-  }
-  if (caps.bc7) {
-    return isSrgb ? GPU_TEXTURE_FORMATS.BC7_SRGB : GPU_TEXTURE_FORMATS.BC7_RGBA;
-  }
-
-  // 轨 2：iOS / Android / Apple Silicon 优先 ASTC（按块规格 6x6 主力 / 8x8 移动默认 / 4x4 英雄双法线；双法线强禁 8x8）
-  if (caps.astc) {
-    if (isDualNormal) {
-      return GPU_TEXTURE_FORMATS.ASTC_4X4_RGBA;
-    }
-    if (preferredAstcBlock === '6x6') {
-      return isSrgb ? GPU_TEXTURE_FORMATS.ASTC_6X6_SRGB : GPU_TEXTURE_FORMATS.ASTC_6X6_RGBA;
-    }
-    if (preferredAstcBlock === '8x8') {
-      return isSrgb ? GPU_TEXTURE_FORMATS.ASTC_8X8_SRGB : GPU_TEXTURE_FORMATS.ASTC_8X8_RGBA;
-    }
-    return isSrgb ? GPU_TEXTURE_FORMATS.ASTC_4X4_SRGB : GPU_TEXTURE_FORMATS.ASTC_4X4_RGBA;
-  }
-  if (caps.etc2 && !isDualNormal) {
-    return GPU_TEXTURE_FORMATS.ETC2_RGBA;
-  }
-
-  // 轨 3：无硬件压缩扩展环境自动安全兜底至 RGBA8（无损零黑屏）
-  return isSrgb ? GPU_TEXTURE_FORMATS.RGBA8_SRGB : GPU_TEXTURE_FORMATS.RGBA8_UNORM;
+  return resolveOptimalTextureFormat(capabilities, options);
 }
 
 /**
@@ -557,72 +482,58 @@ export function createKtx2RuntimeTranscoder(options = {}) {
     const isCompressedTarget = (FORMAT_BITS_PER_PIXEL[targetFormat] ?? 32) < 32;
     const minLevel = Math.max(0, Math.min(parsed.levelCount - 1, Math.floor(transcodeOptions.minMipLevel ?? 0)));
     const maxLevel = Math.max(minLevel, Math.min(parsed.levelCount - 1, Math.floor(transcodeOptions.maxMipLevel ?? parsed.levelCount - 1)));
+    const srcBytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
 
-    const srcBytes =
-      arrayBuffer instanceof Uint8Array
-        ? arrayBuffer
-        : new Uint8Array(arrayBuffer);
+    // R1-DEF-01：sc=1/2 且 vkFormat=0 无 WASM/Worker 时严禁假标 isBlockCompressed=true
+    const hasExt = Boolean((workerBridge && transcodeOptions.useWorker !== false) || wasmTranscoder);
+    const needWasm = !hasExt && parsed.vkFormat === 0 && (parsed.supercompressionScheme === 1 || parsed.supercompressionScheme === 2);
+    const effectiveCompressed = isCompressedTarget && !needWasm;
 
     const decodedLevels = [];
     const transferables = [];
     let totalGpuBytes = 0;
     let usedWorker = false;
-    let usedFallbackRgba8 = !isCompressedTarget;
+    let usedFallbackRgba8 = !effectiveCompressed;
+    let unpackedSupercompression = false;
 
     for (let lv = minLevel; lv <= maxLevel; lv += 1) {
       const info = parsed.levels[lv];
-      const rawSlice =
-        info.byteOffset + info.byteLength <= srcBytes.byteLength
-          ? srcBytes.subarray(info.byteOffset, info.byteOffset + info.byteLength)
-          : new Uint8Array(0);
+      const rawSlice = info.byteOffset + info.byteLength <= srcBytes.byteLength
+        ? srcBytes.subarray(info.byteOffset, info.byteOffset + info.byteLength) : new Uint8Array(0);
+      const expectedRgba8 = info.width * info.height * 4 * parsed.layerCount;
+      let unpacked = { ok: false, decompressed: false, bytes: rawSlice };
+      try {
+        unpacked = unpackKtx2LevelPayload(rawSlice, parsed, info.uncompressedByteLength || expectedRgba8);
+        if (unpacked.decompressed) unpackedSupercompression = true;
+      } catch {}
+      const payloadBytes = unpacked.ok ? unpacked.bytes : rawSlice;
 
       let outData;
       if (workerBridge && transcodeOptions.useWorker !== false) {
-        const wRes = await workerBridge({
-          level: lv,
-          width: info.width,
-          height: info.height,
-          targetFormat,
-          channelLayout: parsed.ftChannelLayout,
-          payload: rawSlice.slice(),
-        });
+        const wRes = await workerBridge({ level: lv, width: info.width, height: info.height, targetFormat, channelLayout: parsed.ftChannelLayout, payload: rawSlice.slice() });
         outData = wRes instanceof Uint8Array ? wRes : new Uint8Array(wRes.buffer || wRes);
         usedWorker = true;
       } else if (wasmTranscoder && isCompressedTarget) {
-        const wRes = await wasmTranscoder(rawSlice, {
-          level: lv,
-          width: info.width,
-          height: info.height,
-          targetFormat,
-          channelLayout: parsed.ftChannelLayout,
-        });
+        const wRes = await wasmTranscoder(rawSlice, { level: lv, width: info.width, height: info.height, targetFormat, channelLayout: parsed.ftChannelLayout });
         outData = wRes instanceof Uint8Array ? wRes : new Uint8Array(wRes.buffer || wRes);
-      } else if (isCompressedTarget) {
-        // 确定性块对齐压缩负载（支持 4x4/6x6/8x8 与多层 layerCount，精确核对块大小与显存占用）
+      } else if (effectiveCompressed) {
         const expectedBytes = estimateTextureVramBytes(info.width, info.height, targetFormat, 1, parsed.layerCount);
         outData = new Uint8Array(expectedBytes);
-        const copyLen = Math.min(expectedBytes, rawSlice.byteLength);
-        if (copyLen > 0) outData.set(rawSlice.subarray(0, copyLen), 0);
+        const copyLen = Math.min(expectedBytes, payloadBytes.byteLength);
+        if (copyLen > 0) outData.set(payloadBytes.subarray(0, copyLen), 0);
       } else {
-        // 纯 JS RGBA8 无损兜底：保证老旧设备或无 ASTC 扩展环境 100% 不黑屏
         usedFallbackRgba8 = true;
-        const expectedBytes = info.width * info.height * 4 * parsed.layerCount;
-        outData = new Uint8Array(expectedBytes);
-        if (rawSlice.byteLength >= expectedBytes) {
-          outData.set(rawSlice.subarray(0, expectedBytes));
+        outData = new Uint8Array(expectedRgba8);
+        if (unpacked.ok && payloadBytes.byteLength >= expectedRgba8) {
+          outData.set(payloadBytes.subarray(0, expectedRgba8));
         } else {
-          // 若源负载为压缩态且无 WASM，填充确定性中性基底色/法线中性 (128,128,255,255) 防止黑屏
-          for (let i = 0; i < expectedBytes; i += 4) {
+          for (let i = 0; i < expectedRgba8; i += 4) {
             if (parsed.ftChannelLayout === 'normal_xy_linear' || parsed.ftChannelLayout === 'dual_normal_rg_ba_linear') {
-              outData[i + 0] = 128;
-              outData[i + 1] = 128;
+              outData[i] = 128; outData[i + 1] = 128;
               outData[i + 2] = parsed.ftChannelLayout === 'dual_normal_rg_ba_linear' ? 128 : 255;
               outData[i + 3] = parsed.ftChannelLayout === 'dual_normal_rg_ba_linear' ? 128 : 255;
             } else {
-              outData[i + 0] = 180;
-              outData[i + 1] = 176;
-              outData[i + 2] = 168;
-              outData[i + 3] = 255;
+              outData[i] = 180; outData[i + 1] = 176; outData[i + 2] = 168; outData[i + 3] = 255;
             }
           }
         }
@@ -659,8 +570,9 @@ export function createKtx2RuntimeTranscoder(options = {}) {
       astcBlockSize: parsed.astcBlockSize,
       levelCount: parsed.levelCount,
       decodedLevelRange: [minLevel, maxLevel],
-      targetFormat,
-      isBlockCompressed: isCompressedTarget,
+      targetFormat: effectiveCompressed ? targetFormat : GPU_TEXTURE_FORMATS.RGBA8_UNORM,
+      isBlockCompressed: effectiveCompressed,
+      unpackedSupercompression,
       channelLayout: parsed.ftChannelLayout,
       colorSpace: parsed.ftColorSpace,
       profile: parsed.ftProfile,
