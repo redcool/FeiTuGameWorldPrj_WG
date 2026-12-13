@@ -1,29 +1,30 @@
 # 只读滑动记忆视图（`_ACTIVE_MEMORY_VIEW.md` · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **视图基准日**：`2026-12-13` · **记忆公式（v2.1）**：`[0] [PINNED] 零衰变` + `[1] T-0~T-2 详版日摘要` + `[2] T-3~T-7 折叠要点` + `[3] 周摘要` + `[4] 月摘要`
+> **视图基准日**：`2026-12-14` · **记忆公式（v2.1）**：`[0] [PINNED] 零衰变` + `[1] T-0~T-2 详版日摘要` + `[2] T-3~T-7 折叠要点` + `[3] 周摘要` + `[4] 月摘要`
 > **⚠️ 防套娃红线**：本文件为随时可 0 Token 重算的**只读派生视图**，已严格排除出 `archive-daily-memory.mjs` 与 `memory-archive.js` 采集范围，绝不二次入档！所有路径均相对于本大脑的 `MemoryArchive/`。
 
 ## [0] `[PINNED]` 永不遗忘白名单（衰变系数 = 0）
+- [PINNED] `PM_Ops_FeiTuGameWorld` · 废土中的正义·执行PM · ✅ 已收口待命（`v0.2.8.1`） · 决策 #64 Round 2 圆满收官单口发布 `v0.2.8.1`（`Dev 001` 90分 / `QA 002` 90分），已向中台回报 `0 P0 / 0 P1 / 0 P2` 彻底收敛 · `inbox-PM_Ops_Fei…（`2026/12/W2/agents/_Shared/_Shared_board_2026-12-14.md`）
+- [PINNED] **`v0.2.6.0`（2026-12-12 工单 `T-GW-20261212-005` 决策 #57 Phase J-1：`sync-ft-engine v2` 升级接入 `FTEngine v0.1.9.1` + 31 旧路径清零 + Phase I/3D SDF + Stage R3B AI + `__ftProfiler` v2 `[REVIE…（`2026/12/W2/agents/研发/研发_2026-12-14.md`）
+- [PINNED] **2026-12-08 23:54（驱动 `ad_e39ad173` 决策 #33 自玩清零收官与 `v0.2.1.1` 单口发布）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-09 00:52（驱动 `ad_59f7c3fa` 决策 #34 `v0.2.2.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-09 14:11（驱动 `ad_1455ce0e` 决策 #38 `v0.2.3.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-09 14:58（驱动 `ad_0e000de9` 决策 #39 `v0.2.4.0` 首轮清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-11 23:59 · `ad_8cfe663b` 决策 #54 圆桌评审 `M-20261211-001`（`DESIGN-ENG-ARCH-2.0 v1.1`）双席并发验收闭环与单口归档推送**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-12 23:41 · `ad_4b253e74` 决策 #57 Phase J-1 终验闭环：`T-GW-20261212-006`（`QA_FeiTuGameWorld` `90分` 首轮清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.6.0` 并发送 `GOAL_SATISFIED`**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-13 11:31 · `ad_56714a05` 决策 #59 终验闭环：`T-GW-20261213-003`（`QA_FeiTuGameWorld` `90分` R2 全绿清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.6.1`（周一试玩精品版）并发送 `GOAL_SATISFIED`**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-13 13:07 · `ad_fee9224c` 决策 #60 Wave 2 终验闭环：`T-GW-20261213-005`（`QA_FeiTuGameWorld` `90分` 首轮 6/6 硬门禁全绿清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.7.0` 并发送 `GOAL_SATISFIED`**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-13 21:05 · `ad_a1cd7032` 决策 #63 Stage 1（纯文档零改码）双席并发验收闭环：`Designer 006 (89分)` ∥ `Art 007 (90分)` → 单口推档并发送 `GOAL_SATISFIED`**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-13 21:57 · `ad_edb3280a` 决策 #64 夜班全员会诊 Round 1（`M-20261213-AUDIT-R1` · 纯 `.md` 零改码）验收闭环：`Dev 008 (92分 实测突破档)` → 单口推档并发送 `GOAL_SATISFIED`**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-13 23:42 · `ad_fe67b69b` 决策 #64 Round 1 Step C 终验闭环：`T-GW-20261213-012`（`QA_FeiTuGameWorld` R2 `90分` 清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.8.0` 并回传 8 条 Round 2 引擎反馈**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] **2026-12-14 00:25 · `ad_588a8d78` 决策 #64 Round 2 Step C 终验闭环：`T-GW-20261214-002`（`QA_FeiTuGameWorld` `90分` 原生签发 `0 P0 / 0 P1 / 0 P2` ✅）→ 单口发布 `FeiTuGameWorld v0.2.8.1` 并回报 Round…（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
+- [PINNED] `00:25:52` [FeiTuGameWorld·停机] 驱动 ad_588a8d78 结束 GOAL_SATISFIED：决策#64夜班Round 2 Step C彻底收敛圆满收官！FeiTuGameWorld v0.2.8.1 (commit f25c1ce) 已由PM_Ops_FeiTuGameWorld单口推送至origin/main。Dev(…（`2026/12/W2/flow_logs/流程日志-2026-12-14.md`）
 - [PINNED] **`v0.2.6.0`（2026-12-12 工单 `T-GW-20261212-005` 决策 #57 Phase J-1：`sync-ft-engine v2` 升级接入 `FTEngine v0.1.9.1` + 31 旧路径清零 + Phase I/3D SDF + Stage R3B AI + `__ftProfiler` v2 `[REVIE…（`2026/12/W2/agents/研发/研发_2026-12-13.md`）
 - [PINNED] **2026-12-08 23:54（驱动 `ad_e39ad173` 决策 #33 自玩清零收官与 `v0.2.1.1` 单口发布）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
 - [PINNED] **2026-12-09 00:52（驱动 `ad_59f7c3fa` 决策 #34 `v0.2.2.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
-- [PINNED] **2026-12-09 14:11（驱动 `ad_1455ce0e` 决策 #38 `v0.2.3.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
-- [PINNED] **2026-12-09 14:58（驱动 `ad_0e000de9` 决策 #39 `v0.2.4.0` 首轮清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
-- [PINNED] **2026-12-11 23:59 · `ad_8cfe663b` 决策 #54 圆桌评审 `M-20261211-001`（`DESIGN-ENG-ARCH-2.0 v1.1`）双席并发验收闭环与单口归档推送**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
-- [PINNED] **2026-12-12 23:41 · `ad_4b253e74` 决策 #57 Phase J-1 终验闭环：`T-GW-20261212-006`（`QA_FeiTuGameWorld` `90分` 首轮清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.6.0` 并发送 `GOAL_SATISFIED`**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
-- [PINNED] **标题**: 决策 #63 正式见玩家级打磨蓝图（策划线）：《GW 钢骨村与村外荒野·正式见玩家级体验升级与 FTEngine 实战探雷策划案》（`2026/12/W2/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级打磨与引擎实战探雷策划案.md`）
-- [PINNED] `11:32:26` [FeiTuGameWorld·停机] 驱动 ad_56714a05 结束 GOAL_SATISFIED：决策#59 周一试玩前深度自玩打磨全绿闭环，FeiTuGameWorld v0.2.6.1 (周一试玩精品版) 已单口推送至 origin/main (commit 16fecbb)：(1) QA纯玩家20帧找茬(T-GW-202…（`2026/12/W2/flow_logs/流程日志-2026-12-13.md`）
-- [PINNED] `13:07:53` [FeiTuGameWorld·停机] 驱动 ad_fee9224c 结束 GOAL_SATISFIED：决策#60 Wave 2圆满收官：FeiTuGameWorld v0.2.7.0 (commit c871bc0) 已由PM_Ops_FeiTuGameWorld单口推送至origin/main。Dev(T-GW-20261213…（`2026/12/W2/flow_logs/流程日志-2026-12-13.md`）
-- [PINNED] `21:04:23` [FeiTuGameWorld·停机] 驱动 ad_a1cd7032 结束 GOAL_SATISFIED：决策#63 Stage 1(纯文档零改码)圆满收官：Designer(T-GW-20261213-006, 89/100) ∥ Art(T-GW-20261213-007, 90/100)双蓝图已由PM_Ops_FeiTuGame…（`2026/12/W2/flow_logs/流程日志-2026-12-13.md`）
-- [PINNED] `21:56:38` [FeiTuGameWorld·停机] 驱动 ad_edb3280a 结束 GOAL_SATISFIED：决策#64夜班会诊Round 1 Step A(M-20261213-AUDIT-R1 · 纯.md零改码)圆满收官：Dev_FeiTuGameWorld(T-GW-20261213-008, PM终评92/100实测突破档)已交…（`2026/12/W2/flow_logs/流程日志-2026-12-13.md`）
-- [PINNED] `23:42:09` [FeiTuGameWorld·停机] 驱动 ad_fe67b69b 结束 GOAL_SATISFIED：决策#64夜班Round 1 Step C圆满收官：FeiTuGameWorld v0.2.8.0 (commit 145a210) 已由PM_Ops_FeiTuGameWorld单口推送至origin/main！本轮4单高分闭环…（`2026/12/W2/flow_logs/流程日志-2026-12-13.md`）
-- [PINNED] **2026-12-08 23:54（驱动 `ad_e39ad173` 决策 #33 自玩清零收官与 `v0.2.1.1` 单口发布）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-12.md`）
-- [PINNED] **2026-12-09 00:52（驱动 `ad_59f7c3fa` 决策 #34 `v0.2.2.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-12.md`）
-- [PINNED] **2026-12-09 14:11（驱动 `ad_1455ce0e` 决策 #38 `v0.2.3.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-12.md`）
-- [PINNED] **2026-12-09 14:58（驱动 `ad_0e000de9` 决策 #39 `v0.2.4.0` 首轮清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-12.md`）
-- [PINNED] **2026-12-11 23:59 · `ad_8cfe663b` 决策 #54 圆桌评审 `M-20261211-001`（`DESIGN-ENG-ARCH-2.0 v1.1`）双席并发验收闭环与单口归档推送**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-12.md`）
 
 ### 未清零技术债（W · 零衰减跟踪）
+- **W（不足）**：本轮定位为 Round 2 去垫片原生极速签发，集中复测了 4 个受 Round 1/2 垫片影响的同位核心场景与双模式 4 轮冒烟，未在无头环境下重复拍全 `v0.2.8.0` 已全绿的其他 6 处常规探索镜头；另外 `smoke-shared.json` 顶层 `drawCalls` 仍读 `renderer.info.render.calls=1`…（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_Round2原生极速复测签发.md`）
 - **W（诚实短板与边界）**：① `E-07 ~ E-11`（`TrailRenderer` / `HitstopAndTimeScale` / `AnimationStateMachine` / `SaveSystem` / `AssetManager` / `I18nManager`）对应的 `FTEngine v0.2.6.0~v0.3.1.0` 尚在冲刺封版，待其落仓…（`2026/12/W2/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级打磨与引擎实战探雷策划案.md`）
 - **W（不足）**：待验收填写（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策59_v0.2.6.1_周一试玩前打磨清零PMD01至07.md`）
 - **W（诚实短板）**：`W1` 严守本轮纯 `.md` 零改码红线，未在真实浏览器 WebGL2 渲染管线中执行 `v0.3.1.0` 的 Shader 编译/着色器指令数/GPU 帧耗实测，仅基于源码与 GLSL 字符串静态核对；`W2` 严格守本仓边界，未交叉实测兄弟项目 `Battle` 对 `v0.3.1.0` 的特有接入点。（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策64_夜班引擎会诊R1意见_M-20261213-AUDIT-R1.md`）
@@ -33,10 +34,20 @@
 - **W（不足）**：待验收填写（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-13_决策60_v0.2.7.0_6硬门禁独立终验.md`）
 - **W（不足）**：无头 SwiftShader 下 `gl.readPixels` 在 `preserveDrawingBuffer: false` 时返回 `[0,0,0,0]`（虽通过实际合成 PNG 目检确认 `390×844` 零黑边，但后续脚本可直接用 Node 解析截屏 PNG 边缘像素做自动化像素断言）；另 `MINE-07` 首次调用 `hitstop` 时…（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-13_决策64_v0.2.8.0_十连探雷终验与引擎反馈.md`）
 - **W（不足）**：首遍 R2 脚本用 `.click()` 触发 `#btn-touch-scan` 未命中 `bindTouchEdgeButton` 的 `pointerdown` 事件监听，复跑一轮（21s）改发真实 `PointerEvent('pointerdown')` 后才拿到 `04` 实拍脉冲环；另 R2 仅做同位清零复测未重复拍摄 R1 已绿的其余 9…（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-13_决策64_v0.2.8.0_R2极速清零放行.md`）
-- **W（不足）**：待验收填写（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-12_决策57_PhaseJ1_v0.2.6.0_6硬门禁独立终验.md`）
 
-## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-13` 保留多数细节）
-### 2026-12-13（`T-0` · 19 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-13.md`）
+## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-14` 保留多数细节）
+### 2026-12-14（`T-0` · 8 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-14.md`）
+- **活跃角色**：`测试`、`研发`、`执行PM`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
+- **关键信号**：决策 决策#64/决策#57/决策#59/决策#60/决策#63/决策#30 · 版本 v0.2.8.1/v0.3.4.0/v0.0.1.42/v0.2.6.0/v0.2.6.1/v0.2.0.0 · 实测 79/79 PASS/68/68 PASS/72/72 PASS/77/77 PASS
+- **`Dev_FeiTuGameWorld`** `T-GW-20261214-003` 工单 `T-GW-20261214-003`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_夜班引擎会诊R3意见_M-20261214-AUDIT-R3.md`）
+- **`Dev_FeiTuGameWorld`** `T-GW-20261214-001` 工单 `T-GW-20261214-001`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_同步FTEngine_v0.3.4.0拆垫片原生回归验真.md`）
+- **`QA_FeiTuGameWorld`** `T-GW-20261214-002` 独立工单 · T-GW-20261214-002（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_Round2原生极速复测签发.md`）
+- **流程**：`00:08:09` [FeiTuGameWorld·启动] 驱动 ad_588a8d78 启动（模式=night · 审校=PM_Ops_FeiTuGameWorld · 目标=决策#64 夜班 Round2 StepC：GW v0.2.8.1 同步 FTEngine v0.3.4.0 + FTCommonTools v0.0.1.42 + 拆…
+- **流程**：`00:15:23` [FeiTuGameWorld·回执] Dev_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261214-001 [验收汇报·T-GW-20261214-001] v0.2.8.1 同步 FTEngine v0.3.4.0+FTCommonTools v0.0.1.…
+- **流程**：`00:22:56` [FeiTuGameWorld·回执] QA_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261214-002 [Round2原生终验PASS·0新缺陷·准予发布v0.2.8.1] 7类垫片0残留 + 79/79 PASS + 4/4原生实拍全过 + Round2彻…
+- **流程**：`00:25:52` [FeiTuGameWorld·停机] 驱动 ad_588a8d78 结束 GOAL_SATISFIED：决策#64夜班Round 2 Step C彻底收敛圆满收官！FeiTuGameWorld v0.2.8.1 (commit f25c1ce) 已由PM_Ops_FeiTuGameWorld单口推送至origin/main…
+- **流程**：`00:25:52` [FeiTuGameWorld·回传] 子项目停机(GOAL_SATISFIED)回传中台 PM_Ops：R-UP-FeiTuGameWorld-ad_588a8d78（4/4）
+### 2026-12-13（`T-1` · 19 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-13.md`）
 - **活跃角色**：`测试`、`策划`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Designer_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#57/决策#39/决策#44/决策#53/决策#30/决策#29 · 版本 v0.2.6.0/v0.1.9.1/v0.2.5.0/v0.0.1.32/v0.1.9.0/v0.1.0.0 · 实测 62/62 PASS/28/28 PASS/33/33 PASS/39/39 PASS
 - **`Art_FeiTuGameWorld`** `T-GW-20261213-007` 工单 `T-GW-20261213-007`（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`）
@@ -52,7 +63,7 @@
 - **流程**：`11:21:07` [FeiTuGameWorld·回执] Dev_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P1] R-GW-20261213-002 [P0·决策#59 完工回执] FeiTuGameWorld v0.2.6.1 周一试玩精品版：一次性清零 PMD-01~07 + 同步 FTEngin…
 - **流程**：`11:29:50` [FeiTuGameWorld·回执] QA_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261213-003 [R2终验·全绿清零PASS✅] FeiTuGameWorld v0.2.6.1(周一试玩精品版) PMD-01~08 8/8销号 + 纯净FTEngin…
 - **流程**：`11:32:26` [FeiTuGameWorld·停机] 驱动 ad_56714a05 结束 GOAL_SATISFIED：决策#59 周一试玩前深度自玩打磨全绿闭环，FeiTuGameWorld v0.2.6.1 (周一试玩精品版) 已单口推送至 origin/main (commit 16fecbb)：(1) QA纯玩家20帧找茬(T-G…
-### 2026-12-12（`T-1` · 12 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-12.md`）
+### 2026-12-12（`T-2` · 12 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-12.md`）
 - **活跃角色**：`测试`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#53/决策#54/决策#38/决策#39/决策#44/决策#30 · 版本 v0.2.5.0/v0.0.1.32/v0.2.6.0/v0.2.3.0/v0.2.4.0/v0.2.0.0 · 实测 49/49 PASS/50/50 PASS/55/55 PASS/62/62 PASS
 - **`Art_FeiTuGameWorld`** `T-GW-20261212-001` 独立工单：T-GW-20261212-001（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW艺术视角PhaseI渲染与SDF文字意见.md`）
@@ -66,33 +77,20 @@
 - **流程**：`18:54:26` [FeiTuGameWorld·回执] Art_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261212-001 [圆桌评审 M-20261212-001 完工] GW艺术视角 Phase I 渲染全案与 3D SDF 文字评审意见（1页纸纯.md）
 - **流程**：`18:57:23` [FeiTuGameWorld·停机] 驱动 ad_a0d8536b 结束 GOAL_SATISFIED：圆桌评审 M-20261212-001 (Phase I 渲染全案与 3D 动态 SDF 文字) GW 艺术+测试双席评审已全部验收归档并单口推送 origin/main (commit 8ff223f，39个纯.md…
 - **流程**：`18:57:23` [FeiTuGameWorld·回传] 子项目停机(GOAL_SATISFIED)回传中台 PM_Ops：R-UP-FeiTuGameWorld-ad_a0d8536b（3/3）
-### 2026-12-11（`T-2` · 12 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-11.md`）
-- **活跃角色**：`测试`、`策划`、`研发`、`执行PM`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
-- **关键信号**：决策 决策#44/决策#33/决策#34/决策#38/决策#39/决策#30 · 版本 v0.2.4.0/v0.2.1.0/v0.2.1.1/v0.2.2.0/v0.2.3.0/v0.0.1.9 · 实测 55/55 PASS/43/43 PASS/44/44 PASS/49/49 PASS
-- **`Dev_FeiTuGameWorld`** `T-GW-20261211-005` 独立工单：T-GW-20261211-005（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW研发视角Arch20大重构意见.md`）
-- **`Dev_FeiTuGameWorld`** `T-GW-20261211-001` 独立工单：T-GW-20261211-001（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_v0.2.5.0_接入FTEngine_v0.0.1.32完全体与FtWorldRenderPipeline及零穿面弹簧臂.md`）
-- **`Dev_FeiTuGameWorld`** `T-GW-20261211-003` 独立工单 · T-GW-20261211-003（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_v0.2.5.0_热修SP28_Agent视口黑屏与按钮蒸发及SP27张远问号.md`）
-- **`QA_FeiTuGameWorld`** `T-GW-20261211-006` 独立工单：T-GW-20261211-006（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW测试视角Arch20大重构意见.md`）
-- **`QA_FeiTuGameWorld`** `T-GW-20261211-002` 独立工单 · T-GW-20261211-002（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_FTEngine32渲染管线与弹簧臂Dither及FTEditor2终验.md`）
-- **`QA_FeiTuGameWorld`** `T-GW-20261211-004` 独立工单 · T-GW-20261211-004（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-11_v0.2.5.0_R2同位帧极速清零放行.md`）
-- **流程**：`19:38:22` [FeiTuGameWorld·启动] 驱动 ad_6f6f5f26 启动（模式=day · 审校=PM_Ops_FeiTuGameWorld · 目标=决策#53 FeiTuGameWorld v0.2.5.0：用sync-ft-engine同步FTEngine v0.0.1.32完全体 -> 接入FtWorldRende…
-- **流程**：`19:54:17` [FeiTuGameWorld·回执] Dev_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261211-001 [验收回报] T-GW-20261211-001 FeiTuGameWorld v0.2.5.0（官方sync-ft-engine同步FTEngine…
-- **流程**：`20:15:43` [FeiTuGameWorld·回执] QA_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261211-002 [R1终验·暂缓放行] v0.2.5.0 4/6硬门禁PASS，实锤P0 SP-28(Agent视口0px全黑+按钮蒸发)与P1 SP-27(张远护送仍挂…
-- **流程**：`20:22:17` [FeiTuGameWorld·回执] Dev_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261211-003 [验收回报] T-GW-20261211-003 v0.2.5.0 定向热修一次性清零 SP-28(Agent真DOM95.5%全视口+顶栏按钮自愈)与…
-- **流程**：`20:28:51` [FeiTuGameWorld·回执] QA_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261211-004 [R2终验·清零PASS✅] v0.2.5.0 6/6硬门禁全绿，SP-28(Agent 0.955+1:1像素+按钮自愈)与SP-27(张远无?)全部销…
 
 ## [2] 近期折叠记忆（`T-3 ~ T-7`，淡化过程细节，仅留核心结论 + `[PINNED]` + 原档路径）
-- **2026-12-10（`T-3`）**：Designer_FeiTuGameWorld:T-GW-20261210-001；QA_FeiTuGameWorld:T-GW-20261210-002 · `[PINNED]` 5 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-10.md` | 原档索引 `2026/12/W2/MANIFEST.md`
-- **2026-12-09（`T-4`）**：Designer_FeiTuGameWorld:T-GW-20261209-004；Designer_FeiTuGameWorld:T-GW-20261209-009；Dev_FeiTuGameWorld:T-GW-20261209-002 · `[PINNED]` 5 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-09.md` | 原档索引 `2026/12/W2/MANIFEST.md`
-- **2026-12-08（`T-5`）**：Art_FeiTuGameWorld:T-GW-20261208-004；Designer_FeiTuGameWorld:T-GW-20261208-003；Dev_FeiTuGameWorld:T-GW-20261208-001 · `[PINNED]` 1 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-08.md` | 原档索引 `2026/12/W2/MANIFEST.md`
-- **2026-12-07（`T-6`）**：测试、策划、研发、艺术、执行PM 同步快照 6 份 → 日摘要 `2026/12/W1/daily_summary/日摘要_2026-12-07.md` | 原档索引 `2026/12/W1/MANIFEST.md`
+- **2026-12-11（`T-3`）**：Dev_FeiTuGameWorld:T-GW-20261211-005；Dev_FeiTuGameWorld:T-GW-20261211-001；Dev_FeiTuGameWorld:T-GW-20261211-003 · `[PINNED]` 6 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-11.md` | 原档索引 `2026/12/W2/MANIFEST.md`
+- **2026-12-10（`T-4`）**：Designer_FeiTuGameWorld:T-GW-20261210-001；QA_FeiTuGameWorld:T-GW-20261210-002 · `[PINNED]` 5 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-10.md` | 原档索引 `2026/12/W2/MANIFEST.md`
+- **2026-12-09（`T-5`）**：Designer_FeiTuGameWorld:T-GW-20261209-004；Designer_FeiTuGameWorld:T-GW-20261209-009；Dev_FeiTuGameWorld:T-GW-20261209-002 · `[PINNED]` 5 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-09.md` | 原档索引 `2026/12/W2/MANIFEST.md`
+- **2026-12-08（`T-6`）**：Art_FeiTuGameWorld:T-GW-20261208-004；Designer_FeiTuGameWorld:T-GW-20261208-003；Dev_FeiTuGameWorld:T-GW-20261208-001 · `[PINNED]` 1 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-08.md` | 原档索引 `2026/12/W2/MANIFEST.md`
+- **2026-12-07（`T-7`）**：测试、策划、研发、艺术、执行PM 同步快照 6 份 → 日摘要 `2026/12/W1/daily_summary/日摘要_2026-12-07.md` | 原档索引 `2026/12/W1/MANIFEST.md`
 
 ## [3] 历史周摘要索引与要点（`weekly_summary/`）
-- **`2026-12_W2`**（2026-12-08~2026-12-13 · 82 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
+- **`2026-12_W2`**（2026-12-08~2026-12-14 · 90 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 - **`2026-12_W1`**（2026-12-07~2026-12-07 · 6 份原档 · 5 席）：5 席同步归档 → `2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 
 ## [4] 历史月摘要索引与要点（`MONTHLY-SUMMARY`）
-- **`2026-12`**（2 周 · 88 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
+- **`2026-12`**（2 周 · 96 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
 
 ---
 

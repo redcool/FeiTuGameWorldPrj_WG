@@ -6,15 +6,6 @@
 
 （已建档待命，按需激活随时开工）
 
-### [DONE] T-GW-20261208-005 | [P0·决策#29终验] v0.2.1.0 九项实机硬门禁 + 4项P0止血回归 + 双模式双视口连续截屏终验
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: QA_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-08 18:42
-- **completed_at**: 2026-12-08 18:52
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-08_v0.2.1.0九项硬门禁与连续截屏终验.md`
-- **reply**: **终验 PASS ✅（准予放行推送 `v0.2.1.0`）**：独立实拍 19 张高清截图（`tmp/qa-final-v0210/`）逐张 `read_file` 目检，决策 #29 11 项硬门禁 11/11 PASS + 上轮 4 项 P0 止血 4/4 销号；`node --test` 33/33 PASS、`gate` 0 违规 (149 文件)、双模式×双视口 `smoke` 全绿（显存 `+0/+0`、0 错/0 溢出）、`startGame.bat` 纯 CRLF、0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/复测报告-GameWorld_v0210九项根治与连续截屏终验.md`，已投递 `R-GW-20261208-005` 报 `PM_Ops_FeiTuGameWorld`。
-
 ### [DONE] T-GW-20261208-006 | [P0·决策#33自玩挑毛病] v0.2.1.0 第1轮全动线真机实玩 + 12~20帧连续截屏8维找茬
 - **from**: PM
 - **to**: QA_FeiTuGameWorld
@@ -209,9 +200,6 @@
 - **detail**: Dev 已完成 `T-GW-20261213-011` 极速热修（PM 初验 91/100：`78/78 PASS`、`sync --check` 0 漂移、`gate` 0 违规、3 张热修自检图目检全过并新捕 `[P1] R2-GW-08`）。请执行 R2 极速同位复测清零（截图存 `tmp/qa-v0280-r2/` 逐张 `read_file` 审图，0 改码/0 触碰中台/0 残留进程/0 自行 Git）：① 同位实拍销号 `SP-29`（白河酸绿浅滩+涉水波纹+油桶引爆实时凹陷弹坑 `applied=true`，回村保持 0 VRAM 休眠）；② 核验 `SP-30` 返村瞬剪至 `<=9` 块且 `DC<=125`、`SP-31` `390×844` 新增 `扫` 键点按触发 `BoxScan` 零溢出 + 桌面键位提示 + `contextRestoreCount>=1`；③ 复跑 `78/78` 单测、`sync --check`、`gate`、双模式 4 轮 `smoke` 显存 `+0/+0` + `--editor-check`，落盘 `SimpleFileBrain/QA/自玩终验报告-v0280-r2.md`（汇总全部 8 条 `R2-GW-01~08`）并投递 `R-GW-20261213-012`！
 - **reply**: **10/10 探雷 + 8/8 像素红线全绿清零 PASS ✅（`0 P0 + 0 高体感 P1 + 0 P2 遗留` · `SP-29/30/31` 3/3 铁证销号 · 准予单口发布 `v0.2.8.0` · 自评 `90/100` 按 85 分基准，独立工单置 `[REVIEWING]`）**：① 4 张 R2 同位高清截图（`tmp/qa-v0280-r2/`）4/4 逐张 `read_file` 目检销号：`SP-29` `01` 见 `(2,1)` 白河酸绿动态浅滩（`waterY=+0.06m, width=86, depth=28, totalWadingActorsInjected=4, passTex={15,4,3,4}`）与清晰同心涉水波纹、`02` 引爆 `barrel_2_1_a` 返回 **`applied=true, affectedCells=8, updatedVertices=45`** 且肉眼清晰可见凹陷焦黑弹坑（坑底浸水）+ 爆炸火花 + 弯月重斩刀光、返村恢复 `waterEnabled=false, hasBaiheCraterPatch=false`（0 VRAM 休眠）；`SP-30` `(50,50)→(250,136)→(50,50)` 返村瞬剪至 **`9` 块**，三向稳态 `dcNorth=74 (HUD 78) / dcEast=86 / dcWest=112` 全面 `<=125`；`SP-31` `04` `390×844 DRS 0.75×` 见新增蓝色 `扫` 键（`44×44px`, `overlaps=[]`, `0px` 溢出, 右底 0 黑边）真实 `pointerdown` 触发 `BoxScan` 青蓝脉冲环扩散（`drawCalls=1, currentRadius=3.87m`），桌面提示含 `X 扫描 · F5/F9 存读档`，真 `WEBGL_lose_context` → `restoreContext()` 后 **`postContextRestoreCount=1, profilerContextRestoredCount=1, rtRebuildCount=0`**；② 全量门禁全绿：`78/78` 单测 PASS、`sync-ft-engine --check` 退出码 `0`（`0.3.3.0` 34 模块 307 文件 0 漂移，`../FTEngine` & `../FTCommonTools` 0 脏）、`gate --check-legacy-shims` 0 违规 (603 文件)/0 旧薄壳 (30 文件)、双模式 4 轮 `smoke` 显存 **`+0/+0`**、`--editor-check` PASS（`0.9575` 1:1 + `commandBridge=true`）、`startGame.bat` 848B 纯 CRLF (`v0.2.8.0`)、0 报错/0 改码/0 残留进程/0 自行 Git；③ 独立源码复核汇齐全部 **8 条 Round 2 引擎反馈总表 `R2-GW-01~08`**（含新复核确认 `[P1] R2-GW-08` `ThreeTerrainAndWaterAdapter.js:372,428`）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0280-r2.md`，已原子投递 `R-GW-20261213-012`。
 
-> 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-QA_FeiTuGameWorld-archive.md`。
-
-
 ### [DONE] T-GW-20261214-002 | [P0·决策#64 Round 2 签发终验] FeiTuGameWorld v0.2.8.1(FTEngine v0.3.4.0 + 拆除全部本地r170垫片) 原生极速复测与收敛签发
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: QA_FeiTuGameWorld
@@ -223,3 +211,5 @@
 - **ref**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_同步FTEngine_v0.3.4.0拆垫片原生回归验真.md`
 - **detail**: Dev 已完成 `FeiTuGameWorld v0.2.8.1`（`T-GW-20261214-001`，PM 初验 90/100：`FTEngine v0.3.4.0` 34 模块 313 文件 0 漂移、79/79 PASS、`gate` 0 违规/0 旧薄壳、7 类本地垫片彻底拆除、4 张原生图目检全过并回报 `0 P0 / 0 P1 / 0 P2`）。请执行 Round 2 独立原生极速复测签发（截图存 `tmp/qa-v0281-r1/` 100% `read_file` 审图，0 改码/0 触碰中台/0 残留进程/0 自行 Git）：① 核验 7 类垫片 0 残留、`sync --check` 0 漂移、`79/79 PASS`、`gate --check-legacy-shims` 0 违规、双模式 4 轮 `smoke` 显存 `+0/+0` + `--editor-check` PASS；② 4 张原生同位实拍验证 `1280×800`（`sceneDrawCalls>1` + 原生单次 `webglcontextrestored`）、`390×844 DRS 0.75×` 0 黑边、`(2,1)` 白河原生水体+`adapter.stampCrater()` 弹坑与返村 `DC<=125`、`?ftEditor=1&layout=agent` 原生 `commandBridge=true`；③ 落盘 `SimpleFileBrain/QA/自玩终验报告-v0281-r1.md`（明确写出是否发现任何新引擎/工具缺陷）并投递 `R-GW-20261214-002`！
 - **reply**: **Round 2 独立原生终验 PASS ✅（准予单口发布 `FeiTuGameWorld v0.2.8.1` · Round 2 新引擎/工具缺陷结论：`0 P0 / 0 P1 / 0 P2`，Round 1/2 全部 8 条反哺项原生清零，准予 Round 2 彻底收敛 · 自评 `90/100` 按 85 分基准，独立工单置 `[REVIEWING]`）**：① 7 类本地临时垫片 0 残留源码审计全过（`postRendererProxy` / 手动 `fetcher` / `cachedLut` 覆盖 / 重复 `onContextRestored` / `waterMesh.position.set` 漂移补丁 / `__ftEditor.commandBridge=` 补丁 / `['.','editor'].join` 绕过全部清零直调原生）；② 全量门禁全绿：`79/79` 单测 PASS（含 `TC-V0281-01`）、`sync-ft-engine --check` 退出码 `0`（`FTEngine v0.3.4.0`, 34 模块 313 文件 0 漂移，`../FTEngine` & `../FTCommonTools` 0 脏）、`gate --check-legacy-shims` 0 违规（680 文件）/ 0 旧薄壳（30 文件）、双模式 4 轮 `smoke` 显存 **`+0/+0`**（`SharedAssets` `geo=79, tex=24`、`--no-commercial` `geo=49, tex=14, intercepted=0`）、`--editor-check` PASS（`areaRatio=0.9575`, `aspectRatioError=0`, `hasCommandBridge=true` 暴露 31 原生方法）、`startGame.bat` 848B 纯 CRLF (`v0.2.8.1`)、0 报错/0 改码/0 残留进程/0 自行 Git；③ 4/4 原生同位高清截图（`tmp/qa-v0281-r1/`）逐张 `read_file` 目检全过：`01` 原生 `1280×800` 零裁切、`sceneDrawCalls=72/total=78/tris=45546`、`shared_assets_ktx2` 真 LUT、真 `WEBGL_lose_context` 恢复原生单次 **`postContextRestoreCount: 0 → 1`**（`rtRebuildCount=0`）；`02` 原生 `390×844 DRS 0.75×` 右底 0 黑边+蓝色 `扫` 键点按拉出青蓝 `BoxScan` 脉冲环；`03` 原生 `(2,1)` `waterMeshWorldPos=[50,0.06,36]` 精确对位 `originShiftTotal=[-200,0,-100]`、酸绿水波+直调原生 `adapter.stampCrater()` 弹坑 **`applied=true, affectedCells=8, updatedVertices=8`**、返村 `9` 块 `dcNorth=74/dcWest=112 (<=125)` 水体 0 VRAM 休眠；`04` 原生 `?ftEditor=1&layout=agent` `FTEditor v0.2.5.0` `0.9575` 1:1 + 31 原生 `commandBridge` 方法 + `4/4 层 · 62 图元` AI Gizmos 零黄 `?`。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0281-r1.md`，已原子投递 `R-GW-20261214-002`。
+
+> 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-QA_FeiTuGameWorld-archive.md`。
