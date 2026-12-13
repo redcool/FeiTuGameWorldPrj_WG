@@ -108,7 +108,7 @@ test('TC-V0260-01 全仓 src/ 与 tests/ 零旧顶层壳路径导入 + sync-ft-e
   assert.equal(manifest.enginePath, '../FTEngine');
   assert.ok(manifest.modules.includes('rendering/pipeline'), 'ft-engine.sync.json 必须采用 13-Domain 两段式模块路径');
   assert.ok(manifest.modules.includes('rendering/post-process'), 'ft-engine.sync.json 必须包含 rendering/post-process');
-  assert.equal(lock.engineVersion, '0.3.3.0', '锁文件必须指向 FTEngine v0.3.3.0 纯净 13+1 Domain 封版');
+  assert.equal(lock.engineVersion, '0.3.4.0', '锁文件必须指向 FTEngine v0.3.4.0 纯净 13+1 Domain 封版');
   assert.equal(
     fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'ft-editor')),
     false,

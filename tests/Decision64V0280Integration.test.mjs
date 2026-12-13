@@ -25,16 +25,17 @@ import { resolveAtmosphereStageForLogicalPos, STAGE_ATMOSPHERE_IDS } from '../sr
 import { createWastelandSystemsBridge } from '../src/core/WastelandSystemsBridge.js';
 import { createWindowInputGuard } from '../src/core/WindowInputGuard.js';
 import { createMemoryStorageAdapter } from '../vendor/FTEngine/world/save-system/SaveChecksumAndStorage.js';
+import * as THREE from '../vendor/three/three.module.js';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(testDir, '..');
 
-test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.3.0 + FTCommonTools v0.0.1.41）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
+test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.4.0 + FTCommonTools v0.0.1.42）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'ft-engine.sync.json'), 'utf8'));
   const lock = JSON.parse(
     fs.readFileSync(path.join(projectRoot, 'vendor', 'FTEngine', '.ft-engine-sync-lock.json'), 'utf8')
   );
-  assert.equal(lock.engineVersion, '0.3.3.0');
+  assert.equal(lock.engineVersion, '0.3.4.0');
   for (const mod of ['audio', 'rendering/terrain', 'rendering/water', 'rendering/foliage', 'rendering/interactive-field']) {
     assert.ok(manifest.modules.includes(mod), `ft-engine.sync.json 必须声明 ${mod}`);
   }
@@ -49,7 +50,7 @@ test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.3.0 + FTCommonTools v
   const syncOut = execFileSync(process.execPath, [syncScript, '--project', projectRoot, '--check'], {
     encoding: 'utf8',
   });
-  assert.ok(syncOut.includes('ok=true') && syncOut.includes('engineVersion=0.3.3.0'), syncOut);
+  assert.ok(syncOut.includes('ok=true') && syncOut.includes('engineVersion=0.3.4.0'), syncOut);
 
   // 真实执行 WebBundlePackager + ReleaseBundleAuditor 审计 dist-web 严格 0 KB editor/* & static-dev-server
   const packagerUrl = pathToFileURL(
@@ -270,7 +271,7 @@ test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxSc
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.2.8.0'), 'startGame.bat 必须标明 v0.2.8.0');
+  assert.ok(batStr.includes('v0.2.8.1'), 'startGame.bat 必须标明 v0.2.8.1');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 
@@ -338,7 +339,102 @@ test('TC-V0280-06 极速热修回归：SP-29 白河水体浮出/弹坑有效 + S
   const beforeRestore = bridge.effectsV0330.postComposer.getDiagnostics().contextRestoreCount || 0;
   bridge.onContextRestored();
   const afterRestore = bridge.effectsV0330.postComposer.getDiagnostics().contextRestoreCount || 0;
-  assert.ok(afterRestore >= beforeRestore + 1, 'SP-31 onContextRestored 必须转发至 postComposer.onContextRestored()');
+  assert.ok(afterRestore >= beforeRestore + 1, 'SP-31 无 DOM 环境下手动 onContextRestored 应自愈递增');
 
   bridge.dispose();
+});
+
+test('TC-V0281-01 Round 2 原生无垫片回归：零 Proxy/fetcher/waterPos/commandBridge 垫片 + 1280×800 & 390×844 DRS 0.75× 零裁切 + sceneDrawCalls>1 + 自动单次上下文恢复', () => {
+  // 1) 源码守卫：确认全部 Round 1 临时垫片已彻底拆除
+  const fxSrc = fs.readFileSync(path.join(projectRoot, 'src/render/FtV0330EffectsSubsystem.js'), 'utf8');
+  const patchSrc = fs.readFileSync(path.join(projectRoot, 'src/render/BaiheShallowWaterAndCraterPatch.js'), 'utf8');
+  const hostSrc = fs.readFileSync(path.join(projectRoot, 'src/editor/FeiTuEditorHost.ft-editor.dev.js'), 'utf8');
+  const mainSrc = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8');
+
+  assert.equal(fxSrc.includes('postRendererProxy') || fxSrc.includes('new Proxy('), false, '必须彻底拆除 postRendererProxy 本地垫片');
+  assert.equal(fxSrc.includes('fetcher ='), false, '必须彻底拆除 loadLutForPreset 本地 fetcher 绕过');
+  assert.equal(patchSrc.includes('waterMesh.position.set'), false, '必须彻底拆除 waterMesh.position.set 漂移坐标垫片');
+  assert.ok(patchSrc.includes('adapter.stampCrater('), '必须直调原生 adapter.stampCrater()');
+  assert.equal(hostSrc.includes('globalThis.__ftEditor.commandBridge ='), false, '必须彻底拆除 commandBridge 本地补丁');
+  assert.ok(
+    mainSrc.includes("import('./editor/FeiTuEditorHost.ft-editor.dev.js')"),
+    'main.js 须直写原生动态 import，无需字符串拼接绕过 ReleaseBundleAuditor'
+  );
+
+  // 2) 用真实 Three.js r170 + mockRenderer 验真原生 ThreePostProcessComposer（零垫片 1280×800 & 390×844 DRS 0.75× 零裁切、sceneDrawCalls > 1、自动单次上下文恢复）
+  const listeners = new Map();
+  let lastBoundRt = null;
+  let lastSceneRtViewport = null;
+  let lastMainViewport = null;
+  const mockScene = new THREE.Scene();
+  const mockCamera = new THREE.PerspectiveCamera(50, 1280 / 800, 0.1, 240);
+  const mockRenderer = {
+    domElement: {
+      addEventListener(type, fn) { listeners.set(type, fn); },
+      removeEventListener(type, fn) { if (listeners.get(type) === fn) listeners.delete(type); },
+    },
+    info: { autoReset: true, render: { calls: 0, triangles: 0 } },
+    getPixelRatio: () => 2,
+    setRenderTarget(rt) { lastBoundRt = rt; },
+    clear() {},
+    setViewport(x, y, w, h) { lastMainViewport = [x, y, w, h]; },
+    setScissorTest() {},
+    render(sc) {
+      if (sc === mockScene) {
+        lastSceneRtViewport = lastBoundRt?.viewport ? [lastBoundRt.viewport.z, lastBoundRt.viewport.w] : null;
+        mockRenderer.info.render.calls = 68;
+        mockRenderer.info.render.triangles = 14200;
+      } else {
+        mockRenderer.info.render.calls = 1;
+        mockRenderer.info.render.triangles = 2;
+      }
+    },
+  };
+
+  const bridge = createFtWorldPipelineBridge({
+    THREE,
+    scene: mockScene,
+    renderer: mockRenderer,
+    viewportWidth: 1280,
+    viewportHeight: 800,
+    attachProfilerToWindow: false,
+  });
+
+  try {
+    const fx = bridge.effectsV0330;
+    bridge.setDrsScale(1.0);
+    const m1 = fx.render(mockScene, mockCamera);
+    assert.equal(m1.executed, true);
+    assert.ok(m1.sceneDrawCalls > 1, `原生 sceneDrawCalls 必须 > 1，实际 ${m1.sceneDrawCalls}`);
+    assert.equal(m1.sceneDrawCalls, 68);
+    assert.equal(m1.rtRebuildCount, 0);
+    assert.deepEqual(lastSceneRtViewport, [1280, 800], '原生 bindOffscreenSubrect 须直接写物理 rt.viewport 免疫 r170 shadowMap 覆盖');
+    assert.deepEqual(lastMainViewport, [0, 0, 1280, 800]);
+
+    // 切换至 390×844 DRS 0.75×：零裁切、零 RT 重建、原生 bindOffscreenSubrect 物理子区 [292/293, 633]
+    bridge.setViewportSize(390, 844);
+    bridge.setDrsScale(0.75);
+    const m2 = fx.render(mockScene, mockCamera);
+    assert.equal(m2.rtRebuildCount, 0);
+    assert.equal(m2.drsUvClampActive, true);
+    assert.ok(m2.baseViewport.width >= 292 && m2.baseViewport.width <= 293);
+    assert.equal(m2.baseViewport.height, 633);
+    assert.deepEqual(lastSceneRtViewport, [m2.baseViewport.width, m2.baseViewport.height]);
+    assert.deepEqual(lastMainViewport, [0, 0, 390, 844]);
+    assert.equal(lastBoundRt, null);
+
+    // 原生 webglcontextrestored 自动监听：派发 1 次事件 + 调用 bridge.onContextRestored() 后 contextRestoreCount 严格只增 1（零双重重建）
+    assert.equal(fx.postComposer.getDiagnostics().autoContextListenerAttached, true);
+    assert.ok(listeners.has('webglcontextrestored'), 'ThreePostProcessComposer 必须原生注册 webglcontextrestored 监听');
+    listeners.get('webglcontextrestored')();
+    bridge.onContextRestored();
+    assert.equal(
+      fx.postComposer.getDiagnostics().contextRestoreCount,
+      1,
+      '单次 webglcontextrestored 严禁重复触发 postComposer（应为 1，非 2）'
+    );
+  } finally {
+    bridge.dispose();
+  }
+  assert.equal(listeners.has('webglcontextrestored'), false, 'dispose() 必须卸载原生 webglcontextrestored 监听');
 });

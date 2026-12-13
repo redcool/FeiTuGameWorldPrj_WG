@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "commonToolsVersion": "0.0.1.41",
+  "commonToolsVersion": "0.0.1.42",
   "includeDevTools": false,
   "syncedModules": [
     "anim-texture",

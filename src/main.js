@@ -364,7 +364,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.8.0',
+  version: '0.2.8.1',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -410,8 +410,7 @@ async function ensureDevEditorMounted(autoOpen = true) {
   if (!devEditorLoadingPromise) {
     devEditorLoadingPromise = (async () => {
       const configs = loadedDeclarativeConfigs || (await configsReadyPromise);
-      const devHostPath = ['.', 'editor', 'FeiTuEditorHost.ft-editor.dev.js'].join('/');
-      const mod = await import(devHostPath);
+      const mod = await import('./editor/FeiTuEditorHost.ft-editor.dev.js');
       devEditorHandle = await mod.bootstrapFeiTuEditorDevHost({
         simulation,
         sceneRenderer,
@@ -472,7 +471,7 @@ window.__FEITU_DEBUG__ = {
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.8.0',
+      version: '0.2.8.1',
       v0280Systems: systemsBridge.getDiagnostics(),
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,

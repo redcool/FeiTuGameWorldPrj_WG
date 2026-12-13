@@ -56,7 +56,7 @@ export class WastelandSceneRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
 
-    // SP-31：监听 WebGL2 上下文丢失与恢复，转发 postComposer.onContextRestored() 保障失上下文自愈计数与 LUT/RT 恢复
+    // v0.2.8.1：WebGL2 失上下文恢复（ThreePostProcessComposer 已原生自动监听 renderer.domElement webglcontextrestored，此处仅阻止默认丢失并恢复水波/SDF 纹理，严禁重复触发 postComposer）
     if (canvasElement && typeof canvasElement.addEventListener === 'function') {
       canvasElement.addEventListener('webglcontextlost', (event) => {
         event.preventDefault?.();
@@ -2793,13 +2793,14 @@ export class WastelandSceneRenderer {
     const rigDiag = this.soulsCameraRig?.getDiagnostics?.() || null;
     const worldPipeline = this.ftWorldPipelineBridge?.getDiagnostics?.() || null;
     const fx = this.ftWorldPipelineBridge?.effectsV0330;
+    const postLast = fx?.postComposer?.enabled ? fx.postComposer.getDiagnostics()?.lastRender : null;
     const reportedDrawCalls =
-      fx?.postComposer?.enabled && fx.lastSceneDrawCalls > 0
-        ? fx.lastSceneDrawCalls + (fx.postComposer.getDiagnostics()?.lastRender?.drawCalls || 0)
+      postLast && postLast.sceneDrawCalls > 0
+        ? postLast.totalDrawCalls || postLast.sceneDrawCalls + (postLast.drawCalls || 0)
         : this.renderer.info.render.calls;
     const reportedTriangles =
-      fx?.postComposer?.enabled && fx.lastSceneTriangles > 0
-        ? fx.lastSceneTriangles
+      postLast && postLast.sceneTriangles > 0
+        ? postLast.sceneTriangles
         : this.renderer.info.render.triangles;
     return {
       drawCalls: reportedDrawCalls,

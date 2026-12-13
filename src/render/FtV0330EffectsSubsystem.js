@@ -1,7 +1,7 @@
-// FtV0330EffectsSubsystem.js — 《废土中的正义》v0.2.8.0（决策 #64 Round 1 Step C）FTEngine v0.3.3.0 实机 GPU 渲染与打击感子系统集合。
+// FtV0330EffectsSubsystem.js — 《废土中的正义》v0.2.8.1（决策 #64 Round 2 Step C）FTEngine v0.3.4.0 原生无垫片 GPU 渲染与打击感子系统集合。
 // 严格遵守 SPEC-ENG-KISS-001（<= 450L）与 8 号文档工具类收口哲学：
-//   1. 真 GPU ThreePostProcessComposer（Dual-Kawase Bloom + 真 ZLIB 解压 256×16 LUT 清晨/黄昏/酸雾平滑过渡 + uInteriorBlend 室内零压暗 + 390×844 DRS 0.75× 0 黑边 + rtRebuildCount===0）；
-//   2. 真 GPU ThreeTerrainAndWaterAdapter（对齐 worldOrigin 与 4-Splat 语义、钢骨村 0 显存水体休眠、白河浅滩激活与 wadingActors[] 多人涉水波纹、爆桶实时弹坑）；
+//   1. 原生真 GPU ThreePostProcessComposer（零 r170 Proxy 垫片、原生 bindOffscreenSubrect + sceneDrawCalls 统计 + 原生 fetch/ZLIB LUT + 原生 webglcontextrestored 监听）；
+//   2. 原生真 GPU ThreeTerrainAndWaterAdapter（对齐 worldOrigin 与 4-Splat 语义、钢骨村 0 显存水体休眠、白河浅滩激活与 wadingActors[] 多人涉水波纹、原生 stampCrater）；
 //   3. 真 GPU 3 挂载器：mountBoxCloudShadowToThree（isInterior=true 零穿透）、mountFoliageWindToThree（枯草浪+踩草回弹）、mountBoxScanToThree（[X] 32m 废土脉冲扫描）；
 //   4. 真 GPU TrailRenderer 砍刀双锚点刀光（breakStrip() 断带 + 移动端安全混合 + 可选 vfx_trail_slash_256.ktx2）；
 //   5. CameraImpulseAndHitstop（轻32/重52/破65/终结90ms + 严格锁定决策 #N1 0 伤冷铁 0ms，CameraImpulseRig 直挂 SoulsCameraRig 内聚防穿墙）。
@@ -45,7 +45,7 @@ export function resolveAtmosphereStageForLogicalPos(logicalX, logicalZ) {
 }
 
 /**
- * 创建 FTEngine v0.3.3.0 实机 GPU 后效 / 地形水体 / 云影草浪扫描 / 砍刀刀光 / 顿帧屏震聚合子系统。
+ * 创建 FTEngine v0.3.4.0 原生无垫片 GPU 后效 / 地形水体 / 云影草浪扫描 / 砍刀刀光 / 顿帧屏震聚合子系统。
  */
 export function createFtV0330EffectsSubsystem({
   THREE = null,
@@ -64,58 +64,10 @@ export function createFtV0330EffectsSubsystem({
   let lastBoxScanAtSec = -99;
   let elapsedSec = 0;
 
-  // 1. 真 GPU ThreePostProcessComposer（预分配 1920×1080 包络 RT，确保 1280×800 / 390×844 / 1920×1080 均 0 黑边且 rtRebuildCount===0）
-  // 零 GC 渲染器代理（兼容守卫 Three.js r170 shadowMap.render() 结束时按 rt.viewport/scissor 还原视口导致 ThreePostProcessComposer
-  // Pass-1 setViewport(0,0,baseW,baseH) 被覆盖的问题，并准确捕获 Pass-1 3D 场景真实 DrawCalls/Triangles，同步上报 Round 2 引擎反馈 R2-GW-01/02）
-  let lastSceneDrawCalls = 0;
-  let lastSceneTriangles = 0;
-  const postRendererProxy = renderer
-    ? new Proxy(renderer, {
-        get(target, prop) {
-          if (prop === 'setViewport') {
-            return (x, y, w, h) => {
-              const rt = typeof target.getRenderTarget === 'function' ? target.getRenderTarget() : null;
-              if (rt?.viewport && typeof rt.viewport.set === 'function') {
-                rt.viewport.set(x, y, w, h);
-              }
-              return target.setViewport(x, y, w, h);
-            };
-          }
-          if (prop === 'setScissor') {
-            return (x, y, w, h) => {
-              const rt = typeof target.getRenderTarget === 'function' ? target.getRenderTarget() : null;
-              if (rt?.scissor && typeof rt.scissor.set === 'function') {
-                rt.scissor.set(x, y, w, h);
-              }
-              return target.setScissor(x, y, w, h);
-            };
-          }
-          if (prop === 'setScissorTest') {
-            return (val) => {
-              const rt = typeof target.getRenderTarget === 'function' ? target.getRenderTarget() : null;
-              if (rt) rt.scissorTest = Boolean(val);
-              return target.setScissorTest(val);
-            };
-          }
-          if (prop === 'render') {
-            return (renderScene, renderCam) => {
-              const out = target.render(renderScene, renderCam);
-              if (renderScene === scene && target.info?.render) {
-                lastSceneDrawCalls = target.info.render.calls || 0;
-                lastSceneTriangles = target.info.render.triangles || 0;
-              }
-              return out;
-            };
-          }
-          const val = target[prop];
-          return typeof val === 'function' ? val.bind(target) : val;
-        },
-      })
-    : null;
-
+  // 1. 原生真 GPU ThreePostProcessComposer（v0.3.4.0 已内置 r170 bindOffscreenSubrect、原生 sceneDrawCalls 采集、默认 fetch 与自动 webglcontextrestored 监听，零本地 Proxy 垫片）
   const postComposer = createThreePostProcessComposer({
     THREE,
-    renderer: postRendererProxy,
+    renderer,
     maxWidth: 1920,
     maxHeight: 1080,
     simpleBloomPass: pipeline?.simpleBloomPass || null,
@@ -134,15 +86,11 @@ export function createFtV0330EffectsSubsystem({
     if (disposed || !postComposer) return null;
     if (loadedLutCache.has(stageId)) {
       const cached = loadedLutCache.get(stageId);
-      if (cached?.data) postComposer.setLutData(cached.data, cached.source);
+      if (cached?.data) postComposer.setLutData(cached.data, cached.source, `${stageId}:1.000`);
       return cached;
     }
     const mode = isCommercialAvailable ? 'default' : 'no-commercial';
-    const fetcher =
-      isCommercialAvailable && typeof globalThis.fetch === 'function'
-        ? (u) => globalThis.fetch(u)
-        : null;
-    const res = await postComposer.loadLutForPreset(stageId, { mode, fetcher }).catch(() => null);
+    const res = await postComposer.loadLutForPreset(stageId, { mode }).catch(() => null);
     if (res) loadedLutCache.set(stageId, res);
     return res;
   }
@@ -420,12 +368,7 @@ export function createFtV0330EffectsSubsystem({
 
   function render(sceneArg, cameraArg) {
     if (disposed) return null;
-    // 确保已缓存的真实 ZLIB KTX2 LUT 不会被 toneMapping CPU 过渡覆盖
-    const cachedLut = loadedLutCache.get(currentStageId);
     const metrics = postComposer.render(sceneArg || scene, cameraArg);
-    if (cachedLut?.source === 'shared_assets_ktx2' && postComposer.activeLutSource !== 'shared_assets_ktx2') {
-      postComposer.setLutData(cachedLut.data, cachedLut.source);
-    }
     if (metrics && pipeline?.profiler) {
       pipeline.profiler.recordPostProcess({
         bloomLevels: metrics.bloomLevels || 0,
@@ -463,11 +406,12 @@ export function createFtV0330EffectsSubsystem({
   }
 
   function getDiagnostics() {
+    const postDiag = postComposer.getDiagnostics();
     return {
       stageId: currentStageId,
-      lastSceneDrawCalls,
-      lastSceneTriangles,
-      postComposer: postComposer.getDiagnostics(),
+      lastSceneDrawCalls: postDiag?.lastRender?.sceneDrawCalls || 0,
+      lastSceneTriangles: postDiag?.lastRender?.sceneTriangles || 0,
+      postComposer: postDiag,
       terrainAndWater: baihePatch.getDiagnostics(),
       cloudShadowMounter: cloudShadowMounter ? cloudShadowMounter.getDiagnostics() : null,
       foliageMounters: foliageMounters.map((m) => m.getDiagnostics()),
@@ -496,9 +440,11 @@ export function createFtV0330EffectsSubsystem({
 
   function onContextRestored() {
     if (disposed) return null;
-    const postRes = postComposer.onContextRestored();
+    // FTEngine v0.3.4.0 ThreePostProcessComposer 已原生绑定 renderer.domElement webglcontextrestored，严禁重复调用避免双重重建
+    const postDiag = postComposer.getDiagnostics();
+    const postRes = postDiag?.autoContextListenerAttached ? null : postComposer.onContextRestored();
     const waterRes = baihePatch.onContextRestored();
-    return { postRes, waterRes };
+    return { postRes, waterRes, nativeAutoListener: Boolean(postDiag?.autoContextListenerAttached) };
   }
 
   return {
@@ -512,8 +458,8 @@ export function createFtV0330EffectsSubsystem({
     bladeTrail,
     hitstopController,
     cameraImpulseRig,
-    get lastSceneDrawCalls() { return lastSceneDrawCalls; },
-    get lastSceneTriangles() { return lastSceneTriangles; },
+    get lastSceneDrawCalls() { return postComposer.getDiagnostics()?.lastRender?.sceneDrawCalls || 0; },
+    get lastSceneTriangles() { return postComposer.getDiagnostics()?.lastRender?.sceneTriangles || 0; },
     setCommercialAssetsAvailable,
     applyAtmosphereStage,
     beginBladeSwing,

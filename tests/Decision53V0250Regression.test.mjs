@@ -235,7 +235,7 @@ test('TC-V0250-05 FTEditor v2.0 双布局（Agent>=80%）/ UE 虚拟目录零 Tr
 
   // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.2.7.0
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-  assert.ok(mainSrc.includes("version: '0.2.8.0'"), 'src/main.js 版本号必须为 0.2.8.0');
+  assert.ok(mainSrc.includes("version: '0.2.8.1'"), 'src/main.js 版本号必须为 0.2.8.1');
   assert.ok(!/from\s+['"][^'"]*(?:FTEngine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
   assert.ok(!/rapier3d/.test(mainSrc), 'src/main.js 严禁静态导入 rapier3d');
   assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'Plugins')), 'vendor/FTEngine 严禁残留 Plugins/rapier3d');

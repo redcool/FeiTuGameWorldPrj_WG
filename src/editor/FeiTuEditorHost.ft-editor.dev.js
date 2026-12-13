@@ -583,20 +583,10 @@ export async function bootstrapFeiTuEditorDevHost({
         requestAnimationFrame(() => syncNativeViewportAfterLayoutChange(workbench));
       }
     }
-    // 扩展 window.__ftEditor 暴露 FTEditor v2.0 原生布局探针 / UE 虚拟目录大纲 / 体积盒探针 / L4 AI Debug Gizmos API
+    // 扩展 window.__ftEditor 暴露 FTEditor v2.0 原生布局探针 / UE 虚拟目录大纲 / 体积盒探针 / L4 AI Debug Gizmos API（v0.3.4.0 原生 FtEditorWorkbenchQaProbe 已内置 commandBridge，零本地垫片）
     if (globalThis.__ftEditor) {
       globalThis.__ftEditor.v2Enabled = true;
       globalThis.__ftEditor.nativeEngineEditor = true;
-      if (!globalThis.__ftEditor.commandBridge) {
-        globalThis.__ftEditor.commandBridge = {
-          select: (id) => globalThis.__ftEditor.selectById?.(id) || null,
-          setLayout: (preset) => globalThis.__ftEditor.setLayout?.(preset) || null,
-          setGizmoMode: (mode) => globalThis.__ftEditor.setGizmoMode?.(mode) || null,
-          focusSelected: (immediate = true) => globalThis.__ftEditor.focusSelected?.(immediate) || null,
-          getObjects: () => globalThis.__ftEditor.getObjects?.() || [],
-          getDiagnostics: () => globalThis.__ftEditor.getDiagnostics?.() || null,
-        };
-      }
       globalThis.__ftEditor.aiDebugGizmos = {
         getState: () => aiDebugGizmosOverlay.getState(),
         setLayerEnabled: (layerId, flag) => {

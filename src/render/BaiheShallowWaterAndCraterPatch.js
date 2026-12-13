@@ -166,14 +166,9 @@ export function createBaiheShallowWaterAndCraterPatch({ THREE = null, scene = nu
     if (disposed) return false;
     const next = Boolean(active);
     if (adapter.getDiagnostics().waterEnabled !== next) {
+      // FTEngine v0.3.4.0 ThreeTerrainAndWaterAdapter.mountWaterMeshIfNeeded() 已原生叠加 originShiftTotal，零手动坐标垫片
       adapter.setWaterEnabled(next);
-      if (next && adapter.waterMesh?.position) {
-        const cfg = adapter.getDiagnostics().waterConfig;
-        adapter.waterMesh.position.set(
-          cfg.centerX + originShiftX,
-          cfg.waterY + originShiftY,
-          cfg.centerZ + originShiftZ
-        );
+      if (next && adapter.waterMesh) {
         adapter.waterMesh.renderOrder = 6;
       }
     }
@@ -196,14 +191,14 @@ export function createBaiheShallowWaterAndCraterPatch({ THREE = null, scene = nu
     const radius = Math.max(0.5, Number(radiusMeters) || 2.8);
     const depth = Math.max(0.15, Math.abs(Number(depthMeters) || 0.38));
 
-    // 1) 同源驱动 FTEngine DeformableHeightField 24B DeformStamp（精确映射到 terrainData 中心坐标系）
+    // 1) 直调 FTEngine v0.3.4.0 原生 adapter.stampCrater（已原生兼容 { x, z, radius, depth, rimHeight } 与 24B DeformStamp）
     const hfOrigin =
       typeof adapter.terrainData?.getOrigin === 'function'
         ? adapter.terrainData.getOrigin()
         : { x: 0, z: 0 };
     const hfCenterX = hfOrigin.x + (Number(adapter.terrainData?.worldWidthMeters) || 96) * 0.5;
     const hfCenterZ = hfOrigin.z + (Number(adapter.terrainData?.worldDepthMeters) || 96) * 0.5;
-    const hfRes = adapter.heightField.applyDeformStamp({
+    const hfRes = adapter.stampCrater({
       x: hfCenterX + localX,
       z: hfCenterZ + localZ,
       radius: Math.max(radius, 3.2),
@@ -214,10 +209,11 @@ export function createBaiheShallowWaterAndCraterPatch({ THREE = null, scene = nu
     const craterSpec = { localX, localZ, radiusMeters: radius, depthMeters: depth };
     appliedCraters.push(craterSpec);
     const meshVerts = deformPatchVertices(craterSpec);
-    const updatedVertices = Math.max(meshVerts, Number(hfRes?.affectedCells) || 0);
+    const affectedCells = Number(hfRes?.stamp?.affectedCells ?? hfRes?.affectedCells) || 0;
+    const updatedVertices = Math.max(meshVerts, affectedCells);
     lastCraterResult = {
-      applied: Boolean(hfRes?.applied || meshVerts > 0),
-      affectedCells: Number(hfRes?.affectedCells) || 0,
+      applied: Boolean(hfRes?.applied || hfRes?.stamp?.applied || meshVerts > 0),
+      affectedCells,
       updatedVertices,
       localX,
       localZ,

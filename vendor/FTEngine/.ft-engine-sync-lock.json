@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "engineVersion": "0.3.3.0",
+  "engineVersion": "0.3.4.0",
   "requestedModules": [
     "core",
     "profiler",
@@ -402,8 +402,8 @@
     }
   ],
   "includeDevEditor": true,
-  "fileCount": 307,
-  "contentSha256": "ad1475a1767756ec3e647e6ddcb13d950682e172300ad0af93d63e8ca59dca8b",
+  "fileCount": 313,
+  "contentSha256": "d7bd38bad3ced8ea9fd87d9145c14be5efca4cc319b4dc13cd457a1abfcbc0a7",
   "files": [
     {
       "path": "ai/AiLodScheduler.js",
@@ -487,8 +487,8 @@
     },
     {
       "path": "animation/AnimationStateMachine.js",
-      "sha256": "f828b919e54194ed8d45600cf1ead67e960ac5a03f4e2c3b5a0d653a777046be",
-      "bytes": 15426
+      "sha256": "ef7c82c307c78a2e3c219af0e500b43f4142ee21eddd522d67d634039c1c3c85",
+      "bytes": 15885
     },
     {
       "path": "animation/character-camera-rig/BipedalMechAnimator.js",
@@ -632,13 +632,13 @@
     },
     {
       "path": "animation/state-machine/index.js",
-      "sha256": "17a3d64a5ac61159850724430f6bfaafcee42996bd950cc2bd459587a8dcf547",
-      "bytes": 203
+      "sha256": "4fd1accfa97c9e637cf9e7625f93c345559d1274dd2e7a0e597a9205ac494877",
+      "bytes": 186
     },
     {
       "path": "animation/state-machine/StateTransitionEvaluator.js",
-      "sha256": "304471e5fe32bb401a89d0c5ccb31d3663f7fbba462f422d3dbcf4463b5142cd",
-      "bytes": 7463
+      "sha256": "9d5db8a9e0b2cf0ff1d59bdcfc5436d7dbee6716b4f69ee7967da0cd774ea034",
+      "bytes": 7556
     },
     {
       "path": "animation/traversal-optics-kit/index.js",
@@ -977,8 +977,8 @@
     },
     {
       "path": "editor/workbench/FtEditorWorkbenchQaProbe.js",
-      "sha256": "0ce71daa27f87746f3bbe9598549b0fb3926d539a24441ff71844e2a00d27d71",
-      "bytes": 8288
+      "sha256": "eac62f8ce02ec1d7b2568b9d9b3210e1293d256bf2f3aff5ad951e8b0cf7d85b",
+      "bytes": 8383
     },
     {
       "path": "editor/workbench/FtEditorWorkbenchStylesAndDefaults.js",
@@ -1272,8 +1272,8 @@
     },
     {
       "path": "rendering/foliage/index.js",
-      "sha256": "a961353557880877150adc095a416f5aa4aebae343d2bb1f3db2b1955c408167",
-      "bytes": 182
+      "sha256": "14f15aea15388359ddaf6b0f3f419ec052119275ca0060dc75a53f3573867b65",
+      "bytes": 225
     },
     {
       "path": "rendering/foliage/ProceduralFoliageScatterer.js",
@@ -1289,6 +1289,11 @@
       "path": "rendering/foliage/ThreeFoliageWindMounter.js",
       "sha256": "d8a624bd2b799f3ac833cd6c2f73bc6915b6d966da4cf0681a9cd231e12f6380",
       "bytes": 11141
+    },
+    {
+      "path": "rendering/foliage/ThreeShellFurMounter.js",
+      "sha256": "56ec4ee01084994b33a7ea9163ac41f01b476aa648812c71a0900fa3807cdc65",
+      "bytes": 12065
     },
     {
       "path": "rendering/interactive-field/index.js",
@@ -1381,9 +1386,19 @@
       "bytes": 21006
     },
     {
+      "path": "rendering/pbr/FtPbrMaterialFamilies.js",
+      "sha256": "63c1e3b390b9ff93609e1046c974de5a43dccbe730fa2a631a5e3d507f741d8c",
+      "bytes": 11167
+    },
+    {
       "path": "rendering/pbr/FtPbrPhaseI1Extensions.js",
-      "sha256": "5acc704be63021a00143e8a74ead4c2f8446447b50c979b6d678f9cd0f2ee445",
-      "bytes": 36229
+      "sha256": "8aea690f71162d0f670ae07b4314c62c0d48132c6bf01dae24dd13c02e4db286",
+      "bytes": 12045
+    },
+    {
+      "path": "rendering/pbr/FtPbrPhaseI1Shaders.js",
+      "sha256": "8a4f0788169e80bb55671f07698879eff0082b74393bc170d3b95ce0472ede5b",
+      "bytes": 11594
     },
     {
       "path": "rendering/pbr/FtPbrShaderCore.js",
@@ -1437,7 +1452,7 @@
     },
     {
       "path": "rendering/pipeline/FtWorldRenderPipeline.js",
-      "sha256": "f2662261fbe19de2f54807ee40e2e0d3ae71b68c4aa9f3676196dee5b2ef7776",
+      "sha256": "44050f7fb1d31cb3f9ab0ea794fea8c2dbca884851b32e120a0d17fa537daa00",
       "bytes": 7406
     },
     {
@@ -1452,12 +1467,12 @@
     },
     {
       "path": "rendering/pipeline/PipelineFrameExecutor.js",
-      "sha256": "c0a107ebdfafa4479491a28e879f88280e546352c335ec9539cc6b02b109fe01",
-      "bytes": 16283
+      "sha256": "80f532ad764ab4cf11364080490fc53bcd60bcbbf2912d0b31ef3a7e2c6be7d4",
+      "bytes": 16481
     },
     {
       "path": "rendering/pipeline/PipelineSubsystemFactory.js",
-      "sha256": "7844d86dad699a7ba072a5edd4ffa8b2e6079fe2de8a9b2627a2132afeac1b05",
+      "sha256": "8c30908fc4fe032eca05c81e423be7b7c3508c7709e8fa26f535c3112bfb062b",
       "bytes": 15645
     },
     {
@@ -1477,8 +1492,8 @@
     },
     {
       "path": "rendering/post-process/PostProcessShaderSources.js",
-      "sha256": "a6bc8eac89437e12914b16a0f220532c5e224212dbc74a2e3e47c7a4e92d66fb",
-      "bytes": 17140
+      "sha256": "1543b3093026da0576576ea311ea6e74950845b44710cb1dff5157dc1edac481",
+      "bytes": 17570
     },
     {
       "path": "rendering/post-process/SimpleBloomPass.js",
@@ -1492,8 +1507,8 @@
     },
     {
       "path": "rendering/post-process/ThreePostProcessComposer.js",
-      "sha256": "bd40b04115e17de670d2d34279755d6774fbe5e8dd3b48243c31dddeeecae0cc",
-      "bytes": 19404
+      "sha256": "61ebdb3eedd5cbbafbc2c4bcdd7eaef10653b91727a2af1695f7989b1287e826",
+      "bytes": 21617
     },
     {
       "path": "rendering/post-process/ToneMapping.js",
@@ -1502,13 +1517,18 @@
     },
     {
       "path": "rendering/reflections/index.js",
-      "sha256": "c2ef5ae3549af3836d00283cbed7e3d2e77caab6b70df461e4ee03729b4bb113",
-      "bytes": 161
+      "sha256": "76eb3a8e471f685719d22676b1f828c2de7fdaa3efe8c81ae9174f861637936c",
+      "bytes": 179
     },
     {
       "path": "rendering/reflections/SsprPlanarReflectionPass.js",
       "sha256": "6194994fbc5caec2a24813e6e87991daa7c257649d862ae55fe9ef8ae9da53b6",
       "bytes": 25881
+    },
+    {
+      "path": "rendering/reflections/ThreeSsprMounter.js",
+      "sha256": "63d6435b60c586a9de8b9dde864fb68db98de80e2a0dd2a32195f9d21514b4cc",
+      "bytes": 11795
     },
     {
       "path": "rendering/shadows/DualParaboloidPointShadow.js",
@@ -1542,8 +1562,18 @@
     },
     {
       "path": "rendering/sky/ProceduralSkyAndClouds.js",
-      "sha256": "8d4ae2f9f6cd1277058f188130e4fb009baabd60923d54f7f354ef8cc333fda5",
-      "bytes": 41523
+      "sha256": "a474bd3b6907a4c5a6bd1a708b2c7c32363fc9048ddac33da4525b1de2600b44",
+      "bytes": 16922
+    },
+    {
+      "path": "rendering/sky/ProceduralSkyMathAndNoise.js",
+      "sha256": "08aa31f8e450be10cb3c94333c0f1aa68a9ef81274f1a19151ed1b1c3f74cef7",
+      "bytes": 13999
+    },
+    {
+      "path": "rendering/sky/ProceduralSkyShaders.js",
+      "sha256": "a7a523bf2b1e02f695cb2ef501d5b3e6a9a941520b670fb5e2d278e843a464bb",
+      "bytes": 8306
     },
     {
       "path": "rendering/sky/README.md",
@@ -1577,8 +1607,8 @@
     },
     {
       "path": "rendering/terrain/DeformableHeightField.js",
-      "sha256": "20cb55dc937436a274d77575642e5a84399de4bb8a0e11eddba74614d6f43a2b",
-      "bytes": 21411
+      "sha256": "a21f42cdefdfe478e549a33e87bc5245ff00f793b88d4ef1e5f42da5b428efe6",
+      "bytes": 21574
     },
     {
       "path": "rendering/terrain/index.js",
@@ -1612,13 +1642,13 @@
     },
     {
       "path": "rendering/terrain/TerrainWaterSplatConfig.js",
-      "sha256": "0c935f7a9c7638b86b9c3bb5a89215eafbd165d81ec2cb8b6eaccc6d451f6e6d",
-      "bytes": 4524
+      "sha256": "bc58db46b21acbf89782cf3c37e178bb9c97452e20b69122a8da7e88969d89b2",
+      "bytes": 4631
     },
     {
       "path": "rendering/terrain/ThreeTerrainAndWaterAdapter.js",
-      "sha256": "818e81901f7aa582f5150a613207db09061709e1a7ec864841958f344c5f6dd2",
-      "bytes": 26983
+      "sha256": "14477825a683a7e75895e128fbad030d552b86940bd7ee35f49083d06c8d2f88",
+      "bytes": 27479
     },
     {
       "path": "rendering/terrain/WaterSplashSystem.js",
@@ -1872,18 +1902,18 @@
     },
     {
       "path": "world/save-system/index.js",
-      "sha256": "2e5581de3d166b2869978fabe6e8073a4d9abe7670314f21d6cb4af816797a53",
-      "bytes": 184
+      "sha256": "70cd24c0c47434b802c98764b84438183ecbf9260da3012eea2c8245c4ec7934",
+      "bytes": 178
     },
     {
       "path": "world/save-system/SaveChecksumAndStorage.js",
-      "sha256": "757f044ea20404d902a30b2bc34d659de4422a186b09176fb50eec3b2ac8e9fc",
-      "bytes": 10204
+      "sha256": "494e7385ceed9e4095578293f52548b9b8b7c3323d65288692e02d79ad1c8b7f",
+      "bytes": 10667
     },
     {
       "path": "world/SaveSystem.js",
-      "sha256": "8019d8453a6e1549938ec4cb18e0ac0e6c1b0c0aaeb54c451b5e86a7c566cb04",
-      "bytes": 15958
+      "sha256": "7f6c9a868ac25c00f0e6768ee5198dfdf58b2df76649ce6c576340d4dea751b3",
+      "bytes": 16611
     },
     {
       "path": "world/story-runtime/index.js",

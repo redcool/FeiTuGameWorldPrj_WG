@@ -2,13 +2,15 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.8.0`
-- **开源通用底座**：`FTCommonTools v0.0.1.41` + `FTEngine v0.3.3.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.2.8.1`
+- **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.3.4.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.8.0）
+## 核心特性（v0.2.8.1）
 
-- **决策 #64 夜班 Round 1 Step C（钢骨村与村外正式见玩家级实装 + `FTEngine v0.3.3.0` 全特性榨干）**：
+- **决策 #64 夜班 Round 2 Step C（`FTEngine v0.3.4.0` + `FTCommonTools v0.0.1.42` 原生无垫片回归验真）**：
+  - 彻底拆除本地 Three.js r170 `postRendererProxy` 视口/shadowMap 垫片、`renderer.info` 手动统计、`loadLutForPreset` `fetcher` 绕过、`webglcontextrestored` 重复转发、白河水体漂移坐标垫片、`commandBridge` 补丁及 `FeiTuEditorHost.ft-editor.dev.js` 路径拼接绕过，全量直调 `FTEngine v0.3.4.0` 原生 `bindOffscreenSubrect` / `sceneDrawCalls` / 自动 `webglcontextrestored` / 原生 `stampCrater` / `FtEditorWorkbenchQaProbe` 与 `FTCommonTools v0.0.1.42` `ReleaseBundleAuditor` 0 违规放行；
+- **决策 #64 夜班 Round 1 Step C（钢骨村与村外正式见玩家级实装 + `FTEngine v0.3.3.0+` 全特性榨干）**：
   - **真 GPU 后效合成器（`ThreePostProcessComposer`）**：全链路 Dual-Kawase Bloom + 真 ZLIB 解压 `256×16` `.ktx2` Strip LUT（钢骨村清晨 ↔ 村外黄昏 ↔ 白河酸雾平滑过渡）、全屏均匀 `uInteriorBlend` 室内亮度保护、`390×844 DRS 0.75×` 零黑边、`rtRebuildCount === 0`。
   - **真 GPU 地形水体与三挂载器**：白河浅滩 `ThreeTerrainAndWaterAdapter`（`worldOrigin=[250,0,140]`，钢骨村 0 显存休眠，白河自动激活支持 `wadingActors[]` 多人涉水与爆桶弹坑）+ `mountBoxCloudShadowToThree`（`isInterior=true` 零穿透）+ `mountFoliageWindToThree`（荒原枯草浪+踩草）+ `mountBoxScanToThree`（`[X]` 32m 废土探测扫描）。
   - **刀光、顿帧与 6-DOF 内聚屏震**：`TrailRenderer` 双锚点砍刀刀光（`breakStrip()` 防跨屏鬼丝，移动端安全混合）、`CameraImpulseAndHitstop`（轻 `32ms`/重 `52ms`/破 `65ms`/终结 `90ms` + 严格锁死决策 `#N1` 0 伤冷铁 `0ms`）直挂 `SoulsCameraRig` 内聚防穿墙、`AnimationStateMachine` 翻滚→轻砍取消窗。
