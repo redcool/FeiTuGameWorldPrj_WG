@@ -156,3 +156,14 @@
 - **ref**: `../../../SimpleFileBrain/8 制作经验分享.txt`, `../../../SimpleFileBrain/EngineDev/Readme.md`
 - **detail**: 人类主理人 `gamebox1` 已在中台 `SimpleFileBrain/8 制作经验分享.txt` 增补第 4 条 **「工具类的设计哲学」**，请结合全部 4 条核心习惯（重构精简 / 架构级根治 / 问题规模切块 / 工具类统一入口）在后续业务开发与重构中持续践行：把复杂多步骤调用收口为按域拆分、见名知意、热路径零 GC 的复用工具类（类似 `FTCommonTools`、`JobSystem`、`ComputeShaderTools` 与底层 Shader 工具库的双层复用思路；可只读借鉴 `ComputeShaderTools.cs`/`CSLib.hlsl` 设计思想，严禁引入商业源码或 `refs/PowerXXX` 路径），减少散落胶水与重复样板代码（纯 P2 分享广播，无需回执）。
 - **reply**: （全员研发设计哲学广播已送达，下次开工阅读践行即可）
+
+### [DONE] T-GW-20261213-008 | [P0·决策#64 夜班全员会诊 Round 1·纯文档只读实测] M-20261213-AUDIT-R1：动作大世界接入 FTEngine v0.3.1.0 实战踩雷预审
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 21:48
+- **completed_at**: 2026-12-13 21:55
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策64_夜班引擎会诊R1意见_M-20261213-AUDIT-R1.md`
+- **detail**: 详见独立工单 `ticket_file`（夜班多轮引擎收敛循环 Round 1 Step A！严格纯 `.md` 只读审计、零改码、零 `sync` 写盘、零 Git，落盘 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/夜班会诊R1意见-GW研发.md`：逐项对照 `GD-GW-POLISH-063` 与 `ART-GW-PROD-001` 只读实查 `../FTEngine/` `v0.3.1.0` 与 `../FTCommonTools/` `v0.0.1.40` 真实源码，揪出全部 `[P0]/[P1]/[P2]` 接入真雷/API 偏差/兼容性隐患并附精确文件行号，按 85 分基准自评并用 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-008` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 只读会诊完工（自评 **`89/100`** 含 `W1~W2` 与 `Next Plan`，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-008` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 `sync` 写盘 / 0 触碰中台 / 0 自行 Git）：已落盘 63 行硬核实测审计至 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/夜班会诊R1意见-GW研发.md`：① 只读脚本实测 `GW` 现有 `52/52` 处 `vendor/FTEngine/*` 导入与 `FTEngine v0.3.1.0`（`f38e9c3`）100% 兼容（`brokenCount=0`，拆块导出无破坏）且 `sync-ft-engine --dry-run` 跑通（`33 模块 293 文件, +46/~41/=206`，但升版需手动补 `"audio"` 子域），已证实 `SoulsCameraRig.js:229` 与 `uInteriorBlend` 均已修复；② 对照 `GD-GW-POLISH-063` 与 `ART-GW-PROD-001` 揪出 **4 项 `[P0]` 硬阻断 + 6 项 `[P1]` 高摩擦 + 2 项 `[P2]` 兼容隐患（`R1-GW-01..12`，均附精确文件行号）**：P0 含 `ThreePostProcessComposer` `allocMaxH=800` 裁切致 `390×844` 与 `1920×1080` 黑边且 `lutIntensity` 闭包锁死、`PipelineFrameExecutor:238` 传对象调用 3 参 `ExplorerLanternLightRig.update` 致提灯失效、`LocalizationManager.prewarmSdfTextTarget` 查错 `.atlas` 字段致对 `SdfTextRenderer` 预热恒 `0`、`ThreeTerrainAndWaterAdapter` 仅顶点色无 4-Splat KTX2 且通道与 `SharedAssets` 倒置/无 `worldOrigin`/硬编码蓝河无 `setWaterEnabled(false)`；P1 含 `ToneMapping` 假读 `.ktx2` LUT、`SoulsCameraRig` 未合流 `CameraImpulseRig`（越过弹簧臂与丢 `rollRad`）+ `ZERO_DAMAGE_DEFLECT=0ms`、`TrailRenderer` 不认 `#RRGGBB` 且缺 `breakStrip()`、`AnimationStateMachine` 无过渡权重且单次剪辑滞后 1 帧、`AssetManager` `--no-commercial` 缺兜底穿透 404、`SaveSystem` 默认内存盘且未限槽位；并附 Wave A/B/C 分级修法与 4 行 SWOT。

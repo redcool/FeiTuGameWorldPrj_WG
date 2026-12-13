@@ -7,18 +7,16 @@
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已收口待命（决策 #63 Stage 1） | 已验收合流 `Designer 006 (89分)` ∥ `Art 007 (90分)` 正式见玩家级双蓝图并单口推档回传，待中台 `FTEngine` 封版拉起 Stage 2 | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已收口待命（决策 #64 R1） | 已验收推送 `M-20261213-AUDIT-R1` 研发踩雷意见（`92分`，4 P0 + 6 P1 + 2 P2）并回传中台，待引擎 `v0.3.2.0` 修补后复核/进 Stage 2 | `inbox-PM_Ops_FeiTuGameWorld.md` |
 | `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已归档（`20261213-006` 89分） | 已交付 `GameDesign/GW_钢骨村与村外正式见玩家级打磨与引擎实战探雷方案.md`（`GD-GW-POLISH-063`，`E-01~E-11` + `MINE-01~MINE-10`） | `inbox-Designer_FeiTuGameWorld.md` |
 | `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 已归档（`20261213-007` 90分） | 已交付 `ArtDirection/GW_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`（`ART-GW-PROD-001`，真后效/地形水体/刀光顿帧/`PX-01~08`） | `inbox-Art_FeiTuGameWorld.md` |
-| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 已验收发布（`20261213-004` 90分） | `v0.2.7.0` 同步 `FTEngine v0.2.0.1` + 原生 360° 前肩滚/砍刀/B02 + L3 `SoulsCameraRig` + 0 KB `AiDebugGizmosOverlay`（72/72 PASS） | `inbox-Dev_FeiTuGameWorld.md` |
+| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 会诊突破归档（`20261213-008` 92分） | `M-20261213-AUDIT-R1` 源码实查 `FTEngine v0.3.1.0`（52/52 既有导入兼容，揪出 4 P0 + 6 P1 + 2 P2 真雷），待引擎修补后启 Stage 2 | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ 首轮清零放行（`20261213-005` 90分） | 决策 #60 Wave 2：`v0.2.7.0` 6/6 硬门禁 11 帧首轮全绿清零（0 P0 / 0 P1 / 0 P2，4 轮显存 `+0/+0`），待命周一真机反馈 | `inbox-QA_FeiTuGameWorld.md` |
 
 ## 2. 本项目新工单追踪表（自 FT 联邦独立建制起）
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| `T-GW-20261211-003` | `[DONE]`（**90分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #53 定向极速热修：一次清零 `SP-28`（Agent 全视口 `0.955` 1:1 像素 + 顶栏 `MutationObserver` 自愈）与 `SP-27`（`activeStoryId` 修复），62/62 PASS / gate 0 违规 |
-| `T-GW-20261211-004` | `[DONE]`（**90分 ✅ R2 清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #53 R2 极速清零：4 张同位图销号 `SP-28`/`SP-27` + 62/62 单测 + 双模式 4 轮 `smoke` 显存 `+0/+0` + 6/6 硬门禁全绿，准予单口发布 `v0.2.5.0` |
 | `T-GW-20261211-005` | `[DONE]`（**90分 ✅ 已归档推送**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 圆桌评审 `M-20261211-001`：动作版研发视角评审 `DESIGN-ENG-ARCH-2.0`（同意 13 Domain + R3A/B/C + `sync-ft-engine` 子域粒度 + `IPhysicsQueryContract` + 3 项上游实锤痛点） |
 | `T-GW-20261211-006` | `[DONE]`（**90分 ✅ 已归档推送**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 圆桌评审 `M-20261211-001`：测试压测视角评审 `DESIGN-ENG-ARCH-2.0`（`__ftProfiler` 6 组契约 + 5 组高危回归门禁 + R4 无头/真机双轨压测红线） |
 | `T-GW-20261212-001` | `[DONE]`（**89分 ✅ 已归档推送**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 圆桌评审 `M-20261212-001`：动作版艺术/TA 视角评审 Phase I 渲染全案与 3D SDF 文字（`ASTC 4×4<=2`、Detail `8~16m`、`SimpleBloom 1.20`+`GTTone` 室内保亮、T1~T3 优先级与 2D/3D 文字边界） |
@@ -34,5 +32,6 @@
 | `T-GW-20261213-005` | `[DONE]`（**90分 ✅ 首轮清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #60 Wave 2 终验：`v0.2.7.0` 6/6 硬门禁 11 帧首轮全绿清零（0 P0 / 0 P1 / 0 P2，4 轮显存 `+0/+0`），准予单口发布 `v0.2.7.0` |
 | `T-GW-20261213-006` | `[DONE]`（**89分 ✅ 已归档推送**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #63 Stage 1（纯文档零改码）：`GD-GW-POLISH-063` 钢骨村 13 村民三层对话 + 村外 4 象限 + `E-01~E-11` 引擎榨干表 + `MINE-01~MINE-10` 探雷清单 |
 | `T-GW-20261213-007` | `[DONE]`（**90分 ✅ 已归档推送**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #63 Stage 1（纯文档零改码）：`ART-GW-PROD-001` 实拍 5 瑕疵根治 + 真 GPU 后效/LUT/地形水体/刀光顿帧调参 + `PX-01~PX-08` 像素红线 |
+| `T-GW-20261213-008` | `[DONE]`（**92分 ✅ 源码踩雷突破**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班全员会诊 Round 1（`M-20261213-AUDIT-R1` · 纯 `.md` 零改码）：`FTEngine v0.3.1.0` 52/52 兼容核验 + 实锤 4 P0 / 6 P1 / 2 P2 真雷已推档回传 |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。
