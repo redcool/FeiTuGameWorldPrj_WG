@@ -213,4 +213,15 @@
 - **write_domain**: code
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_夜班引擎会诊R3意见_M-20261214-AUDIT-R3.md`
 - **detail**: 详见独立工单 `ticket_file`（夜班多轮收敛 Round 3 Step A！严格纯 `.md` 零改码、零 `sync` 写盘、零触碰中台、零自行 Git，落盘 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/夜班会诊R3意见-GW研发.md`：冷静复查 `GW v0.2.8.1` 直连 `FTEngine v0.3.4.0` + `FTCommonTools v0.0.1.42` 是否还存在任何隐性瑕疵并表态 R3 收尾方案，按 85 分基准自评投递 `R-GW-20261214-003` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 严格纯 `.md` 只读复查已完工并落盘 42 行终审意见 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/夜班会诊R3意见-GW研发.md`（85 分反通胀自评 **`90/100`** 含 `W` 与 `Next Plan`，0 改码 / 0 `sync` 写盘 / 0 触碰中台 / 0 自行 Git，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-003` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：① 全仓 `src/` + `tests/` **72/72** `vendor/FTEngine/*` 引用 `BROKEN=0`，7/7 本地垫片 100% 清零，双模式 4 轮 `+0/+0` 稳态无隐患，诚实归零 **`0 P0 / 0 P1 / 0 P2`**（绝不凑数）；② 逐行体检 `ThreeShellFurMounter` / `ThreeSsprMounter`，无阻断缺陷，仅记 2 条 `v0.3.0.0+` 远期拓展观察（外部 `geometry` 注入、`update()` 微分配与 `setEnabled(false)` 显存休眠）；③ **明确赞成 R3 收尾方案**（仅定向清零唯一遗留 `[P1]` `R3-RPG-01` 并保留父级兼容导出使 `GW` 零改码兼容，随即封版 `v0.3.5.0` 正式收敛、不开 R4）并附 4 行精简 SWOT。
+- **reply**: ✅ 严格纯 `.md` 只读复查已完工并落盘终审意见（`90/100`，`0/0/0` 真正收敛，详报见 `ticket_file`）。
+
+### [DONE] T-GW-20261214-004 | [P0·决策#64 夜班 Round 3 Step C 终验封版] FeiTuGameWorld v0.2.8.2：轻量同步 FTEngine v0.3.5.0 最终收官版并实机确认 0/0/0 零回归
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 00:55
+- **completed_at**: 2026-12-14 00:59
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.2_轻量同步FTEngine_v0.3.5.0终验000封版.md`
+- **detail**: 详见独立工单 `ticket_file`（夜班 Round 3 Step C 最终轻验封版！中台已封版 `FTEngine v0.3.5.0` `14c9503` `0/0/0` 且顶层 PM 初验 PASS。请同步 `0.3.5.0` 确认 `--check=0` 与 0 断链、升版 `v0.2.8.2`、复跑 `node --test` / `gate` / `0 KB` / 2 张极速真机图目检，确认零回归 `0 P0 / 0 P1 / 0 P2`，零触碰中台与自行 Git，投递 `R-GW-20261214-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 决策 #64 Round 3 Step C `FeiTuGameWorld v0.2.8.2` 已极速轻量完工并全绿终验封版（85 分反通胀自评 **`91/100`** 含 `W1` 与 `Next Plan`；**`FTEngine v0.3.5.0` 实战新缺陷：`0 P0 / 0 P1 / 0 P2`**；已置工单 `[REVIEWING]` 并通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台 / 0 物理删除 / 0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.3.5.0`（`14c9503`，34 模块 315 文件，`--check` 退出码 `0` 零漂移），全仓 `72/72` 导入 `BROKEN=0`（零业务改动兼容 `R3-DEF-01`）；② 升版 `v0.2.8.2`（`main.js`/`index.html`/`README.md`/`startGame.bat` 纯 CRLF 无 BOM），真机逐项验通 `R3-DEF-02..05`（钢骨村 & 白河 `activeLutSource=shared_assets_ktx2`、`BoxScan` 脉冲 `drawCalls=1`→收环自动隐匿 `currentRadius=0, drawCalls=0`、白河懒挂载水体原生漂移对齐 `[50,0.06,36]`）；③ `node --check` 35/35、`node --test` **79/79 PASS（1.58s，含 `ReleaseBundleAuditor` 0 违规 / 0 KB 编辑器剥离）**、`gate --check-legacy-shims` **0 违规（706 文件）/ 0 旧薄壳**、双模式 `smoke` 4 轮显存 **`+0/+0`**（0 报错 / 0 404 / `0px` 溢出）、2 张真机图存 `tmp/v0282-selfcheck/` 逐张 `read_file` 目检 PASS！

@@ -2,13 +2,15 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.8.1`
-- **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.3.4.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.2.8.2`
+- **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.3.5.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.8.1）
+## 核心特性（v0.2.8.2）
 
-- **决策 #64 夜班 Round 2 Step C（`FTEngine v0.3.4.0` + `FTCommonTools v0.0.1.42` 原生无垫片回归验真）**：
+- **决策 #64 夜班 Round 3 Step C 终验封版（同步 `FTEngine v0.3.5.0` `0/0/0` 收官版零回归）**：
+  - 轻量同步 `FTEngine v0.3.5.0`（`14c9503`，34 模块 315 文件，`--check` 0 漂移，72/72 导入 0 断链），零改码兼容 `R3-DEF-01..06`（两段式 `SaveSystem`/`AnimationStateMachine`、KTX2 源格式守卫、LUT 过渡保护、BoxScan 收环自动隐匿、懒挂载漂移与 `ShellFur`/`SSPR` GPU 释放），实机确认 **`0 P0 / 0 P1 / 0 P2`** 零回归；
+- **决策 #64 夜班 Round 2 Step C（`FTEngine v0.3.4.0+` + `FTCommonTools v0.0.1.42` 原生无垫片回归验真）**：
   - 彻底拆除本地 Three.js r170 `postRendererProxy` 视口/shadowMap 垫片、`renderer.info` 手动统计、`loadLutForPreset` `fetcher` 绕过、`webglcontextrestored` 重复转发、白河水体漂移坐标垫片、`commandBridge` 补丁及 `FeiTuEditorHost.ft-editor.dev.js` 路径拼接绕过，全量直调 `FTEngine v0.3.4.0` 原生 `bindOffscreenSubrect` / `sceneDrawCalls` / 自动 `webglcontextrestored` / 原生 `stampCrater` / `FtEditorWorkbenchQaProbe` 与 `FTCommonTools v0.0.1.42` `ReleaseBundleAuditor` 0 违规放行；
 - **决策 #64 夜班 Round 1 Step C（钢骨村与村外正式见玩家级实装 + `FTEngine v0.3.3.0+` 全特性榨干）**：
   - **真 GPU 后效合成器（`ThreePostProcessComposer`）**：全链路 Dual-Kawase Bloom + 真 ZLIB 解压 `256×16` `.ktx2` Strip LUT（钢骨村清晨 ↔ 村外黄昏 ↔ 白河酸雾平滑过渡）、全屏均匀 `uInteriorBlend` 室内亮度保护、`390×844 DRS 0.75×` 零黑边、`rtRebuildCount === 0`。

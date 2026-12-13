@@ -1,16 +1,16 @@
 # 项目看板 — 「废土中的正义」（`FeiTuGameWorld`）
 
-> 维护者：`PM_Ops_FeiTuGameWorld` · 更新日期：2026-12-14 · 对应代码仓：`../../`（✅ **最新已验收发布基线 `v0.2.8.1` 决策 #64 Round 2 彻底收敛**：同步 `FTEngine v0.3.4.0` + `FTCommonTools v0.0.1.42` 0 漂移 + 拆除全部 7 类本地临时垫片 + `79/79 PASS` + 4/4 原生实拍全过 + **`0 P0 / 0 P1 / 0 P2`** 单口发布！）  
-> 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档；现已升级记忆系统 v2.1（`_ACTIVE_MEMORY_VIEW.md`）并完成 `v0.2.8.1` Round 2 彻底收敛**
+> 维护者：`PM_Ops_FeiTuGameWorld` · 更新日期：2026-12-14 · 对应代码仓：`../../`（✅ **最新已验收发布基线 `v0.2.8.2` 决策 #64 夜班终验封版**：轻量同步 `FTEngine v0.3.5.0`（`14c9503`，34 模块 315 文件 0 漂移）+ `FTCommonTools v0.0.1.42` + 零业务改码 72/72 导入 0 断链 + `79/79 PASS` + **`0 P0 / 0 P1 / 0 P2`** 单口封版发布！）  
+> 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档；现已升级记忆系统 v2.1（`_ACTIVE_MEMORY_VIEW.md`）并完成 `v0.2.8.2` 决策 #64 三轮会诊彻底封版收官**
 
 ## 1. 5 席小队状态表（FT 联邦按需激活 · 随时开工）
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已收口待命（决策 #64 R3） | 已验收推送 `M-20261214-AUDIT-R3` 终审意见（`90分`，GW `0 P0/0 P1/0 P2`，赞成 R3 解 `R3-RPG-01` 后封版收敛） | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已封版待命（`v0.2.8.2`） | 已验收单口发布 `FeiTuGameWorld v0.2.8.2`（`T-GW-20261214-004` `90分`，同步 `FTEngine v0.3.5.0` `14c9503`，`0 P0/0 P1/0 P2` 决策 #64 彻底收官） | `inbox-PM_Ops_FeiTuGameWorld.md` |
 | `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已归档（`20261213-006` 89分） | 已交付 `GameDesign/GW_钢骨村与村外正式见玩家级打磨与引擎实战探雷方案.md`（`GD-GW-POLISH-063`，`E-01~E-11` + `MINE-01~MINE-10`） | `inbox-Designer_FeiTuGameWorld.md` |
 | `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 已归档（`20261213-007` 90分） | 已交付 `ArtDirection/GW_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`（`ART-GW-PROD-001`，真后效/地形水体/刀光顿帧/`PX-01~08`） | `inbox-Art_FeiTuGameWorld.md` |
-| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ R3 终审归档（`20261214-003` 90分） | `M-20261214-AUDIT-R3` 终审复查 `GW v0.2.8.1`（72/72 导入 0 断链、`0/0/0` 真正收敛），待命转入 `v0.3.0.0` | `inbox-Dev_FeiTuGameWorld.md` |
+| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ `v0.2.8.2` 封版归档（`20261214-004` 90分） | 零业务改码同步 `FTEngine v0.3.5.0`（34 模块 315 文件 0 漂移、`72/72` 导入 0 断链、`79/79 PASS`、`0/0/0`），待命转入 `v0.3.0.0` | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ Round 2 收敛签发（`20261214-002` 90分） | `v0.2.8.1` 7/7 垫片 0 残留 + 4/4 原生实拍全过 + 79/79 + 4 轮显存 `+0/+0`，签发 `0 P0 / 0 P1 / 0 P2` 彻底收敛 | `inbox-QA_FeiTuGameWorld.md` |
 
 ## 2. 本项目新工单追踪表（自 FT 联邦独立建制起）
@@ -32,5 +32,6 @@
 | `T-GW-20261214-001` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班 Round 2 Step C（**`v0.2.8.1`**）：同步 `FTEngine v0.3.4.0` + `FTCommonTools v0.0.1.42` + 拆除全部 7 类本地垫片原生验真（79/79 PASS，0 P0/0 P1/0 P2） |
 | `T-GW-20261214-002` | `[DONE]`（**90分 ✅ Round 2 收敛签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #64 Round 2 签发终验：7/7 垫片 0 残留 + 4/4 原生实拍全过 + 79/79 + 4 轮 `+0/+0` + `0 P0/0 P1/0 P2` 彻底收敛，准予发布 `v0.2.8.1` |
 | `T-GW-20261214-003` | `[DONE]`（**90分 ✅ R3 终审归档**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班全员会诊 Round 3（`M-20261214-AUDIT-R3` · 纯 `.md` 零改码）：72/72 兼容、`0 P0/0 P1/0 P2` 真正收敛，赞成解 `R3-RPG-01` 后封版 |
+| `T-GW-20261214-004` | `[DONE]`（**90分 ✅ 终验封版发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班 Round 3 Step C 终验封版（**`v0.2.8.2`**）：轻量同步 `FTEngine v0.3.5.0`（`14c9503`）零业务改码 72/72 兼容、`79/79 PASS`、`0 P0/0 P1/0 P2` 单口封版 |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。

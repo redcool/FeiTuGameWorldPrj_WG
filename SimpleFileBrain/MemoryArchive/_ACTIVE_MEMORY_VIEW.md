@@ -19,9 +19,9 @@
 - [PINNED] **2026-12-13 23:42 · `ad_fe67b69b` 决策 #64 Round 1 Step C 终验闭环：`T-GW-20261213-012`（`QA_FeiTuGameWorld` R2 `90分` 清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.8.0` 并回传 8 条 Round 2 引擎反馈**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
 - [PINNED] **2026-12-14 00:25 · `ad_588a8d78` 决策 #64 Round 2 Step C 终验闭环：`T-GW-20261214-002`（`QA_FeiTuGameWorld` `90分` 原生签发 `0 P0 / 0 P1 / 0 P2` ✅）→ 单口发布 `FeiTuGameWorld v0.2.8.1` 并回报 Round…（`2026/12/W2/agents/执行PM/执行PM_2026-12-14.md`）
 - [PINNED] `00:25:52` [FeiTuGameWorld·停机] 驱动 ad_588a8d78 结束 GOAL_SATISFIED：决策#64夜班Round 2 Step C彻底收敛圆满收官！FeiTuGameWorld v0.2.8.1 (commit f25c1ce) 已由PM_Ops_FeiTuGameWorld单口推送至origin/main。Dev(…（`2026/12/W2/flow_logs/流程日志-2026-12-14.md`）
+- [PINNED] `00:39:17` [FeiTuGameWorld·停机] 驱动 ad_52bbcec3 结束 GOAL_SATISFIED：决策#64夜班全员会诊Round 3 Step A(M-20261214-AUDIT-R3 · 纯.md零改码)圆满收官：Dev_FeiTuGameWorld(T-GW-20261214-003, PM终评90/100)已交付42…（`2026/12/W2/flow_logs/流程日志-2026-12-14.md`）
 - [PINNED] **`v0.2.6.0`（2026-12-12 工单 `T-GW-20261212-005` 决策 #57 Phase J-1：`sync-ft-engine v2` 升级接入 `FTEngine v0.1.9.1` + 31 旧路径清零 + Phase I/3D SDF + Stage R3B AI + `__ftProfiler` v2 `[REVIE…（`2026/12/W2/agents/研发/研发_2026-12-13.md`）
 - [PINNED] **2026-12-08 23:54（驱动 `ad_e39ad173` 决策 #33 自玩清零收官与 `v0.2.1.1` 单口发布）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
-- [PINNED] **2026-12-09 00:52（驱动 `ad_59f7c3fa` 决策 #34 `v0.2.2.0` 清零发布与优雅收官）**：（`2026/12/W2/agents/执行PM/执行PM_2026-12-13.md`）
 
 ### 未清零技术债（W · 零衰减跟踪）
 - **W（不足）**：本轮定位为 Round 2 去垫片原生极速签发，集中复测了 4 个受 Round 1/2 垫片影响的同位核心场景与双模式 4 轮冒烟，未在无头环境下重复拍全 `v0.2.8.0` 已全绿的其他 6 处常规探索镜头；另外 `smoke-shared.json` 顶层 `drawCalls` 仍读 `renderer.info.render.calls=1`…（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_Round2原生极速复测签发.md`）

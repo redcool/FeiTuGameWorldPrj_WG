@@ -30,12 +30,12 @@ import * as THREE from '../vendor/three/three.module.js';
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(testDir, '..');
 
-test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.4.0 + FTCommonTools v0.0.1.42）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
+test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.5.0 + FTCommonTools v0.0.1.42）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'ft-engine.sync.json'), 'utf8'));
   const lock = JSON.parse(
     fs.readFileSync(path.join(projectRoot, 'vendor', 'FTEngine', '.ft-engine-sync-lock.json'), 'utf8')
   );
-  assert.equal(lock.engineVersion, '0.3.4.0');
+  assert.equal(lock.engineVersion, '0.3.5.0');
   for (const mod of ['audio', 'rendering/terrain', 'rendering/water', 'rendering/foliage', 'rendering/interactive-field']) {
     assert.ok(manifest.modules.includes(mod), `ft-engine.sync.json 必须声明 ${mod}`);
   }
@@ -50,7 +50,7 @@ test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.4.0 + FTCommonTools v
   const syncOut = execFileSync(process.execPath, [syncScript, '--project', projectRoot, '--check'], {
     encoding: 'utf8',
   });
-  assert.ok(syncOut.includes('ok=true') && syncOut.includes('engineVersion=0.3.4.0'), syncOut);
+  assert.ok(syncOut.includes('ok=true') && syncOut.includes('engineVersion=0.3.5.0'), syncOut);
 
   // 真实执行 WebBundlePackager + ReleaseBundleAuditor 审计 dist-web 严格 0 KB editor/* & static-dev-server
   const packagerUrl = pathToFileURL(
@@ -271,7 +271,7 @@ test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxSc
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.2.8.1'), 'startGame.bat 必须标明 v0.2.8.1');
+  assert.ok(batStr.includes('v0.2.8.2'), 'startGame.bat 必须标明 v0.2.8.2');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 
