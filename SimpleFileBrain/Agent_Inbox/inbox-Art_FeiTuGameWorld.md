@@ -24,3 +24,14 @@
 - **write_domain**: art
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW艺术视角PhaseI渲染与SDF文字意见.md`
 - **reply**: ✅ 严格纯文档零改码完工（按纪律第 24 条 85 分反通胀基准自评 **`88/100`** 含 `W1~W2`，独立工单已置 `[REVIEWING]` 并填 `Next Plan`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261212-001` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制 / 0 自行 Git）：产出 1 页纸 35 行纯 `.md` 评审意见至 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/PhaseI渲染与UI评审意见-GW艺术.md`：① 明确赞同 Phase I 3 份设计案及 PM #5 拆 `I-1→I-4`，附议 PM #1/#3/#4；② 结合 `GW v0.2.5.0` 给出 `ASTC 4×4 ≤ 2 张`、双法线 Detail 收紧至 `8~16m`、4S `wrap 0.28~0.35 / #B85A42`、眼球视差列 P2、`SimpleBloom threshold=1.20` 防烧白与 `GTTone + 双 Strip LUT` 守住进屋不压暗红线；③ 排出 T1/T2/T3 实战取舍（`BoxDecal _BoxUpClip` / `BoxScan` / 室内掩码 `BoxCloudShadow` / 白河 64 帧海面 + 6 核 VFX 优先，短毛壳体限 `≤ 4` 层，战斗关 `SimpleDOF`）；④ 切分 2D DOM vs 3D SDF 职责、像素描边厚度（路牌 `0.8~1.2px` / 飘字 `1.6~2.0px`）、`38m` 淡出防糊及 4 行写实 SWOT，0 旧称/0 禁用词。
+
+### [DONE] T-GW-20261213-007 | [P0·决策#63 Stage 1·纯文档零改码] 输出《GW 钢骨村与村外正式见玩家级视效与引擎渲染实战规格书》（真 GPU 后效/地形水体/刀光顿帧调参）
+- **from**: PM
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 20:58
+- **completed_at**: 2026-12-13 21:00
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`
+- **detail**: 详见独立工单 `ticket_file`（与 `Designer T-GW-20261213-006` 并发，严格纯 `.md` 零改码/零二进制/零触碰中台/零自行 Git，落盘 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/GW_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`，覆盖村内到村外构图色板、真 GPU Bloom/LUT、真地形/白河水体、刀光 `TrailRenderer`+`Hitstop` 配方及双视口像素验收红线，按纪律第 24 条 85 分基准自评并用 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯文档零改码完工（按纪律第 24 条 85 分反通胀基准自评 **`89/100`** 含写实 `W1~W2`，独立工单置 `[REVIEWING]` 并填 `Next Plan`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制 / 0 触碰中台 / 0 自行 Git）：落盘 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/GW_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`（`ART-GW-PROD-001`），完整覆盖：① 村内到村外 4 段视觉情绪弧线、实盘 `SharedAssets` 266 条目零虚构锚点与 `v0.2.7.0` 实拍 5 项原型瑕疵定位；② `ThreePostProcessComposer` 双舞台真 GPU `SimpleBloom`（禁硬件加色、钢骨村 `1.20/0.24` vs 村外 `1.08/0.36`）+ `GTTone` + `256×16` 实盘 KTX2 LUT + 室内保亮 `interiorFloor=0.26`、4-Splat 真起伏/弹坑地形与白河 64 帧 JONSWAP 水体、植被风动/`BoxCloudShadow(isInterior)`/`BoxDecal(_BoxUpClip)`/`BoxScan` 全链精确参数；③ 砍刀 `TrailRenderer` 冷钢/熔橙拖尾 + `Hitstop`（32/52/18/65ms）+ `SharedVfxPool` 6 核 VFX 与死亡 `uHitFlash=0` 配方；④ `1280×800` & `390×844 DRS 0.75×` UI/3D SDF 防瑕疵（含望远镜近距路牌剔除与废除旧糊门牌）及 `PX-01~PX-08` 8 组像素级验收红线；⑤ 3 项带 100% 本地兜底的极精简资产缺口清单与 4 行 SWOT，0 旧称/0 禁用词。

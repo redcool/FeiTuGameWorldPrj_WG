@@ -41,3 +41,13 @@
 - **completed_at**: 2026-12-10 09:22
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF渲染与交互玩法意见.md`
 - **reply**: ✅ 已完工并按工单 v3.1 置独立工单为 `[REVIEWING]`（自评 `96/100`），落盘 49 行精炼 1 页纸评审 `FeiTuGameWorld/SimpleFileBrain/GameDesign/PhaseF渲染路线评审意见-GW策划.md`：明确同意按 `Phase F1→F2→F3` 推进，锁定公路 `RoadSpline`/白河浅滩 `RiverSpline`/白河断桥可劈开酸雾与 `DeformStamp` 弹坑掩体三大高价值动作玩法场景，揪出原案 `7m` 机甲口径并校准为正典 `2.2~2.8m` 外骨骼，微调防黏手涉水曲线（小腿 `1.00→0.80`/齐腰 `0.80→0.58`+翻滚耗精与短滑步）及 `10s` 上岸湿润，建议 `BoxSceneFog` 暴露零回读 CPU `sampleFogDensity(x, z)` 并严守室内不压暗红线。自检 `55/55` 单测 PASS、0 旧称、0 改码、0 二进制、0 自行 Git，已通过 `--no-wake` 投递 `R-GW-20261210-001`。Next Plan：无，待 `PM_Ops_FeiTuGameWorld` 验收收口。
+
+### [DONE] T-GW-20261213-006 | [P0·决策#63 Stage 1·纯文档零改码] 输出《GW 钢骨村与村外正式见玩家级打磨与引擎实战探雷方案》（含 FTEngine v0.2.5~v0.3.1 全特性榨干清单）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 20:58
+- **completed_at**: 2026-12-13 21:00
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级打磨与引擎实战探雷策划案.md`
+- **reply**: ✅ 已完工并按工单规范置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `88/100`，附写实 `W`），正式落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_钢骨村与村外正式见玩家级打磨与引擎实战探雷方案.md`（`GD-GW-POLISH-063`，182 行）：完整交付 ① 钢骨村 `B01~B05` 动线精修、13 位正典村民三层递进对话 + `ambientBark`、4 处精准锚点新互动点（数学验证 0 挡门/0 挡护送/0 遮 B05 望远镜）与双轨罗盘 5 分钟引导闭环；② 村外 4 大探索点（`1,0` 废车阵、`2,0` 青岩西 6 怪 `CombatToken` 满编阵、`2,1` 白河浅滩动态水波涉水与四足 Boss、`-1,0` 废铁沟草浪补齐 2 箱）及安全区 `r=42m` 防卡门脱战节奏；③ `FTEngine v0.2.5.0~v0.3.1.0` 11 项全特性榨干接入表（`E-01~E-11`，拆分为 Batch 1 立即可接 `v0.2.5.0` 与 Batch 2 承接 `v0.2.6.0~v0.3.1.0`）；④ 致 `QA` 10 条高危组合探雷用例（`MINE-01~MINE-10`）；⑤ 4 行 SWOT 与三批施工优先级。自检 0 违禁旧称、0 业务改码、0 二进制、0 触碰中台、0 自行 Git，`node --test` 实测 `71/72 PASS`（仅 `TC-V0250-01` 因上游 `../FTEngine` 已先升 `v0.2.5.0` 与旧锁 `v0.2.0.1` 漂移属预期，反证 `E-01` 首单必要），已同步 `Agent同步状态-策划.md` 并通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-006`。Next Plan：待 `PM_Ops_FeiTuGameWorld` 验收并与 `Art T-GW-20261213-007` 合流后派发 `Dev → QA`。

@@ -27,3 +27,4 @@
 | `T-GW-20261210-001` | `[DONE]`（**97分 ✅ 已归档推送**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #44 圆桌评审 `M-20261210-001`：动作版策划视角评审 Phase F 渲染路线（同意 F1→F3 + 正典 2.2~2.8m 勘误/防黏手涉水/`sampleFogDensity`） |
 | `T-GW-20261210-002` | `[DONE]`（**98分 ✅ 已归档推送**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 决策 #44 圆桌评审 `M-20261210-001`：测试视角评审 Phase F（4 组 WebGL2 双档自动断言与目检门禁 + `R16F`/100m 漂移/`90m` 剪影 3 条高危防线） |
 | `T-GW-20261211-001` | `[DONE]`（**89分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #53：**`v0.2.5.0`** 官方 `sync-ft-engine` 同步 `FTEngine v0.0.1.32`（21 模块 168 文件）+ `FtWorldRenderPipeline`/天空云/探针/32B BLAS 弹簧臂/IGN 屏门 Dither + `FTEditor v2.0` |
+| `T-GW-20261211-002` | `[DONE]`（**92分 ✅ R1 拦截真缺陷**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #53 R1 终验：15 帧实拍 4/6 硬门禁硬核 PASS（4 轮显存 `+0/+0`），实锤 P0 `SP-28`（Agent 视口 `0px` 全黑+按钮蒸发）与 P1 `SP-27`（张远护送仍挂 `?`） |

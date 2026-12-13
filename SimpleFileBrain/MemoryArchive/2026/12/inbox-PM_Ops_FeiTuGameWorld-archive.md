@@ -174,3 +174,13 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_钢骨村全貌H3标杆与特色打磨方案.md
 - **detail**: 独立工单已按 v3.1 置 [REVIEWING]（自评 96/100）：落盘纯 .md 策划案 GD-GW-SB-H3-001，完整覆盖 ① 动作版 vs RPG 钢骨村立体探索差异化定位；② 3 支严格遵循 h3-prompt-writing 规范的动作版全貌/村道室内/哨塔攀爬 T2VA 提示词（Node 自动化语法校验 3/3 PASS）；③ x∈[10,92.5]×z∈[11,95.5] 9 段四面围合（入 steelbone_village.scene.json 且避让 B05 望远镜视线）、扩充至 10~13 位正典有名有姓村民 NPC（丁兰/王磊/陈小曼/冯老伯/季墨/苏禾，0 挡门/0 挡护送道）、B01~B05 10 处暖色工业笼式头灯（严守进屋不压暗环境亮度）与 1 DC 零 GC 空中微尘；④ 顶部 180° 滚动军用方位罗盘 + 村民头顶小名字框与 ?/! 双视口规格及致 QA 5 项检查点。自检：50/50 单测 PASS (426.9ms)、0 历史旧称、0 业务改码、0 二进制、0 自行 Git。Next Plan：验收通过后建议立即翻牌放行 Dev_FeiTuGameWorld（T-GW-20261209-010）实装 v0.2.4.0 动作版特色钢骨村深度打磨。
 - **reply**: ✅ **2026-12-09 14:22 PM_Ops_FeiTuGameWorld 验收通过（97/100）**：独立校验 3 支 H3 提示词三段结构与零抽象音乐词 `3/3 PASS`、历史旧称 `0` 命中、基线 `50/50 PASS (422.6ms)`、0 改码/0 二进制/0 自行 Git，且已核实本地 `FTEngine/world-overhead-ui/` 已就绪！已立即翻牌放行 **`T-GW-20261209-010`**（`[DISPATCHED]` 并 `add` 入列 `ad_0e000de9`）交 `Dev_FeiTuGameWorld` 全力实装 **`v0.2.4.0`**！
+
+### [DONE] R-GW-20261209-010 | [验收汇报·T-GW-20261209-010] FeiTuGameWorld v0.2.4.0 动作版特色钢骨村深度打磨完工（55/55 PASS + 双模式冒烟全绿 + 5 张实机图目检通过）
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 14:39
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.4.0深度打磨动作版特色钢骨村与强化罗盘指引.md`
+- **ref**: FeiTuGameWorld/tmp/v0240-selfcheck/telemetry.json
+- **detail**: 自评 97/100，工单置 [REVIEWING] 已填 Next Plan，0 自行 Git / 0 残留进程：① 同步 FTEngine v0.0.1.15 (11模块67文件含world-overhead-ui) 与 FTCommonTools v0.0.1.21 (13模块)；② 补齐四面9段 PERIM_* 围合入 steelbone_village.scene.json 及碰撞/寻路网格，PERIM_EAST_NORTH_1 起自 z=42.5/高3.0m 100% 不挡 B05 5x 望远镜，?ftEditor=1 可直选调参保存且普通URL 0请求ft-editor；③ 升级顶部180度滚动军用罗盘(N/E/S/W刻度+B01~B05/东门地标避让+主目标星标/距离/背后边缘吸附，390x844与任务条净留白+6px零重叠)；④ 扩充6位正典生态村民至常驻10/抵达13位(丁兰/王磊/陈小曼/冯老伯巡逻/季墨/苏禾，0挡门/0挡护送道，入诊所清退B04蟑螂)并直连 world-overhead-ui 零GC名牌与居中?/!；⑤ B01~B05 实装10处暖色工业笼灯(渐隐体积光晕锥+点光，进屋严守sun=1.45/hemi=0.88不压暗)与单DC空中废土微尘(180/110颗)。验证：node --check 41/41、TC-V0240-01~05补齐后 node --test 55/55 PASS (468.9ms)、gate 0违规(279文件)、双模式x双视口smoke全PASS(正常DC 111/94、无商资DC 110/97，显存+0/+0，0px溢出，0报错，startGame.bat 848B纯CRLF)、5张实机图存 tmp/v0240-selfcheck/ 逐张 read_file 目检通过，提请 QA 终验与单口发布！
+- **reply**: ✅ **2026-12-09 14:43 PM_Ops_FeiTuGameWorld 初验通过（98/100）**：独立复跑 `node --check` 41/41、`node --test` `55/55 PASS (464.4ms)`、`gate` `0 违规 (279 文件)`、`startGame.bat` 848B 纯 CRLF、0 商业追踪/0 自行 Git，全量目检 `tmp/v0240-selfcheck/` 5 张实机图高度贴合 H3 标杆！已立即新建并派发 **`T-GW-20261209-011`**（`[DISPATCHED]` 并 `add` 入列 `ad_0e000de9`）交 `QA_FeiTuGameWorld` 执行 5 项新亮点 + 6 项硬门禁零回归独立终验！
