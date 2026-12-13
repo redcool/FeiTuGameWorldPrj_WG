@@ -69,19 +69,7 @@ export function projectMilitaryCompass({
   const headingDeg = ((Math.atan2(forwardXZ.fx, forwardXZ.fz) * 180) / Math.PI + 360) % 360;
 
   const ticks = [];
-  for (let i = 0; i < COMPASS_TICKS_24.length; i += 1) {
-    const t = COMPASS_TICKS_24[i];
-    const angleDeg = (computeSignedScreenAngleRad(t.dirX, t.dirZ, forwardXZ) * 180) / Math.PI;
-    if (Math.abs(angleDeg) > 92) continue;
-    ticks.push({
-      deg: t.deg,
-      label: t.label,
-      isMajor: t.isMajor,
-      isIntercardinal: t.isIntercardinal,
-      u: Number((0.5 + angleDeg / 180).toFixed(4)),
-    });
-  }
-
+  const safeWidth = Math.max(120, Number(stripWidthPx) || 352);
   let objective = null;
   if (objectiveWaypoint?.logicalPosition) {
     const dx = Number(objectiveWaypoint.logicalPosition.x || 0) - Number(playerLogicalPos.x || 0);
@@ -125,11 +113,30 @@ export function projectMilitaryCompass({
       clampedSide,
       u: Number(u.toFixed(4)),
       directionText,
+      track: 'upper',
     };
   }
 
-  const projectedLandmarks = [];
-  const safeWidth = Math.max(120, Number(stripWidthPx) || 352);
+  // 上轨：刻度线 + N/NE/E/SE/S/SW/W/NW 方位字母与主目标金星 ★（★ 18px 内自动淡隐方位字母，严禁压字）
+  for (let i = 0; i < COMPASS_TICKS_24.length; i += 1) {
+    const t = COMPASS_TICKS_24[i];
+    const angleDeg = (computeSignedScreenAngleRad(t.dirX, t.dirZ, forwardXZ) * 180) / Math.PI;
+    if (Math.abs(angleDeg) > 92) continue;
+    const u = Number((0.5 + angleDeg / 180).toFixed(4));
+    const nearObjective = Boolean(objective) && Math.abs(u - objective.u) * safeWidth < 18;
+    ticks.push({
+      deg: t.deg,
+      label: t.label,
+      isMajor: t.isMajor,
+      isIntercardinal: t.isIntercardinal,
+      u,
+      track: 'upper',
+      labelOpacity: nearObjective ? 0.14 : 1,
+    });
+  }
+
+  // PMD-04：下轨专放 B01~B05/东门 地标胶囊，按距玩家由近到远排序并执行 >= 38px 横向防碰撞避让（彻底根治地标互压与压方位字母/★）
+  const rawLandmarks = [];
   for (let i = 0; i < landmarks.length; i += 1) {
     const lm = landmarks[i];
     if (!lm?.logicalPosition) continue;
@@ -138,21 +145,36 @@ export function projectMilitaryCompass({
     const dist = Math.hypot(dx, dz);
     if (dist < 1.2) continue;
     const angleDeg = (computeSignedScreenAngleRad(dx, dz, forwardXZ) * 180) / Math.PI;
-    if (Math.abs(angleDeg) > 86) continue;
-    const u = 0.5 + angleDeg / 180;
-    const collidesObjective =
-      Boolean(objective) && Math.abs(u - objective.u) * safeWidth < 24;
-    projectedLandmarks.push({
+    if (Math.abs(angleDeg) > 84) continue;
+    const u = Number((0.5 + angleDeg / 180).toFixed(4));
+    rawLandmarks.push({
       id: lm.id,
       label: lm.label,
       distanceMeters: Math.round(dist),
-      u: Number(u.toFixed(4)),
-      opacity: collidesObjective ? 0.2 : 0.82,
+      u,
+    });
+  }
+  rawLandmarks.sort((a, b) => a.distanceMeters - b.distanceMeters);
+
+  const minLandmarkSpacingPx = 38;
+  const acceptedUs = [];
+  const projectedLandmarks = [];
+  for (let i = 0; i < rawLandmarks.length; i += 1) {
+    const lm = rawLandmarks[i];
+    const collidesExisting = acceptedUs.some((prevU) => Math.abs(lm.u - prevU) * safeWidth < minLandmarkSpacingPx);
+    if (collidesExisting) continue;
+    acceptedUs.push(lm.u);
+    const collidesObjective = Boolean(objective) && Math.abs(lm.u - objective.u) * safeWidth < 24;
+    projectedLandmarks.push({
+      ...lm,
+      track: 'lower',
+      opacity: collidesObjective ? 0.85 : 0.92,
     });
   }
 
   return {
     headingDeg: Number(headingDeg.toFixed(1)),
+    layoutMode: 'dual_track',
     ticks,
     objective,
     landmarks: projectedLandmarks,

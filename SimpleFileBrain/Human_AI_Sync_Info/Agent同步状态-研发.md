@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.6.0`** 决策 #57 Phase J-1 接入 `FTEngine v0.1.9.1` + 31 旧路径清零 + Phase I/3D SDF + Stage R3B AI 完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.2.6.1`** 决策 #59 周一试玩精品版清零 `PMD-01~07` + 同步 `FTEngine v0.2.0.0` 完工自检全绿 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` 终验统提）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.1.9.1`（通过官方 `sync-ft-engine v2` 13-Domain 两级子域路径同步 33 模块 263 文件并锁定 `.ft-engine-sync-lock.json`，`--check` 0 漂移）
+> - **公共开源底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.2.0.0`（纯净 13+1 Domain 封版，通过 `sync-ft-engine v2` 同步 33 模块 247 文件并锁定 `.ft-engine-sync-lock.json`，`--check` 0 漂移）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 
@@ -155,3 +155,8 @@
   2. **`window.__ftProfiler` v2 + Phase I 渲染与 1 DC 3D 动态 SDF 文本**：升级 `FtWorldPipelineBridge.js` 与 `WastelandSceneRenderer.js` 接入 `FtProfiler` v2（`schemaVersion=2`、`passTextureUnits={forward:15,water:0,box:3,post:4}` `max=15<=16`、含 `postProcess`/`sdfText`/`ai`）、`QualityPresetMatrix` + 预分配零重建 `DRS`（`390×844 DRS 0.75×` `rtRebuildCount=0`、右底零黑边、`0px` 溢出）、`SimpleBloom STEELBONE_MORNING`（零硬件加色、B05 `5×` 90m 清晰）、`BoxCloudShadow`（室内 `isInterior=1.0` 不压暗 `sun=1.45/hemi=0.88`）、`BoxDecal(_BoxUpClip)`、官方 `StandardMaterialDitherInjector` 与 1-DC 3D 动态 SDF 文本（钢骨村 6 建筑墙面喷漆标牌 + 战斗浮字，首轮实拍目检即纠偏 B01 门牌重叠与 `basisRight` 镜像），钢骨村默认关闭 `OceanWater`/`SimpleDOF`/`GTAO-lite`。
   3. **Stage R3B AI 与 `input/InputManager`**：`WastelandCombatSimulation.js` 接入 `AiPerceptionSystem`（纯枚举 + `safeZoneGuard`）、`CombatTokenCoordinator`（双池 + `postHitCooldownSeconds`）与 `LocalAvoidanceRvoLite`（窄门优先级礼让 + `clipDisplacementByWalls`）；`src/main.js` 接入 `input/InputManager`（失焦归零 + `last-input-wins` 提示广播）。
   4. **全量验证绿灯**：升版 `v0.2.6.0`（`startGame.bat` 纯 CRLF 无 BOM），新增 `tests/PhaseJ1V0260Upgrade.test.mjs`，全库 `node --test` **67/67 PASS（694ms）**、`sync-ft-engine --check` 0 漂移、`gate` **0 违规（483 文件）**、`bareConsole=0`、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿、7 张实拍落盘 `tmp/v0260-selfcheck/` 逐张 `read_file` 目检 PASS，`leftoverProcs=0`。
+- **`v0.2.6.1`（2026-12-13 工单 `T-GW-20261213-002` 决策 #59 周一试玩精品版：一次清零 `PMD-01~07` + 同步 `FTEngine v0.2.0.0` `[REVIEWING]`，自评 `90/100`，已投递 `R-GW-20261213-002`）**：
+  1. **`PMD-01~02`（全 6 栋 3D SDF 标牌实墙边界校准）**：将 `sdf_sign_B03` 归正至 B03 西实墙 `[67.86,2.55,49.85]` 彻底根治飞天；将 `sdf_sign_B04` 迁至 B04 北墙左段 `[28.4,2.35,33.14]` 与黑底铭牌及晒药架间距 `>4.4m` 零重影；新增 `TC-V0261-01` 数学墙界守门。
+  2. **`PMD-03`（翻滚前倾姿态 + 披风收抬 + 待机右手砍刀自然垂持）**：持双械翻滚改以 `Land` 低蹲屈膝 + `Run` 突进叠加 `+41°` 前倾低姿护肩突进并高收红披风，消除坐地举手与披风插地且保持末段 `maxTailSpeed=0` 零滑步；校准右手砍刀 `weapons.prefab.json` 为 `[215,-32,0]` 自然外斜下垂于身侧不再横插腿前。
+  3. **`PMD-04~08`（双轨罗盘 + 东门公路去黑柱 + 首屏指路桩西移 + 名牌/DRS/引擎同步）**：顶部 180° 罗盘拆为上下两行微轨（上轨方位/`★`，下轨地标 `>=38px` 防碰撞避让）；chunk `(1,0)` 公路入口电塔 `(22,24)` 北移至 `(26,68)` 并提亮 `darkSteel`，东门外视野通透；广场指路桩西移至 `(44.4,55.6)` 配碰撞体让开周村长；村民名牌抬高至 `2.26m`（王磊清晰离额）、DRS `<0.9` 轻补 SDF 描边至 `1.3px` 并收窄竖屏剧情横幅；因 `../FTEngine` 干净封版 `v0.2.0.0`（`10c6299`）同步减重至 247 文件并软迁旧 `ft-editor/` 至 `.trash/`。
+  4. **全量验证绿灯**：升版 `v0.2.6.1`，`node --test` **68/68 PASS（747ms）**、`sync-ft-engine --check` 0 漂移、`gate` **0 违规（586 文件）**、`startGame.bat` 纯 CRLF 无 BOM、`bareConsole=0`、`leftoverProcs=0`、8 张同位对比图落盘 `tmp/v0261-polish/` 逐张 `read_file` 目检 PASS。

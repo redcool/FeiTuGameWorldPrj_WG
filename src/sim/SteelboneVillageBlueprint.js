@@ -23,7 +23,7 @@ export const OUTDOOR_STEELBONE_ATMOSPHERE = Object.freeze({
   hideRoofWhenBlended: false,
 });
 
-/** 广场静态 Prefab 障碍碰撞体（遵循第 20 条 Prefab 规范：篝火石圈自带实体碰撞，防翻滚穿火）。 */
+/** 广场静态 Prefab 障碍碰撞体（遵循第 20 条 Prefab 规范：篝火石圈与指路桩立柱自带实体碰撞，防穿模）。 */
 export const STEELBONE_PLAZA_OBSTACLES = Object.freeze([
   Object.freeze({
     id: 'plaza_bonfire_pit',
@@ -34,6 +34,17 @@ export const STEELBONE_PLAZA_OBSTACLES = Object.freeze([
     maxY: 1.25,
     minZ: 51.75,
     maxZ: 53.85,
+  }),
+  // PMD-06：广场指路牌西移至 (44.4, 55.6) 彻底让开首屏主角直视周村长与 B01 防爆门的视线走廊，同步配立柱碰撞体
+  Object.freeze({
+    id: 'plaza_direction_signpost',
+    label: '广场方向指路桩',
+    minX: 44.15,
+    maxX: 44.65,
+    minY: 0,
+    maxY: 2.15,
+    minZ: 55.35,
+    maxZ: 55.85,
   }),
 ]);
 
@@ -1322,7 +1333,8 @@ export const EXTERIOR_WORLD_POIS = Object.freeze({
   '1,0': Object.freeze({
     chunkKey: '1,0',
     l1Pylons: Object.freeze([
-      { x: 22, z: 24, height: 17.5, tiltZ: 0.22 },
+      // PMD-05 根治：原 (22,24) 位于东门外废墟公路入口 (122,26) 旁 2m 致左侧 40% 画面被黑柱挡屏；北移至 (26,68) 彻底让开公路主视廊
+      { x: 26, z: 68, height: 17.5, tiltZ: 0.22 },
       { x: 76, z: 76, height: 18.2, tiltZ: -0.18 },
     ]),
     l2ClimbableSubstation: Object.freeze({

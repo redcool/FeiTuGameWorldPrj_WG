@@ -1616,7 +1616,8 @@ export function createWastelandCombatSimulation(options = {}) {
         questState,
         isAmbient,
         worldPos: { x: npc.position.x, y: npc.position.y || 0, z: npc.position.z },
-        headHeightMeters: npc.animMode === 'crouchIdle' ? 1.55 : 2.08,
+        // PMD-07：抬高村民名牌锚点至 2.26m（含王磊等近景站立骨骼），彻底消除名牌贴在额头
+        headHeightMeters: 2.26,
         fadeStartMeters: hasQuestIcon ? 26 : 10,
         fadeEndMeters: hasQuestIcon ? 34 : 15,
       });

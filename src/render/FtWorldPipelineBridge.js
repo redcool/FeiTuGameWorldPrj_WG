@@ -109,13 +109,14 @@ export const STEELBONE_PROBE_VOLUME_SPECS = Object.freeze([
   }),
 ]);
 
-// Phase I-4 3D 动态 SDF 钢骨村建筑喷漆标牌与路标清单（严格 emissiveBoost <= 1.0 防 Bloom 糊边，1 DrawCall 实例化渲染，与 2D DOM 13 村民名牌及门楣铭牌明确分工无重叠）
+// Phase I-4 3D 动态 SDF 钢骨村建筑喷漆标牌与路标清单（严格 emissiveBoost <= 1.0 防 Bloom 糊边，1 DrawCall 实例化渲染，与 2D DOM 13 村民名牌及门楣铭牌数学边界严格错开零重叠）
 export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
   Object.freeze({
     id: 'sdf_sign_B01',
+    buildingId: 'B01',
     text: '03号掩体 · 安全区',
-    // 贴附于 B01 南立面门洞右侧空白水泥墙（避开门楣铭牌 x=50,y=3.35），南墙面朝 -Z，观者看 +Z 时屏幕右向为 -X
-    worldPosition: [46.4, 2.45, 59.72],
+    // B01 outerBox x∈[44,56], z∈[60,76]，门洞 x∈[48.7,51.3]，门楣铭牌 x=50,y=3.35；标牌贴附南墙右段实墙 x∈[44,48.7]
+    worldPosition: [46.4, 2.45, 59.86],
     basisRight: [-1, 0, 0],
     basisUp: [0, 1, 0],
     fontSizeMeters: 0.28,
@@ -125,9 +126,10 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
   }),
   Object.freeze({
     id: 'sdf_sign_B02',
+    buildingId: 'B02',
     text: '修械工坊 · 整备台',
-    // 贴附于 B02 东墙侧立面（东墙面朝 +X，观者看 -X 时屏幕右向为 -Z）
-    worldPosition: [33.12, 2.55, 48.2],
+    // B02 outerBox x∈[19,33], z∈[46,58]，东门 z∈[50,54]，门楣铭牌 y=4.18,z=52；标牌贴附东墙南段实墙 z∈[46,50]
+    worldPosition: [33.14, 2.55, 48.0],
     basisRight: [0, 0, -1],
     basisUp: [0, 1, 0],
     fontSizeMeters: 0.28,
@@ -137,46 +139,51 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
   }),
   Object.freeze({
     id: 'sdf_sign_B03',
-    text: '废品零件库 · 注意危险',
-    // 贴附于 B03 西墙侧立面（西墙面朝 -X，观者看 +X 时屏幕右向为 +Z）
-    worldPosition: [63.88, 2.55, 47.6],
+    buildingId: 'B03',
+    text: '废品库 · 注意危险',
+    // PMD-01 根治：B03 outerBox x∈[68,80], z∈[47,61]，西门 z∈[52.7,55.3]，门楣铭牌 x=67.88,y=3.45,z=54；贴附西墙 x=67.86 实墙中段 z=49.85（距北角 2.85m、距门洞 2.85m，100% 稳落水泥墙内）
+    worldPosition: [67.86, 2.55, 49.85],
     basisRight: [0, 0, 1],
     basisUp: [0, 1, 0],
-    fontSizeMeters: 0.26,
-    color: [0.9, 0.9, 0.92],
+    fontSizeMeters: 0.24,
+    color: [0.92, 0.92, 0.94],
     outlinePixels: 1.0,
     emissiveBoost: 0.92,
   }),
   Object.freeze({
     id: 'sdf_sign_B04',
+    buildingId: 'B04',
     text: '废弃诊所 · 医疗点',
-    // 贴附于 B04 北立面侧墙（北墙面朝 +Z，观者看 -Z 时屏幕右向为 +X）
-    worldPosition: [35.2, 2.55, 34.88],
+    // PMD-02 根治：B04 outerBox x∈[26,38], z∈[23,33]，北门 x∈[30.8,33.2]，原黑底铭牌在右侧 x=35.1,y=2.92；移至北墙左侧空白实墙 x=28.4,z=33.14，与铭牌及晒药架间距 >4.4m 零重影
+    worldPosition: [28.4, 2.35, 33.14],
     basisRight: [1, 0, 0],
     basisUp: [0, 1, 0],
-    fontSizeMeters: 0.28,
+    fontSizeMeters: 0.25,
     color: [0.68, 0.94, 0.76],
     outlinePixels: 1.0,
     emissiveBoost: 0.92,
   }),
   Object.freeze({
     id: 'sdf_sign_B05',
+    buildingId: 'B05',
     text: '东村口哨塔 · 3.56m',
-    worldPosition: [72.42, 3.65, 29.0],
+    // B05 outerBox x∈[71,81], z∈[21,31]，原铭牌 x=70.85,y=2.95,z=26；贴附二层西侧护墙立面 x=70.86,y=3.92,z=26（高于原铭牌 0.97m 零重叠）
+    worldPosition: [70.86, 3.92, 26.0],
     basisRight: [0, 0, 1],
     basisUp: [0, 1, 0],
-    fontSizeMeters: 0.28,
+    fontSizeMeters: 0.24,
     color: [0.96, 0.76, 0.42],
     outlinePixels: 1.0,
     emissiveBoost: 0.92,
   }),
   Object.freeze({
     id: 'sdf_sign_east_gate',
+    buildingId: 'EAST_GATE',
     text: '东门防线 · 外出通道',
-    worldPosition: [91.55, 3.95, 26.0],
+    worldPosition: [91.65, 3.75, 26.0],
     basisRight: [0, 0, 1],
     basisUp: [0, 1, 0],
-    fontSizeMeters: 0.32,
+    fontSizeMeters: 0.28,
     color: [0.96, 0.84, 0.48],
     outlinePixels: 1.1,
     emissiveBoost: 0.94,
@@ -864,7 +871,32 @@ export function createFtWorldPipelineBridge({
   function setDrsScale(scale) {
     if (disposed) return null;
     pipeline.setDrsScale(scale);
-    return pipeline.drsScaler.getState();
+    const drsState = pipeline.drsScaler.getState();
+    // PMD-07：DRS < 0.9 低像素缩放下自动将 3D SDF 标牌描边轻补至 1.3px，防止竖屏小字笔画细碎
+    if (pipeline.sdfTextRenderer) {
+      const lowResOutlineBoost = (drsState?.drsScale ?? 1) < 0.9;
+      for (const sign of STEELBONE_SDF_WORLD_SIGNS) {
+        pipeline.sdfTextRenderer.upsertTextItem(sign.id, {
+          text: sign.text,
+          worldPosition: [
+            sign.worldPosition[0] + totalOriginShift[0],
+            sign.worldPosition[1] + totalOriginShift[1],
+            sign.worldPosition[2] + totalOriginShift[2],
+          ],
+          basisRight: [...sign.basisRight],
+          basisUp: [...sign.basisUp],
+          fontSizeMeters: sign.fontSizeMeters,
+          color: [...sign.color],
+          outlinePixels: lowResOutlineBoost ? Math.max(1.3, sign.outlinePixels) : sign.outlinePixels,
+          emissiveBoost: sign.emissiveBoost,
+          billboard: false,
+          preset: SDF_TEXT_PRESETS.WORLD_SIGN,
+          fadeStartMeters: 30,
+          fadeEndMeters: 42,
+        });
+      }
+    }
+    return drsState;
   }
 
   function setViewportSize(cssWidth, cssHeight) {

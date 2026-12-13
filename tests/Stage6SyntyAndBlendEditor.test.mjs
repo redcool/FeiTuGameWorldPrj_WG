@@ -211,11 +211,12 @@ test('CharacterSocketSystem 显式挂点解析、矩阵数学与 WebGL2/WebGPU �
   assert.equal(registry.getSocket('Socket_Head')?.boneIndex, 4);
   assert.equal(registry.alignedWorldMatrixBuffer.byteLength % 16, 0);
 
-  // 校验右手砍刀旋转矩阵 Rx(180°)：将 +Z（刀尖）映射至 -Z（拇指前），+Y（刀背）映射至 -Y，+X 映射至 +X，且平移落入右掌心 +0.032
+  // 校验右手砍刀旋转矩阵 [215°, -32°, 0°]：保持单位正交旋转、刀尖朝前外下自然垂持身侧（mat[10]<-0.65, mat[8]<-0.4, mat[9]>0.35）且平移落入右掌心 +0.032
   const rightMatrix = composeSocketLocalMatrixColumnMajor(DEFAULT_CHARACTER_SOCKET_SPECS.Socket_Hand_R);
-  assert.ok(Math.abs(rightMatrix[0] - 1) < 1e-5 && Math.abs(rightMatrix[1]) < 1e-5);
-  assert.ok(Math.abs(rightMatrix[4]) < 1e-5 && Math.abs(rightMatrix[5] - -1) < 1e-5);
-  assert.ok(Math.abs(rightMatrix[10] - -1) < 1e-5);
+  const col0Len = Math.hypot(rightMatrix[0], rightMatrix[1], rightMatrix[2]);
+  const col2Len = Math.hypot(rightMatrix[8], rightMatrix[9], rightMatrix[10]);
+  assert.ok(Math.abs(col0Len - 1) < 1e-5 && Math.abs(col2Len - 1) < 1e-5);
+  assert.ok(rightMatrix[10] < -0.65 && rightMatrix[8] < -0.4 && rightMatrix[9] > 0.35);
   assert.ok(Math.abs(rightMatrix[12] - 0.032) < 1e-5);
 
   // 校验热调挂点偏移并导出 JSON

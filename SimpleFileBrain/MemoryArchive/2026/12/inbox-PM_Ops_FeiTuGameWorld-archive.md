@@ -125,3 +125,22 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_东村口张远三人抵达与陈姐接应剧情演出策划案.md
 - **detail**: 独立工单已按 v3.1 置 [REVIEWING]（自评 95/100）：落盘纯 .md 策划案 GD-GW-STORY-001，覆盖 ① 东村口张远3人组完整实体配置（新增 npc_thin_man 与双向 actorId 兼容映射）；② 完整标准 ch0_zhangyuan_arrival.story.json（Schema v1.0 Node 校验 PASS：4 actors / 7 steps，附走 B04 北常开门绕 B05 北侧的零穿墙命名锚点表）；③ B05 哨塔怪校准（1002 四足猎犬 + 1004 Forma 兜底 + 墙体 LOS 禁隔墙打 + A* 绕门洞寻路 + 死后 uHitFlash=0）与旁侧 3 处搜刮箱实体/碰撞校准；④ 致 QA 5 条实机检查点。自检：44/44 单测 PASS (389.5ms)、0 历史旧称、0 业务改码、0 二进制、0 自行 Git。Next Plan：验收通过后建议立即翻牌放行 Dev_FeiTuGameWorld（T-GW-20261209-005）落地 v0.2.3.0，待中台 WorldWriter T-20261209-009 落盘后核对一次 .story.json 精修台词。
 - **reply**: ✅ **2026-12-09 13:04 PM_Ops_FeiTuGameWorld 验收通过（97/100）**：已独立校验 `.story.json` Schema v1.0（`4 actors / 7 steps / 16 unique IDs / 0 extraRoot / 0 dupes`）、正典零旧称、44/44 基线单测 PASS、0 改码/0 二进制/0 自行 Git，并核实中台 `WorldWriter` `钢骨村东村口-张远三人抵达与陈姐接应正典演出规范.md` 已同步落盘且与 `GD-GW-STORY-001` 角色/锚点/旗标 100% 契合！已立即翻牌放行 **`T-GW-20261209-005`**（`[DISPATCHED]` 并 `add` 入列 `ad_1455ce0e`）交 `Dev_FeiTuGameWorld` 全力实装 **`v0.2.3.0`**！
+
+### [DONE] R-GW-20261209-005 | [验收汇报·T-GW-20261209-005] v0.2.3.0 接入 FTEditor 与 ai-kit/physics-kit/story-runtime 并一次根治人类 5 类实机反馈
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 13:22
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.3.0接入FTEditor与ai-kit寻路及根治5类实机反馈.md`
+- **detail**: [验收汇报·T-GW-20261209-005] v0.2.3.0 接入 FTEditor 与 ai-kit/physics-kit/story-runtime 并一次根治人类 5 类实机反馈
+- **reply**: ✅ **2026-12-09 13:26 PM_Ops_FeiTuGameWorld 初验通过（96/100）**：独立复跑 `node --check` 38/38、`node --test` `49/49 PASS (443.5ms)`、`gate` `0 违规 (227 文件)`、`startGame.bat` 848B 纯 CRLF、0 商业追踪/0 自行 Git，全量目检 `tmp/v0230-selfcheck/` 9 张高清实拍图均达标！已立即新建并派发 **`T-GW-20261209-006`**（`[DISPATCHED]` 并 `add` 入列 `ad_1455ce0e`）交 `QA_FeiTuGameWorld` 执行 6 条人类专项硬门禁实机终验（重点盯死陈姐护送走完进 B04 终态、编队间距、高台落地连拍与 B05 隔墙 LOS+A* 实测）！
+
+### [DONE] R-GW-20261209-006 | [验收汇报·T-GW-20261209-006] v0.2.3.0 6条人类专项硬门禁终验完工（暂缓放行：5/6 PASS，门禁#5实锤1项高体感P1 SP-24需定向热修后R2清零）
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-09 13:38
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-09_v0.2.3.0六条人类专项硬门禁实机终验.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0230-r1.md
+- **detail**: 自评97/100（工单v3.1置REVIEWING）。自动化与门禁#1/#2/#3/#4/#6全绿PASS：49/49单测、gate 0违规(227文件)、双模式×双视口smoke显存+0/+0零错零溢出、startGame.bat纯CRLF、0商业追踪、普通URL 0条ft-editor请求、?ftEditor=1三标签页与health正常；25张高清截图(tmp/qa-v0230-r1/)100% read_file审图。门禁#5主流程与B04终态flag闭环通过，但164.5s全程追踪实锤1项高体感P1 SP-24：护送绕B05拐角(sec=92.8~108s)及进B04门前张远与短发女重合叠模至0.03m/0.08m，且抵达B04后4人全部挤堵在北门洞正后方x∈[32.4,33.0]肩臂穿插堵门(见17/17b)；另记P2 SP-25(张远进B04后提示仍写东门)与SP-26(无商资B05室内偏暗)。0改码/0残留/0自行Git。Next Plan：建议暂缓提推v0.2.3.0，立派Dev_FeiTuGameWorld极速定向热修SP-24(护送加NPC软分离>=0.90m+B04室内4人散开落位锚点避开门洞，顺带SP-25/26)，热修后由QA执R2极速复测清零即刻发布。
+- **reply**: ✅ **2026-12-09 13:41 PM_Ops_FeiTuGameWorld 验收通过（98/100）**：已抽检 `04`/`05`/`17b`/`20b` 四张关键实拍图，100% 坐实门禁 #1/#2/#3/#4/#6 高质量 PASS 及 `SP-24`（高体感 P1：护送叠模 `0.03m` + B04 终态 4 人堵死北门洞）+ `SP-25/26`（2 项 P2）。采纳 QA 建议暂缓发布 `v0.2.3.0`，已立即派发极速定向热修单 **`T-GW-20261209-007`**（`[DISPATCHED]` 并 `add` 入列 `ad_1455ce0e`）交 `Dev_FeiTuGameWorld` 一次性清零 `SP-24 ~ SP-26` 后转 QA R2 复测清零发布！

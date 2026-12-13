@@ -538,6 +538,7 @@ export class ApocalypseHudController {
         slot.root.style.left = `${(tick.u * 100).toFixed(2)}%`;
         slot.root.classList.toggle('is-major', tick.isMajor);
         slot.textEl.textContent = tick.label;
+        slot.textEl.style.opacity = String(tick.labelOpacity ?? 1);
       }
 
       for (let i = 0; i < this.compassLandmarkPool.length; i += 1) {

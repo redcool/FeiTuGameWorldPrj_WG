@@ -439,7 +439,7 @@ export class WastelandSceneRenderer {
       asphalt: new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.88, metalness: 0.08 }),
       concrete: new THREE.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.86, metalness: 0.06 }),
       rustMetal: new THREE.MeshStandardMaterial({ color: 0x6b4735, roughness: 0.72, metalness: 0.45 }),
-      darkSteel: new THREE.MeshStandardMaterial({ color: 0x2c3239, roughness: 0.52, metalness: 0.62 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x424a54, roughness: 0.62, metalness: 0.34 }),
       bunkerGrass: new THREE.MeshStandardMaterial({ color: 0x67754e, roughness: 0.9, metalness: 0.02 }),
       warmBeacon: new THREE.MeshStandardMaterial({
         color: 0xffd25a,
@@ -2130,18 +2130,25 @@ export class WastelandSceneRenderer {
       this.previousPlayerAttackComboStep = player.attackComboStep;
       this.previousPlayerActionElapsedSeconds = player.actionElapsedSeconds;
 
+      const rollUsesCombatDive = isRolling && hasClip('Land');
       const targetWeights = {
         Idle: !isMoving && !isSpecialAction ? 1 : 0,
         Walk: isMoving && speed <= 4.5 ? 1 : 0,
-        Run: isMoving && speed > 4.5 && !player.isPilotingMech ? 1 : 0,
+        Run:
+          (isMoving && speed > 4.5 && !player.isPilotingMech)
+            ? 1
+            : rollUsesCombatDive
+              ? 0.22
+              : 0,
         Sprint: isMoving && speed > 4.5 && player.isPilotingMech ? (hasClip('Sprint') ? 1 : 0) : 0,
         AttackLight: isLightAttacking && activeLightClip === 'AttackLight' ? 1 : 0,
         AttackLight2: isLightAttacking && activeLightClip === 'AttackLight2' ? 1 : 0,
         AttackHeavy: isHeavyAttacking ? 1 : 0,
-        Roll: isRolling ? 1 : 0,
+        // PMD-03 根治：anim_roll_forward.glb 中段为徒手后仰坐地举手帧；持双械改用 Land 深蹲抱膝+Run 突进+前倾躯干，杜绝坐地举手与披风插地
+        Roll: isRolling && !rollUsesCombatDive ? 1 : 0,
         Climb: isClimbing && hasClip('Climb') ? 1 : 0,
         Fall: isFalling && hasClip('Fall') ? 1 : 0,
-        Land: isLanding && hasClip('Land') ? 1 : 0,
+        Land: isLanding && hasClip('Land') ? 1 : rollUsesCombatDive ? 0.78 : 0,
         HitReact: isStaggered ? 1 : 0,
         Death: isDead ? 1 : 0,
         CombatIdle: 0,
@@ -2190,7 +2197,13 @@ export class WastelandSceneRenderer {
         syncClipToActionProgress('AttackHeavy');
         this.playerBoneActor.syncUniformsNow();
       } else if (isRolling) {
-        syncClipToActionProgress('Roll');
+        if (rollUsesCombatDive) {
+          // 锁定在 Land 剪辑低姿屈膝蓄力段（t=0.36），保证双臂低垂护械、绝不举手朝天
+          const landDuration = this.playerBoneActor.getClipDurationSeconds('Land');
+          this.playerBoneActor.setLayerPlayTime('Land', landDuration * 0.36);
+        } else {
+          syncClipToActionProgress('Roll');
+        }
         this.playerBoneActor.syncUniformsNow();
       } else if (isLanding && hasClip('Land')) {
         syncClipToActionProgress('Land');
@@ -2200,7 +2213,7 @@ export class WastelandSceneRenderer {
         this.playerBoneActor.syncUniformsNow();
       }
 
-      // SP-11：翻滚期动态收束背部暗红披风紧贴肩背，杜绝硬木板斜插穿透脊柱；跑动时轻幅贴背摆动
+      // SP-11 & PMD-03：翻滚期收抬背部暗红披风紧贴肩背且严格高于地面，杜绝翻滚披风插地与穿脊柱
       const backCloakAttachment = this.playerSocketAttachments.get('Socket_Back');
       if (backCloakAttachment) {
         const nextCloakMode = isRolling ? 'roll' : isMoving ? 'move' : 'idle';
@@ -2208,9 +2221,9 @@ export class WastelandSceneRenderer {
           this.lastCloakMode = nextCloakMode;
           if (isRolling) {
             backCloakAttachment.updateSocketTransform({
-              offset: [0.125, -0.16, 0],
+              offset: [0.14, 0.04, 0],
               rotationDegrees: [0, -90, 0],
-              scale: [0.84, 0.46, 0.84],
+              scale: [0.76, 0.36, 0.76],
             });
           } else if (isMoving) {
             backCloakAttachment.updateSocketTransform({
@@ -2228,9 +2241,20 @@ export class WastelandSceneRenderer {
         }
       }
 
-      // 真实骨骼动作已承载全部躯干旋转与倒地姿态，bodyPivot 保持单位零变换
-      this.playerRig.bodyPivot.rotation.set(0, 0, 0);
-      this.playerRig.bodyPivot.position.set(0, 0, 0);
+      if (isRolling) {
+        // PMD-03：翻滚中段叠加前倾低姿突进（t=0.5 达峰值 +41° 前倾 + -12.6° 护肩偏转，末段平滑归零保零滑步，绝不插地）
+        const rollProgress = Math.max(
+          0,
+          Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds))
+        );
+        const diveEnvelope = Math.sin(rollProgress * Math.PI);
+        this.playerRig.bodyPivot.rotation.set(diveEnvelope * 0.72, 0, -diveEnvelope * 0.22);
+        this.playerRig.bodyPivot.position.set(0, diveEnvelope * 0.14, diveEnvelope * 0.18);
+      } else {
+        // 非翻滚态由真实骨骼动作承载全部姿态，bodyPivot 保持单位零变换
+        this.playerRig.bodyPivot.rotation.set(0, 0, 0);
+        this.playerRig.bodyPivot.position.set(0, 0, 0);
+      }
     } else if (player.actionState === PLAYER_ACTION_STATES.CLIMB) {
       // --no-commercial 程序化回退：交替抓杠攀爬姿态（随 climbAnimPhase 驱动，停梯即定帧）
       const climbWave = Math.sin(player.climbAnimPhase * Math.PI * 2);

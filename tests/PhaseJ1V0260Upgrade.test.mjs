@@ -18,6 +18,12 @@ import {
   attachIgnScreenDoorDitherToMaterial,
   createFtWorldPipelineBridge,
 } from '../src/render/FtWorldPipelineBridge.js';
+import {
+  EXTERIOR_WORLD_POIS,
+  STEELBONE_BUILDINGS,
+  STEELBONE_PLAZA_OBSTACLES,
+} from '../src/sim/SteelboneVillageBlueprint.js';
+import { projectMilitaryCompass } from '../src/ui/MilitaryCompassProjector.js';
 import { createWastelandCombatSimulation } from '../src/sim/WastelandCombatSimulation.js';
 import {
   AI_PERCEPTION_STATES,
@@ -102,7 +108,12 @@ test('TC-V0260-01 全仓 src/ 与 tests/ 零旧顶层壳路径导入 + sync-ft-e
   assert.equal(manifest.enginePath, '../FTEngine');
   assert.ok(manifest.modules.includes('rendering/pipeline'), 'ft-engine.sync.json 必须采用 13-Domain 两段式模块路径');
   assert.ok(manifest.modules.includes('rendering/post-process'), 'ft-engine.sync.json 必须包含 rendering/post-process');
-  assert.equal(lock.engineVersion, '0.1.9.1', '锁文件必须指向 FTEngine v0.1.9.1');
+  assert.equal(lock.engineVersion, '0.2.0.0', '锁文件必须指向 FTEngine v0.2.0.0 纯净 13+1 Domain 封版');
+  assert.equal(
+    fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'ft-editor')),
+    false,
+    'PMD-08：升至 FTEngine v0.2.0.0 后 vendor/FTEngine/ft-editor 旧过渡目录必须已软迁移清除'
+  );
   for (const domainMod of [
     'core',
     'profiler',
@@ -370,4 +381,85 @@ test('TC-V0260-05 input/InputManager 失焦归零 + last-input-wins 广播 + edi
   } finally {
     fs.rmSync(tmpDist, { recursive: true, force: true });
   }
+});
+
+test('TC-V0261-01 决策#59 周一打磨回归（PMD-01~07）：全6栋SDF墙界/B04零重影/双轨罗盘防压字/公路无黑柱/指路牌让路/王磊名牌抬高', () => {
+  // 1) PMD-01 & PMD-02：校验 B01~B05 全部 3D SDF 标牌稳落水泥实墙边界内且不与门洞/原铭牌重叠
+  const buildingById = new Map(STEELBONE_BUILDINGS.map((b) => [b.buildingId, b]));
+  for (const sign of STEELBONE_SDF_WORLD_SIGNS) {
+    if (!sign.buildingId || !buildingById.has(sign.buildingId)) continue;
+    const b = buildingById.get(sign.buildingId);
+    const [sx, sy, sz] = sign.worldPosition;
+    const approxHalfWidth = Math.max(0.6, sign.text.length * sign.fontSizeMeters * 0.42);
+    const isAlongX = Math.abs(sign.basisRight[0]) > 0.5;
+    if (isAlongX) {
+      assert.ok(
+        sx - approxHalfWidth >= b.outerBox.minX + 0.3 && sx + approxHalfWidth <= b.outerBox.maxX - 0.3,
+        `${sign.id} X 跨度 [${(sx - approxHalfWidth).toFixed(2)}, ${(sx + approxHalfWidth).toFixed(2)}] 越出 ${b.buildingId} 墙界 [${b.outerBox.minX}, ${b.outerBox.maxX}]`
+      );
+      const distToWallZ = Math.min(Math.abs(sz - b.outerBox.minZ), Math.abs(sz - b.outerBox.maxZ));
+      assert.ok(distToWallZ <= 0.25, `${sign.id} 必须贴附 ${b.buildingId} 墙面（<=0.25m），实测 ${distToWallZ.toFixed(2)}m`);
+    } else {
+      assert.ok(
+        sz - approxHalfWidth >= b.outerBox.minZ + 0.3 && sz + approxHalfWidth <= b.outerBox.maxZ - 0.3,
+        `${sign.id} Z 跨度 [${(sz - approxHalfWidth).toFixed(2)}, ${(sz + approxHalfWidth).toFixed(2)}] 越出 ${b.buildingId} 墙界 [${b.outerBox.minZ}, ${b.outerBox.maxZ}]`
+      );
+      const distToWallX = Math.min(Math.abs(sx - b.outerBox.minX), Math.abs(sx - b.outerBox.maxX));
+      assert.ok(distToWallX <= 0.25, `${sign.id} 必须贴附 ${b.buildingId} 墙面（<=0.25m），实测 ${distToWallX.toFixed(2)}m`);
+    }
+    assert.ok(sy >= 1.5 && sy <= 4.5, `${sign.id} 高度合理 (${sy})`);
+  }
+  const b04Sign = STEELBONE_SDF_WORLD_SIGNS.find((s) => s.id === 'sdf_sign_B04');
+  assert.ok(
+    b04Sign && Math.abs(b04Sign.worldPosition[0] - 35.1) >= 4.0,
+    `PMD-02：B04 3D SDF 必须与原黑底铭牌 (x=35.1) 彻底错开 >=4.0m，实测 x=${b04Sign?.worldPosition[0]}`
+  );
+
+  // 2) PMD-04：双轨罗盘任意 12 方向旋转下相邻地标严格 >= 38px 零压字
+  const denseLandmarks = [
+    { id: 'B01', label: 'B01', logicalPosition: { x: 50, z: 68 } },
+    { id: 'B02', label: 'B02', logicalPosition: { x: 26, z: 52 } },
+    { id: 'B03', label: 'B03', logicalPosition: { x: 74, z: 54 } },
+    { id: 'B04', label: 'B04', logicalPosition: { x: 32, z: 28 } },
+    { id: 'B05', label: 'B05', logicalPosition: { x: 76, z: 26 } },
+    { id: 'EAST_GATE', label: '东门', logicalPosition: { x: 92.5, z: 26 } },
+  ];
+  for (let deg = 0; deg < 360; deg += 30) {
+    const rad = (deg * Math.PI) / 180;
+    const proj = projectMilitaryCompass({
+      playerLogicalPos: { x: 50, z: 50 },
+      cameraForward: { x: Math.sin(rad), z: Math.cos(rad) },
+      objectiveWaypoint: { buildingTag: 'B01', label: 'B01', logicalPosition: { x: 50, z: 68 } },
+      landmarks: denseLandmarks,
+      stripWidthPx: 350,
+    });
+    assert.equal(proj.layoutMode, 'dual_track');
+    const sortedUs = proj.landmarks.map((l) => l.u).sort((a, b) => a - b);
+    for (let i = 1; i < sortedUs.length; i += 1) {
+      const gapPx = (sortedUs[i] - sortedUs[i - 1]) * 350;
+      assert.ok(gapPx >= 37.5, `朝向 ${deg}° 下轨相邻地标间距 ${gapPx.toFixed(1)}px < 38px`);
+    }
+  }
+
+  // 3) PMD-05：chunk (1,0) 东门外公路入口视廊 (local x∈[0,35], z∈[16,38]) 严禁存在大型 L1 电塔黑柱
+  for (const pylon of EXTERIOR_WORLD_POIS['1,0'].l1Pylons) {
+    const blocksHighwayEntrance = pylon.x <= 35 && pylon.z >= 16 && pylon.z <= 38;
+    assert.equal(
+      blocksHighwayEntrance,
+      false,
+      `PMD-05：电塔 (${pylon.x}, ${pylon.z}) 不得位于东门外公路入口主视廊 (x<=35, z∈[16,38])`
+    );
+  }
+
+  // 4) PMD-06：广场指路桩西移避开首屏周村长视线并具备实体碰撞体
+  const signpostObs = STEELBONE_PLAZA_OBSTACLES.find((o) => o.id === 'plaza_direction_signpost');
+  assert.ok(signpostObs && signpostObs.maxX < 46.5, 'PMD-06：广场指路桩必须西移避开首屏主角→周村长中心视廊');
+
+  // 5) PMD-07：全员近景村民名牌（含王磊）高度抬高至 >= 2.24m 不再贴额头
+  const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
+  const wangLeiDesc = sim.getOverheadMarkerDescriptors().find((d) => d.id === 'npc_wang_lei');
+  assert.ok(
+    wangLeiDesc && wangLeiDesc.headHeightMeters >= 2.24,
+    `PMD-07：王磊名牌高度应 >= 2.24m 防贴额头，实测 ${wangLeiDesc?.headHeightMeters}`
+  );
 });

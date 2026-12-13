@@ -24,9 +24,9 @@ export const DEFAULT_CHARACTER_SOCKET_SPECS = Object.freeze({
     socketId: 'Socket_Hand_R',
     displayName: '右手武器挂点',
     boneKeywords: ['Hand_R', 'RightHand', 'Wrist_R'],
-    // v0.2.3.0 5-Why 根治：修正原旧骨架 -0.068 导致武器压在手背且反扭 90° 的缺陷，精准落入右掌心并朝前握持
+    // v0.2.3.0 & PMD-03 校准：稳落右掌心，刀身沿外前斜下垂持于身侧，彻底消除待机横插大腿前侧
     offset: [0.032, 0.075, -0.015],
-    rotationDegrees: [180, 0, 0],
+    rotationDegrees: [215, -32, 0],
     scale: [1, 1, 1],
   }),
   Socket_Hand_L: Object.freeze({

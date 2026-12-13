@@ -2,11 +2,11 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.6.0`
-- **开源通用底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.1.9.1`（通过官方 `sync-ft-engine v2` 13-Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.2.6.1`
+- **开源通用底座**：`FTCommonTools v0.0.1.33` + `FTEngine v0.2.0.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.6.0）
+## 核心特性（v0.2.6.1）
 
 1. **FTEngine v0.1.9.1 13-Domain 全面接入 + Phase I-1~I-4 渲染与 1 DC 3D 动态 SDF 文本**：
    - **官方 `sync-ft-engine v2` 同步与 31 处旧路径清零**：`ft-engine.sync.json` 全面切换至 13-Domain 两段式模块路径（`rendering/pipeline`、`rendering/sky`、`rendering/box-render`、`rendering/pbr`、`rendering/post-process`、`ai`、`input`、`quality`、`profiler`、`ui`、`editor` 等），`src/` 与 `tests/` 零旧顶层壳路径残留，`--check` 零漂移。

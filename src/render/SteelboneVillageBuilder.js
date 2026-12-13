@@ -1227,13 +1227,14 @@ export function buildSteelboneVillageVisuals({
       { row: 2, x: 67.88, y: 3.45, z: 54.0, ry: -Math.PI * 0.5, w: 2.3, h: 0.5 },
       { row: 3, x: 35.1, y: 2.92, z: 33.12, ry: 0, w: 2.3, h: 0.5 },
       { row: 4, x: 70.85, y: 2.95, z: 26.0, ry: -Math.PI * 0.5, w: 2.4, h: 0.5 },
-      { row: 5, x: 51.8, y: 1.92, z: 52.4, ry: Math.PI, w: 2.2, h: 0.44, doubleFaced: true },
+      // PMD-06：广场指路桩西移至 (44.4, 55.6) 避开首屏主角直视周村长与 B01 门洞视线，同时不挡篝火与苏禾/旗杆
+      { row: 5, x: 44.4, y: 1.92, z: 55.6, ry: Math.PI, w: 2.2, h: 0.44, doubleFaced: true },
     ];
     // 广场指路桩钢柱入桶合批（柱顶停于牌底 y=1.70m，避免铁柱贯穿文字正面）
     queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
-      x: 51.8,
+      x: 44.4,
       y: 0.85,
-      z: 52.4,
+      z: 55.6,
       sx: 0.1,
       sy: 1.7,
       sz: 0.1,

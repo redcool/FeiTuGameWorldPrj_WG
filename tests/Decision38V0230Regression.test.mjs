@@ -42,13 +42,14 @@ test('TC-V0230-01 武器手心与朝向根治：weapons.prefab.json 合法且 Ha
   // SM_Chr_Hunter_Male_01 Hand_R +X 为掌心，offset[0] 必须为正（落入掌心，绝非旧版 -0.068 手背穿透）
   assert.ok(machete.offset[0] > 0, `右手砍刀 offset.x=${machete.offset[0]} 必须 > 0 落入掌心`);
   assert.ok(machete.offset[1] > 0.05, `右手砍刀 offset.y=${machete.offset[1]} 应落在掌心中央`);
-  assert.deepEqual(machete.rotationDegrees, [180, 0, 0]);
+  assert.deepEqual(machete.rotationDegrees, [215, -32, 0]);
   assert.ok(wrench.offset[0] < 0, `左手管钳 offset.x=${wrench.offset[0]} 必须 < 0 落入左掌心`);
 
   const merged = applyWeaponPrefabConfigToSocketSpecs(DEFAULT_CHARACTER_SOCKET_SPECS, weaponsCfg);
   const mat = composeSocketLocalMatrixColumnMajor(merged.Socket_Hand_R);
-  // 旋转矩阵 [180,0,0] 应将武器 +Z（刀尖）精准映射到 Hand_R -Z（拇指前方，mat[10] = -1）
-  assert.ok(mat[10] < -0.99, `砍刀刀尖 +Z 应朝向 Hand_R -Z 拇指前方，实测 mat[10]=${mat[10]}`);
+  // PMD-03 校准：[215, -32, 0] 既保持刀尖朝前握持（mat[10] < -0.65），又外展斜下垂于身侧（mat[8] < -0.40, mat[9] > 0.35）杜绝横插大腿前
+  assert.ok(mat[10] < -0.65, `砍刀刀尖 +Z 应朝向 Hand_R -Z 拇指前方，实测 mat[10]=${mat[10]}`);
+  assert.ok(mat[8] < -0.4 && mat[9] > 0.35, `砍刀应自然外展斜下垂于身侧防横插腿前，实测 col2=[${mat[8].toFixed(3)},${mat[9].toFixed(3)},${mat[10].toFixed(3)}]`);
 });
 
 test('TC-V0230-02 空中下落落地零复播悬浮：Land 剪辑裁切移除悬停峰值且 FALL→LAND→IDLE 逐帧严禁二次入 FALL', () => {

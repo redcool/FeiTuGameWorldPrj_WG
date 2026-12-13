@@ -89,9 +89,16 @@ test('TC-V0240-02 顶部 180° 军用方位罗盘投影：N/E/S/W 方位精确�
   assert.equal(northProj.objective.clampedSide, 'center');
   const nTick = northProj.ticks.find((t) => t.label === 'N');
   assert.ok(nTick && Math.abs(nTick.u - 0.5) < 0.01, '面向 +Z 时 N 刻度必须居中');
-  // B01 地标与 B01 主目标重合，必须自动降透明度避让重字
+  // PMD-04：顶部罗盘已升级上下两行微轨（上轨刻度/方位/★，下轨 B01~B05/东门 地标防碰撞避让）
   const b01Lm = northProj.landmarks.find((l) => l.id === 'B01');
-  assert.ok(b01Lm && b01Lm.opacity <= 0.25, '与主星标重叠的地标微标必须自动降透明度避让');
+  assert.ok(
+    northProj.layoutMode === 'dual_track' &&
+      northProj.objective.track === 'upper' &&
+      b01Lm &&
+      b01Lm.track === 'lower',
+    '主目标星标与地标微标必须分离在上下两轨彻底根治压字'
+  );
+  assert.ok(nTick.labelOpacity <= 0.2, '与主星标同位重叠的方位字母必须自动淡隐避让');
 
   // 面向正南 (-Z) 背对 B01 (50, 66) 且微偏东：主星标必须吸附到左/右边缘 (u=0.04 或 0.96)
   const behindProj = projectMilitaryCompass({
@@ -228,5 +235,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("version: '0.2.6.0'"), 'src/main.js 版本号必须更新至 0.2.6.0');
+  assert.ok(mainSrc.includes("version: '0.2.6.1'"), 'src/main.js 版本号必须更新至 0.2.6.1');
 });
