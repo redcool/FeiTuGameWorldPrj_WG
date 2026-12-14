@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261214-013 | [P0·圆桌 M-20261214-CAMERA-002·纯.md零改码] 评审 DESIGN-ENG-WORLD-CAMERA-002 v1.0（门洞/围栏实查 + 键鼠双模/锁敌切靶 + 猎头与Boss锁点 + 响应 PM #1~#4）
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 21:25
+- **completed_at**: 2026-12-14 21:29
+- **write_domain**: dev:review
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_圆桌M-20261214-CAMERA-002_GW研发评审意见.md`
+- **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，产出 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-魂系摄影机002-GW研发.md`，版本号保持 `v0.2.10.0`，零触碰中台仓库与同轮 QA，完工投递 `R-GW-20261214-013-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W1~W2` 与 `Next Plan`，版本号维持 `v0.2.10.0`，0 源码改动 / 0 触碰中台与同轮 QA / 0 自行 Git，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-013-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 1 页纸评审文档 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-魂系摄影机002-GW研发.md`：① 带精确行号实查钢骨村 `B01~B05` 门洞（`2.4~4.0m`）/门槛（B03 破窗 `0.55m`）/室内瘦柱与 9 段围栏，实锤 `FtWorldPipelineBridge.js:820` 误读 `seg.transform?.position` 致围栏 BLAS 堆于 `(0,0,0)`，给出 25 件 Synty 废土套件 `CAMERA_COLLISION`（6 件厚重体）vs `CAMERA_DITHER`（19 件细杆/路障/家具/枯树）精确归类；② 提出 PC 默认 `'drag'` + `Alt` 切 `'pointer_lock'`（`Esc`/`FTEditor [F1]`/弹窗/失焦自动退出+`120px` 钳制）、`[Q]`/中键统一锁敌与回正、`[Tab]`/`Shift+[Tab]` 确定性切靶（不抢滚轮缩放）及“微抖死区忽略+轻量俯仰微窥+超阈值切靶”微动语义；③ 明确四足蜘蛛猎头（`2001`, `h≈1.45m`）用单胸腹主锁点（`y=1.30m`）配合绕背，超矮小怪依赖抬升防遮挡，未来 `3.5~6.5m` 大型机甲 Boss 在 `C.1` 预留可选 `lockPoints[]` 多部位切点；④ 全面赞同 `DESIGN-ENG-WORLD-CAMERA-002 v1.0` 及 `PM #1~#4` 并附 GW 边界补强与 4 行 SWOT。
+
 ### [DONE] T-GW-20261214-011 | [P0·决策#68 Wave 2·双轨大升级] FeiTuGameWorld v0.2.10.0：sync 同步 FTEngine v0.4.3.0 拆垫片 + 06 正典全村 NPC 槽位统一 + 接入 25 件 Synty 废土试用场景套件
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -16,24 +27,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261209-005 | [P0·决策#38] FeiTuGameWorld v0.2.3.0：接入 FTEditor 与 ai-kit 寻路/LOS + 根治人类 5 类实机反馈（武器手心/落地悬浮/东大门/B05怪与死后全白/张远3人与陈姐接应配置化剧情）
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-09 12:52
-- **completed_at**: 2026-12-09 13:22
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.3.0接入FTEditor与ai-kit寻路及根治5类实机反馈.md`
-- **reply**: ✅ 已完工并全量自检通过（`v0.2.3.0`，自评 `96/100`，工单已置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261209-005` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 本仓残留进程 / 0 自行 Git）：① 同步 `FTEngine v0.0.1.14`（10 模块 63 文件含 `ft-editor`/`physics-kit`/`ai-kit`/`story-runtime`）与 `FTCommonTools v0.0.1.20`（13 模块含 `EditorSaveEndpoint`），`dev-server.mjs` 支持 `--enable-editor-save`、`?ftEditor=1` 按需挂载且正常 URL 0 请求 `ft-editor`、通过 `ReleaseBundleAuditor`；② 武器手心校准写入 `weapons.prefab.json`（右手 `[0.032,0.075,-0.015]/[180,0,0]`），告别手背反向；③ 裁切 `anim_land.glb` `[0.70,1.08]` 去除悬停峰值 + `LAND` 接地滞回防复入 `FALL`；④ 东大门居中归正 `rotationY=0, scaleZ=1.8` 写入 `steelbone_village.scene.json` 与翼墙严丝合缝且编辑器可直选调参；⑤ 接入 `physics-kit` 墙体 LOS 禁隔墙攻 + `ai-kit` 0.5m A* 绕门洞寻路，B05 怪校准为 `b05_watchtower_hound`（1002，双模式清晰四足非方块）且 MK-4 接入 `forma/mk4_wheeled_defender.glb`，`L_B05_AMMO` 改饱满 `SM_Prop_Crate_01` + 贴沿灯条 + 碰撞体，阵亡强制 `uHitFlash=0` 根治死后全白；⑥ 补齐东村口张远 3 人组（含干瘦男同伴帆布大包裹与婴儿襁褓交接）并落盘 `ch0_zhangyuan_arrival.story.json`（采纳 `WorldWriter` 精修短句与错峰 `bark`），接入 `StoryRunner` 实演陈姐绕 B05 北侧跑来接娃并领 3 人进 `B04` 诊所。验证：`node --check` 38/38、`node --test` 49/49 PASS、`gate` 0 违规（227 文件）、双模式×双视口冒烟全绿（DC `97/86` & `105/96`，显存 `+0/+0`，`0px` 溢出，0 报错，`startGame.bat` 848B 纯 CRLF）、9 张实机图存 `tmp/v0230-selfcheck/` 逐张目检通过。
-
-### [DONE] T-GW-20261209-007 | [P0·决策#38热修] v0.2.3.0 极速清零 SP-24（P1 护送防叠模+B04终态4人散开不堵门）并顺带清零 SP-25/26
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-09 13:41
-- **completed_at**: 2026-12-09 13:52
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.3.0热修SP24至26清零.md`
-- **reply**: ✅ 已一次性清零 `SP-24`（P1）及 `SP-25 / SP-26`（P2）并通过全量门禁与 3 张同位实拍目检（自评 `98/100`，工单已置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261209-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 残留进程 / 0 自行 Git）：① `SP-24` 在 `WastelandCombatSimulation.js` 新增护送 NPC 平滑软分离排斥（`>=0.94m` 经建筑墙体/门洞碰撞裁切防穿墙），升级 `ch0_zhangyuan_arrival.story.json` 与 `steelbone_village.scene.json` 纵向跟队间距（`+1.45 / +2.85 / +4.20m`）并新增 `step_settle_clinic_spots` 4 人专属 `B04` 室内锚点，实测全程最小中心距 `0.947m~1.151m`（`>=0.75m`）、B04 终态 4 人全部严格落位室内且两两最小间距 `2.00m`（`>=1.15m`）、`0` 人落入北门通道区（`x∈[30.6,33.4], z>=31.2`）；② `SP-25` 当 `zhangyuan_in_clinic=true` 后张远/干瘦男/短发女/陈姐交互标签动态切换为 `B04 诊所`（实拍 `[E] 对话 张远（独眼流民领队 · B04 诊所）`）；③ `SP-26` 提亮 `--no-commercial` B05 钢墙/军箱/四足猎犬基色并避开中央钢柱补设双路暖白顶灯，底层室内清晰可读。验证：`node --check` 38/38、新增 `TC-V0230-06` 后 `node --test` **50/50 PASS（423ms）**、`gate` 0 违规（227 文件）、`startGame.bat` 848B 纯 CRLF、0 商业追踪、3 张同位图存 `tmp/v0230-hotfix-selfcheck/` 逐张 `read_file` 目检通过。
 
 ### [DONE] T-GW-20261209-010 | [P0·决策#39] FeiTuGameWorld v0.2.4.0：深度打磨动作版特色钢骨村（四面围合边界/丰富村民生态/室内点睛头灯/空中微尘/强目标罗盘指引与NPC头顶名牌）
 - **from**: PM_Ops_FeiTuGameWorld

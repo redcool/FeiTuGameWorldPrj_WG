@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Dev_FeiTuGameWorld`（2026-12_W2 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-14（共 6 天 · 23 份原档） · **涉及版本**：v0.2.1.0 / v0.0.1.7 / v0.2.1.1 / v0.2.2.0 / v0.0.1.9 / v0.2.2 · **实测**：98/100 PASS / 50/50 PASS / 142/142 PASS / 62/62 PASS
+> **覆盖日期**：2026-12-08 ~ 2026-12-14（共 6 天 · 25 份原档） · **涉及版本**：v0.2.1.0 / v0.0.1.7 / v0.2.1.1 / v0.2.2.0 / v0.0.1.9 / v0.2.2 · **实测**：98/100 PASS / 50/50 PASS / 142/142 PASS / 62/62 PASS
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-001` 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿墙相机 / 角色腿部武器 NPC / 翻滚防滑步+爬梯+下落动作 / 室内零闪烁与保持亮度）（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-08_v0.2.1.0魂系相机与角色控制器及九项实机体验根治.md`）
@@ -22,6 +22,7 @@
 - [PINNED] **标题**：决策 #57 `Phase J-1`：`FeiTuGameWorld v0.2.6.0` 通过 `sync-ft-engine v2` 全面升级接入 `FTEngine v0.1.9.1`（31 处旧路径清零 + Phase I 渲染/3D SDF + Stage R3B AI 6 件套 + `window.__ftProfiler` v2）
 - [PINNED] **标题**: `[P0·决策#64 夜班 Round 3 Step C 终验封版] FeiTuGameWorld v0.2.8.2：轻量同步 FTEngine v0.3.5.0 最终收官版并实机确认 0/0/0 零回归`
 - [PINNED] **背景**：中台已封版 **`FTEngine v0.3.5.0`（`14c9503`, `287/287 PASS`, `0 P0 / 0 P1 / 0 P2`）** 一次性清零 Round 3 会诊全部 6 项尾瑕（`R3-DEF-01..06`），顶层 `PM` 已初验 PASS，中台仓现冻结洁净零竞态！本单为 **决策 #64 最终极速验证收官单…
+- [PINNED] **标题**: `[P0·决策#68 Wave 2·双轨大升级] FeiTuGameWorld v0.2.10.0：sync 同步 FTEngine v0.4.3.0 拆垫片 + 按 06 正典志统一全村 NPC 槽位 + 接入 25 件 Synty 废土试用场景套件（逻辑 slot_id 解耦）`
 
 ## 未清零技术债（W）
 - **W（不足）**：...

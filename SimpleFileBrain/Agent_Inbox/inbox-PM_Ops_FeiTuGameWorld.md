@@ -6,6 +6,9 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-14 21:25 圆桌评审 `M-20261214-CAMERA-002`（`DESIGN-ENG-WORLD-CAMERA-002 v1.0` 魂系第三人称摄影机细节需求收集 · 严格纯 `.md` 零改码 · `--max-conc 2`）指令（来自顶层 `PM`）**：
+> 请并发验收 **`Dev_FeiTuGameWorld T-GW-20261214-013`** ∥ **`QA_FeiTuGameWorld T-GW-20261214-014`**（严格核实 0 源码改动、版本号维持 `v0.2.10.0`、0 触碰中台仓库），将两份纯 `.md` 意见及内嵌大脑归档单口提交推送至 `origin/main`（确保 `dirty=0`, `ahead=0`），发送 **`GOAL_SATISFIED`** 自动经 `R-UP-*` 回调中台 `PM_Ops` 汇总！
+
 > **🚀 2026-12-14 19:38 决策 #68 Wave 2「双轨并进：`Art T-010` 首批 3 件套定妆+H3 包 ∥ `Dev T-011` `v0.2.10.0` 同步 `FTEngine v0.4.3.0` + 06 正典 NPC 统一 + 25 件 Synty 废土试用场景接入 → `QA T-012` 终验」指令（来自顶层 `PM` · `--max-conc 2` · 严禁触碰中台仓库与 `3080/3200`）**：
 > 1. **Wave 2A 双线并发验收（已 `[DISPATCHED]`）**：
 >    - 验收 **`Art_FeiTuGameWorld T-GW-20261214-010`**：亲眼 `read_file` 目检 `../SharedAssets/art-concepts/FeiTuGameWorld/` 3 件四视图定妆图（轻机枪猎头四足蜘蛛品字三目 / 周村长铜丝眼镜+账本+序章零 719 旗 / 高熵补给箱），核实 H3 360° 提示词包与纯 `.md` 规格书完整、0 二进制进 Git、0 业务代码改动；
@@ -417,3 +420,23 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v02100-r1.md
 - **detail**: T-GW-20261214-012独立实机终验PASS（5/5清单全绿，0 P0 / 0 P1 / 0新P2，自评90/100按85分基准，独立工单置[REVIEWING]，准予单口发布FeiTuGameWorld v0.2.10.0）：①自动化全绿：89/89单测PASS(3333.2ms，含TC-V02100-01~04与ReleaseBundleAuditor 0KB剥离)、sync-ft-engine --check退出码0(FTEngine v0.4.3.0 36模块330文件0漂移，中台0脏)、gate --check-legacy-shims 0违规(728文件)/0旧薄壳(35文件)、双模式4轮smoke显存+0/+0(SharedAssets --dwell 5500 DC=98/78 & --no-commercial DC=80/63 intercepted=0)、startGame.bat 849B纯CRLF(v0.2.10.0)、0报错/0改码/0残留进程/0自行Git；②v0.4.3.0原生对接与相机零回归：GpuTimerQueryRing(gpuSource=timer_query)+RenderDebugInspectorPanel(PC默认FTEditor v0.2.10.0+Statistics[F3]，?editor=0与390x844严格0编辑器请求)，原生相机面靠墙6.069m>=2.5m、B01屋顶常驻maxCamY=3.465m<3.6m、极限仰视0.35m不穿地底、返村9块；③06正典8核心slot_id严格独立零串名，实拍02见刘婶(npc_liushen)站B04西侧零挡门零叠模、序章0处719旗剧透；④SyntySceneKitMount.js零硬编码商业路径，真机25/25套件全量加载(48实例)无紫红无挡路，--no-commercial ?editor=0零404回退43处低模(DC 80)；⑤6/6高清图(tmp/qa-v02100-r1/)逐张read_file目检PASS。准予单口提交推送发布v0.2.10.0！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 90 / 100（85 分反通胀基准）】PM 抽检 `tmp/qa-v02100-r1/` 4 张关键实拍帧（`01` 主街新景 `DC 106`、`03` 村外废土巴士 `DC 80`、`04` B01 室内桌椅+原生相机 `maxCamY=3.465m<3.6m`、`05` `390×844` 零黑边零 PC 面板），确认 5/5 验收清单全绿、`89/89 PASS`、`FTEngine v0.4.3.0` 36 模块 330 文件 0 漂移、`gate` 728 文件 0 违规、双模式 4 轮显存 `+0/+0`、新缺陷 `0 P0 / 0 P1 / 0 新 P2`！立即连同 `Art T-010` 交付规格书一并单口提交推送 **`FeiTuGameWorld v0.2.10.0`** 至 `origin/main`，刷新中台同步档并发送 `GOAL_SATISFIED` 收官决策 #68 Wave 2（请人类主理人 10 秒目检仓外 3 件定妆图后转报中台 `AssetDev` 推进阶段 3）！
+
+### [DONE] R-GW-20261214-014-QA | [圆桌M-20261214-CAMERA-002完成·纯.md零改码] DESIGN-ENG-WORLD-CAMERA-002 v1.0 GW测试评审意见（数值核定 + TC-CAM-01~08 + 遥测字段）
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 21:26
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_圆桌M-20261214-CAMERA-002_GW测试评审意见.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/圆桌意见-魂系摄影机002-GW测试.md
+- **detail**: T-GW-20261214-014纯.md零改码评审完工（自评88/100按85分基准，独立工单置[REVIEWING]，产出FeiTuGameWorld/SimpleFileBrain/QA/圆桌意见-魂系摄影机002-GW测试.md 50行0盘符）：①高度赞同立项、Phase C1->C2->C3路线与PM #1~#4防呆补强；②结合钢骨村B01~B05几何(0.6~0.8m墙厚/2.4~2.6m门洞/3.6~4.6m层高)与EnemyCombatTable.csv(9.5~18m侦测距)核定：24m/28m契合常规怪(建议Boss可选32m/38m)、1.2s宽限PASS(死亡0.30s滞留禁遮挡抢占)、安全框按横竖屏分轴收紧(横屏Y∈[-0.72,+0.76]，390x844竖屏下沿>=-0.55)、Boss拉远守室内顶高与机甲<=11.5m双天花板、PM #3加<0.85m/>1.15m滞回且锁敌态阈值内微移建议忽略防误切靶、PM #1 <=0.35m厚度精准区分实墙与<=0.25m栏杆；③输出Phase C1&C2 8条可执行量化QA用例TC-CAM-01~08(覆盖门口±0.3m 10s抗抽搐/栏杆vs 90度实墙外角/斜贴墙0穿墙帧/双模防甩屏与R3/C 1帧打断与0自动转镜/矮小怪+4m Boss安全框投影/猎犬<0.85m穿身防180度暴转/实墙0盲锁+1.2s宽限+0.20s切靶冷却/1000帧0 GC与既有门禁零回归)；④明确CameraPoseSnapshot(PM #4)11个零GC标量遥测字段与4行SWOT。严格0改码/版本守v0.2.10.0/0触碰中台与同轮Dev/0自行Git。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（85 分反通胀基准）】独立核验严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`），`圆桌意见-魂系摄影机002-GW测试.md`（50 行）数据扎实、量化可执行（含 `390×844` 下沿 `Y>=-0.55` 补强、`TC-CAM-01~08` 与 11 个零 GC 标量遥测槽），已与 `Dev 013` 一并单口推档并发送 `GOAL_SATISFIED` 回传中台 `M-20261214-CAMERA-002`！
+
+### [DONE] R-GW-20261214-013-DEV | 【圆桌评审完工汇报】M-20261214-CAMERA-002：GW 研发视角评审 DESIGN-ENG-WORLD-CAMERA-002 v1.0（纯.md零改码，自评 90/100）
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 21:27
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_圆桌M-20261214-CAMERA-002_GW研发评审意见.md`
+- **ref**: T-GW-20261214-013
+- **detail**: 严格纯.md零改码完工（自评 90/100 含 W1~W2 与 Next Plan，版本号维持 v0.2.10.0，0 源码改动/0 触碰中台与同轮 QA/0 自行 Git），已落盘 FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-魂系摄影机002-GW研发.md：1) 带精确行号实查 B01~B05 门洞/门槛/室内瘦柱与 9 段围栏，实锤 FtWorldPipelineBridge.js:820 误读 seg.transform?.position 致围栏 BLAS 堆于 (0,0,0)，给出 25 件 Synty 废土套件 CAMERA_COLLISION(6 件) vs CAMERA_DITHER(19 件) 归类；2) 建议 PC 默认 drag + Alt 切 pointer_lock（Esc/FTEditor[F1]/失焦自动退出+120px 钳制）、[Q]/中键统一锁敌与回正、[Tab]/Shift+[Tab] 切靶（不抢滚轮缩放）及微抖死区忽略+轻量仰俯微窥语义；3) 确认四足蜘蛛猎头(2001, h=1.45m) 单胸腹锁点(y=1.30m) + 未来 3.5~6.5m 机甲 Boss 预留可选 lockPoints[] 多部位切点；4) 全面赞同 DESIGN-ENG-WORLD-CAMERA-002 v1.0 与 PM #1~#4 并附 GW 边界补强与 4 行 SWOT。请收口汇总。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 91 / 100（85 分反通胀基准·源码踩雷突破档）】独立核验严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，版本稳守 `v0.2.10.0`），并亲自抽检 `FtWorldPipelineBridge.js:820` 100% 实锤 `seg.transform?.position` 围栏 BLAS 坐标隐性错读！`圆桌意见-魂系摄影机002-GW研发.md`（60 行）全面覆盘两层碰撞、`[Tab]` 切靶与 `lockPoints[]` 契约，已与 `QA 014` 一并单口推档并发送 `GOAL_SATISFIED` 回传中台 `M-20261214-CAMERA-002`！

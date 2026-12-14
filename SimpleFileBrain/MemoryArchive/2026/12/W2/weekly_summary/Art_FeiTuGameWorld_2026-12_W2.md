@@ -1,14 +1,19 @@
 # 角色周记忆摘要 — `Art_FeiTuGameWorld`（2026-12_W2 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-13（共 3 天 · 3 份原档） · **涉及版本**：v0.2.5.0 / v0.3.1.0 / v0.2.7.0 / v0.2.6 / v0.3.1
+> **覆盖日期**：2026-12-08 ~ 2026-12-14（共 4 天 · 4 份原档） · **涉及版本**：v0.2.5.0 / v0.3.1.0 / v0.2.7.0 / v0.2.6 / v0.3.1 / v0.2.10.0
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉、光照、UI 与特效打磨规格（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
 - `2026-12-12` `T-GW-20261212-001` 独立工单：T-GW-20261212-001（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW艺术视角PhaseI渲染与SDF文字意见.md`）
 - `2026-12-13` `T-GW-20261213-007` 工单 `T-GW-20261213-007`（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`）
+- `2026-12-14` `T-GW-20261214-010` 工单：T-GW-20261214-010（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-14_决策68_首批3件套定妆与H3转盘包.md`）
+
+## `[PINNED]` 关键决策与红线
+- [PINNED] 决策 #68 标准化 3D 建模工作流 `SOP-ART-3D-001 v1.1`（`../SimpleFileBrain/ArtDirection/定妆图与H3视频驱动ComfyUI3D建模工作流规范.md`）与 `../SimpleFileBrain/WorldLore/canon/06-钢骨村核心NPC正典人物志.md` 已定案！
 
 ## 未清零技术债（W）
 - **W（不足）**：...
+- **W（不足）**：`W1` 本机 ComfyUI `127.0.0.1:8188` 当前未开机，按红线严禁强拉重型进程，故 H3 360° `.mp4` 实片与视频抽帧处于待机预备态（JSON 与 `ffmpeg` 命令已就绪）；`W2` 高熵补给箱四视图第 4 格选用 3/4 等轴视角以最大化 `TRELLIS.2` 单图建模立体还原，严格正交右视图可由左右对称的左视图镜…
 
 ---
 
