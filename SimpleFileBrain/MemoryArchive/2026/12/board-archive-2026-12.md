@@ -43,3 +43,4 @@
 | `T-GW-20261213-003` | `[DONE]`（**90分 ✅ R2 全绿放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #59 R2 同位清零复测：8/8 销号 `PMD-01~08` + 68/68 单测 + `FTEngine v0.2.0.0` 0 漂移 + 双模式 4 轮显存 `+0/+0`，准予单口发布 `v0.2.6.1` |
 | `T-GW-20261213-004` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #60 Wave 2：**`v0.2.7.0`** 同步 `FTEngine v0.2.0.1` + 原生 360° 前肩滚/砍刀/B02 + L3 `SoulsCameraRig` + 0 KB `AiDebugGizmosOverlay`（72/72 PASS） |
 | `T-GW-20261213-005` | `[DONE]`（**90分 ✅ 首轮清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #60 Wave 2 终验：`v0.2.7.0` 6/6 硬门禁 11 帧首轮全绿清零（0 P0 / 0 P1 / 0 P2，4 轮显存 `+0/+0`），准予单口发布 `v0.2.7.0` |
+| `T-GW-20261213-006` | `[DONE]`（**89分 ✅ 已归档推送**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #63 Stage 1（纯文档零改码）：`GD-GW-POLISH-063` 钢骨村 13 村民三层对话 + 村外 4 象限 + `E-01~E-11` 引擎榨干表 + `MINE-01~MINE-10` 探雷清单 |

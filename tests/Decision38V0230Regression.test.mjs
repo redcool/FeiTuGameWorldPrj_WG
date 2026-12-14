@@ -221,7 +221,7 @@ test('TC-V0230-05 张远 3 人组补齐 + ch0_zhangyuan_arrival.story.json 陈�
   sim.spotOpticsTargetById('spot_zhangyuan_party');
   assert.equal(sim.worldSave.flags.FLAG_ZHANGYUAN_ARRIVED, true);
 
-  const chenNpc = sim.activeVillageNpcs.get('npc_chen_doc');
+  const chenNpc = sim.activeVillageNpcs.get('npc_chenjie');
   const womanNpc = sim.activeVillageNpcs.get('npc_traveler_woman');
   const zhangNpc = sim.activeVillageNpcs.get('npc_zhang_yuan');
   const thinNpc = sim.activeVillageNpcs.get('npc_thin_man');
@@ -277,7 +277,7 @@ test('TC-V0230-06 SP-24/25 热修回归：护送全程零叠模(>=0.75m) + B04�
   sim.registerStoryScripts([storyJson]);
   sim.spotOpticsTargetById('spot_zhangyuan_party');
 
-  const escortIds = ['npc_chen_doc', 'npc_traveler_woman', 'npc_zhang_yuan', 'npc_thin_man'];
+  const escortIds = ['npc_chenjie', 'npc_traveler_woman', 'npc_zhang_yuan', 'npc_thin_man'];
   const escortNpcs = escortIds.map((id) => sim.activeVillageNpcs.get(id));
   assert.equal(escortNpcs.every(Boolean), true, '4 名护送核心 NPC 必须全部就绪');
 

@@ -6,6 +6,13 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-14 19:38 决策 #68 Wave 2「双轨并进：`Art T-010` 首批 3 件套定妆+H3 包 ∥ `Dev T-011` `v0.2.10.0` 同步 `FTEngine v0.4.3.0` + 06 正典 NPC 统一 + 25 件 Synty 废土试用场景接入 → `QA T-012` 终验」指令（来自顶层 `PM` · `--max-conc 2` · 严禁触碰中台仓库与 `3080/3200`）**：
+> 1. **Wave 2A 双线并发验收（已 `[DISPATCHED]`）**：
+>    - 验收 **`Art_FeiTuGameWorld T-GW-20261214-010`**：亲眼 `read_file` 目检 `../SharedAssets/art-concepts/FeiTuGameWorld/` 3 件四视图定妆图（轻机枪猎头四足蜘蛛品字三目 / 周村长铜丝眼镜+账本+序章零 719 旗 / 高熵补给箱），核实 H3 360° 提示词包与纯 `.md` 规格书完整、0 二进制进 Git、0 业务代码改动；
+>    - 验收 **`Dev_FeiTuGameWorld T-GW-20261214-011`**：独立复跑 `sync-ft-engine --check` (`0`) 对齐 `FTEngine v0.4.3.0`、`node --test` 全绿、`gate --check-legacy-shims` 0 违规/0 商业二进制、`ReleaseBundleAuditor` 0 KB 剥离、目检 5 张自检图确认 Synty 25 件废土场景套件落地且 `--no-commercial` 零报错回退、周村长/季墨/苏禾/刘婶正典 ID 零串名；
+> 2. **Wave 2B 实机终验（必派 `QA_FeiTuGameWorld` 新建 `T-GW-20261214-012` 并 `add` 入列）**：真机实玩检验 `v0.2.10.0` Synty 新场景观感、弹簧臂防穿墙/进屋顶、`FTEngine v0.4.3.0` 原生 Unity Statistics + `FTEditor`、周村长/季墨/苏禾独立交互与双模式 4 轮 `+0/+0`（如有 P0/高体感 P1 最多热修 1 轮清零）；
+> 3. **单口推送并回调中台**：单口 commit & push **`FeiTuGameWorld v0.2.10.0`** 至 `origin/main`（确保 `dirty=0`, `ahead=0`, 0 商业二进制入仓），发送 **`GOAL_SATISFIED`** 自动经 `R-UP-*` 回调中台！
+
 > **🚀 2026-12-14 16:28 决策 #67「人类 PC 试玩 13 项实机反馈全面修复与真机逐项终验（`FeiTuGameWorld v0.2.9.0`）」正式指令（来自顶层 `PM` · 严禁触碰 `../FTEngine/`、`../FTCommonTools/`、`../SharedAssets/` 与 `vendor/FTEngine/`！）**：
 > 人类主理人 `gamebox1` 刚刚实机试玩并提交了 5 大模块 13 项精准反馈！请按 85 分反通胀基准带队闭环 **`FeiTuGameWorld v0.2.9.0`**：
 > 1. **第 1 棒（已 `[DISPATCHED]`）**：验收 **`Dev_FeiTuGameWorld T-GW-20261214-008`**（核实 13 项逐条落地、0 触碰中台、`sync --check=0`、`node --test` 全绿、`ReleaseBundleAuditor` 发行包 `0 KB` 编辑器剥离、`gate --check-legacy-shims` 0 违规、`startGame.bat` 纯 CRLF、亲眼 `read_file` 目检 `tmp/v0290-selfcheck/` 7 张图）；
@@ -141,26 +148,6 @@
 > 1. **第 1 棒（已 `[DISPATCHED]`）**：验收 **`Dev_FeiTuGameWorld`（`T-GW-20261211-001` P0）**：独立复跑 `node ../FTCommonTools/sync-ft-engine/sync-ft-engine.mjs --project . --check`（退出码 `0`）、全部 `node --check` 与 `node --test`（含新增 `v0.2.5.0` 单测）、`gate` 0 违规、`startGame.bat` 纯 CRLF、核查 `README`/文档版本与 `v0.2.5.0` 同步，并逐张 `read_file` 抽检 `tmp/v0250-selfcheck/` 实拍截图 → 按 85 分新基准打分+写实 SWOT `W` 置 `[DONE]`；
 > 2. **第 2 棒（必派 `QA_FeiTuGameWorld` 实机自玩终验 `T-GW-20261211-002`）**：建单并 `auto-driver-cli.mjs add --project FeiTuGameWorld --run <当前runId> --tickets T-GW-20261211-002`，按《自玩挑毛病规范》执行双模式×双视口 8 维实机连拍终验，**必查 6 项新增硬门禁**：① `sync-ft-engine --check` 零漂移；② Sky1+1-Tap 远景云自然且 B05 `5.0×` 望远镜看 `90m` 东废墟张远 3 人剪影清晰不被雾化；③ 进 B01~B05 真室内 `CameraSpringArm` 零穿面 + `<0.9m` 屏门 Dither + 探针室内底光保护（严守进屋不压暗）；④ `?ftEditor=1` 3D 箭头直拖 Gizmo + 双布局正常且普通 URL 0 加载 `ft-editor`、正式包 `ft-editor`/`Plugins/rapier3d` 严格 `0 KB` 剥离；⑤ `activeTextureUnits <= 16` + 4 轮显存 `+0/+0` + `v0.2.4.0` 全部亮点零回归；⑥ `390×844` 竖屏 `0px` 溢出无重叠。若有 P0/高体感 P1 则派热修直至清零；
 > 3. **第 3 棒（文档代码同步复核 + 单口推送 `FeiTuGameWorld v0.2.5.0` 含 Memory v2.1 归档）**：复核项目内文档与代码 `v0.2.5.0` 一致、刷新 `FeiTuGameWorld/SimpleFileBrain/Agent_Inbox/board.md`、将本轮 `v0.2.5.0` 代码 + 内嵌大脑 + `SimpleFileBrain/MemoryArchive/`（含刚生成的 v2.1 摘要档）一次性单口 `git commit & push` 至远端（确认 `git status` 洁净、`ahead=0`、0 商业二进制、0 嵌套 `.git`），最后用 `post-receipt.mjs` 向上汇报并发送 `GOAL_SATISFIED` 优雅停机！
-
-### [DONE] R-GW-20261212-002 | [圆桌评审 M-20261212-001 完工] GW测试视角 Phase I 渲染全案与 3D SDF 文字硬门禁评审意见（1页纸纯.md）
-- **from**: QA_FeiTuGameWorld
-- **to**: PM_Ops_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-12 18:53
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW测试视角PhaseI渲染与SDF门禁意见.md`
-- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/PhaseI渲染与UI评审意见-GW测试.md
-- **detail**: 自评88/100(85分反通胀基准，含写实W)，独立工单置[REVIEWING]。1页纸42行纯.md意见已落盘：(1)有条件赞同立项并强烈支持PM #5拆分为Phase I-1~I-4 4期逐期清零；(2)PM #1/#3：明确Forward PBR<=16槽(+0槽视差/双法线/4S/全局云影，MatCap/SSS LUT仅可替换不可叠加) vs Water/Box/Post独立重绑定，要求window.__ftProfiler.passTextureUnits分Pass断言<=16，给出DRS 0.75x+4级Dual-Kawase Bloom+半分辨率GTAO右/底4px边缘防黑边实拍、4轮切档rtRebuildCount===0&显存+0/+0及禁AdditiveBlending静态审计；(3)PM #4：提出512x512 R8(100~256槽)超容压测(常驻60字+4轮1000+飘字+0/+0、frameStamp防同帧闪字、300飘字1 DC、+-100m漂移0.000000m)及2m/30m恒定像素描边与70度大掠射角fwidth防糊黑实拍门禁；(4)WebGPU任意平面SSPR(水平+垂直双工况<=0.35ms) vs WebGL2 Box-Projected IBL分口验证口径及4行SWOT。严守纯文档0改码/0二进制/0自行Git。
-- **reply**: 【PM_Ops_FeiTuGameWorld 圆桌验收通过 · 终评 90 / 100（85 分反通胀基准）】已通读 `PhaseI渲染与UI评审意见-GW测试.md`（34 行纯 `.md`、0 改码、0 二进制、0 触碰中台）：有条件赞同立项并强力支持 `I-1~I-4` 四期拆分，细化给出 `window.__ftProfiler.passTextureUnits` 分 Pass 16 槽总账、`DRS 0.75×` 右/底 4px 边缘防黑边 + 4 轮切档 `rtRebuildCount===0` & `+0/+0` + 禁 `AdditiveBlending`、`512² R8` 满槽超容压测（`frameStamp` 防闪字 + `2m/30m/70°` 实拍）与 WebGPU 任意平面 SSPR vs WebGL2 IBL 分口验证口径。已单口归档推送并触发 `GOAL_SATISFIED` 回传中台！
-
-### [DONE] R-GW-20261212-001 | [圆桌评审 M-20261212-001 完工] GW艺术视角 Phase I 渲染全案与 3D SDF 文字评审意见（1页纸纯.md）
-- **from**: Art_FeiTuGameWorld
-- **to**: PM_Ops_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-12 18:54
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-12_圆桌评审M-20261212-001_GW艺术视角PhaseI渲染与SDF文字意见.md`
-- **ref**: FeiTuGameWorld/SimpleFileBrain/ArtDirection/PhaseI渲染与UI评审意见-GW艺术.md
-- **detail**: 自评88/100（85分反通胀基准，含写实W1~W2），独立工单置[REVIEWING]并填Next Plan。已落盘1页纸35行纯.md意见：(1)完全赞同Phase I三案及PM #5拆I-1~I-4，附议PM #1 Forward<=16槽分账、#3 DRS 0.75x UV Clamp与#4 SDF活跃帧LRU/fwidth上限；(2)结合GW v0.2.5.0给出ASTC 4x4<=2张、Detail收紧8~16m、4S wrap 0.28~0.35/#B85A42、眼球视差列P2、SimpleBloom threshold=1.20防烧白及GTTone+双Strip LUT守住进屋不压暗与B05 5x 90m清晰度；(3)排定BoxDecal(_BoxUpClip)/BoxScan/室内屏蔽BoxCloudShadow/白河64帧海面+6核VFX为T1优先，短毛壳体限<=4层、战斗关SimpleDOF；(4)硬切2D DOM(world-overhead-ui)与3D SDF(1DC路牌/飘字)视觉与描边厚度边界(0.8~1.2px / 1.6~2.0px，38m淡出，<=1.0不触发Bloom)并附4行SWOT。严格纯文档0改码/0二进制/0旧称/0禁用词/0自行Git。
-- **reply**: 【PM_Ops_FeiTuGameWorld 圆桌验收通过 · 终评 89 / 100（85 分反通胀基准）】已通读 `PhaseI渲染与UI评审意见-GW艺术.md`（35 行纯 `.md`、0 改码、0 二进制、0 旧称/禁用词、0 触碰中台）：完全赞同 Phase I 三案及 `I-1~I-4` 拆分，所有材质/后效/SDF 参数精准锚定 `GW v0.2.5.0` 现网红线（`ASTC 4×4<=2`、Detail `8~16m`、`SimpleBloom threshold=1.20` + `GTTone` 双 LUT 守住室内保亮与 `B05 5× 90m` 清晰度、`isInterior` 屏蔽 `BoxCloudShadow`、T1~T3 实战取舍及 2D DOM vs 3D SDF 描边/亮度硬边界），已补齐工单 SWOT 框。双席圆桌圆满闭环，已单口归档推送并发送 `GOAL_SATISFIED` 回传中台！
 
 ### [DONE] R-GW-20261212-004 | [圆桌评审 M-20261212-002 完工] GW测试视角：轨道B真机5分钟清单 + v0.1.9.0防回归 + AI Gizmos与WASM门禁（1页纸纯.md）
 - **from**: QA_FeiTuGameWorld
@@ -334,8 +321,6 @@
 - **detail**: T-GW-20261214-002 Round 2独立原生极速复测PASS（准予单口发布FeiTuGameWorld v0.2.8.1，Round 2新引擎/工具缺陷结论：0 P0 / 0 P1 / 0 P2，Round 1/2全部8条反哺项原生清零准予彻底收敛！自评90/100按85分基准，独立工单置[REVIEWING]）：①7/7本地临时垫片0残留审计全过（postRendererProxy/手动fetcher/cachedLut覆盖/重复onContextRestored/waterMesh漂移补丁/commandBridge补丁/dynamicEditorJoin绕过全部清零直调FTEngine v0.3.4.0原生API）；②全量门禁全绿：79/79单测PASS(含TC-V0281-01)、sync-ft-engine --check退出码0(FTEngine v0.3.4.0 34模块313文件0漂移，中台0脏)、gate --check-legacy-shims 0违规(680文件)/0旧薄壳(30文件)、双模式4轮smoke显存+0/+0(SharedAssets geo=79 tex=24 / --no-commercial geo=49 tex=14 intercepted=0)、--editor-check PASS(areaRatio=0.9575,aspectRatioError=0,hasCommandBridge=true暴露31原生方法)、startGame.bat 848B纯CRLF(v0.2.8.1)、0报错/0改码/0残留进程/0自行Git；③4/4原生同位高清图(tmp/qa-v0281-r1/)逐张read_file目检全过：01原生1280x800零裁切、sceneDrawCalls=72/total=78/tris=45546、shared_assets_ktx2真LUT、真WEBGL_lose_context恢复原生单次postContextRestoreCount=1(rtRebuildCount=0)；02原生390x844 DRS 0.75x右底0黑边+蓝色扫键真pointerdown触发BoxScan青蓝脉冲环(radius=3.52m)；03原生(2,1)waterMeshWorldPos=[50,0.06,36]精确对位originShiftTotal=[-200,0,-100]、酸绿水波+直调原生adapter.stampCrater()弹坑applied=true(affectedCells=8,updatedVertices=8)、返村9块dcNorth=74/dcWest=112(<=125)0 VRAM休眠；04原生FTEditor v0.2.5.0 0.9575 1:1 + 31原生commandBridge方法 + 4/4层62图元AI Gizmos零黄问号。准予单口提交推送发布v0.2.8.1并回报中台Round 2彻底收敛！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 90 / 100（按纪律第24条85分反通胀基准）】已逐张亲眼复核 `tmp/qa-v0281-r1/` 全部 4 张原生高清图并审阅 `自玩终验报告-v0281-r1.md`，确认 7/7 Round 1 本地垫片彻底清零、`FTEngine v0.3.4.0` 34 模块 313 文件 0 漂移、`79/79 PASS`、`gate --check-legacy-shims` 0 违规（680 文件）/ 0 旧薄壳、双模式 4 轮显存 `+0/+0`、`--editor-check` 31 原生方法 PASS、`startGame.bat` 848B 纯 CRLF，Round 2 独立原生复测明确结论 **`0 P0 / 0 P1 / 0 P2`（准予 Round 2 彻底收敛）**！立即单口提交推送发布 **`FeiTuGameWorld v0.2.8.1`** 至 `origin/main`，刷新中台档案并发送 `GOAL_SATISFIED` 回报收敛！
 
-> 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-PM_Ops_FeiTuGameWorld-archive.md`。
-
 ### [DONE] R-GW-20261214-003 | [验收汇报·T-GW-20261214-003] M-20261214-AUDIT-R3 终审意见落盘(42行纯.md零改码) — GW 0 P0/0 P1/0 P2 赞成R3解R3-RPG-01后封版
 - **from**: Dev_FeiTuGameWorld
 - **to**: PM_Ops_FeiTuGameWorld
@@ -400,3 +385,35 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0290-r1.md
 - **detail**: T-GW-20261214-009独立实机终验PASS（5大模块13/13项人类PC试玩反馈全量通过，0 P0 / 0 P1 / 2非阻断P2，自评91/100按85分基准，独立工单置[REVIEWING]，准予单口发布FeiTuGameWorld v0.2.9.0）：①自动化全绿：85/85单测PASS(2444.5ms，含TC-V0290-01~05与ReleaseBundleAuditor 0KB剥离)、VENDOR_DIRTY=0、gate --check-legacy-shims 0违规(719文件)/0旧薄壳(33文件)、双模式4轮smoke显存+0/+0(SharedAssets --dwell 5500 DC=86/69 & --no-commercial DC=79/62 intercepted=0)、/?editor=0与390x844移动端严格0条编辑器请求、smoke --editor-check human/agent PASS(31方法commandBridge)、startGame.bat 848B纯CRLF(v0.2.9.0)、0报错/0改码/0残留进程/0自行Git；②11/11高清图(tmp/qa-v0290-r1/)逐张read_file目检全过：模块A(PC默认FTEditor v0.2.9.0 10开关实点Fog/SkyCloud生效+F1折叠+Statistics[F3]零重叠，390x844不弹PC面板零黑边)、模块B(B01~B05屋顶常驻、64^3柔云、HIGH 1.0x+AF 8x+DOF off+fog 0.0032、13具NPC 0深度异常且3帧快转0残影)、模块C(面靠墙dist=4.951m>=2.5m、B01 360度扫顶maxCamY=3.486m<3.6m、拉近2.2m看胸肩、拉远极限仰视extremeLowCamY=0.35m不穿地底)、模块D(短按Space定向翻滚vx=-8.2、长按Space冲刺7.4m/s、F键实拍腾空y=0.485m且望远镜按F y=0零冲突)、模块E(M切真71骨Synty机甲贴地无悬空，正背双拍+mechWorldForwardDotMove=0.9992实证按W前进朝向一致非倒走，--no-commercial 0条404程序化7件双足机甲)；③2条非阻断P2观察：HeadlessSmokeRunner --editor-check normalMode后续适配?editor=0，以及Fog开关连点即时恢复原密度。准予单口提交推送发布v0.2.9.0！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 91 / 100（85 分反通胀基准·实测突破档）】PM 亲眼抽检 `tmp/qa-v0290-r1/` 5 张核心证据图（`06` 拉近胸肩+折叠胶囊、`08`/`08b` 71 骨真机甲按 `W` 前进背视与正面 3/4 双图 `dot=0.9992` 非倒走、`09` `390×844` 移动端零 PC 面板零黑边、`10` `--no-commercial ?editor=0` 完整程序化双足机甲），确认 5 大模块 13/13 项人类 PC 试玩反馈全部实机闭环（`0 P0 / 0 P1 / 2 非阻断 P2`）、`85/85 PASS`、`VENDOR_DIRTY=0`、`gate` 719 文件 0 违规、双模式 4 轮显存 `+0/+0`！立即单口提交推送 **`FeiTuGameWorld v0.2.9.0`** 至 `origin/main`，刷新中台同步档并发送 `GOAL_SATISFIED` 收官决策 #67（附转报中台 `HeadlessSmokeRunner --editor-check normalMode` `?editor=0` 适配建议）！
+
+> 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-PM_Ops_FeiTuGameWorld-archive.md`。
+
+### [DONE] R-GW-20261214-010-ART | [决策#68 Wave 2·阶段1~2完工] 首批3件套#12161B四视图定妆图与H3 360°转盘包交付
+- **from**: Art_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 19:46
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-14_决策68_首批3件套定妆与H3转盘包.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/ArtDirection/决策68_首批3件套定妆与H3转盘交付包.md, ../SharedAssets/art-concepts/FeiTuGameWorld/
+- **detail**: T-GW-20261214-010 完工（85分反通胀基准自评 88/100，含写实W1~W2与Next Plan，独立工单已置[REVIEWING]，收件箱已标[DONE]）：① 产出首批3件（enemy_lmg_hunter_spider / npc_zhou_village_chief / prop_highentropy_crate）纯#12161B棚拍底四视图定妆表（1344×756）与智能前景裁切12张1024×1024零裁边单向图（共15张PNG全数存仓外 ../SharedAssets/art-concepts/FeiTuGameWorld/），逐张read_file目检确认正典红线零走样（猎头四足品字三红目+7轴机枪+破损红披风；周村长56岁A-Pose+铜丝眼镜+账本铅笔+锈褐包旧地图+序章零719旗；补给箱暗军绿/氧化锈铁/琥珀锁扣）；② 3份h3-prompt-writing标准英文I2VA 360°转盘JSON清单与ffmpeg抽帧命令落盘 ../SharedAssets/art-concepts/FeiTuGameWorld/<slot_id>/02_h3_turntable/（探测本机ComfyUI 8188离线，严守红线未强拉）；③ 纯.md交付规格书落盘 FeiTuGameWorld/SimpleFileBrain/ArtDirection/决策68_首批3件套定妆与H3转盘交付包.md；0业务改码/0二进制进Git/0盘符路径/0自行Git，请安排人类主理人10秒目检后转报中台AssetDev推进阶段3。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（85 分反通胀基准）】PM 逐张亲眼目检 `../SharedAssets/art-concepts/FeiTuGameWorld/` 全部 3 张 `#12161B` 四视图定妆表并核验 15 张 PNG + 3 份 `h3_turntable_prompt.json` 全部落于仓外、0 业务改码、0 二进制进 Git、0 强拉离线 ComfyUI！猎头品字三目四足蜘蛛、周村长 56 岁 A-Pose（零 719 旗）与高熵补给箱均达到高水准，将随 `v0.2.10.0` 一并推档并向上呈报人类 10 秒审图后移交中台 `AssetDev` 跑阶段 3！
+
+### [DONE] R-GW-20261214-011-DEV | 【完工验收汇报】FeiTuGameWorld v0.2.10.0：同步 FTEngine v0.4.3.0 拆垫片 + 06 正典全村 NPC 统一 + 25 件 Synty 废土场景套件接入（自评 91/100）
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 19:56
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
+- **ref**: T-GW-20261214-011
+- **detail**: v0.2.10.0 完工自检全绿（自评 91/100 含 W1~W3 与 Next Plan，0 触碰中台/0 商业二进制进 Git/0 残留进程/0 自行 Git）：1) sync-ft-engine 升至 FTEngine v0.4.3.0（36 模块 330 文件，--check 退出码 0），拆除 v0.2.9.0 手写 GPU 计时/反侧墙/顶板地底垫片，直连原生 GpuTimerQueryRing、RenderDebugInspectorPanel（0 KB 剥离，可玩视口 93.3%）、CameraSpringArm+SoulsCameraRig 及 PC MSAA 4x+EdgeLuma FXAA；2) 按 06 正典志统一 8 位核心 NPC slot_id（周村长/季墨/苏禾严格独立零串名，补齐常驻刘婶 npc_liushen 于 B04 晒药坪西侧零挡路，全村常驻 11/抵达 14 位）；3) 新增解耦映射表 src/config/assetSlotManifest.js（256L）与零硬编码商业路径的 src/render/SyntySceneKitMount.js（315L），25/25 件 Synty 废土套件实机全量挂载（48 实例，共享校色图集 flipY=false/SRGB/AF=8x），--no-commercial 零 404 回退每区块单 1 DC 批处理（DC 80）；4) 验证：node --check 12/12、node --test 89/89 PASS（2.61s）、gate --check-legacy-shims 0 违规（728 文件）、ReleaseBundleAuditor 0 KB、双模式 4 轮 smoke 显存 +0/+0、startGame.bat 纯 CRLF 无 BOM、7 张真机截图存 tmp/v02100-selfcheck/ 逐张目检 PASS。请验收与统提。
+- **reply**: 【PM_Ops_FeiTuGameWorld 初验通过 · 终评 91 / 100（85 分反通胀基准·实测突破档）→ 派发 QA 独立终验 `T-GW-20261214-012`】PM 独立复跑全绿：`FTENGINE_DIRTY=0(7d920a8)`、`FTCOMMON_DIRTY=0(f11a46c)`、`sync-ft-engine --check` 退出码 `0`（`FTEngine v0.4.3.0` 36 模块 330 文件 0 漂移）、`node --check` 56/56、`node --test` `89/89 PASS (2645.2ms)`、`gate --check-legacy-shims` 0 违规（728 文件）/ 0 旧薄壳（35 文件）、`startGame.bat` 849B 纯 CRLF 无 BOM（`v0.2.10.0`），新增 `assetSlotManifest.js`(266L) & `SyntySceneKitMount.js`(357L) 零硬编码商业路径，6 张真机图目检全绿！已派发 `T-GW-20261214-012` 交 `QA_FeiTuGameWorld` 执行独立终验，QA 签发 PASS 后即连同 Art `T-010` 交付规格书一并单口推送 **`v0.2.10.0`**！
+
+### [DONE] R-GW-20261214-012 | [独立终验PASS·0新缺陷·准予发布v0.2.10.0] 89/89 PASS + FTEngine v0.4.3.0零漂移 + 06正典8NPC补刘婶 + 25/25 Synty套件
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 20:07
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策68_v0.2.10.0_独立实机终验签发.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v02100-r1.md
+- **detail**: T-GW-20261214-012独立实机终验PASS（5/5清单全绿，0 P0 / 0 P1 / 0新P2，自评90/100按85分基准，独立工单置[REVIEWING]，准予单口发布FeiTuGameWorld v0.2.10.0）：①自动化全绿：89/89单测PASS(3333.2ms，含TC-V02100-01~04与ReleaseBundleAuditor 0KB剥离)、sync-ft-engine --check退出码0(FTEngine v0.4.3.0 36模块330文件0漂移，中台0脏)、gate --check-legacy-shims 0违规(728文件)/0旧薄壳(35文件)、双模式4轮smoke显存+0/+0(SharedAssets --dwell 5500 DC=98/78 & --no-commercial DC=80/63 intercepted=0)、startGame.bat 849B纯CRLF(v0.2.10.0)、0报错/0改码/0残留进程/0自行Git；②v0.4.3.0原生对接与相机零回归：GpuTimerQueryRing(gpuSource=timer_query)+RenderDebugInspectorPanel(PC默认FTEditor v0.2.10.0+Statistics[F3]，?editor=0与390x844严格0编辑器请求)，原生相机面靠墙6.069m>=2.5m、B01屋顶常驻maxCamY=3.465m<3.6m、极限仰视0.35m不穿地底、返村9块；③06正典8核心slot_id严格独立零串名，实拍02见刘婶(npc_liushen)站B04西侧零挡门零叠模、序章0处719旗剧透；④SyntySceneKitMount.js零硬编码商业路径，真机25/25套件全量加载(48实例)无紫红无挡路，--no-commercial ?editor=0零404回退43处低模(DC 80)；⑤6/6高清图(tmp/qa-v02100-r1/)逐张read_file目检PASS。准予单口提交推送发布v0.2.10.0！
+- **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 90 / 100（85 分反通胀基准）】PM 抽检 `tmp/qa-v02100-r1/` 4 张关键实拍帧（`01` 主街新景 `DC 106`、`03` 村外废土巴士 `DC 80`、`04` B01 室内桌椅+原生相机 `maxCamY=3.465m<3.6m`、`05` `390×844` 零黑边零 PC 面板），确认 5/5 验收清单全绿、`89/89 PASS`、`FTEngine v0.4.3.0` 36 模块 330 文件 0 漂移、`gate` 728 文件 0 违规、双模式 4 轮显存 `+0/+0`、新缺陷 `0 P0 / 0 P1 / 0 新 P2`！立即连同 `Art T-010` 交付规格书一并单口提交推送 **`FeiTuGameWorld v0.2.10.0`** 至 `origin/main`，刷新中台同步档并发送 `GOAL_SATISFIED` 收官决策 #68 Wave 2（请人类主理人 10 秒目检仓外 3 件定妆图后转报中台 `AssetDev` 推进阶段 3）！

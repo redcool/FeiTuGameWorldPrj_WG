@@ -114,12 +114,12 @@ test('TC-V0240-02 顶部 180° 军用方位罗盘投影：N/E/S/W 方位精确�
   assert.ok(behindProj.objective.u <= 0.05 || behindProj.objective.u >= 0.95);
 });
 
-test('TC-V0240-03 扩充 6 位正典村民生态：常驻10位/抵达后13位、0挡门/挡梯/挡护送道、冯老伯安全巡逻、诊所入驻清蟑螂', () => {
+test('TC-V0240-03 扩充正典村民生态（含 v0.2.10.0 刘婶）：常驻11位/抵达后14位、0挡门/挡梯/挡护送道、冯老伯安全巡逻、诊所入驻清蟑螂', () => {
   const residentSpecs = STEELBONE_PROLOGUE_NPCS.filter((n) => !n.requiresFlag);
-  assert.equal(residentSpecs.length, 10, '常驻可见村民必须扩充至 10 位');
-  assert.equal(STEELBONE_PROLOGUE_NPCS.length, 13, '张远一行抵达后全村可见村民总计必须为 13 位');
+  assert.equal(residentSpecs.length, 11, '常驻可见村民必须包含 11 位（含刘婶 npc_liushen）');
+  assert.equal(STEELBONE_PROLOGUE_NPCS.length, 14, '张远一行抵达后全村可见村民总计必须为 14 位');
 
-  const newIds = ['npc_ding_lan', 'npc_wang_lei', 'npc_chen_xiaoman', 'npc_feng_hunter', 'npc_ji_mo', 'npc_su_he'];
+  const newIds = ['npc_ding_lan', 'npc_wanglei', 'npc_chen_xiaoman', 'npc_liushen', 'npc_feng_hunter', 'npc_jimo_archivist', 'npc_suhe_engraver'];
   for (const id of newIds) {
     const spec = STEELBONE_PROLOGUE_NPCS.find((n) => n.npcId === id);
     assert.ok(spec, `缺少新增正典村民 ${id}`);
@@ -170,8 +170,8 @@ test('TC-V0240-04 FTEngine world-overhead-ui 头顶小名字框与 ?/! 状态映
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
   // 阶段 1：周村长显示 ?，普通生态村民丁兰为 none 且淡隐上限 15m
   const stage1Markers = sim.getOverheadMarkerDescriptors();
-  assert.equal(stage1Markers.length, 10, '阶段 1 应输出全部 10 位常驻可见村民名牌描述符');
-  const zhou1 = stage1Markers.find((m) => m.id === 'npc_zhou_chief');
+  assert.equal(stage1Markers.length, 11, '阶段 1 应输出全部 11 位常驻可见村民名牌描述符（含刘婶）');
+  const zhou1 = stage1Markers.find((m) => m.id === 'npc_zhou_village_chief');
   const ding1 = stage1Markers.find((m) => m.id === 'npc_ding_lan');
   assert.equal(zhou1?.questState, QUEST_MARKER_STATES.AVAILABLE, 'STAGE_1 周村长必须显示 ? (available)');
   assert.equal(ding1?.questState, QUEST_MARKER_STATES.NONE, '普通生态村民丁兰无 ?/! 图标');
@@ -181,7 +181,7 @@ test('TC-V0240-04 FTEngine world-overhead-ui 头顶小名字框与 ?/! 状态映
   // 推进至张远抵达未获救：张远显示 ?
   sim.spotOpticsTargetById('spot_zhangyuan_party');
   const stage5Pre = sim.getOverheadMarkerDescriptors();
-  assert.equal(stage5Pre.length, 13, '张远抵达后应输出全部 13 位可见村民名牌');
+  assert.equal(stage5Pre.length, 14, '张远抵达后应输出全部 14 位可见村民名牌');
   assert.equal(
     stage5Pre.find((m) => m.id === 'npc_zhang_yuan')?.questState,
     QUEST_MARKER_STATES.AVAILABLE,
@@ -193,7 +193,7 @@ test('TC-V0240-04 FTEngine world-overhead-ui 头顶小名字框与 ?/! 状态映
   sim.worldSave.flags.zhangyuan_in_clinic = true;
   const stage5Mid = sim.getOverheadMarkerDescriptors();
   assert.equal(
-    stage5Mid.find((m) => m.id === 'npc_zhou_chief')?.questState,
+    stage5Mid.find((m) => m.id === 'npc_zhou_village_chief')?.questState,
     QUEST_MARKER_STATES.TURNIN,
     '石头获救后周村长必须显示 ! (turnin)'
   );
@@ -210,7 +210,7 @@ test('TC-V0240-04 FTEngine world-overhead-ui 头顶小名字框与 ?/! 状态映
   // 验证 FTEngine resolveOverheadLayouts 正常投影并解析 questMarker
   const identityViewProj = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   const projected = resolveOverheadLayouts(
-    [{ id: 'npc_zhou_chief', mode: 'npc', name: '周村长', questState: QUEST_MARKER_STATES.AVAILABLE, worldPos: { x: 0, y: 0, z: 0 }, headHeightMeters: 0 }],
+    [{ id: 'npc_zhou_village_chief', mode: 'npc', name: '周村长', questState: QUEST_MARKER_STATES.AVAILABLE, worldPos: { x: 0, y: 0, z: 0 }, headHeightMeters: 0 }],
     { viewProjMatrix: identityViewProj, cameraPos: { x: 0, y: 0, z: 5 }, viewportWidth: 1280, viewportHeight: 800 }
   );
   assert.equal(projected.length, 1);
@@ -235,5 +235,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("version: '0.2.9.0'"), 'src/main.js 版本号必须更新至 0.2.9.0');
+  assert.ok(mainSrc.includes("version: '0.2.10.0'"), 'src/main.js 版本号必须更新至 0.2.10.0');
 });

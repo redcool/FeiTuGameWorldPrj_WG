@@ -401,6 +401,7 @@ function animationLoop(nowMilliseconds) {
       renderSubmitMs,
       renderMetrics,
       aiDiag: simulation.getAiDiagnostics?.() || null,
+      ftProfiler: sceneRenderer.ftWorldPipelineBridge?.pipeline?.profiler || null,
     });
     unityStatsPanel.update(rawFrameMs, statsTelemetryScratch);
   }
@@ -409,7 +410,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.9.0',
+  version: '0.2.10.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -437,28 +438,17 @@ const isLocalDevHost =
   ['127.0.0.1', 'localhost', '::1'].includes(String(window.location?.hostname || '').toLowerCase());
 const bootUrlParams =
   typeof window !== 'undefined'
-    ? (() => {
-        try {
-          return new URLSearchParams(window.location?.search || '');
-        } catch {
-          return null;
-        }
-      })()
+    ? (() => { try { return new URLSearchParams(window.location?.search || ''); } catch { return null; } })()
     : null;
 const isNarrowMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
-const hasExplicitEditorUrlFlag = Boolean(
-  bootUrlParams && (bootUrlParams.get('ftEditor') === '1' || bootUrlParams.get('editor') === '1')
-);
+const hasExplicitEditorUrlFlag = Boolean(bootUrlParams && (bootUrlParams.get('ftEditor') === '1' || bootUrlParams.get('editor') === '1'));
 const hasNoEditorFlag = Boolean(
   bootUrlParams &&
-    (bootUrlParams.get('editor') === '0' ||
-      bootUrlParams.get('ftEditor') === '0' ||
-      bootUrlParams.get('clean') === '1' ||
-      bootUrlParams.get('noEditor') === '1')
+    ['editor', 'ftEditor'].some((k) => bootUrlParams.get(k) === '0') ||
+    bootUrlParams?.get('clean') === '1' ||
+    bootUrlParams?.get('noEditor') === '1'
 );
-const hasNoStatsFlag = Boolean(
-  bootUrlParams && (bootUrlParams.get('stats') === '0' || bootUrlParams.get('clean') === '1')
-);
+const hasNoStatsFlag = Boolean(bootUrlParams && (bootUrlParams.get('stats') === '0' || bootUrlParams.get('clean') === '1'));
 
 const unityStatsPanel =
   isLocalDevHost && !isNarrowMobileViewport && typeof document !== 'undefined'
@@ -550,10 +540,11 @@ window.__FEITU_DEBUG__ = {
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.9.0',
+      version: '0.2.10.0',
       v0280Systems: systemsBridge.getDiagnostics(),
       audioDiagnostics: audioController.getDiagnostics(),
       sharedAssetsSummary: sceneRenderer.sharedVillageAssets?.getSummary?.() || null,
+      syntySceneKit: sceneRenderer.syntySceneKitMount?.getDiagnostics?.() || null,
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,

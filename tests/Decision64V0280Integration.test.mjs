@@ -32,12 +32,12 @@ import * as THREE from '../vendor/three/three.module.js';
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(testDir, '..');
 
-test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.5.0 + FTCommonTools v0.0.1.42）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
+test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.4.3.0 + FTCommonTools v0.0.1.42）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'ft-engine.sync.json'), 'utf8'));
   const lock = JSON.parse(
     fs.readFileSync(path.join(projectRoot, 'vendor', 'FTEngine', '.ft-engine-sync-lock.json'), 'utf8')
   );
-  assert.equal(lock.engineVersion, '0.3.5.0');
+  assert.equal(lock.engineVersion, '0.4.3.0');
   for (const mod of ['audio', 'rendering/terrain', 'rendering/water', 'rendering/foliage', 'rendering/interactive-field']) {
     assert.ok(manifest.modules.includes(mod), `ft-engine.sync.json 必须声明 ${mod}`);
   }
@@ -241,9 +241,9 @@ test('TC-V0280-03 WastelandSystemsBridge：SaveSystem 多槽/迁移/坏档自愈
   }
 });
 
-test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxScan + startGame.bat 纯 CRLF & v0.2.8.0', () => {
-  // 1) 13 位正典村民全部具备三层对话与 ambientBark
-  assert.equal(STEELBONE_PROLOGUE_NPCS.length, 13);
+test('TC-V0280-04 钢骨村 14 村民三层对话（含刘婶）+ B02 试刀靶桩 + [X] BoxScan + startGame.bat 纯 CRLF & v0.2.10.0', () => {
+  // 1) 14 位正典村民全部具备三层对话与 ambientBark
+  assert.equal(STEELBONE_PROLOGUE_NPCS.length, 14);
   for (const npc of STEELBONE_PROLOGUE_NPCS) {
     assert.ok(typeof npc.dialogueMidProgress === 'string' && npc.dialogueMidProgress.length > 0, `${npc.npcId} 缺二层台词`);
     assert.ok(typeof npc.dialogueAfterArrival === 'string' && npc.dialogueAfterArrival.length > 0, `${npc.npcId} 缺三层台词`);
@@ -253,7 +253,7 @@ test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxSc
   // 2) 中段进度对话切换 + B02 安全区试刀靶桩触发 + [X] BoxScan
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
   sim.heroProfile.weaponBladeHoned = true;
-  const talkRes = sim.interactWithNpc('npc_luo_smith');
+  const talkRes = sim.interactWithNpc('npc_luotuo');
   assert.equal(talkRes.triggered, true);
   assert.ok(talkRes.line.includes('靶桩'), `磨刀后罗拓应切换二层台词，实际: ${talkRes.line}`);
 
@@ -283,7 +283,7 @@ test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxSc
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.2.9.0'), 'startGame.bat 必须标明 v0.2.9.0');
+  assert.ok(batStr.includes('v0.2.10.0'), 'startGame.bat 必须标明 v0.2.10.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 

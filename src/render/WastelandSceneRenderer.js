@@ -6,6 +6,7 @@
 //   4. 池化 3D 受击火花、近战扇形斩击弧光与扩散冲击波环
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   ENEMY_COMBAT_STATES,
   PLAYER_ACTION_STATES,
@@ -26,14 +27,13 @@ import {
   createCharacterSocketRegistry,
 } from './CharacterSocketSystem.js';
 import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
+import { createSyntySceneKitMount } from './SyntySceneKitMount.js';
 import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
 import { createFtWorldPipelineBridge } from './FtWorldPipelineBridge.js';
 import {
   CAMERA_COMFORT_DEFAULTS,
-  clampCameraAboveGround,
-  clampCameraBelowBuildingCeiling,
   computeCloseZoomMaxPitchRadians,
   findEnclosingBuildingCeilingY,
 } from './CameraComfortGuard.js';
@@ -169,6 +169,12 @@ export class WastelandSceneRenderer {
     // Synty 商业 GLB、SharedAssets 零拷贝村落资产与 GPU BoneTexture 多动作混合运行时状态
     this.syntyCatalog = new SyntyAssetCatalogLoader({ targetAnisotropy: this.targetAnisotropy });
     this.sharedVillageAssets = new SharedVillageAssetLoader({ targetAnisotropy: this.targetAnisotropy });
+    this.syntySceneKitMount = createSyntySceneKitMount({
+      THREE,
+      GLTFLoader,
+      isMobileTier: isNarrowMobile,
+      targetAnisotropy: this.targetAnisotropy,
+    });
     this.mechRealModelLoaded = false;
     this.mechModelLoadStarted = false;
     this.steelboneVillageHandle = null;
@@ -249,6 +255,12 @@ export class WastelandSceneRenderer {
           this.ensureRealMechModelLoaded();
         }
       }
+      // 决策 #68 Wave 2：按逻辑 slot_id 解耦加载 25 件 Synty 废土场景套件（--no-commercial 零 404 自动回退单 DC 轮廓合批）
+      this.syntySceneKitMount?.ensureLoaded(Boolean(loaded)).then((kitReady) => {
+        if (kitReady) {
+          this.syntySceneKitMount.remountAllActiveChunks(this.chunkGroups);
+        }
+      });
     });
   }
 
@@ -334,6 +346,7 @@ export class WastelandSceneRenderer {
     if (steelboneHandle) {
       const oldGroup = this.chunkGroups.get('0,0');
       if (oldGroup) {
+        this.syntySceneKitMount?.unmountChunk('0,0');
         this.scene.remove(oldGroup);
         this.chunkGroups.delete('0,0');
       }
@@ -1793,6 +1806,9 @@ export class WastelandSceneRenderer {
       this.exteriorPoiHandles.set(chunkInfo.key, poiHandle);
     }
 
+    // 决策 #68 Wave 2：挂载当前区块的 Synty 废土场景套件（逻辑 slot_id 解耦，缺失或 --no-commercial 自动退回单 DC 轮廓）
+    this.syntySceneKitMount?.mountForChunk(chunkInfo.key, group);
+
     return group;
   }
 
@@ -1834,6 +1850,7 @@ export class WastelandSceneRenderer {
   }
 
   detachChunkVisuals(chunkInfo) {
+    this.syntySceneKitMount?.unmountChunk(chunkInfo.key);
     if (chunkInfo.key === '0,0' && this.steelboneVillageHandle) {
       this.steelboneVillageHandle.dispose();
       this.steelboneVillageHandle = null;
@@ -3041,57 +3058,39 @@ export class WastelandSceneRenderer {
     this.cameraTargetScratch.y = playerPos.y || 0;
     this.cameraTargetScratch.z = playerPos.z;
 
-    const poseView = this.soulsCameraRig.update({
-      deltaSeconds,
-      targetPosition: this.cameraTargetScratch,
-      isInterior: Boolean(atmosphere?.activeBuildingId),
-      instant: true,
-    });
-    this.lastCameraPoseSnapshot = poseView;
-
-    // 同步 SoulsCameraRig 基础位姿至 Three.js 相机
-    this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
-    this.soulsCameraRig.syncToThreeCamera(this.camera);
-
-    // 摄影机 #2 & #3：B01~B05 永久屋顶室内天花板净高夹紧（含门洞过渡带），杜绝进屋卡上屋顶
-    this.cameraPivotWorldScratch.x = poseView.target.x;
-    this.cameraPivotWorldScratch.y = poseView.target.y;
-    this.cameraPivotWorldScratch.z = poseView.target.z;
+    // 决策 #68（FTEngine v0.4.3.0 原生收口）：直接向 SoulsCameraRig 传入当前室内天花板净高与地面高度采样器，
+    // 由引擎原生 CameraSpringArm 贴顶滑移 + SoulsCameraRig 防穿地底一次求解（拆除 v0.2.9.0 游戏侧后置覆写垫片）
     const buildings = this.simulation.buildingSystem?.buildings || null;
     const activeCeilingY = findEnclosingBuildingCeilingY(
       playerPos,
       buildings,
       CAMERA_COMFORT_DEFAULTS.doorwayCeilingMarginMeters
     );
-    if (activeCeilingY !== null) {
-      const ceilRes = clampCameraBelowBuildingCeiling(
-        this.camera.position,
-        this.cameraPivotWorldScratch,
-        activeCeilingY,
-        CAMERA_COMFORT_DEFAULTS.ceilingClearanceMeters,
-        this.cameraComfortOutScratch
-      );
-      if (ceilRes.clamped) {
-        this.camera.position.set(ceilRes.position.x, ceilRes.position.y, ceilRes.position.z);
-      }
+    const engineCeilingY = activeCeilingY !== null ? activeCeilingY - 0.08 : null;
+    if (!this._boundCameraGroundSampler) {
+      this._boundCameraGroundSampler = (x, z) => {
+        const refY = (this.simulation.player?.position?.y || 0) + 1.24;
+        return this.simulation.buildingSystem?.resolveWalkableFloorY
+          ? this.simulation.buildingSystem.resolveWalkableFloorY(x, z, refY)
+          : 0;
+      };
     }
 
-    // 摄影机 #4b：拉远/仰视防穿地底硬底线（camY >= groundY + 0.35m）
-    const floorResolver = this.simulation.buildingSystem?.resolveWalkableFloorY
-      ? (x, z, refY) => this.simulation.buildingSystem.resolveWalkableFloorY(x, z, refY)
-      : null;
-    const groundRes = clampCameraAboveGround(
-      this.camera.position,
-      this.cameraPivotWorldScratch,
-      floorResolver,
-      CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
-      this.cameraComfortOutScratch
-    );
-    if (groundRes.clamped) {
-      this.camera.position.set(groundRes.position.x, groundRes.position.y, groundRes.position.z);
-    }
+    const poseView = this.soulsCameraRig.update({
+      deltaSeconds,
+      targetPosition: this.cameraTargetScratch,
+      isInterior: Boolean(atmosphere?.activeBuildingId),
+      instant: true,
+      ceilingHeightMeters: engineCeilingY,
+      groundHeightSampler: this._boundCameraGroundSampler,
+    });
+    this.lastCameraPoseSnapshot = poseView;
 
-    // 重算最终视距、lookAt 与世界矩阵，确保本帧 SkyDome / 3D SDF / PostProcess / Overhead UI 100% 同步零残影
+    // 同步 SoulsCameraRig 权威位姿至 Three.js 相机（单段求解，零后置覆写）
+    this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
+    this.soulsCameraRig.syncToThreeCamera(this.camera);
+
+    // 刷新世界矩阵与视距，确保本帧 SkyDome / 3D SDF / PostProcess / Overhead UI 100% 同步零残影
     this.camera.lookAt(this.cameraLookCurrent);
     this.camera.updateMatrixWorld(true);
     this.cameraDistanceMeters = this.camera.position.distanceTo(this.cameraLookCurrent);
@@ -3143,6 +3142,7 @@ export class WastelandSceneRenderer {
       syntyLoaded: this.syntyCatalog.hasSyntyAssets,
       soulsActionPackLoaded: this.syntyCatalog.hasSharedSoulsAnims,
       sharedVillageAssets: this.sharedVillageAssets.getSummary(),
+      syntySceneKit: this.syntySceneKitMount?.getDiagnostics?.() || null,
       steelboneInstancedBatches: this.steelboneVillageHandle
         ? {
             batches: this.steelboneVillageHandle.staticInstancedBatchCount,

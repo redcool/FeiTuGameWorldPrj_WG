@@ -47,10 +47,7 @@ import { AA_MODES } from '../../vendor/FTEngine/rendering/post-process/AntiAlias
 import { SIMPLE_BLOOM_STAGE_PRESETS } from '../../vendor/FTEngine/rendering/post-process/SimpleBloomPass.js';
 import { SDF_TEXT_PRESETS } from '../../vendor/FTEngine/ui/SdfTextCore.js';
 import { createFtV0330EffectsSubsystem } from './FtV0330EffectsSubsystem.js';
-import {
-  CAMERA_COMFORT_DEFAULTS,
-  resolveAntiFrontWallPullback,
-} from './CameraComfortGuard.js';
+import { CAMERA_COMFORT_DEFAULTS } from './CameraComfortGuard.js';
 import {
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
@@ -925,39 +922,23 @@ export function createFtWorldPipelineBridge({
   }
 
   /**
-   * 将 FTEngine v0.3.3.0 L3 world/camera/SoulsCameraRig 绑定至唯一权威 32B BLAS 弹簧臂、IGN Dither 与内聚 CameraImpulseRig（移除旧 v0.2.0.1 偏差守卫）。
+   * 将 FTEngine v0.4.3.0 L3 world/camera/SoulsCameraRig 直连至唯一权威 32B BLAS 弹簧臂（原生反侧墙过滤 + 天花板贴顶滑移 + 地面防穿底线 + IGN Dither + 内聚 CameraImpulseRig，已拆除 v0.2.9.0 游戏侧反侧墙垫片）。
    */
-  const scratchAntiWallStart = { x: 0, y: 0, z: 0 };
-
   function createBoundSoulsCameraRig({
     cameraOptions = {},
     near = nearMeters,
     far = 320,
     aspect: rigAspect = aspect,
   } = {}) {
-    // 零 GC 单段弹簧臂适配器：直连 pipeline.physics.springArm.solve + 摄影机 #1 面靠墙防误缩臂守卫（严锁 probeRadius=0.22m < 0.45m 角色半径）
+    // 零 GC 单段弹簧臂直连适配器（v0.4.3.0 CameraSpringArm 已原生内置 t=0 反侧墙过滤与 ceilingHeightMeters 贴顶滑移，零重复球扫垫片）
     const authoritativeSpringArmAdapter = {
       solve(params) {
         const res = pipeline.physics.springArm.solve(params);
-        if (res && params?.armDirection) {
-          resolveAntiFrontWallPullback({
-            physicsWorld: pipeline.physics.world,
-            collisionMask: COLLISION_LAYERS.CAMERA_COLLISION,
-            safePivot: res.safePivot || params.pivotPosition,
-            armDirection: params.armDirection,
-            desiredDistance: params.desiredDistance,
-            springArmResult: res,
-            probeRadiusMeters: CAMERA_COMFORT_DEFAULTS.probeRadiusMeters,
-            wallMarginMeters: 0.04,
-            minArmLengthMeters: 0.45,
-            scratchBackStart: scratchAntiWallStart,
-          });
-        }
         lastSpringArmState = res;
         return res;
       },
       updateProjectionMetrics() {
-        // 锁定安全球径 0.22m（严格小于 0.45m 角色半径），防止宽屏缩放将探测球抬高导致面靠墙 t=0 误判
+        // 锁定安全球径 0.22m（严格小于 0.45m 角色半径），防止宽屏缩放抬高球径
         return CAMERA_COMFORT_DEFAULTS.probeRadiusMeters;
       },
       applyOriginShift() {
@@ -977,6 +958,7 @@ export function createFtWorldPipelineBridge({
       near,
       far,
       aspect: rigAspect,
+      minGroundClearanceMeters: CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
     });
     return boundSoulsCameraRig;
   }

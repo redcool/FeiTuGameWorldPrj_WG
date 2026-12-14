@@ -85,7 +85,10 @@ export function createSteelbonePrologueDirector(worldSave) {
     // 张远抵达后的 60 秒精炼连贯启程链（边走边听零弹窗；v0.2.3.0 由 ch0_zhangyuan_arrival.story.json 演出驱动陈姐跑来接走，此处兼容提前去 B01 找周村长防卡关）
     let storyEvent = null;
     if (worldSave.flags.FLAG_ZHANGYUAN_ARRIVED && !worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED) {
-      if (npcId === 'npc_zhou_chief' && !worldSave.flags.FLAG_OILCLOTH_RECEIVED) {
+      if (
+        (npcId === 'npc_zhou_village_chief' || npcId === 'npc_zhou_chief') &&
+        !worldSave.flags.FLAG_OILCLOTH_RECEIVED
+      ) {
         worldSave.flags.FLAG_SHITOU_RESCUED = true;
         worldSave.flags.FLAG_OILCLOTH_RECEIVED = true;
         arrivalCueIndex = 2;

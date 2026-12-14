@@ -30,13 +30,13 @@ test('TC-SP-01 B04 室内隔墙交互阻断：站在 B04 室内 (34.4, 32.0) 严
   const insidePrompt = sim.getActiveInteractionPrompt();
   assert.notEqual(
     insidePrompt?.id,
-    'npc_chen_doc',
+    'npc_chenjie',
     'B04 室内隔着实心北墙时严禁触发墙外陈姐交互提示'
   );
   const insideTry = sim.tryInteractNearest();
   assert.notEqual(
     insideTry?.npc?.npcId,
-    'npc_chen_doc',
+    'npc_chenjie',
     'B04 室内隔墙按 E 严禁触发墙外陈姐对话'
   );
 
@@ -45,7 +45,7 @@ test('TC-SP-01 B04 室内隔墙交互阻断：站在 B04 室内 (34.4, 32.0) 严
   sim.step(0.016, {});
   const outsidePrompt = sim.getActiveInteractionPrompt();
   assert.equal(outsidePrompt?.kind, 'npc');
-  assert.equal(outsidePrompt?.id, 'npc_chen_doc', '墙外无遮挡时应正常交互陈姐');
+  assert.equal(outsidePrompt?.id, 'npc_chenjie', '墙外无遮挡时应正常交互陈姐');
 });
 
 test('TC-SP-03 室内靠门小角度旋转相机回归：B01 (49, 62) 右转 22° 时相机距离 >= 1.15m 且严禁触发主角隐身', () => {
@@ -214,7 +214,7 @@ test('TC-SP-02/08/09/10/11 源码契约回归：手机摇杆/按键、光学隐�
   assert.ok(html.includes('id="btn-touch-attack-light"'));
   assert.ok(html.includes('id="btn-touch-roll"'));
   assert.ok(mainJs.includes('createFloatingJoystickListener'));
-  assert.ok(mainJs.includes("version: '0.2.9.0'"));
+  assert.ok(mainJs.includes("version: '0.2.10.0'"));
 
   // SP-09 开镜态强制隐藏 .loot-toast
   assert.ok(css.includes('#game-root.optics-active .loot-toast'), 'optics-active 必须隐藏 .loot-toast');

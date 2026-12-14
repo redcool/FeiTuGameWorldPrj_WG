@@ -1697,8 +1697,8 @@ export function buildSteelboneVillageVisuals({
     let proceduralLimbs = null;
     const idleVariant =
       npcSpec.animMode ||
-      (npcSpec.npcId === 'npc_zhou_chief' ||
-      npcSpec.npcId === 'npc_chen_doc' ||
+      (npcSpec.npcId === 'npc_zhou_village_chief' ||
+      npcSpec.npcId === 'npc_chenjie' ||
       npcSpec.npcId === 'npc_thin_man'
         ? 'villagerIdle'
         : 'idle');
@@ -1724,7 +1724,7 @@ export function buildSteelboneVillageVisuals({
             ? thinManCoatMat
             : npcSpec.npcId === 'npc_traveler_woman'
               ? womanCoatMat
-              : npcSpec.npcId === 'npc_chen_doc'
+              : npcSpec.npcId === 'npc_chenjie'
                 ? chenCoatMat
                 : sharedMaterials.survivorGear;
       if (npcSpec.proceduralCoatHex) {
@@ -1740,7 +1740,7 @@ export function buildSteelboneVillageVisuals({
       const bodyWidth = npcSpec.npcId === 'npc_thin_man' ? 0.36 : npcSpec.npcId === 'npc_zhang_yuan' ? 0.5 : 0.46;
       const needsAnimatedLimbs =
         Boolean(npcSpec.patrolRoute) ||
-        npcSpec.npcId === 'npc_chen_doc' ||
+        npcSpec.npcId === 'npc_chenjie' ||
         npcSpec.npcId === 'npc_zhang_yuan' ||
         npcSpec.npcId === 'npc_thin_man' ||
         npcSpec.npcId === 'npc_traveler_woman';
@@ -1849,7 +1849,7 @@ export function buildSteelboneVillageVisuals({
 
     // 灰瞳婴儿石头襁褓挂件：短发女流民初遇怀抱，东村口交接 cue 后平滑移交至陈姐胸前带入 B04 诊所
     let babySwaddle = null;
-    if (npcSpec.npcId === 'npc_traveler_woman' || npcSpec.npcId === 'npc_chen_doc') {
+    if (npcSpec.npcId === 'npc_traveler_woman' || npcSpec.npcId === 'npc_chenjie') {
       babySwaddle = createBabySwaddleGroup();
       babySwaddle.visible = Boolean(npcSpec.hasBabySwaddle);
       npcGroup.add(babySwaddle);

@@ -973,11 +973,31 @@ export const STEELBONE_COMPASS_LANDMARKS = Object.freeze([
 ]);
 
 /**
- * 钢骨村核心短对话 NPC（50 骨 Synty 幸存者/村民零拷贝映射；张远一行含灰瞳婴儿石头仅在 FLAG_ZHANGYUAN_ARRIVED 后显现）。
+ * 《06-钢骨村核心NPC正典人物志》标准 slot_id 兼容映射表（兼容旧存档与剧情脚本别称，运行期统一归口至正典槽位 ID）。
+ */
+export const LEGACY_NPC_SLOT_ALIASES = Object.freeze({
+  npc_zhou_chief: 'npc_zhou_village_chief',
+  npc_luo_smith: 'npc_luotuo',
+  npc_chen_doc: 'npc_chenjie',
+  npc_wang_lei: 'npc_wanglei',
+  npc_ji_mo: 'npc_jimo_archivist',
+  npc_su_he: 'npc_suhe_engraver',
+  npc_zhangyuan: 'npc_zhang_yuan',
+  npc_woman_baby: 'npc_traveler_woman',
+});
+
+export function resolveCanonicalNpcSlotId(rawId) {
+  const key = String(rawId || '');
+  return LEGACY_NPC_SLOT_ALIASES[key] || key;
+}
+
+/**
+ * 钢骨村核心短对话 NPC（严格对齐《06-钢骨村核心NPC正典人物志》统一标准 slot_id；
+ * 常驻 11 位村民 + 东村口抵达 3 位流民 = 全村 14 位，周村长/季墨/苏禾严格独立零串名，补齐常驻刘婶 npc_liushen）。
  */
 export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
   Object.freeze({
-    npcId: 'npc_zhou_chief',
+    npcId: 'npc_zhou_village_chief',
     displayName: '周村长',
     roleTag: '村长 · B01 门前',
     modelKey: 'chrZhouChief',
@@ -991,7 +1011,7 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     ambientBark: '北边短波又断了……',
   }),
   Object.freeze({
-    npcId: 'npc_luo_smith',
+    npcId: 'npc_luotuo',
     displayName: '罗拓',
     roleTag: '修械师 · B02 修械棚',
     modelKey: 'chrLuoSmith',
@@ -1019,7 +1039,7 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     ambientBark: '铁网南段明早还得补两道铁丝。',
   }),
   Object.freeze({
-    npcId: 'npc_chen_doc',
+    npcId: 'npc_chenjie',
     storyActorId: 'npc_chenjie',
     displayName: '陈姐',
     roleTag: '村医 · B04 诊所外',
@@ -1087,7 +1107,7 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     dialogueAfterArrival: '娃睡稳了，灰眼珠盯着顶灯转呢。你们村都是好人。',
     ambientBark: '别怕，安全了……',
   }),
-  // v0.2.4.0（决策 #39 · GD-GW-SB-H3-001 §3.2）：扩充 6 位正典原住民生态村民（常驻 10 位，张远抵达后全村可见 13 位，严守 0 挡门/0 挡护送道）
+  // v0.2.4.0 & v0.2.10.0（对齐《06-钢骨村核心NPC正典人物志》）：全村 7 位正典原住民生态村民（含新增常驻刘婶 npc_liushen，严守 0 挡门/0 挡护送道）
   Object.freeze({
     npcId: 'npc_ding_lan',
     displayName: '丁兰',
@@ -1107,9 +1127,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     ambientBark: '糊香飘出来了，趁热吃。',
   }),
   Object.freeze({
-    npcId: 'npc_wang_lei',
+    npcId: 'npc_wanglei',
     displayName: '王磊',
-    roleTag: '修械学徒 · B02 门外',
+    roleTag: '修械与晶体学徒 · B02 门外',
     modelKey: 'chrWangLei',
     atlasKey: 'apoc03',
     proceduralCoatHex: 0x4e5d6b,
@@ -1118,7 +1138,7 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     localPosition: Object.freeze({ x: 35.2, y: 0, z: 49.4 }),
     rotationY: -1.1,
     requiresFlag: null,
-    dialogueBeforeArrival: '罗叔教的碳化硅打磨法真管用，刀刃利了不少。',
+    dialogueBeforeArrival: '罗叔教的碳化硅打磨法真管用，苏禾姐还教我怎么给望远镜镜片校焦。',
     dialogueMidProgress: '刚才看你在靶桩挥刀带风，这半熔砍刀真顺手！',
     dialogueAfterArrival: '听王大爷说东门外有异动，我把多余的铁片先焊死！',
     ambientBark: '这焊缝敲着还挺实诚。',
@@ -1141,6 +1161,26 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     dialogueMidProgress: '诊所里头蟑螂清掉了？可算能安心进后室取药罐了。',
     dialogueAfterArrival: '陈姐正给娃喂温盐水，我把备用的干净纱布拿进去！',
     ambientBark: '苦艾受潮就废了。',
+  }),
+  // v0.2.10.0（对齐《06-钢骨村核心NPC正典人物志》§4.3）：补齐常驻长辈药剂师刘婶，立于 B04 诊所北西侧空地 (27.6, 35.6)，距北门洞 >3.2m 零挡路
+  Object.freeze({
+    npcId: 'npc_liushen',
+    displayName: '刘婶',
+    roleTag: '药剂师 · B04 晒药坪',
+    modelKey: 'chrDingLan',
+    atlasKey: 'apoc04',
+    scale: Object.freeze([0.92, 0.90, 0.92]),
+    proceduralCoatHex: 0x6f685f,
+    animMode: 'villagerIdle',
+    idleTurnAmp: 0.14,
+    isAmbientVillager: true,
+    localPosition: Object.freeze({ x: 27.6, y: 0, z: 35.6 }),
+    rotationY: 0.65,
+    requiresFlag: null,
+    dialogueBeforeArrival: '防辐射药快见底了，北风越刮越硬……你进诊所拿药时手轻点。',
+    dialogueMidProgress: '陈小曼晒的那批苦艾成色不错，可惜还差两味中和剂。',
+    dialogueAfterArrival: '这娃烧得吓人，好在陈姐手稳……我再去熬半锅安神草汤。',
+    ambientBark: '咳……这药罐子得趁热封口。',
   }),
   Object.freeze({
     npcId: 'npc_feng_hunter',
@@ -1166,9 +1206,9 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     ambientBark: '风向转硬，机器鼻子灵得很。',
   }),
   Object.freeze({
-    npcId: 'npc_ji_mo',
+    npcId: 'npc_jimo_archivist',
     displayName: '季墨',
-    roleTag: '记录员 · B01 西侧',
+    roleTag: '白发记录员 · B01 西侧账台',
     modelKey: 'chrJiMo',
     atlasKey: 'apoc04',
     proceduralCoatHex: 0x585b60,
@@ -1184,7 +1224,7 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     ambientBark: '高熵合金存量：勉强够半月。',
   }),
   Object.freeze({
-    npcId: 'npc_su_he',
+    npcId: 'npc_suhe_engraver',
     displayName: '苏禾',
     roleTag: '晶体工匠 · 广场风标',
     modelKey: 'chrSuHe',
@@ -1196,10 +1236,10 @@ export const STEELBONE_PROLOGUE_NPCS = Object.freeze([
     localPosition: Object.freeze({ x: 55.4, y: 0, z: 53.2 }),
     rotationY: -0.9,
     requiresFlag: null,
-    dialogueBeforeArrival: '风向偏北了……林川，今天轮到你上 B05 值守？',
-    dialogueMidProgress: '试试按 [X] 扫一圈村子，旧扫描仪在废墟里找暗箱挺管用。',
+    dialogueBeforeArrival: '镜片差半毫就看不清远处，左手小指缺半截不碍事——林川，今天轮到你上 B05 值守？',
+    dialogueMidProgress: '这枚晶体透镜刚磨完，按 [X] 扫一圈村子，废墟里找暗箱挺管用。',
     dialogueAfterArrival: '村长把旧存储片交给你了？那玩意儿耐辐射，贴身收好。',
-    ambientBark: '沙尘浓度在涨，快起黄昏风了。',
+    ambientBark: '石英微粉见底了，得省着磨。',
   }),
 ]);
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "engineVersion": "0.3.5.0",
+  "engineVersion": "0.4.3.0",
   "requestedModules": [
     "core",
     "profiler",
@@ -32,6 +32,8 @@
     "animation/ft-animation",
     "core/scene-spatial",
     "core/streaming",
+    "core/worker-jobs",
+    "rendering/graphics",
     "rendering/reflections",
     "rendering/shadows",
     "rendering/terrain-rvt",
@@ -48,12 +50,14 @@
     "animation",
     "core/scene-spatial",
     "core/streaming",
+    "core/worker-jobs",
     "input",
     "physics",
     "profiler",
     "quality",
     "rendering/common",
     "rendering/device",
+    "rendering/graphics",
     "rendering/interactive-field",
     "rendering/box-render",
     "rendering/foliage",
@@ -154,11 +158,19 @@
     },
     {
       "from": "rendering/box-render",
+      "to": "rendering/graphics"
+    },
+    {
+      "from": "rendering/box-render",
       "to": "rendering/interactive-field"
     },
     {
       "from": "rendering/common",
       "to": "core"
+    },
+    {
+      "from": "rendering/common",
+      "to": "core/worker-jobs"
     },
     {
       "from": "rendering/device",
@@ -174,7 +186,27 @@
     },
     {
       "from": "rendering/foliage",
+      "to": "rendering/common"
+    },
+    {
+      "from": "rendering/foliage",
+      "to": "rendering/graphics"
+    },
+    {
+      "from": "rendering/foliage",
       "to": "rendering/interactive-field"
+    },
+    {
+      "from": "rendering/graphics",
+      "to": "core"
+    },
+    {
+      "from": "rendering/graphics",
+      "to": "rendering/common"
+    },
+    {
+      "from": "rendering/graphics",
+      "to": "rendering/device"
     },
     {
       "from": "rendering/interactive-field",
@@ -250,11 +282,11 @@
     },
     {
       "from": "rendering/pipeline",
-      "to": "rendering/device"
+      "to": "rendering/foliage"
     },
     {
       "from": "rendering/pipeline",
-      "to": "rendering/foliage"
+      "to": "rendering/graphics"
     },
     {
       "from": "rendering/pipeline",
@@ -310,6 +342,10 @@
     },
     {
       "from": "rendering/post-process",
+      "to": "rendering/graphics"
+    },
+    {
+      "from": "rendering/post-process",
       "to": "rendering/pbr"
     },
     {
@@ -323,6 +359,10 @@
     {
       "from": "rendering/reflections",
       "to": "rendering/common"
+    },
+    {
+      "from": "rendering/reflections",
+      "to": "rendering/graphics"
     },
     {
       "from": "rendering/terrain",
@@ -355,6 +395,14 @@
     {
       "from": "rendering/vfx",
       "to": "rendering/common"
+    },
+    {
+      "from": "rendering/water",
+      "to": "rendering/common"
+    },
+    {
+      "from": "rendering/water",
+      "to": "rendering/graphics"
     },
     {
       "from": "rendering/water",
@@ -402,8 +450,8 @@
     }
   ],
   "includeDevEditor": true,
-  "fileCount": 315,
-  "contentSha256": "08ee3f0e478f10b0002d47a05c43f1d6ffab743e869d111fa080d7d1bd9f926f",
+  "fileCount": 330,
+  "contentSha256": "b9e2e1a65a640a177cd9034d8bee78e4374b1eff36a4d5f03400ea00d3941a06",
   "files": [
     {
       "path": "ai/AiLodScheduler.js",
@@ -502,8 +550,8 @@
     },
     {
       "path": "animation/character-camera-rig/HumanoidAnimationClipPlayer.js",
-      "sha256": "6dd2289972775694ba512f76131eaa03fa5ff48d470924c608e713131845506a",
-      "bytes": 28324
+      "sha256": "342f4737e0901b6e92791201a4e1e898f6c9c2b768b3c8d749ed8f001976621e",
+      "bytes": 28803
     },
     {
       "path": "animation/character-camera-rig/index.js",
@@ -547,7 +595,7 @@
     },
     {
       "path": "animation/character-camera-rig/ThirdPersonCameraProfilesAndMetrics.js",
-      "sha256": "98dd5246999ff96cc64460b529dcc881cc9c085a81e68fbeaf1b912c8594e177",
+      "sha256": "6f8cde975a554dee87d3dfce34aed37d48662dfe8bc08ecc5e7f1bf350ba06a3",
       "bytes": 12636
     },
     {
@@ -727,8 +775,8 @@
     },
     {
       "path": "core/index.js",
-      "sha256": "5fd7961f1ecb463001b1182a75d13dfffa0ece47150fe18f00dfe99ed286cf2e",
-      "bytes": 841
+      "sha256": "7f9cb97b503563f3217a4c7aacb21ae73c2c32aad5b6f3227a7939cf52020860",
+      "bytes": 895
     },
     {
       "path": "core/InputActionContract.js",
@@ -811,14 +859,49 @@
       "bytes": 17108
     },
     {
+      "path": "core/worker-jobs/BuiltinComputeKernels.js",
+      "sha256": "879357cf45dbbe9c132102d917b43f9699d4f67134cc37cb651c51a77bfbce24",
+      "bytes": 14242
+    },
+    {
+      "path": "core/worker-jobs/index.js",
+      "sha256": "e5b523d244ab0111d2d8bd2529967dd7313968f2eb7a3dbb8e9aa69711e31748",
+      "bytes": 1272
+    },
+    {
+      "path": "core/worker-jobs/Ktx2BinaryCodec.js",
+      "sha256": "fc109491ec3b668985eb9b1b23f14cfae9f966f8307e429ac61a0b7d6bbd93b3",
+      "bytes": 16283
+    },
+    {
+      "path": "core/worker-jobs/SpatialAndCullingKernels.js",
+      "sha256": "1deaf5dc2512da9636823ffd13b79101e32e1bb448829382abec470901067b21",
+      "bytes": 20666
+    },
+    {
+      "path": "core/worker-jobs/XpbdParticleKernels.js",
+      "sha256": "7434aa8facd291d80a4f522187a820192c43401773408ab61a795b570b0de6f8",
+      "bytes": 14204
+    },
+    {
+      "path": "core/worker-jobs/XpbdZeroCopyChannel.js",
+      "sha256": "de1b17eae17eb153b1dc686c96bc88c1152b2ca5f32838dc86e3a9d969c49dee",
+      "bytes": 12848
+    },
+    {
+      "path": "core/worker-jobs/ZeroCopyJobChannel.js",
+      "sha256": "159055cbe001a768d5fb0d28e3b884d9edf9771ff9999fbc423679e16608bfe5",
+      "bytes": 18094
+    },
+    {
       "path": "core/WorkerJobPoolWorker.js",
-      "sha256": "90c64ebbf2784dbc800af2e0ff00e24f68eeca3c23baba629fa71ef418c7a95d",
-      "bytes": 2721
+      "sha256": "bc901877b556bdae191ec646722d59434c77bfa4b6979b797d6deecadfd16ac1",
+      "bytes": 5461
     },
     {
       "path": "core/WorkerJobSystem.js",
-      "sha256": "46ed75afe63b9eeec64fb87761dc9e5158a62839d9ef8b9311958de19b3beb89",
-      "bytes": 12996
+      "sha256": "8f0c226a172cdb1c105f1c8db2f9fee6d0b9cbaf6c98c293cfc9edbeb097c0a5",
+      "bytes": 14295
     },
     {
       "path": "editor/AiDebugGizmosOverlay.js",
@@ -887,8 +970,8 @@
     },
     {
       "path": "editor/FtEditorWorkbench.js",
-      "sha256": "0a043dfb84e4aea38afd0ddbd6f3331c207da1ced6de7b2d1fe8854e4e3a879f",
-      "bytes": 19149
+      "sha256": "2323dd9426899b32d95353aabffc37fc78b758ce9ab7d4a72ebec8c40d39adba",
+      "bytes": 19968
     },
     {
       "path": "editor/GizmoAxisPicker.js",
@@ -897,8 +980,8 @@
     },
     {
       "path": "editor/index.js",
-      "sha256": "aceb2f577ccc5880cf14b5267886dacde9f338bba61eefa70fefc7189c7886c7",
-      "bytes": 1234
+      "sha256": "b23f992afb290b6ec80e2c1675940eaf2741c82954cdfabed2142709eeffb6ba",
+      "bytes": 1282
     },
     {
       "path": "editor/InspectorContextRegistry.js",
@@ -907,8 +990,8 @@
     },
     {
       "path": "editor/mountFtEditorIfDev.js",
-      "sha256": "9e4a3eea7b392e5f03fa147d39f1b00e11ab908f39e57e78efdb4e4c45e10f3c",
-      "bytes": 4694
+      "sha256": "702959275072c5ab14c81eea32aacee14bf22f5a3d2806c610e3ff83010d7cfe",
+      "bytes": 4808
     },
     {
       "path": "editor/MultiSceneWorldManager.js",
@@ -934,6 +1017,11 @@
       "path": "editor/README.md",
       "sha256": "c0cd409c3ea0e059a12bd7876baaed1d4faac2113882b665bef0543e1eba778c",
       "bytes": 1701
+    },
+    {
+      "path": "editor/RenderDebugInspectorPanel.js",
+      "sha256": "3ac95faab5c652b32c708498df7ef7e995a193a43b2a33444dd7afb0565817bb",
+      "bytes": 14371
     },
     {
       "path": "editor/StoryEditorPanel.js",
@@ -1022,8 +1110,8 @@
     },
     {
       "path": "physics/CameraSpringArm.js",
-      "sha256": "8a051de4c0f35a81dbada28185524c19365017061f013125d2b74c7d46ee57cc",
-      "bytes": 11611
+      "sha256": "158fe91e29a59a19eeea52f3cb6c7200bd30a35152154be6fa08c0afe363599f",
+      "bytes": 15389
     },
     {
       "path": "physics/ClothSimulator.js",
@@ -1127,13 +1215,18 @@
     },
     {
       "path": "profiler/FtProfiler.js",
-      "sha256": "f7597d35d1fc964d5014f27c792c0d0165f393ba01af3674617dbeb3d198aa81",
-      "bytes": 16505
+      "sha256": "30c3f8aa2d9f6debbef9f7df6982d14ff51bc0b66b43b1cba850a1ec376652bf",
+      "bytes": 20174
+    },
+    {
+      "path": "profiler/GpuTimerQueryRing.js",
+      "sha256": "b40934832704a243f399f7e414662ad419d7ad0795ceb15fb8b1c236b9a8bbbc",
+      "bytes": 5410
     },
     {
       "path": "profiler/index.js",
-      "sha256": "33c1e6589f8406f75ef3138058463b49fd1e75061b8d8daabcb4c8af3b429144",
-      "bytes": 323
+      "sha256": "f104c23d9aa4c85564e5ec71dd1b113a635c07a0ea18f1c0cfc5e3fa883e1ef5",
+      "bytes": 363
     },
     {
       "path": "profiler/MemoryTracker.js",
@@ -1142,8 +1235,8 @@
     },
     {
       "path": "profiler/PerfOverlayHud.js",
-      "sha256": "c5c832998f0b1d0d05cb91fca4b2d55360452d131c2bd2f02831843d46eab535",
-      "bytes": 5819
+      "sha256": "3c9aa3433d55416af6987dd5e2fb5235dcc29ebbf311a3b6a83db079f416c11e",
+      "bytes": 9738
     },
     {
       "path": "profiler/ProfilerContracts.js",
@@ -1222,8 +1315,8 @@
     },
     {
       "path": "rendering/box-render/ThreeBoxEffectMounters.js",
-      "sha256": "abe9dd59da7a645b415d9702656e98dafdba9eea9eec5c5d02008ead17e16d2c",
-      "bytes": 15238
+      "sha256": "51035cc6fc4df7b1b3124c03a5ea41e9d0a6fb80b6b5b9ff32141e07f62a75f8",
+      "bytes": 15855
     },
     {
       "path": "rendering/box-render/ThreeBoxRenderAdapter.js",
@@ -1252,8 +1345,13 @@
     },
     {
       "path": "rendering/common/index.js",
-      "sha256": "e1d871ed05520df12022d5f7cba9de26da6d8c5c96ebcadff3209e9f26b75be7",
-      "bytes": 361
+      "sha256": "52b38bad36413b23d655ad70aa9dc526bb2769aae8f130590187c0f0ceb4ae9b",
+      "bytes": 408
+    },
+    {
+      "path": "rendering/common/Ktx2HeaderAndFormatGuard.js",
+      "sha256": "b29c427f432339d525408eff2744771021b26611db1d5bfe7cf5ccf590427fdf",
+      "bytes": 5535
     },
     {
       "path": "rendering/common/ShaderLibTools.js",
@@ -1292,13 +1390,38 @@
     },
     {
       "path": "rendering/foliage/ThreeFoliageWindMounter.js",
-      "sha256": "618d9b9f00cb4bdca574c89a655793da5507ffb6bbe42ec9e194043c6c836416",
-      "bytes": 11240
+      "sha256": "c1fabc414b819b18e66fc445ea1d1990853ac73d921fd53b224883374986d7f8",
+      "bytes": 11891
     },
     {
       "path": "rendering/foliage/ThreeShellFurMounter.js",
-      "sha256": "b6826877c35e792ce358b206e8a2a58be4d56e0866126cefa9b79519ac9658b2",
-      "bytes": 12166
+      "sha256": "0434fff87fab0e5f0b95d3cf4e4488cd7d6a6a8a011220fa2c3d9c236012ea5b",
+      "bytes": 12858
+    },
+    {
+      "path": "rendering/graphics/FtGraphicsComputeAndBatch.js",
+      "sha256": "47991ba1e9cbbb6d9392ac221234f65123dec827acb581d1205fc60f3384d14e",
+      "bytes": 12521
+    },
+    {
+      "path": "rendering/graphics/FtGraphicsContext.js",
+      "sha256": "9641a7617f47c15c4fb5b2e0daec4426563d9d9e3f87628ddb85c668cc7c262d",
+      "bytes": 12514
+    },
+    {
+      "path": "rendering/graphics/FtGraphicsResources.js",
+      "sha256": "6047fbf9d637e315ad3cb71d466ae56f620001feb32f6df4f9c6c20a254f8a7b",
+      "bytes": 14633
+    },
+    {
+      "path": "rendering/graphics/FtGraphicsTargetsAndPass.js",
+      "sha256": "e298d736ba8c889f3280f293c9f2dceb587d56a099dd4f485728fb63fc71ba89",
+      "bytes": 13585
+    },
+    {
+      "path": "rendering/graphics/index.js",
+      "sha256": "35fcb9b036987546abac1bb79165aa84b99a74385d775cb5be3dec30a7e25d66",
+      "bytes": 536
     },
     {
       "path": "rendering/interactive-field/index.js",
@@ -1422,13 +1545,13 @@
     },
     {
       "path": "rendering/pbr/Ktx2RuntimeTranscoder.js",
-      "sha256": "13aa2919375f62222ba5a54c4c9cbc07a99d1a01401a251c6646f3d5f121b7f1",
-      "bytes": 25827
+      "sha256": "e6c3f4ddcc1d546ae824e9503ad0ecb29f899e404211cdf5fdde0ddef0774e9a",
+      "bytes": 16216
     },
     {
       "path": "rendering/pbr/Ktx2ZlibInflateUnit.js",
-      "sha256": "ab5d4b110fcd5a3bd285d9678a18cf30cb09fc156a2a7fe8d0cc6bcbabc28dd4",
-      "bytes": 9826
+      "sha256": "b9df5617d719d1f21266dcfac0ac80c9bd6ed17c95a490b7b7980739611d2161",
+      "bytes": 390
     },
     {
       "path": "rendering/pbr/MaterialTableBuffer.js",
@@ -1457,8 +1580,8 @@
     },
     {
       "path": "rendering/pipeline/FtWorldRenderPipeline.js",
-      "sha256": "ad72e0b4511e118e0c96fc4ac4cef2d76507ca2420dcbbae792be3571158e88c",
-      "bytes": 7406
+      "sha256": "5726766576fa578d923f64e27229220cbd313f371124f83a1666e49fb41e9bb5",
+      "bytes": 7709
     },
     {
       "path": "rendering/pipeline/index.js",
@@ -1467,8 +1590,8 @@
     },
     {
       "path": "rendering/pipeline/PipelineDiagnosticsCollector.js",
-      "sha256": "bfe5e76057523ef1ad28d47da28d09f703dad20f62742dae46c45219ddf4601c",
-      "bytes": 6303
+      "sha256": "a7d2b9911c899a4c3714fbde09330732b3d6d020440345b59273fe63c6e4af30",
+      "bytes": 6370
     },
     {
       "path": "rendering/pipeline/PipelineFrameExecutor.js",
@@ -1477,8 +1600,8 @@
     },
     {
       "path": "rendering/pipeline/PipelineSubsystemFactory.js",
-      "sha256": "54dde5cb87bab71a402a7d89e2b4f9fcc1d3a8c5ae9b365b48d4d406b0eb7655",
-      "bytes": 15645
+      "sha256": "20db83a5a459314bbf130b856336eb9a2c55b8fae1d7614e5a6e9960b3b9088d",
+      "bytes": 18501
     },
     {
       "path": "rendering/post-process/AntiAliasing.js",
@@ -1497,8 +1620,8 @@
     },
     {
       "path": "rendering/post-process/PostProcessShaderSources.js",
-      "sha256": "1543b3093026da0576576ea311ea6e74950845b44710cb1dff5157dc1edac481",
-      "bytes": 17570
+      "sha256": "be3a594bebffc1d0e53d4cf5a6a28e00060398cfe396c3b70f3fd9ef8012d0cd",
+      "bytes": 19688
     },
     {
       "path": "rendering/post-process/SimpleBloomPass.js",
@@ -1512,8 +1635,8 @@
     },
     {
       "path": "rendering/post-process/ThreePostProcessComposer.js",
-      "sha256": "8e151528004d595a99a2a6588c7567493822558d0aa303b530eb357dc0a2ad37",
-      "bytes": 22632
+      "sha256": "56c8f5c8f23414b8c1ad04a95a08e238fac020f2493b14bb703071dc21125c3d",
+      "bytes": 23198
     },
     {
       "path": "rendering/post-process/ToneMapping.js",
@@ -1527,13 +1650,13 @@
     },
     {
       "path": "rendering/reflections/SsprPlanarReflectionPass.js",
-      "sha256": "6194994fbc5caec2a24813e6e87991daa7c257649d862ae55fe9ef8ae9da53b6",
-      "bytes": 25881
+      "sha256": "b711a775d4b7227735ae3a127e4b1e728715d8ec0f1bcbdb61c6db84f654c9ea",
+      "bytes": 25498
     },
     {
       "path": "rendering/reflections/ThreeSsprMounter.js",
-      "sha256": "7c38e8885645da8797826fc3efdc053890bc5e1a984b2d23954b866bdc0d7654",
-      "bytes": 11830
+      "sha256": "60b0d780cbddde531b7c4128a1c3304c6b2a0e158b0226dcf71092df9c91e47e",
+      "bytes": 12622
     },
     {
       "path": "rendering/shadows/DualParaboloidPointShadow.js",
@@ -1572,13 +1695,13 @@
     },
     {
       "path": "rendering/sky/ProceduralSkyMathAndNoise.js",
-      "sha256": "08aa31f8e450be10cb3c94333c0f1aa68a9ef81274f1a19151ed1b1c3f74cef7",
-      "bytes": 13999
+      "sha256": "91fd8b544b046cdf89369646fcb6d8e542344f776b94d737a8390c87dfc6f348",
+      "bytes": 14334
     },
     {
       "path": "rendering/sky/ProceduralSkyShaders.js",
-      "sha256": "a7a523bf2b1e02f695cb2ef501d5b3e6a9a941520b670fb5e2d278e843a464bb",
-      "bytes": 8306
+      "sha256": "ff418908042d475b119e1c64986129d9db1ef311759f61016db52318a45b7b35",
+      "bytes": 9054
     },
     {
       "path": "rendering/sky/README.md",
@@ -1592,8 +1715,8 @@
     },
     {
       "path": "rendering/sky/ThreeSkyAndProbeAdapter.js",
-      "sha256": "ea597a6542910e5720800e5256e35b81af6711d5c401e917cc334e4bf090f7e9",
-      "bytes": 11855
+      "sha256": "6bddbc0f80002828dd03a2deec49a633343db82cbcf47139442845ded0860b8b",
+      "bytes": 13201
     },
     {
       "path": "rendering/terrain-rvt/index.js",
@@ -1737,8 +1860,8 @@
     },
     {
       "path": "rendering/water/ThreeOceanWaterMounter.js",
-      "sha256": "74a2146d20d7bdab2d8d990e6c17b8a053d4056aa834fa2ede279c41761889d7",
-      "bytes": 12737
+      "sha256": "b93c79b49093a347dfcee4317dba6cf15adc86b1a34c5ec49e58a9596f59d614",
+      "bytes": 13359
     },
     {
       "path": "ui/index.js",
@@ -1847,8 +1970,8 @@
     },
     {
       "path": "world/camera/SoulsCameraRig.js",
-      "sha256": "1027cf6d789e714c7720bc89b4708294e224b854ec22b88b7d4ed4e579887396",
-      "bytes": 19183
+      "sha256": "96d5d593cd9b3d48b6aac8166f7010ef2cfb56ada04d9516cd0b7ef045ac2644",
+      "bytes": 21110
     },
     {
       "path": "world/camera/ThirdPersonFollowCamera.js",

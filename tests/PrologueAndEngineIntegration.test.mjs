@@ -88,7 +88,7 @@ test('TC-PROLOGUE-01 钢骨村 7 动作快节奏学习关全链路：张远望�
   assert.equal(prologue.completedActions.scavenge, true, '动作② 搜刮已打卡');
 
   // 3. 动作③④：B02 与罗拓对话并整备砍刀（MIL-06 10kg 负重上限）
-  sim.interactWithNpc('npc_luo_smith');
+  sim.interactWithNpc('npc_luotuo');
   sim.tryOpenVillageContainer('L_B02_MECH_BENCH', { immediate: true });
   prologue = sim.getPrologueSnapshot();
   assert.equal(prologue.completedActions.dialogue, true, '动作③ 对话已打卡');
@@ -147,7 +147,7 @@ test('TC-PROLOGUE-01 钢骨村 7 动作快节奏学习关全链路：张远望�
   assert.equal(sim.worldSave.flags.FLAG_SHITOU_RESCUED, true);
   assert.equal(sim.worldSave.flags.zhangyuan_in_clinic, true);
   assert.equal(sim.worldSave.flags.stone_in_clinic_care, true);
-  sim.interactWithNpc('npc_zhou_chief');
+  sim.interactWithNpc('npc_zhou_village_chief');
   assert.equal(sim.worldSave.flags.FLAG_OILCLOTH_RECEIVED, true);
 
   sim.teleportPlayerToLogicalPosition({
@@ -345,7 +345,7 @@ test('TC-PROLOGUE-04 东村口隔离门阻挡/通行、序章纯徒步锁与演�
   const batText = batBuffer.toString('utf8');
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须为纯 CRLF 换行');
-  assert.ok(batText.includes('5171') && batText.includes('v0.2.9.0'));
+  assert.ok(batText.includes('5171') && batText.includes('v0.2.10.0'));
 });
 
 test('TC-PROLOGUE-05 浮动原点连续漂移回归：ThirdPersonFollowCamera 三参平移零 NaN 灰屏且渲染器调用点合规', () => {

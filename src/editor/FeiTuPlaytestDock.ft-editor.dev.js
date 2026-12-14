@@ -1,8 +1,21 @@
-// FeiTuPlaytestDock.ft-editor.dev.js — PC 试玩默认自动展示的 FTEditor 轻量停靠栏与「渲染调试开关」子区（严格开发态，发包 0 KB 剥离，SPEC-ENG-KISS-001 <= 360L）。
+// FeiTuPlaytestDock.ft-editor.dev.js — PC 试玩默认自动展示的 FTEditor 轻量停靠栏，直连 FTEngine v0.4.3.0 原生 RenderDebugInspectorPanel（严格开发态，发包 0 KB 剥离，SPEC-ENG-KISS-001 <= 360L）。
 // 职责：
 //   1. PC 本地试玩态默认悬浮于右侧空区（<= 226px 宽，保留 >= 85% 主游戏 Canvas 可玩视口，不拦截 WASD/鼠标右键/滚轮）；
-//   2. 集成全部 10 项渲染实时调试开关（PostProcess / Bloom / GTAO / DOF / Fog / BoxFog / CloudShadow / DRS Scale / Quality Tier / SkyCloud 32³↔64³）；
+//   2. 内部托管 FTEngine v0.4.3.0 原生 editor/RenderDebugInspectorPanel 状态机，实时驱动全部 10 项渲染开关；
 //   3. 一键折叠/展开（联动 F1）与一键切换完整 3D FTEditor 工作台（Scene/Prefab/Story 编辑 + 3D Gizmo + Ctrl+S 写盘）。
+
+import { createRenderDebugInspectorPanel } from '../../vendor/FTEngine/editor/RenderDebugInspectorPanel.js';
+
+const DOCK_TO_ENGINE_DEBUG_KEY = Object.freeze({
+  postProcess: 'postProcessEnabled',
+  bloom: 'bloomEnabled',
+  gtao: 'gtaoEnabled',
+  dof: 'dofEnabled',
+  fog: 'fogEnabled',
+  skyCloudResolution: 'cloudResolution',
+  qualityTier: 'qualityTier',
+  drsScale: 'drsScale',
+});
 
 export function createFeiTuPlaytestEditorDock({
   sceneRenderer,
@@ -28,6 +41,20 @@ export function createFeiTuPlaytestEditorDock({
   let collapsed = Boolean(initialCollapsed);
   let disposed = false;
 
+  // 直连 FTEngine v0.4.3.0 原生 RenderDebugInspectorPanel（无头控制器模式，由本轻量右侧 Dock 呈现紧致 UI，发包 0 KB 剥离）
+  const engineRenderDebugController = createRenderDebugInspectorPanel({
+    pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
+    scene: sceneRenderer?.scene || null,
+    renderer: sceneRenderer?.renderer || null,
+    visible: false,
+  });
+
+  function applyRenderDebugControl(key, val) {
+    const engineKey = DOCK_TO_ENGINE_DEBUG_KEY[key];
+    if (engineKey) engineRenderDebugController.setParam(engineKey, val);
+    sceneRenderer?.setRenderDebugFlag?.(key, val);
+  }
+
   const root = document.createElement('aside');
   root.id = 'ft-playtest-editor-dock';
   root.setAttribute('aria-label', 'FTEditor 渲染调试与场景停靠栏');
@@ -45,7 +72,7 @@ export function createFeiTuPlaytestEditorDock({
 
   const title = document.createElement('strong');
   title.style.cssText = 'color:#38bdf8;font-size:11px;white-space:nowrap;';
-  title.textContent = 'FTEditor v0.2.9.0';
+  title.textContent = 'FTEditor v0.2.10.0';
 
   const headerBtns = document.createElement('div');
   headerBtns.style.cssText = 'display:inline-flex;gap:4px;';
@@ -122,7 +149,7 @@ export function createFeiTuPlaytestEditorDock({
     cb.style.cssText = 'margin:0;accent-color:#38bdf8;cursor:pointer;';
     cb.addEventListener('change', () => {
       cb.blur?.();
-      sceneRenderer?.setRenderDebugFlag?.(key, cb.checked);
+      applyRenderDebugControl(key, cb.checked);
       syncFromRenderer();
     });
     const txt = document.createElement('span');
@@ -151,7 +178,7 @@ export function createFeiTuPlaytestEditorDock({
   }
   tierSelect.addEventListener('change', () => {
     tierSelect.blur?.();
-    sceneRenderer?.setRenderDebugFlag?.('qualityTier', tierSelect.value);
+    applyRenderDebugControl('qualityTier', tierSelect.value);
     syncFromRenderer();
   });
   tierRow.appendChild(tierLabel);
@@ -171,7 +198,7 @@ export function createFeiTuPlaytestEditorDock({
     e.stopPropagation();
     cloudBtn.blur?.();
     const cur = sceneRenderer?.getRenderDebugState?.()?.skyCloudResolution || 64;
-    sceneRenderer?.setRenderDebugFlag?.('skyCloudResolution', cur >= 64 ? 32 : 64);
+    applyRenderDebugControl('skyCloudResolution', cur >= 64 ? 32 : 64);
     syncFromRenderer();
   });
   cloudRow.appendChild(cloudLabel);
@@ -202,7 +229,7 @@ export function createFeiTuPlaytestEditorDock({
   drsRange.addEventListener('input', () => {
     const val = Number(drsRange.value) || 1.0;
     drsValEl.textContent = `${val.toFixed(2)}x`;
-    sceneRenderer?.setRenderDebugFlag?.('drsScale', val);
+    applyRenderDebugControl('drsScale', val);
   });
   drsRange.addEventListener('change', () => drsRange.blur?.());
   drsWrap.appendChild(drsHeader);
@@ -303,12 +330,14 @@ export function createFeiTuPlaytestEditorDock({
       dockHeight: Math.round(rect.height),
       playableViewportRatio,
       renderDebugControlCount: toggleDefs.length + 3,
+      engineRenderDebugNative: true,
     };
   }
 
   function dispose() {
     if (disposed) return;
     disposed = true;
+    engineRenderDebugController?.dispose?.();
     if (root.parentNode) root.parentNode.removeChild(root);
   }
 

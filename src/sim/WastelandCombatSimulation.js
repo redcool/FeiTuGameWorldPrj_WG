@@ -1553,7 +1553,7 @@ export function createWastelandCombatSimulation(options = {}) {
   }
 
   const ESCORT_STORY_NPC_ID_SET = new Set([
-    'npc_chen_doc',
+    'npc_chenjie',
     'npc_traveler_woman',
     'npc_zhang_yuan',
     'npc_thin_man',
@@ -1663,9 +1663,9 @@ export function createWastelandCombatSimulation(options = {}) {
     for (const npc of activeVillageNpcs.values()) {
       if (!isNpcVisible(npc)) continue;
       let questState = QUEST_MARKER_STATES.NONE;
-      if (stage === PROLOGUE_STAGES.STAGE_1_EXPLORE_LOOT && npc.npcId === 'npc_zhou_chief') {
+      if (stage === PROLOGUE_STAGES.STAGE_1_EXPLORE_LOOT && npc.npcId === 'npc_zhou_village_chief') {
         questState = QUEST_MARKER_STATES.AVAILABLE;
-      } else if (stage === PROLOGUE_STAGES.STAGE_2_TALK_LOADOUT && npc.npcId === 'npc_luo_smith') {
+      } else if (stage === PROLOGUE_STAGES.STAGE_2_TALK_LOADOUT && npc.npcId === 'npc_luotuo') {
         questState = QUEST_MARKER_STATES.AVAILABLE;
       } else if (stage === PROLOGUE_STAGES.STAGE_4_CLIMB_OPTICS && npc.npcId === 'npc_wang_guard') {
         questState = QUEST_MARKER_STATES.AVAILABLE;
@@ -1674,7 +1674,7 @@ export function createWastelandCombatSimulation(options = {}) {
         if (!flags.FLAG_SHITOU_RESCUED && !isArrivalStoryRunning && npc.npcId === 'npc_zhang_yuan') {
           questState = QUEST_MARKER_STATES.AVAILABLE;
         } else if (flags.FLAG_SHITOU_RESCUED && !flags.FLAG_OILCLOTH_RECEIVED) {
-          if (npc.npcId === 'npc_zhou_chief' || (flags.zhangyuan_in_clinic && npc.npcId === 'npc_chen_doc')) {
+          if (npc.npcId === 'npc_zhou_village_chief' || (flags.zhangyuan_in_clinic && npc.npcId === 'npc_chenjie')) {
             questState = QUEST_MARKER_STATES.TURNIN;
           }
         }
@@ -1775,10 +1775,10 @@ export function createWastelandCombatSimulation(options = {}) {
             weightA = 1;
             weightB = 0;
           } else if (isEscortLeadStep) {
-            if (a.npcId === 'npc_chen_doc') {
+            if (a.npcId === 'npc_chenjie') {
               weightA = 0.22;
               weightB = 0.78;
-            } else if (b.npcId === 'npc_chen_doc') {
+            } else if (b.npcId === 'npc_chenjie') {
               weightA = 0.78;
               weightB = 0.22;
             }
@@ -1809,16 +1809,26 @@ export function createWastelandCombatSimulation(options = {}) {
     }
   }
 
-  // v0.2.3.0：配置化剧情运行器（FTEngine/story-runtime + ai-kit A* 绕墙寻路 + 双向角色别名映射）
+  // v0.2.3.0 & v0.2.10.0：配置化剧情运行器（对齐《06-钢骨村核心NPC正典人物志》标准 slot_id + 兼容旧别称映射）
   const STORY_ACTOR_TO_NPC_ID = Object.freeze({
-    npc_chenjie: 'npc_chen_doc',
-    npc_chen_doc: 'npc_chen_doc',
+    npc_chenjie: 'npc_chenjie',
+    npc_chen_doc: 'npc_chenjie',
     npc_zhangyuan: 'npc_zhang_yuan',
     npc_zhang_yuan: 'npc_zhang_yuan',
     npc_thin_man: 'npc_thin_man',
     npc_woman_baby: 'npc_traveler_woman',
     npc_traveler_woman: 'npc_traveler_woman',
-    npc_zhou_chief: 'npc_zhou_chief',
+    npc_zhou_village_chief: 'npc_zhou_village_chief',
+    npc_zhou_chief: 'npc_zhou_village_chief',
+    npc_luotuo: 'npc_luotuo',
+    npc_luo_smith: 'npc_luotuo',
+    npc_wanglei: 'npc_wanglei',
+    npc_wang_lei: 'npc_wanglei',
+    npc_jimo_archivist: 'npc_jimo_archivist',
+    npc_ji_mo: 'npc_jimo_archivist',
+    npc_suhe_engraver: 'npc_suhe_engraver',
+    npc_su_he: 'npc_suhe_engraver',
+    npc_liushen: 'npc_liushen',
   });
   let storyAnchorsLocal = { ...STEELBONE_STORY_ANCHORS };
 

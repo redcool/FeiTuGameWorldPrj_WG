@@ -2,11 +2,16 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.9.0`
-- **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.3.5.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.2.10.0`
+- **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.4.3.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.9.0）
+## 核心特性（v0.2.10.0）
+
+- **决策 #68 Wave 2 双轨大升级（同步 `FTEngine v0.4.3.0` 拆垫片 + `06` 正典全村 NPC 统一 + 25 件 Synty 废土试用场景套件接入）**：
+  - **同步 `FTEngine v0.4.3.0`（`7d920a8`）并拆除 `v0.2.9.0` 游戏侧临时垫片**：`UnityStatsProfilerPanel` 直连原生 `profiler/GpuTimerQueryRing` 并双口同步 `FtProfiler v2`；`FeiTuPlaytestDock` 直连原生 `editor/RenderDebugInspectorPanel`（严格 `0 KB` 发包剥离）；`FtWorldPipelineBridge` & `WastelandSceneRenderer` 拆除反侧墙/室内顶板/地底后置覆写垫片，全权交由引擎原生 `CameraSpringArm` + `SoulsCameraRig` 单段求解；`ThreePostProcessComposer` 激活原生 PC `MSAA 4x` + `EdgeLuma FXAA`。
+  - **《06-钢骨村核心NPC正典人物志》全村槽位统一与零串名**：统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief` 周村长、`npc_jimo_archivist` 季墨、`npc_suhe_engraver` 苏禾、`npc_chenjie` 陈姐、`npc_feng_hunter` 冯老伯、`npc_liushen` 刘婶、`npc_luotuo` 罗拓、`npc_wanglei` 王磊），彻底杜绝串名合体与序章 719 剧透，新增常驻长辈药剂师刘婶于 B04 晒药坪西侧（零挡门/零挡护送道，全村常驻 11 位 / 张远抵达后 14 位）。
+  - **逻辑 `slot_id` 解耦接入 25 件 Synty 废土场景套件**：新增 `src/config/assetSlotManifest.js` + `src/render/SyntySceneKitMount.js`（场景代码零硬编码商业路径，单一共享校色图集 `wasteland_scene_kit_atlas_2048/1024.webp`、`flipY=false`、`SRGBColorSpace`、`roughness=0.84`、`AF=8x/4x`），全量覆盖钢骨村水塔/棚屋/军帐/路障/发电机/储水罐/室内桌椅橱柜壁灯与 719 短波电台及村外废巴士/废厢车/烧毁屋/枯树/风化岩/危险警示牌；`--no-commercial` 零 404 自动回退为每区块单 `1 DC` 批处理程序化轮廓。
 
 - **决策 #67 人类 PC 试玩 13 项实机反馈全面修复与体验打磨（五大模块）**：
   - **PC 试玩默认自动显示 `FTEditor` 渲染调试停靠栏 + Unity Statistics 性能面板**：本地开发态自动懒加载 `FeiTuPlaytestDock.ft-editor.dev.js`（保留 `>= 85%` 主游戏可玩视口 + 10 项渲染开关实时生效 + 一键展开完整 3D 工作台，`F1` 折叠/展开，`?editor=0`/`?clean=1` 关闭，发行包严格 `0 KB` 剥离）与零每帧 DOM 分配的 `UnityStatsProfilerPanel`（`F3` 显隐，CPU 分域/GPU 异步计时/DC/Tris/VRAM/Heap/DRS）；

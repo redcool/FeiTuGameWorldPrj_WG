@@ -79,6 +79,8 @@ export function createFtV0330EffectsSubsystem({
     toneMapping: pipeline?.toneMapping || null,
     antiAliasing: pipeline?.antiAliasing || null,
     drsScaler: pipeline?.drsScaler || null,
+    deviceProfile: { isMobile: Boolean(isMobileTier) },
+    aaEnabled: true,
     enabled: Boolean(THREE && renderer),
     lutIntensity: 0.82,
   });

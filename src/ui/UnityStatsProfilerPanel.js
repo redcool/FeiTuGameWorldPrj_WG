@@ -1,97 +1,41 @@
-// UnityStatsProfilerPanel.js — Unity Statistics 风格紧凑实时性能面板（零每帧 DOM 创建/销毁，零热路径 GC，SPEC-ENG-KISS-001 <= 350L）。
+// UnityStatsProfilerPanel.js — Unity Statistics 风格紧凑实时性能面板（对接 FTEngine v0.4.3.0 原生 GpuTimerQueryRing，零每帧 DOM 创建/销毁，SPEC-ENG-KISS-001 <= 400L）。
 // 特性：
-//   1. 初始化一次性预建全部固定值 <span> 槽位，运行期仅按 4Hz 节流写入 textContent，严格 0 createElement / 0 innerHTML 重建；
-//   2. 覆盖 CPU（FPS / Frame avg·p95·p99 / Main 分拆 Sim·Physics·AI·Render·Audio）、GPU（异步非阻塞 WebGL2 EXT_disjoint_timer_query_webgl2
-//      或诚实 est 估算 / Draw Calls·Batches / Triangles·Vertices / SetPass·Programs / Texture Units / VRAM Est）与 Screen & Memory；
-//   3. 默认 PC 本地开发态展示于左中空区（严禁遮挡生命条/罗盘/武器栏），支持 F3 快捷键与面板按钮一键折叠/隐藏。
+//   1. GPU 帧耗时直连 FTEngine v0.4.3.0 原生 profiler/GpuTimerQueryRing（异步非阻塞 WebGL2 EXT_disjoint_timer_query_webgl2，无扩展诚实降级 est）；
+//   2. 初始化一次性预建全部固定值 <span> 槽位，运行期仅按 4Hz 节流写入 textContent，严格 0 createElement / 0 innerHTML 重建；
+//   3. 同步向 window.__ftProfiler (FtProfiler v2) 写入 recordCpuBreakdown / recordGpuStats，双口合一；
+//   4. 默认 PC 本地开发态展示于左中空区（严禁遮挡生命条/罗盘/武器栏），支持 F3 快捷键与面板按钮一键折叠/隐藏。
+
+import { createGpuTimerQueryRing } from '../../vendor/FTEngine/profiler/GpuTimerQueryRing.js';
 
 const FRAME_RING_CAPACITY = 120;
-const QUERY_RING_CAPACITY = 4;
 
 /**
- * 创建轻量异步 WebGL2 GPU Timer Query 环形池（无 EXT_disjoint_timer_query_webgl2 时安静降级并标记 supported=false）。
+ * 基于 FTEngine v0.4.3.0 原生 GpuTimerQueryRing 的异步 WebGL2 GPU 帧计时器适配（拆除 v0.2.9.0 本地手写垫片）。
  */
 export function createAsyncGpuFrameTimer(glContext) {
-  const ext =
-    glContext && typeof glContext.getExtension === 'function'
-      ? glContext.getExtension('EXT_disjoint_timer_query_webgl2')
-      : null;
-  const supported = Boolean(
-    ext &&
-      typeof glContext.createQuery === 'function' &&
-      typeof glContext.beginQuery === 'function' &&
-      typeof glContext.endQuery === 'function' &&
-      typeof glContext.getQueryParameter === 'function'
-  );
-  const queries = [];
-  const inFlight = [];
-  let writeCursor = 0;
-  let activeQueryIndex = -1;
-  let lastGpuMs = 0;
-  let hasMeasuredSample = false;
-
-  if (supported) {
-    for (let i = 0; i < QUERY_RING_CAPACITY; i += 1) {
-      queries.push(glContext.createQuery());
-      inFlight.push(false);
-    }
-  }
-
-  function pollCompleted() {
-    if (!supported) return;
-    const disjoint = glContext.getParameter(ext.GPU_DISJOINT_EXT);
-    for (let i = 0; i < QUERY_RING_CAPACITY; i += 1) {
-      if (!inFlight[i]) continue;
-      const available = glContext.getQueryParameter(queries[i], glContext.QUERY_RESULT_AVAILABLE);
-      if (!available) continue;
-      inFlight[i] = false;
-      if (!disjoint) {
-        const ns = Number(glContext.getQueryParameter(queries[i], glContext.QUERY_RESULT)) || 0;
-        if (ns > 0) {
-          lastGpuMs = ns * 1e-6;
-          hasMeasuredSample = true;
-        }
-      }
-    }
-  }
-
-  function beginFrame() {
-    if (!supported) return;
-    pollCompleted();
-    if (inFlight[writeCursor]) return;
-    activeQueryIndex = writeCursor;
-    glContext.beginQuery(ext.TIME_ELAPSED_EXT, queries[activeQueryIndex]);
-  }
-
-  function endFrame() {
-    if (!supported || activeQueryIndex < 0) return;
-    glContext.endQuery(ext.TIME_ELAPSED_EXT);
-    inFlight[activeQueryIndex] = true;
-    activeQueryIndex = -1;
-    writeCursor = (writeCursor + 1) % QUERY_RING_CAPACITY;
-  }
-
-  function dispose() {
-    if (!supported) return;
-    for (let i = 0; i < queries.length; i += 1) {
-      glContext.deleteQuery?.(queries[i]);
-    }
-    queries.length = 0;
-  }
-
+  const ring = createGpuTimerQueryRing({ gl: glContext || null, ringSize: 4 });
   return {
     get supported() {
-      return supported;
+      return ring.getState().supported;
     },
     get hasMeasuredSample() {
-      return hasMeasuredSample;
+      return ring.getState().completedSamples > 0;
     },
     get lastGpuMs() {
-      return lastGpuMs;
+      return ring.getState().lastGpuMs;
     },
-    beginFrame,
-    endFrame,
-    dispose,
+    get source() {
+      return ring.getState().source;
+    },
+    beginFrame() {
+      return ring.beginFrameQuery();
+    },
+    endFrame() {
+      return ring.endFrameQuery();
+    },
+    dispose() {
+      ring.dispose();
+    },
   };
 }
 
@@ -113,7 +57,10 @@ export function createUnityStatsTelemetryScratch() {
   };
 }
 
-export function fillUnityStatsTelemetryInto(scratch, { totalSimMs, audioMs, renderSubmitMs, renderMetrics, aiDiag }) {
+export function fillUnityStatsTelemetryInto(
+  scratch,
+  { totalSimMs, audioMs, renderSubmitMs, renderMetrics, aiDiag, ftProfiler = null }
+) {
   const aiMs = Number(aiDiag?.lastTickMs || aiDiag?.avgTickMs || 0);
   const physMs = Number(renderMetrics?.worldPipeline?.physicsSpringArm?.lastQueryDurationMs || 0);
   scratch.cpu.simMs = Math.max(0, (Number(totalSimMs) || 0) - aiMs - physMs);
@@ -155,6 +102,28 @@ export function fillUnityStatsTelemetryInto(scratch, { totalSimMs, audioMs, rend
   scratch.screen.activeVfxCount =
     Number(renderMetrics?.vfxPoolStats?.activeTotal || 0) +
     Number(renderMetrics?.ambientDustStats?.particleCount || 0);
+
+  // 直连 FTEngine v0.4.3.0 原生 FtProfiler v2 Unity Statistics 槽，双口零分叉
+  if (ftProfiler) {
+    ftProfiler.recordCpuBreakdown?.({
+      mainMs: (Number(totalSimMs) || 0) + scratch.cpu.renderSubmitMs + scratch.cpu.audioMs,
+      simMs: scratch.cpu.simMs,
+      physicsMs: scratch.cpu.physicsMs,
+      aiMs: scratch.cpu.aiMs,
+      renderSubmitMs: scratch.cpu.renderSubmitMs,
+      audioMs: scratch.cpu.audioMs,
+    });
+    ftProfiler.recordGpuStats?.({
+      frameMs: scratch.gpu.gpuFrameMs,
+      source: scratch.gpu.timerMeasured ? 'timer_query' : 'cpu_estimate',
+      batches: scratch.gpu.instancedBatches,
+      setPassCalls: scratch.gpu.setPassCalls,
+      vertices: scratch.gpu.vertices,
+      vramEstMb: scratch.gpu.vramEstMb,
+      shadowMapSize: scratch.screen.shadowMapSize,
+      activeParticles: scratch.screen.activeVfxCount,
+    });
+  }
   return scratch;
 }
 
