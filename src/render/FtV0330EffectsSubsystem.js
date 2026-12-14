@@ -65,11 +65,14 @@ export function createFtV0330EffectsSubsystem({
   let elapsedSec = 0;
 
   // 1. 原生真 GPU ThreePostProcessComposer（v0.3.4.0 已内置 r170 bindOffscreenSubrect、原生 sceneDrawCalls 采集、默认 fetch 与自动 webglcontextrestored 监听，零本地 Proxy 垫片）
+  // v0.2.9.0（决策 #67 模块 B）：PC 端 RT 上限升至 2560×1440 物理像素包络，移动端维持 1280×960 控显存，彻底消除 HiDPI 远景糊块
+  const rtMaxWidth = isMobileTier ? 1280 : 2560;
+  const rtMaxHeight = isMobileTier ? 960 : 1440;
   const postComposer = createThreePostProcessComposer({
     THREE,
     renderer,
-    maxWidth: 1920,
-    maxHeight: 1080,
+    maxWidth: rtMaxWidth,
+    maxHeight: rtMaxHeight,
     simpleBloomPass: pipeline?.simpleBloomPass || null,
     gtaoLitePass: pipeline?.gtaoLitePass || null,
     simpleDofPass: pipeline?.simpleDofPass || null,
@@ -353,7 +356,7 @@ export function createFtV0330EffectsSubsystem({
       });
     }
 
-    cloudShadowMounter?.update(dt, { isInterior: Boolean(isInterior) });
+    cloudShadowMounter?.update(dt, { isInterior: Boolean(isInterior) || !cloudShadowEnabled });
     for (let i = 0; i < foliageMounters.length; i += 1) {
       foliageMounters[i].update(dt, {
         tramplePosition: playerPosition,
@@ -394,6 +397,16 @@ export function createFtV0330EffectsSubsystem({
       });
     }
     return metrics;
+  }
+
+  let cloudShadowEnabled = true;
+
+  function setCloudShadowEnabled(flag) {
+    cloudShadowEnabled = Boolean(flag);
+    if (cloudShadowMounter?.mesh) {
+      cloudShadowMounter.mesh.visible = cloudShadowEnabled;
+    }
+    return cloudShadowEnabled;
   }
 
   function setViewportSize(w, h) {
@@ -483,6 +496,10 @@ export function createFtV0330EffectsSubsystem({
     stepHitstop,
     setViewportSize,
     setDrsScale,
+    setCloudShadowEnabled,
+    isCloudShadowEnabled: () => cloudShadowEnabled,
+    maxRtWidth: rtMaxWidth,
+    maxRtHeight: rtMaxHeight,
     update,
     render,
     applyOriginShift,

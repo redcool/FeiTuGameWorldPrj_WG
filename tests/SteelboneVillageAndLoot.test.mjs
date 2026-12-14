@@ -60,7 +60,12 @@ test('TC-IO-01 门框 10Hz 反复横跳 3 秒不频闪抽搐，稳定进屋后�
   assert.strictEqual(indoorSnapshot.activeBuildingId, 'B03');
   assert.ok(indoorSnapshot.blendFactor >= 0.99, `室内 blend 应过渡至 1.0，当前 ${indoorSnapshot.blendFactor}`);
   assert.strictEqual(indoorSnapshot.flashlightActive, true, '暗室 B03 应自动开启手电');
-  assert.ok(indoorSnapshot.roofHiddenBuildingIds.includes('B03'), '进入 B03 后屋顶应自动消隐');
+  // 决策 #67 场景 #1：全村 B01~B05 屋顶永久常驻可见，不再自动消隐
+  assert.strictEqual(
+    indoorSnapshot.roofHiddenBuildingIds.includes('B03'),
+    false,
+    '进入 B03 后屋顶应常驻可见（不再自动消隐）'
+  );
 });
 
 test('TC-IO-02 B01 防爆门 1.1s 旋开严格不可重入、未让开前持续阻挡，开门后可进入且保留掩体屋顶', () => {

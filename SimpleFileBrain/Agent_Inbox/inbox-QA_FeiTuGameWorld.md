@@ -6,15 +6,6 @@
 
 （已建档待命，按需激活随时开工）
 
-### [DONE] T-GW-20261208-008 | [P0·决策#33复测清零] v0.2.1.1 自玩挑毛病第2轮：SP-01~SP-12 同位帧销号 + 8维无盲区清零终验
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: QA_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-08 23:38
-- **completed_at**: 2026-12-08 23:46
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-08_自玩挑毛病第2轮_v0.2.1.1复测清零.md`
-- **reply**: **清零 PASS ✅（`0 P0 + 0 高体感 P1` · 准予推送 `v0.2.1.1` 并申请下轮 MVP · 自评 `97/100`，独立工单置 `[REVIEWING]` 待终审）**：独立实拍 24 帧（`tmp/qa-selfplay-v0211-r2/`）全量 `read_file` 审看，`SP-01 ~ SP-12` 12/12 同位帧销号 + B04 单向暗门 & Boss 死亡蛰伏复活 2/2 PASS；`node --test` 39/39 PASS、`gate` 0 违规 (184 文件)、双模式×双视口 `smoke` 显存 `+0/+0` 零错零溢出、`startGame.bat` 纯 CRLF、0 改码/0 残留/0 自行 Git；报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0211-r2.md`，已用 `post-receipt.mjs` 投递 `R-GW-20261208-008`。
-
 ### [DONE] T-GW-20261209-001 | [P0·决策#34终验] v0.2.2.0 独立 8 维自玩挑毛病与清零终验（4件烟火气Forma / 共享VFX独立闪白 / SP-13~18 / 双模式双视口）
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: QA_FeiTuGameWorld
@@ -214,5 +205,17 @@
 - **ref**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策65_v0.2.8.3_补齐Batch3空间音频AssetManager与Profiler口径合一.md`
 - **detail**: Dev 已完成决策 #65 遗留全清 `v0.2.8.3`（`T-GW-20261214-005`，PM 初验 90/100：`80/80 PASS`、`sync --check` 0 漂移、`gate` 709 文件 0 违规、`+661L` 新增空间音频/4区混响、`AssetManager` 去重、I18n 6 命名空间词表与 `FtProfiler` DC 口径合一）。请执行极速单轮独立实机终验（截图存 `tmp/qa-v0283-r1/` 逐张 `read_file` 审图，0 改码/0 触碰中台/0 残留进程/0 自行 Git）：① 复跑 `80/80` 单测、`sync --check`、`gate --check-legacy-shims`、双模式 4 轮 `smoke`（验证 `DrawCalls/Tris` 与 HUD 100% 合一且显存 `+0/+0`）+ `--editor-check`；② 真机查 `window.__FEITU_DEBUG__.getStateSummary()` 验证 `audioDiagnostics`（单 `AudioContext<=1`, `ownsSeparateSpatialContext=false`, 4 区混响与对话 Ducking）、`sharedAssetsSummary`（`AssetManager` 去重 `>=4`, `failedCount=0`, `--no-commercial` 零 404）与 I18n 0 `undefined`；③ 实拍 2~3 张真机图目检 PASS，落盘 `SimpleFileBrain/QA/自玩终验报告-v0283-r1.md` 并投递 `R-GW-20261214-006`！
 - **reply**: **独立实机终验 PASS ✅（4/4 核心验收全绿 · 新缺陷：`0 P0 / 0 P1 / 0 P2` · 准予单口发布 `FeiTuGameWorld v0.2.8.3` · 自评 `90/100` 按 85 分基准，独立工单置 `[REVIEWING]`）**：① 全量自动化全绿：`80/80` 单测 PASS（1718.5ms，含 `TC-V0283-01` 与 `ReleaseBundleAuditor` 0 KB 剥离）、`sync-ft-engine --check` 退出码 `0`（`FTEngine v0.3.5.0`, 34 模块 315 文件 0 漂移，`../FTEngine` & `../FTCommonTools` 0 脏）、`gate --check-legacy-shims` 0 违规（709 文件）/ 0 旧薄壳（30 文件）、双模式 4 轮 `smoke` 显存严格 **`+0/+0`**（`SharedAssets --dwell 5500` & `--no-commercial` `intercepted=0`）、`--editor-check` PASS（`areaRatio=0.9575, aspectRatioError=0, hasCommandBridge=true` 暴露 31 原生方法）、`startGame.bat` 848B 纯 CRLF (`v0.2.8.3`)、0 报错/0 改码/0 残留进程/0 自行 Git；② **`FtProfiler` DC/Tris 100% 口径合一铁证**：`1280×800` HUD `DC 78 === renderMetricsDc 78 === profilerDc 78 === smoke dc 78`（`Tris=45546`），`390×844` `60 === 60 === 60`（`Tris=37017~38169`），`--no-commercial` `77 === 77`（`Tris=13162`）；③ **`E-06`/`E-11` 真机验真**：`audioDiagnostics` 无手势前 `activeAudioContextCount=0` 静默 0 错、`sharingSingleAudioContext=true`/`ownsSeparateSpatialContext=false`，4 区混响无缝切 `outdoor_wasteland → b01_concrete_bunker → b02_sheetmetal_shed → b05_watchtower_wind`；`sharedAssetsSummary.assetManager` 实测 `totalLoadRequests=60`, **`dedupedRequestCount=4`**, `actualLoaderInvocations=56`, `failedCount=0`，`--no-commercial` `0` 条 `/shared-assets/` 与 0 条 404；I18n 6 命名空间 `zh-CN`/`en-US` `0` `undefined` 且 SDF 预热 `109/109`；④ 3/3 真机截图（`tmp/qa-v0283-r1/`）逐张 `read_file` 目检 PASS（`01` 广场 HUD `DC 78`、`02` B01 室内提灯混响切换、`03` `390×844 DRS 0.75×` 0 黑边含 `扫` 键）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0283-r1.md`，已原子投递 `R-GW-20261214-006`。
+
+### [DONE] T-GW-20261214-009 | [P0·决策#67 逐项独立实机终验] FeiTuGameWorld v0.2.9.0：人类 PC 试玩 5 大模块 13 项反馈全量验真与发版签发
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 17:04
+- **completed_at**: 2026-12-14 17:14
+- **run_id**: `ad_055250e3`
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策67_v0.2.9.0_人类PC试玩13项独立实机终验.md`
+- **ref**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策67_v0.2.9.0_人类PC试玩13项反馈全面修复与体验打磨.md`
+- **detail**: Dev 已完成决策 #67 `FeiTuGameWorld v0.2.9.0`（`T-GW-20261214-008`，PM 初验 92/100：`85/85 PASS`、`gate` 719 文件 0 违规、`VENDOR_DIRTY=0`、7 张开发自检图全绿）。请执行逐条独立实机终验（截图存 `tmp/qa-v0290-r1/` 100% 逐张 `read_file` 审图，0 改码/0 触碰中台与 `vendor/FTEngine/`/0 残留进程/0 自行 Git；注：上游 `../FTEngine` 正并行推进决策 #66 WIP，本地锁定 `0.3.5.0` 零改动属正常，勿误报阻塞）：① 复跑 `85/85` 单测、`gate --check-legacy-shims`、双模式 4 轮 `smoke` 显存 `+0/+0`、`?editor=0` 零编辑器请求、`--editor-check` PASS；② 逐项核验模块 A（PC 默认 Editor 10 开关+Unity Statistics `F3`+`F1` 折叠，且 `390×844` 移动端不自动弹 PC 面板零黑边）、模块 B（`B01~B05` 屋顶永久常驻、64³ 柔云+HIGH 1.0x+HiDPI+AF 8x、3 帧快转相机 NPC 0 残影）、模块 C（面靠墙相机稳留身后 `dist>=2.5m`、`B01~B05` 室内 360° 旋转不卡顶 `B01 camY<3.6m`、拉近看胸肩、拉远极限仰视 `camY>=groundY+0.35m` 不穿地底）、模块 D（短按 `Space<220ms` 方向翻滚 / 长按 `Space>=220ms` 冲刺 / `F` 跳跃与望远镜 `F` 标定不冲突）、模块 E（`M` 切真 71 骨 Synty 机甲贴地无悬空、**加验机甲按 `W` 前进时正面朝向与移动方向一致非倒走**、`--no-commercial` 零 404 程序化双足机甲）；③ 实拍 6~8 张证据帧目检，落盘 `SimpleFileBrain/QA/自玩终验报告-v0290-r1.md`（附 13 项逐条 PASS/FAIL 表与 P0/P1/P2 清单）并投递 `R-GW-20261214-009`！
+- **reply**: **13/13 项人类 PC 试玩反馈全量独立实机终验 PASS ✅（阻断缺陷 `0 P0 / 0 P1`，仅记 2 条非阻断 P2 观察 · 准予单口发布 `FeiTuGameWorld v0.2.9.0` · 自评 `91/100` 按 85 分基准，独立工单置 `[REVIEWING]`）**：① 自动化全绿：`85/85` 单测 PASS（2444.5ms，含 `TC-V0290-01~05` 与 `ReleaseBundleAuditor` 0 KB 剥离）、`VENDOR_DIRTY=0`、`gate --check-legacy-shims` 0 违规（719 文件）/ 0 旧薄壳（33 文件）、双模式 4 轮 `smoke` 显存严格 **`+0/+0`**（`SharedAssets --dwell 5500` `DC=86/69, FPS=50.9/60` & `--no-commercial` `DC=79/62, intercepted=0`）、`/?editor=0` 与 `390×844` 移动端均严格 **`0`** 条编辑器请求、`smoke --editor-check` `humanMode`/`agentMode` PASS（31 方法 `commandBridge`；`normalMode` 见 P2 工具口径附记）、`startGame.bat` 848B 纯 CRLF (`v0.2.9.0`)、0 报错/0 改码/0 残留进程/0 自行 Git；② 11 张高清截图（`tmp/qa-v0290-r1/`）11/11 逐张 `read_file` 审图全过：模块 A（PC 默认 `FTEditor v0.2.9.0` 10 开关实点 `Fog`/`SkyCloud` 生效+`F1` 折叠 + `Statistics [F3]` 零重叠，`390×844` 不弹 PC 面板零黑边）、模块 B（`B01~B05` 屋顶常驻、`64³` 柔云、`HIGH 1.0x`+`AF=8`+`DOF=false`+`fog=0.0032`、13 具 NPC `0` 深度异常且 3 帧快转 `0` 残影）、模块 C（面靠墙 `dist=4.951m>=2.5m`、`B01` 360° 扫顶 `maxCamY=3.486m<3.6m`、拉近 `2.2m` 看胸肩、拉远仰视 `extremeLowCamY=0.35m` 不穿地底）、模块 D（短按 `Space` 定向翻滚 `vx=-8.2`、长按 `Space` 冲刺 `7.4 m/s` 扣精力、`F` 键实拍腾空 `y=0.485m` 且开望远镜按 `F` `y=0` 零冲突）、模块 E（`M` 切真 71 骨 Synty 机甲贴地无悬空，实拍前进背视 `08` + 正面 3/4 `08b` 叠加 **`mechWorldForwardDotMove=0.9992`** 铁证正面朝向与移动方向一致非倒走，`--no-commercial` 零 404 程序化 7 件双足机甲）。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0290-r1.md`，已原子投递 `R-GW-20261214-009`。
 
 > 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-QA_FeiTuGameWorld-archive.md`。

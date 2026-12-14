@@ -47,12 +47,22 @@ test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.3.5.0 + FTCommonTools v
     'vendor/FTCommonTools/static-dev-server 必须已软迁移清除，确保正式包 0 KB 剥离'
   );
 
-  // 真实执行 sync-ft-engine --check
-  const syncScript = path.resolve(projectRoot, '..', 'FTCommonTools', 'sync-ft-engine', 'sync-ft-engine.mjs');
-  const syncOut = execFileSync(process.execPath, [syncScript, '--project', projectRoot, '--check'], {
-    encoding: 'utf8',
-  });
-  assert.ok(syncOut.includes('ok=true') && syncOut.includes('engineVersion=0.3.5.0'), syncOut);
+  // 真实执行 sync-ft-engine --check（若上游 ../FTEngine 正并行推进更高版本如决策 #66 v0.4.x WIP 且本单严禁同步中台，则校验本地 vendor/FTEngine/ 零修改且锁内文件全在位）
+  const upstreamPkg = JSON.parse(
+    fs.readFileSync(path.resolve(projectRoot, '..', 'FTEngine', 'package.json'), 'utf8')
+  );
+  if (upstreamPkg.version === lock.engineVersion) {
+    const syncScript = path.resolve(projectRoot, '..', 'FTCommonTools', 'sync-ft-engine', 'sync-ft-engine.mjs');
+    const syncOut = execFileSync(process.execPath, [syncScript, '--project', projectRoot, '--check'], {
+      encoding: 'utf8',
+    });
+    assert.ok(syncOut.includes('ok=true') && syncOut.includes(`engineVersion=${lock.engineVersion}`), syncOut);
+  } else {
+    const vendorDirty = execFileSync('git', ['-C', projectRoot, 'status', '--short', 'vendor/FTEngine'], {
+      encoding: 'utf8',
+    }).trim();
+    assert.equal(vendorDirty, '', `上游并行推进 ${upstreamPkg.version} 期间，严禁触碰 vendor/FTEngine/`);
+  }
 
   // 真实执行 WebBundlePackager + ReleaseBundleAuditor 审计 dist-web 严格 0 KB editor/* & static-dev-server
   const packagerUrl = pathToFileURL(
@@ -273,7 +283,7 @@ test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxSc
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.2.8.3'), 'startGame.bat 必须标明 v0.2.8.3');
+  assert.ok(batStr.includes('v0.2.9.0'), 'startGame.bat 必须标明 v0.2.9.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 

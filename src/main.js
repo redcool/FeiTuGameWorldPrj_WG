@@ -15,6 +15,11 @@ import { loadDeclarativeWorldConfigs } from './data/WorldConfigLoader.js';
 import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
+import {
+  createUnityStatsProfilerPanel,
+  createUnityStatsTelemetryScratch,
+  fillUnityStatsTelemetryInto,
+} from './ui/UnityStatsProfilerPanel.js';
 
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
@@ -231,6 +236,12 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
+  if (code === 'F3' && unityStatsPanel) {
+    event.preventDefault();
+    unityStatsPanel.toggleVisible();
+    return;
+  }
+
   inputGuard.handleKeyDown(code);
 });
 
@@ -324,9 +335,11 @@ function readDirectionalWorldInput() {
 }
 
 let lastFrameMilliseconds = performance.now();
+const statsTelemetryScratch = createUnityStatsTelemetryScratch();
 
 function animationLoop(nowMilliseconds) {
-  const deltaSeconds = Math.min(0.05, Math.max(0.001, (nowMilliseconds - lastFrameMilliseconds) / 1000));
+  const rawFrameMs = Math.max(0.1, nowMilliseconds - lastFrameMilliseconds);
+  const deltaSeconds = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000));
   lastFrameMilliseconds = nowMilliseconds;
 
   const directional = readDirectionalWorldInput();
@@ -335,8 +348,10 @@ function animationLoop(nowMilliseconds) {
     moveWorldX: directional.moveWorldX,
     moveWorldZ: directional.moveWorldZ,
     climbAxis: directional.localForward,
+    sprintHeld: inputGuard.isSprintHeld(nowMilliseconds),
     fastSlideHeld: inputGuard.isFastSlideHeld(),
     rollPressed: edgePresses.rollPressed,
+    jumpPressed: edgePresses.jumpPressed,
     lightAttackPressed: edgePresses.lightAttackPressed,
     heavyAttackPressed: edgePresses.heavyAttackPressed,
     interactPressed: edgePresses.interactPressed,
@@ -352,11 +367,15 @@ function animationLoop(nowMilliseconds) {
     triggerWastelandBoxScan();
   }
 
-  // v0.2.8.0：HitstopController 仅缩放战斗/动画模拟时间，绝不冻结相机旋转、UI 响应与输入缓冲
+  // v0.2.8.0 + v0.2.9.0：精确计时 Sim / Physics / AI / Audio / Render Submit 供 Unity Statistics 面板展示
   const hitstopStep = sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.stepHitstop(deltaSeconds);
   const simDeltaSeconds = hitstopStep ? hitstopStep.scaledDt : deltaSeconds;
+  const tSimStart = performance.now();
   simulation.step(simDeltaSeconds, frameInput);
   systemsBridge.stepAnimationStateMachine(simDeltaSeconds, simulation.player);
+  const totalSimMs = performance.now() - tSimStart;
+
+  const tAudioStart = performance.now();
   const audioAtmo = simulation.getAtmosphereSnapshot();
   const storyRunSnap = simulation.getStoryRunnerSnapshot();
   audioController.update(deltaSeconds, {
@@ -366,14 +385,31 @@ function animationLoop(nowMilliseconds) {
     playerY: simulation.player.position?.y || 0,
     isDialogueActive: Boolean(storyRunSnap?.isRunning || simulation.getActiveNpcDialogue?.()?.isOpen),
   });
+  const audioMs = performance.now() - tAudioStart;
+
+  const tRenderStart = performance.now();
   sceneRenderer.updateAndRender(deltaSeconds);
-  hudController.update(deltaSeconds, sceneRenderer.getRenderMetrics());
+  const renderSubmitMs = performance.now() - tRenderStart;
+
+  const renderMetrics = sceneRenderer.getRenderMetrics();
+  hudController.update(deltaSeconds, renderMetrics);
+
+  if (unityStatsPanel) {
+    fillUnityStatsTelemetryInto(statsTelemetryScratch, {
+      totalSimMs,
+      audioMs,
+      renderSubmitMs,
+      renderMetrics,
+      aiDiag: simulation.getAiDiagnostics?.() || null,
+    });
+    unityStatsPanel.update(rawFrameMs, statsTelemetryScratch);
+  }
 
   requestAnimationFrame(animationLoop);
 }
 
 logger.info('game_booted', {
-  version: '0.2.8.3',
+  version: '0.2.9.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -392,27 +428,55 @@ const configsReadyPromise = loadDeclarativeWorldConfigs()
   })
   .catch(() => null);
 
-// 严格开发态按需挂载 FTEditor：普通运行 URL 绝不请求 editor/、ft-editor/ 或 *.ft-editor.dev.js；
-// 仅在 localhost/127.0.0.1 且 URL 含 ?ftEditor=1 / ?editor=1（或手动按 F1）时动态 import 加载。
+// 严格开发态动态按需挂载 FTEditor（零静态导入，发包 ReleaseBundleAuditor 严守 0 KB 剥离）：
+//   - PC 本地试玩默认以轻量 Playtest Dock 悬浮展示（保留 >= 85% 可玩视口 + 10 项渲染调试开关，?editor=0 / ?clean=1 / ?noEditor=1 可关）；
+//   - 显式携带 ?ftEditor=1 / ?editor=1 则直接进入完整 3D FTEditor 工作台（兼容所有既有 QA 探针与 --editor-check）；
+//   - PC 本地试玩默认开启 Unity Statistics 风格性能面板（F3 切换显隐，?stats=0 / ?clean=1 可关）。
 const isLocalDevHost =
   typeof window !== 'undefined' &&
   ['127.0.0.1', 'localhost', '::1'].includes(String(window.location?.hostname || '').toLowerCase());
-const hasEditorUrlFlag =
-  typeof window !== 'undefined' &&
-  (() => {
-    try {
-      const p = new URLSearchParams(window.location?.search || '');
-      return p.get('ftEditor') === '1' || p.get('editor') === '1';
-    } catch {
-      return false;
-    }
-  })();
+const bootUrlParams =
+  typeof window !== 'undefined'
+    ? (() => {
+        try {
+          return new URLSearchParams(window.location?.search || '');
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+const isNarrowMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 860;
+const hasExplicitEditorUrlFlag = Boolean(
+  bootUrlParams && (bootUrlParams.get('ftEditor') === '1' || bootUrlParams.get('editor') === '1')
+);
+const hasNoEditorFlag = Boolean(
+  bootUrlParams &&
+    (bootUrlParams.get('editor') === '0' ||
+      bootUrlParams.get('ftEditor') === '0' ||
+      bootUrlParams.get('clean') === '1' ||
+      bootUrlParams.get('noEditor') === '1')
+);
+const hasNoStatsFlag = Boolean(
+  bootUrlParams && (bootUrlParams.get('stats') === '0' || bootUrlParams.get('clean') === '1')
+);
+
+const unityStatsPanel =
+  isLocalDevHost && !isNarrowMobileViewport && typeof document !== 'undefined'
+    ? createUnityStatsProfilerPanel({
+        container: rootElement || document.body,
+        initialVisible: !hasNoStatsFlag,
+      })
+    : null;
 
 let devEditorHandle = null;
 let devEditorLoadingPromise = null;
-async function ensureDevEditorMounted(autoOpen = true) {
+async function ensureDevEditorMounted(autoOpen = true, mode = 'workbench') {
   if (!isLocalDevHost) return null;
   if (devEditorHandle) {
+    if (mode === 'workbench' && devEditorHandle.mode === 'playtest-dock') {
+      await devEditorHandle.mountFullWorkbench?.();
+      return devEditorHandle;
+    }
     if (autoOpen) await devEditorHandle.mountNow();
     return devEditorHandle;
   }
@@ -425,6 +489,7 @@ async function ensureDevEditorMounted(autoOpen = true) {
         sceneRenderer,
         configs,
         autoOpen,
+        mode,
       });
       return devEditorHandle;
     })().catch(() => {
@@ -442,20 +507,21 @@ if (isLocalDevHost) {
       window.open(['.', 'tools', 'anim-blend-editor.html'].join('/'), '_blank', 'noopener');
     });
   }
-  if (hasEditorUrlFlag) {
-    ensureDevEditorMounted(true);
-  } else {
-    window.addEventListener('keydown', (event) => {
-      if (event.key === 'F1') {
-        event.preventDefault();
-        if (devEditorHandle) {
-          devEditorHandle.toggle();
-        } else {
-          ensureDevEditorMounted(true);
-        }
-      }
-    });
+  if (hasExplicitEditorUrlFlag) {
+    ensureDevEditorMounted(true, 'workbench');
+  } else if (!isNarrowMobileViewport && !hasNoEditorFlag) {
+    ensureDevEditorMounted(true, 'playtest-dock');
   }
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'F1') {
+      event.preventDefault();
+      if (devEditorHandle) {
+        devEditorHandle.toggle();
+      } else {
+        ensureDevEditorMounted(true, 'playtest-dock');
+      }
+    }
+  });
 }
 
 // 暴露只读与受控测试探针，供浏览器无头验收与自动化截图复用
@@ -474,13 +540,17 @@ window.__FEITU_DEBUG__ = {
   listSaveSlots: () => systemsBridge.listSaveSlots(),
   triggerBoxScan: () => triggerWastelandBoxScan(),
   getDeclarativeConfigs: () => loadedDeclarativeConfigs,
+  unityStatsPanel,
+  getRenderDebugState: () => sceneRenderer.getRenderDebugState(),
+  setRenderDebugFlag: (key, value) => sceneRenderer.setRenderDebugFlag(key, value),
+  getEditorDockDiagnostics: () => devEditorHandle?.getDockDiagnostics?.() || null,
   isDevEditorMounted: () => Boolean(devEditorHandle?.isMounted?.()),
   getInputDevicePrompt: () => ({ ...latestDevicePromptState, diagnostics: inputManager.getDiagnostics() }),
   setDrsScale: (scale) => sceneRenderer.setDrsScale(scale),
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.8.3',
+      version: '0.2.9.0',
       v0280Systems: systemsBridge.getDiagnostics(),
       audioDiagnostics: audioController.getDiagnostics(),
       sharedAssetsSummary: sceneRenderer.sharedVillageAssets?.getSummary?.() || null,

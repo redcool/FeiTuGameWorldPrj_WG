@@ -30,6 +30,7 @@ import {
   DEFAULT_EAST_RUIN_FOG_VOLUME,
   STEELBONE_PROBE_VOLUME_SPECS,
 } from '../render/FtWorldPipelineBridge.js';
+import { createFeiTuPlaytestEditorDock } from './FeiTuPlaytestDock.ft-editor.dev.js';
 
 function buildEditorPrefabsFromWeaponsConfig(weaponsConfig) {
   const machete = weaponsConfig?.weapons?.weapon_scrap_machete || DEFAULT_WEAPONS_PREFAB_CONFIG.weapons.weapon_scrap_machete;
@@ -170,7 +171,68 @@ export async function bootstrapFeiTuEditorDevHost({
   sceneRenderer,
   configs,
   autoOpen = true,
+  mode = 'workbench',
 } = {}) {
+  // v0.2.9.0（决策 #67 模块 A）：PC 本地试玩默认以「Playtest Dock」模式自动展示，保留 >= 85% 主游戏可玩视口 + 10 项渲染调试实时开关 + 一键展开完整 3D 工作台
+  if (mode === 'playtest-dock') {
+    let fullWorkbenchHandle = null;
+    const dock = createFeiTuPlaytestEditorDock({
+      sceneRenderer,
+      simulation,
+      initialCollapsed: false,
+      onOpenFullWorkbench: async () => {
+        if (!fullWorkbenchHandle) {
+          fullWorkbenchHandle = await bootstrapFeiTuEditorDevHost({
+            simulation,
+            sceneRenderer,
+            configs,
+            autoOpen: true,
+            mode: 'workbench',
+          });
+        } else {
+          await fullWorkbenchHandle.toggle?.();
+        }
+      },
+    });
+    return {
+      isDev: true,
+      mode: 'playtest-dock',
+      dock,
+      isMounted: () => Boolean(dock.getDiagnostics().mounted || fullWorkbenchHandle?.isMounted?.()),
+      getWorkbench: () => fullWorkbenchHandle?.getWorkbench?.() || null,
+      getDockDiagnostics: () => dock.getDiagnostics(),
+      mountNow: async () => {
+        dock.setVisible(true);
+        dock.setCollapsed(false);
+        return dock;
+      },
+      mountFullWorkbench: async () => {
+        if (!fullWorkbenchHandle) {
+          fullWorkbenchHandle = await bootstrapFeiTuEditorDevHost({
+            simulation,
+            sceneRenderer,
+            configs,
+            autoOpen: true,
+            mode: 'workbench',
+          });
+        } else {
+          await fullWorkbenchHandle.mountNow?.();
+        }
+        return fullWorkbenchHandle;
+      },
+      toggle: async () => {
+        if (fullWorkbenchHandle?.getWorkbench?.()?.isVisible?.()) {
+          return fullWorkbenchHandle.toggle();
+        }
+        return dock.toggle();
+      },
+      dispose: () => {
+        dock.dispose();
+        fullWorkbenchHandle?.dispose?.();
+      },
+    };
+  }
+
   const sceneCfg = structuredClone(configs?.sceneConfig || DEFAULT_STEELBONE_SCENE_CONFIG);
   const weaponsCfg = structuredClone(configs?.weaponsConfig || DEFAULT_WEAPONS_PREFAB_CONFIG);
   const storiesList = Array.isArray(configs?.stories) && configs.stories.length > 0

@@ -94,10 +94,17 @@ const SHARED_NPC_IDLE_ANIM_PATHS = Object.freeze({
   run: './shared-assets/animations/souls-action-pack/anim_run.glb',
 });
 
+// v0.2.9.0（决策 #67 模块 E）：真实 Synty 轻型废土侦察机甲 GLB（优先 lod1 2.4MB，缺失时退回 lod2）
+const RECON_MECH_GLB_CANDIDATES = Object.freeze([
+  './shared-assets/glb/synty-mech/SM_Veh_Mech_01_Recon.lod1.glb',
+  './shared-assets/glb/synty-mech/SM_Veh_Mech_01_Recon.lod2.glb',
+]);
+
 export class SharedVillageAssetLoader {
-  constructor() {
+  constructor({ targetAnisotropy = 8 } = {}) {
     this.gltfLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
+    this.targetAnisotropy = Math.max(1, Math.min(16, Number(targetAnisotropy) || 8));
     // E-11：接入 FTEngine core/AssetManager 统一托管共享 GLB/纹理加载、并发去重（同 URL 重复请求归 0）与引用计数释放
     this.assetManager = createAssetManager({
       commercialMode: 'commercial',
@@ -108,6 +115,8 @@ export class SharedVillageAssetLoader {
     this.hasSharedAssets = false;
     this.sharedApocalypseMaterial = null;
     this.sharedMechMaterial = null;
+    this.reconMechTemplate = null;
+    this.reconMechLoadingPromise = null;
     this.sharedFormaBakedMaterial = new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.58,
@@ -147,9 +156,12 @@ export class SharedVillageAssetLoader {
         const isMech = key.startsWith('mech');
         const mat = new THREE.MeshStandardMaterial({
           map: tex,
-          roughness: isMech ? 0.62 : 0.86,
-          metalness: isMech ? 0.45 : 0.08,
-          side: THREE.DoubleSide,
+          roughness: isMech ? 0.56 : 0.86,
+          metalness: isMech ? 0.42 : 0.08,
+          side: isMech ? THREE.FrontSide : THREE.DoubleSide,
+          depthWrite: true,
+          depthTest: true,
+          transparent: false,
         });
         this.atlasMaterials.set(key, mat);
       })
@@ -159,30 +171,10 @@ export class SharedVillageAssetLoader {
 
     // 2~4. 并行分批加载 Forma 水密标志件/正典怪物、Synty 废土道具与 50 骨村民原型（<300ms 稳态加载）
     const noShadowProps = new Set([
-      'propLaptop',
-      'propAmmoCrate',
-      'propToolbox',
-      'propCrateClosed',
-      'propPowerBox',
-      'propMedicalShelf',
-      'propMedicalContainer',
-      'propDesk',
-      'propFirePit',
-      'propSignSafeHouse',
-      'propSignRepairs',
-      'propQuarantineGate',
-      'propBarrelWarning',
-      'propBedBunk',
-      'propBedHospital',
-      'propShelf',
-      'propWallWire',
-      'propShippingContainer',
-      'propBarricadeCorrugated',
-      'propSandbagWall',
-      'propBarricadeWired',
-      'propTireWall',
-      'propEnvRock',
-      'propTreeDead',
+      'propLaptop', 'propAmmoCrate', 'propToolbox', 'propCrateClosed', 'propPowerBox', 'propMedicalShelf',
+      'propMedicalContainer', 'propDesk', 'propFirePit', 'propSignSafeHouse', 'propSignRepairs', 'propQuarantineGate',
+      'propBarrelWarning', 'propBedBunk', 'propBedHospital', 'propShelf', 'propWallWire', 'propShippingContainer',
+      'propBarricadeCorrugated', 'propSandbagWall', 'propBarricadeWired', 'propTireWall', 'propEnvRock', 'propTreeDead',
     ]);
 
     await Promise.all([
@@ -391,6 +383,8 @@ export class SharedVillageAssetLoader {
           const texture = await this.textureLoader.loadAsync(url);
           texture.flipY = false;
           texture.colorSpace = THREE.SRGBColorSpace;
+          // 决策 #67 场景 #3：全量贴图开启各向异性过滤（PC 8x / 移动 4x），彻底消除远景斜角 mipmap 糊块
+          texture.anisotropy = this.targetAnisotropy;
           texture.needsUpdate = true;
           return texture;
         },
@@ -462,6 +456,13 @@ export class SharedVillageAssetLoader {
         } else if (child.material) {
           child.material.side = THREE.DoubleSide;
         }
+        // 决策 #67 场景 #4：强制所有 NPC 蒙皮网格严格写深/测深/不透明且禁误剔除，消除相机快转残影与闪隐
+        if (child.material) {
+          child.material.depthWrite = true;
+          child.material.depthTest = true;
+          child.material.transparent = false;
+        }
+        child.frustumCulled = false;
         child.castShadow = false;
         child.receiveShadow = true;
       }
@@ -481,6 +482,90 @@ export class SharedVillageAssetLoader {
     return { root: cloned, animator };
   }
 
+  /**
+   * 决策 #67 模块 E：按需经 AssetManager 托管加载真实 Synty 机甲（SM_Veh_Mech_01_Recon.lod1.glb，缺失降级 lod2），--no-commercial 零 404。
+   */
+  async loadReconMechTemplate() {
+    if (this.reconMechTemplate) return this.reconMechTemplate;
+    if (this.commercialDisabled || !this.hasSharedAssets) return null;
+    if (this.reconMechLoadingPromise) return this.reconMechLoadingPromise;
+    this.reconMechLoadingPromise = (async () => {
+      for (const url of RECON_MECH_GLB_CANDIDATES) {
+        const gltf = await this.loadManagedGltf(url, 'synty_mech');
+        if (!gltf?.scene) continue;
+        const root = gltf.scene;
+        root.traverse((child) => {
+          if (child.isMesh) {
+            if (this.sharedMechMaterial) {
+              child.material = this.sharedMechMaterial;
+            }
+            if (child.material) {
+              child.material.depthWrite = true;
+              child.material.depthTest = true;
+              child.material.transparent = false;
+            }
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        this.reconMechTemplate = root;
+        return root;
+      }
+      return null;
+    })().finally(() => {
+      this.reconMechLoadingPromise = null;
+    });
+    return this.reconMechLoadingPromise;
+  }
+
+  cloneReconMechModel({ targetHeightMeters = 3.35 } = {}) {
+    if (!this.reconMechTemplate) return null;
+    const wrapper = new THREE.Group();
+    wrapper.name = 'SyntyReconMechRoot';
+    // SM_Veh_Mech_01_Recon.lod1.glb 为 71 骨 SkinnedMesh，必须经 cloneSkinnedHierarchy 重绑骨架，严禁 .clone(true)
+    const cloned = cloneSkinnedHierarchy(this.reconMechTemplate, { threeNamespace: THREE });
+    cloned.traverse((child) => {
+      if (child.isMesh) {
+        if (this.sharedMechMaterial) {
+          child.material = this.sharedMechMaterial;
+        }
+        if (child.material) {
+          child.material.depthWrite = true;
+          child.material.depthTest = true;
+          child.material.transparent = false;
+        }
+        child.frustumCulled = false;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    cloned.updateMatrixWorld(true);
+    let rawMinY = Infinity;
+    let rawMaxY = -Infinity;
+    cloned.traverse((child) => {
+      if (child.isMesh && child.geometry) {
+        child.geometry.computeBoundingBox();
+        const bb = child.geometry.boundingBox;
+        if (bb) {
+          rawMinY = Math.min(rawMinY, bb.min.y);
+          rawMaxY = Math.max(rawMaxY, bb.max.y);
+        }
+      }
+    });
+    if (!Number.isFinite(rawMinY) || !Number.isFinite(rawMaxY) || rawMaxY - rawMinY < 0.1) {
+      const box = new THREE.Box3().setFromObject(cloned);
+      rawMinY = box.min.y;
+      rawMaxY = box.max.y;
+    }
+    const rawH = Math.max(0.5, rawMaxY - rawMinY);
+    const scale = targetHeightMeters / rawH;
+    cloned.scale.setScalar(scale);
+    cloned.position.y = -rawMinY * scale;
+    cloned.updateMatrixWorld(true);
+    wrapper.add(cloned);
+    return wrapper;
+  }
+
   dispose() {
     for (const mat of this.atlasMaterials.values()) {
       mat.dispose?.();
@@ -490,6 +575,7 @@ export class SharedVillageAssetLoader {
     this.formaScenes.clear();
     this.syntyScenes.clear();
     this.characterScenes.clear();
+    this.reconMechTemplate = null;
     this.npcAnimationClips = {};
     this.assetManager.disposeAll();
     this.isLoaded = false;
@@ -503,7 +589,9 @@ export class SharedVillageAssetLoader {
       formaLoadedCount: this.formaScenes.size,
       syntyPropLoadedCount: this.syntyScenes.size,
       characterLoadedCount: this.characterScenes.size,
+      reconMechLoaded: Boolean(this.reconMechTemplate),
       npcClipCount: Object.keys(this.npcAnimationClips).length,
+      targetAnisotropy: this.targetAnisotropy,
       assetManager: this.assetManager.getDiagnostics(),
     };
   }

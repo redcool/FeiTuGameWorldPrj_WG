@@ -17,6 +17,8 @@ export const SOULS_ACTION_PACK_CLIP_SPECS = Object.freeze([
   { clipName: 'Idle', url: './shared-assets/animations/souls-action-pack/anim_idle.glb' },
   { clipName: 'Walk', url: './shared-assets/animations/souls-action-pack/anim_walk.glb' },
   { clipName: 'Run', url: './shared-assets/animations/souls-action-pack/anim_run.glb' },
+  // v0.2.9.0（决策 #67 模块 D）：接入真实高速冲刺动作（长按 Space+方向触发）
+  { clipName: 'Sprint', url: './shared-assets/animations/synty-locomotion/anim_sprint_forward.glb' },
   { clipName: 'CombatIdle', url: './shared-assets/animations/souls-action-pack/anim_combat_idle.glb' },
   { clipName: 'AttackLight', url: './shared-assets/animations/souls-action-pack/anim_attack_light_1.glb' },
   { clipName: 'AttackLight2', url: './shared-assets/animations/souls-action-pack/anim_attack_light_2.glb' },
@@ -77,9 +79,10 @@ function extractFirstMeshByPredicate(rootObject, predicate) {
 }
 
 export class SyntyAssetCatalogLoader {
-  constructor() {
+  constructor({ targetAnisotropy = 8 } = {}) {
     this.gltfLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
+    this.targetAnisotropy = Math.max(1, Math.min(16, Number(targetAnisotropy) || 8));
 
     this.hasSyntyAssets = false;
     this.hasSharedSoulsAnims = false;
@@ -123,17 +126,21 @@ export class SyntyAssetCatalogLoader {
 
     try {
       this.sharedAtlasTexture = await this.loadTextureAsync(SYNTY_ATLAS_URL);
-      // glTF UV 原点在左上，贴回外部图集必须关闭 flipY
+      // glTF UV 原点在左上，贴回外部图集必须关闭 flipY，并开启各向异性过滤消除远景斜角糊块
       this.sharedAtlasTexture.flipY = false;
       this.sharedAtlasTexture.colorSpace = THREE.SRGBColorSpace;
+      this.sharedAtlasTexture.anisotropy = this.targetAnisotropy;
       this.sharedAtlasTexture.needsUpdate = true;
 
-      // 按 AssetDev 腿部/破面审计 §1.2 与 Prefab 第 20 条规范显式开启 DoubleSide，杜绝低模裤管/衣摆背面剔除透空
+      // 按 AssetDev 腿部/破面审计 §1.2 与 Prefab 第 20 条规范显式开启 DoubleSide，杜绝低模裤管/衣摆背面剔除透空；同步显式锁死 depthWrite/depthTest 防残影
       this.sharedApocalypseMaterial = new THREE.MeshStandardMaterial({
         map: this.sharedAtlasTexture,
         roughness: 0.78,
         metalness: 0.08,
         side: THREE.DoubleSide,
+        depthWrite: true,
+        depthTest: true,
+        transparent: false,
       });
 
       // 并行加载主角、敌人角色与 SharedAssets 13 组零膝扭魂系动作库；
@@ -180,7 +187,12 @@ export class SyntyAssetCatalogLoader {
                 stripHorizontalRootMotion: true,
               });
               if (sanitized.clip) {
-                // 反馈 #2 根治：anim_land.glb 前 0.70s 为起跳空中悬停帧（Hips Y=107.6cm），裁切仅保留 0.70~1.08s 真实触地屈膝与起身段
+                // 反馈 #2 & 决策 #67 模块 D：anim_land.glb 前 [0.0, 0.50s] 复用为真实腾空起跳 Jump 剪辑，后 [0.70, 1.08s] 为触地屈膝 Land 剪辑
+                if (entry.clipName === 'Land' && sanitized.clip.duration > 0.85) {
+                  const jumpClip = trimAnimationClipTimeWindow(sanitized.clip, 0.0, 0.5);
+                  jumpClip.name = 'Jump';
+                  mergedClipsByName.set('Jump', jumpClip);
+                }
                 const finalClip =
                   entry.clipName === 'Land' && sanitized.clip.duration > 0.85
                     ? trimAnimationClipTimeWindow(sanitized.clip, 0.7, 1.08)

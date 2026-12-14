@@ -1,6 +1,6 @@
 # 周记忆总摘要 — 2026-12_W2（项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖时间段**：2026-12-08 ~ 2026-12-14（共 7 天 · 94 份不可变原档） · **活跃角色**：9 席 · **重跑策略**：支持周内/周后随时重复覆盖刷新
+> **覆盖时间段**：2026-12-08 ~ 2026-12-14（共 7 天 · 96 份不可变原档） · **活跃角色**：9 席 · **重跑策略**：支持周内/周后随时重复覆盖刷新
 > **本周关键词**：决策 决策#30 / 决策#29 / 决策#33 / 决策#34 / 决策#38 / 决策#39 / 决策#2 / 决策#44 / 决策#53 / 决策#54 · 版本 v0.2.0.0 / v0.1.2.0 / v0.0.6.0 / v0.0.1.14 / v0.0.1.2 / v0.0.1.3 / v0.0.1.0 / v0.0.2.0 / v0.0.3.0 / v0.0.3.2
 
 ## 1. `[PINNED]` 本周决策、红线与永不遗忘事项（衰变 = 0）
@@ -47,8 +47,8 @@
 | --- | ---: | --- | --- |
 | `Art_FeiTuGameWorld` | 3（含工单 3） | `2026/12/W2/weekly_summary/Art_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉… |
 | `Designer_FeiTuGameWorld` | 5（含工单 5） | `2026/12/W2/weekly_summary/Designer_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` M… |
-| `Dev_FeiTuGameWorld` | 22（含工单 22） | `2026/12/W2/weekly_summary/Dev_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿… |
-| `QA_FeiTuGameWorld` | 23（含工单 23） | `2026/12/W2/weekly_summary/QA_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） |
+| `Dev_FeiTuGameWorld` | 23（含工单 23） | `2026/12/W2/weekly_summary/Dev_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿… |
+| `QA_FeiTuGameWorld` | 24（含工单 24） | `2026/12/W2/weekly_summary/QA_FeiTuGameWorld_2026-12_W2.md` | 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） |
 | `执行PM` | 7（含工单 0） | `2026/12/W2/weekly_summary/执行PM_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·执行PM（`PM_Ops_FeiTuGameWorld` · 项目大脑总控与中台对接唯… |
 | `测试` | 7（含工单 0） | `2026/12/W2/weekly_summary/测试_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·测试（`QA_FeiTuGameWorld` · 已继承本项目历史复测报告） |
 | `研发` | 7（含工单 0） | `2026/12/W2/weekly_summary/研发_2026-12_W2.md` | Agent 同步记录 — 废土中的正义·研发（`Dev_FeiTuGameWorld` · 已无损继承原 `FeiTuGame… |
@@ -76,7 +76,7 @@
 - `2026-12-11`（12 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-11.md`
 - `2026-12-12`（12 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-12.md`
 - `2026-12-13`（19 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-13.md`
-- `2026-12-14`（12 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-14.md`
+- `2026-12-14`（14 份原档）：`2026/12/W2/daily_summary/日摘要_2026-12-14.md`
 - 周原档完整清单：`2026/12/W2/MANIFEST.md`
 
 ---

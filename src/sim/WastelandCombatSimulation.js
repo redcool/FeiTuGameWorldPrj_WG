@@ -75,6 +75,7 @@ export const PLAYER_ACTION_STATES = Object.freeze({
   IDLE: 'idle',
   MOVE: 'move',
   ROLL: 'roll',
+  JUMP: 'jump',
   CLIMB: 'climb',
   FALL: 'fall',
   LAND: 'land',
@@ -313,6 +314,8 @@ export function createWastelandCombatSimulation(options = {}) {
     climbPlaybackRate: 0,
     climbAnimPhase: 0,
     isFastSlidingLadder: false,
+    isSprinting: false,
+    sprintExhausted: false,
     inputBuffer: null,
   };
 
@@ -999,6 +1002,7 @@ export function createWastelandCombatSimulation(options = {}) {
     }
     if (
       player.actionState === PLAYER_ACTION_STATES.ROLL ||
+      player.actionState === PLAYER_ACTION_STATES.JUMP ||
       player.actionState === PLAYER_ACTION_STATES.STAGGER ||
       player.actionState === PLAYER_ACTION_STATES.FALL ||
       player.actionState === PLAYER_ACTION_STATES.CLIMB
@@ -1039,12 +1043,60 @@ export function createWastelandCombatSimulation(options = {}) {
     return true;
   }
 
+  /**
+   * 决策 #67 模块 D：F 键魂系起跳（非望远镜态有效，落地起跳 vy=6.2m/s + 重力 -18m/s² + 滞空微调 + 触地缓冲）。
+   */
+  function triggerPlayerJump(moveWorldX = 0, moveWorldZ = 0) {
+    if (!isPlayerAlive() || deathDecisionState.isOpen) {
+      return false;
+    }
+    if (opticsSpotter.getSnapshot().isActive) {
+      return false;
+    }
+    if (
+      !player.isGrounded ||
+      player.actionState === PLAYER_ACTION_STATES.JUMP ||
+      player.actionState === PLAYER_ACTION_STATES.ROLL ||
+      player.actionState === PLAYER_ACTION_STATES.FALL ||
+      player.actionState === PLAYER_ACTION_STATES.CLIMB ||
+      player.actionState === PLAYER_ACTION_STATES.STAGGER ||
+      player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
+      player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY
+    ) {
+      return false;
+    }
+    const jumpEnergyCost = 10;
+    if (player.energy < jumpEnergyCost) {
+      return false;
+    }
+    player.energy = Math.max(0, player.energy - jumpEnergyCost);
+    player.energyRegenDelaySeconds = 0.5;
+    player.actionState = PLAYER_ACTION_STATES.JUMP;
+    player.actionElapsedSeconds = 0;
+    player.actionDurationSeconds = 0.68;
+    player.isGrounded = false;
+    player.ungroundedElapsedSeconds = 0;
+    player.fallPeakY = player.position.y;
+    player.velocity.y = 6.2;
+    const len = Math.hypot(moveWorldX, moveWorldZ);
+    if (len > 0.05) {
+      const carrySpeed = player.isSprinting ? 6.8 : player.isPilotingMech ? 6.5 : 5.2;
+      player.velocity.x = (moveWorldX / len) * carrySpeed;
+      player.velocity.z = (moveWorldZ / len) * carrySpeed;
+      player.facingYawRadians = Math.atan2(moveWorldX / len, moveWorldZ / len);
+    }
+    player.isSprinting = false;
+    emit('playerJump', { position: { ...player.position } });
+    return true;
+  }
+
   function triggerPlayerAttack(isHeavyAttack = false) {
     if (!isPlayerAlive() || deathDecisionState.isOpen) {
       return false;
     }
     if (
       player.actionState === PLAYER_ACTION_STATES.ROLL ||
+      player.actionState === PLAYER_ACTION_STATES.JUMP ||
       player.actionState === PLAYER_ACTION_STATES.STAGGER ||
       player.actionState === PLAYER_ACTION_STATES.FALL ||
       player.actionState === PLAYER_ACTION_STATES.CLIMB
@@ -2380,6 +2432,22 @@ export function createWastelandCombatSimulation(options = {}) {
       player.position.y
     );
 
+    if (player.actionState === PLAYER_ACTION_STATES.JUMP) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 0.5;
+      return {
+        state: 'jump',
+        locomotionState: 'jump',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(Math.hypot(horizontalSpeed, player.velocity.y).toFixed(4)),
+        landingSeverity: null,
+      };
+    }
     if (player.actionState === PLAYER_ACTION_STATES.FALL) {
       player.velocity.y = Math.max(
         player.velocity.y - DEFAULT_SOULS_CONTROLLER_CONFIG.gravityMetersPerSecSq * deltaSeconds,
@@ -2527,7 +2595,7 @@ export function createWastelandCombatSimulation(options = {}) {
     if (hasActionBit(unifiedCommand, ACTION_BITS.OPTICS_ZOOM)) {
       cycleOpticsZoom();
     }
-    if (hasActionBit(unifiedCommand, ACTION_BITS.SPOT_MARK)) {
+    if (hasActionBit(unifiedCommand, ACTION_BITS.SPOT_MARK) && opticsSpotter.getSnapshot().isActive) {
       trySpotOpticsAtForward(input.opticsForwardDir || null);
     }
 
@@ -2623,6 +2691,8 @@ export function createWastelandCombatSimulation(options = {}) {
           remainingSeconds: DEFAULT_SOULS_CONTROLLER_CONFIG.inputBufferSeconds,
         };
       }
+    } else if (input.jumpPressed && !opticsSpotter.getSnapshot().isActive) {
+      triggerPlayerJump(moveWorldX, moveWorldZ);
     } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_HEAVY)) {
       if (!triggerPlayerAttack(true)) {
         player.inputBuffer = {
@@ -2639,7 +2709,84 @@ export function createWastelandCombatSimulation(options = {}) {
       }
     }
 
+    // 决策 #67 模块 D：F 键跳跃完整抛物线物理（初速 6.2m/s + 重力 -18m/s² + 滞空水平微调 + 跨越低矮台阶与触地缓冲）
+    if (player.actionState === PLAYER_ACTION_STATES.JUMP) {
+      player.actionElapsedSeconds += deltaSeconds;
+      const moveMagnitude = Math.hypot(moveWorldX, moveWorldZ);
+      const maxJumpAirSpeed = player.isPilotingMech ? 6.8 : 5.6;
+      if (moveMagnitude > 0.05) {
+        const dirX = moveWorldX / moveMagnitude;
+        const dirZ = moveWorldZ / moveMagnitude;
+        player.velocity.x += (dirX * maxJumpAirSpeed - player.velocity.x) * Math.min(1, deltaSeconds * 4.5);
+        player.velocity.z += (dirZ * maxJumpAirSpeed - player.velocity.z) * Math.min(1, deltaSeconds * 4.5);
+      } else {
+        player.velocity.x *= Math.max(0, 1 - deltaSeconds * 1.4);
+        player.velocity.z *= Math.max(0, 1 - deltaSeconds * 1.4);
+      }
+      player.position.x += player.velocity.x * deltaSeconds;
+      player.position.z += player.velocity.z * deltaSeconds;
+      buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
+        isRolling: false,
+        allowFreeFall: true,
+      });
+
+      player.velocity.y = Math.max(
+        player.velocity.y - 18.0 * deltaSeconds,
+        -DEFAULT_SOULS_CONTROLLER_CONFIG.terminalFallSpeedMetersPerSec
+      );
+      player.position.y += player.velocity.y * deltaSeconds;
+      player.fallPeakY = Math.max(player.fallPeakY, player.position.y);
+
+      const floorY = buildingSystem.resolveWalkableFloorY(
+        player.position.x,
+        player.position.z,
+        player.position.y
+      );
+      if (player.velocity.y <= 0 && player.position.y <= floorY + 0.03) {
+        const fallHeight = Math.max(0, player.fallPeakY - floorY);
+        const impactSpeed = Math.abs(player.velocity.y);
+        player.position.y = floorY;
+        player.velocity.y = 0;
+        player.isGrounded = true;
+        player.ungroundedElapsedSeconds = 0;
+        player.lastFallHeightMeters = Number(fallHeight.toFixed(3));
+        player.landingSeverity = FALL_SEVERITY_LEVELS.SOFT;
+        player.actionState = PLAYER_ACTION_STATES.LAND;
+        player.actionElapsedSeconds = 0;
+        player.actionDurationSeconds = DEFAULT_SOULS_CONTROLLER_CONFIG.softLandDurationSeconds;
+        emit('playerLanded', {
+          fallHeightMeters: player.lastFallHeightMeters,
+          impactSpeedMetersPerSec: Number(impactSpeed.toFixed(3)),
+          severity: FALL_SEVERITY_LEVELS.SOFT,
+          damageRatio: 0,
+          position: { ...player.position },
+        });
+      } else if (player.velocity.y < -2.2 && player.position.y - floorY > 1.35) {
+        // 从高处跳下进入自由落体（保留高空坠落伤害判定）
+        player.actionState = PLAYER_ACTION_STATES.FALL;
+        player.actionElapsedSeconds = 0;
+        player.actionDurationSeconds = 0;
+      }
+      return;
+    }
+
     // 空中下落态：重力积分 + 轻量 20% 空中方向微调，触地自动切 LAND
+    if (player.actionState === PLAYER_ACTION_STATES.JUMP) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 0.5;
+      return {
+        state: 'jump',
+        locomotionState: 'jump',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(Math.hypot(horizontalSpeed, player.velocity.y).toFixed(4)),
+        landingSeverity: null,
+      };
+    }
     if (player.actionState === PLAYER_ACTION_STATES.FALL) {
       player.actionElapsedSeconds += deltaSeconds;
       const moveMagnitude = Math.hypot(moveWorldX, moveWorldZ);
@@ -2732,7 +2879,23 @@ export function createWastelandCombatSimulation(options = {}) {
         allowFreeFall: true,
       });
       applyPlayerVerticalGravityPhysics(deltaSeconds, true);
-      if (player.actionState === PLAYER_ACTION_STATES.FALL) {
+      if (player.actionState === PLAYER_ACTION_STATES.JUMP) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 0.5;
+      return {
+        state: 'jump',
+        locomotionState: 'jump',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(Math.hypot(horizontalSpeed, player.velocity.y).toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (player.actionState === PLAYER_ACTION_STATES.FALL) {
         return;
       }
       if (rollNormT >= player.rollCancelWindowNormalizedTime && player.inputBuffer) {
@@ -2824,9 +2987,32 @@ export function createWastelandCombatSimulation(options = {}) {
       }
     }
 
-    // 自由移动
+    // 自由移动（含决策 #67 模块 D：长按 Space + 方向冲刺，精力归零自动退回正常跑）
     const moveMagnitude = Math.hypot(moveWorldX, moveWorldZ);
-    const moveSpeedMetersPerSecond = player.isPilotingMech ? 7.2 : 6.0;
+    if (player.sprintExhausted && player.energy >= 16) {
+      player.sprintExhausted = false;
+    }
+    const wantsSprint =
+      Boolean(input.sprintHeld) &&
+      moveMagnitude > 0.05 &&
+      !player.sprintExhausted &&
+      player.energy > 0.5;
+    player.isSprinting = wantsSprint;
+    if (wantsSprint) {
+      player.energy = Math.max(0, player.energy - 14 * deltaSeconds);
+      player.energyRegenDelaySeconds = Math.max(player.energyRegenDelaySeconds, 0.45);
+      if (player.energy <= 0.1) {
+        player.sprintExhausted = true;
+        player.isSprinting = false;
+      }
+    }
+    const moveSpeedMetersPerSecond = player.isSprinting
+      ? player.isPilotingMech
+        ? 8.8
+        : 7.4
+      : player.isPilotingMech
+        ? 7.2
+        : 5.8;
     if (moveMagnitude > 0.05) {
       const clampedMag = Math.min(1, moveMagnitude);
       const dirX = moveWorldX / moveMagnitude;
@@ -2840,6 +3026,7 @@ export function createWastelandCombatSimulation(options = {}) {
     } else {
       player.velocity.x = 0;
       player.velocity.z = 0;
+      player.isSprinting = false;
       player.actionState = PLAYER_ACTION_STATES.IDLE;
     }
 
@@ -3646,6 +3833,22 @@ export function createWastelandCombatSimulation(options = {}) {
         blendSeconds: 0.12,
         loop: true,
         moveSpeed: Number(Math.abs(player.velocity.y).toFixed(4)),
+        landingSeverity: null,
+      };
+    }
+    if (player.actionState === PLAYER_ACTION_STATES.JUMP) {
+      const normT =
+        player.actionDurationSeconds > 1e-4
+          ? Math.min(1, Math.max(0, player.actionElapsedSeconds / player.actionDurationSeconds))
+          : 0.5;
+      return {
+        state: 'jump',
+        locomotionState: 'jump',
+        normalizedTime: Number(normT.toFixed(4)),
+        playbackRate: 1.0,
+        blendSeconds: 0.08,
+        loop: false,
+        moveSpeed: Number(Math.hypot(horizontalSpeed, player.velocity.y).toFixed(4)),
         landingSeverity: null,
       };
     }

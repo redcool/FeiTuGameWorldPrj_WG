@@ -30,6 +30,14 @@ import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
 import { createFtWorldPipelineBridge } from './FtWorldPipelineBridge.js';
+import {
+  CAMERA_COMFORT_DEFAULTS,
+  clampCameraAboveGround,
+  clampCameraBelowBuildingCeiling,
+  computeCloseZoomMaxPitchRadians,
+  findEnclosingBuildingCeilingY,
+} from './CameraComfortGuard.js';
+import { createAsyncGpuFrameTimer } from '../ui/UnityStatsProfilerPanel.js';
 
 const SPARK_POOL_CAPACITY = 160;
 const SLASH_ARC_POOL_CAPACITY = 6;
@@ -42,10 +50,11 @@ export class WastelandSceneRenderer {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xbfc3c0);
-    this.scene.fog = new THREE.FogExp2(0xbfc3c0, 0.0058);
+    this.scene.fog = new THREE.FogExp2(0xbfc3c0, 0.0032);
+    this.fogEnabledOverride = true;
 
-    // 抬升 near 0.2 -> 0.35 提升近中景 Z-buffer 精度 1.75x，配合单体柱根治墙柱 Z-fighting
-    this.camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.35, 320);
+    // 决策 #67 摄影机 #1：主相机 near 调回 0.15m（匹配 probeRadius=0.22m < 0.45m 角色半径），彻底消除面靠墙 t=0 贴脸误缩臂
+    this.camera = new THREE.PerspectiveCamera(54, 16 / 9, CAMERA_COMFORT_DEFAULTS.nearPlaneMeters, 320);
     this.renderer = new THREE.WebGLRenderer({
       canvas: canvasElement,
       antialias: true,
@@ -55,6 +64,7 @@ export class WastelandSceneRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
+    this.gpuFrameTimer = createAsyncGpuFrameTimer(this.renderer.getContext?.());
 
     // v0.2.8.1：WebGL2 失上下文恢复（ThreePostProcessComposer 已原生自动监听 renderer.domElement webglcontextrestored，此处仅阻止默认丢失并恢复水波/SDF 纹理，严禁重复触发 postComposer）
     if (canvasElement && typeof canvasElement.addEventListener === 'function') {
@@ -70,30 +80,31 @@ export class WastelandSceneRenderer {
     // Phase I-1~I-4 渲染与 3D SDF 1 DC / BoxCloudShadow / BoxDecal / StandardMaterialDitherInjector / 32B BLAS 弹簧臂）
     this.baseViewportWidth = 1280;
     this.baseViewportHeight = 720;
+    this.physicalViewportWidth = 1280;
+    this.physicalViewportHeight = 720;
     this.basePixelRatio = 1;
     this.currentDrsScale = 1.0;
     const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 720;
+    const maxSupportedAniso = this.renderer.capabilities?.getMaxAnisotropy?.() || 8;
+    this.targetAnisotropy = Math.max(1, Math.min(maxSupportedAniso, isNarrowMobile ? 4 : 8));
     this.ftWorldPipelineBridge = createFtWorldPipelineBridge({
       THREE,
       scene: this.scene,
       canvas: canvasElement,
       renderer: this.renderer,
       isMobileTier: isNarrowMobile,
-      nearMeters: 0.35,
+      nearMeters: CAMERA_COMFORT_DEFAULTS.nearPlaneMeters,
       fovDegrees: 54,
       aspect: 16 / 9,
       attachProfilerToWindow: true,
     });
 
-    // v0.2.7.0（决策 #60 Wave 2）：正式接入 FTEngine v0.2.0.1 L3 world/camera/SoulsCameraRig 单段式权威 32B BLAS 弹簧臂：
-    //   1. followDamping=0 / orbitDamping=0 / shoulderOffset=0 紧盯主角躯干中心根治 3D 眩晕；
-    //   2. 滚轮丝滑缩放 desiredBaseDistance ∈ [2.4m, 11.5m] 并永久记忆；
-    //   3. 严格单段式 32B BLAS TriangleFlatBvh 球体扫掠（含动态门扇同步）+ IGN 屏门 Dither（永保 depthWrite=true）+ 零 GC 只读 CameraPoseSnapshot，彻底终结两段式弹簧臂冲突。
+    // v0.2.7.0 + v0.2.9.0（决策 #67 模块 C）：SoulsCameraRig 单段权威 32B BLAS 弹簧臂 + 胸肩低枢轴 1.24m + probeRadius=0.22m < 0.45m
     this.ftWorldPipelineBridge.syncDynamicDoorColliders(
       this.simulation.buildingSystem?.doorsByOpeningId?.values?.() || []
     );
     this.soulsCameraRig = this.ftWorldPipelineBridge.createBoundSoulsCameraRig({
-      near: 0.35,
+      near: CAMERA_COMFORT_DEFAULTS.nearPlaneMeters,
       far: 320,
       aspect: 16 / 9,
       cameraOptions: {
@@ -103,28 +114,38 @@ export class WastelandSceneRenderer {
         shoulderOffset: 0,
         pullInDamping: 0,
         pullOutDamping: 6.0,
-        distance: 5.2,
-        minDistance: 2.4,
-        maxDistance: 11.5,
-        collisionProbeRadiusMeters: 0.22,
-        collisionMarginMeters: 0.25,
-        // SP-03：室内靠门/近墙回拉保底 1.2m，隐身阈值降至 0.42m，彻底杜绝室内小角度旋转主角消失变第一人称
-        minPullbackDistanceMeters: 1.2,
+        distance: CAMERA_COMFORT_DEFAULTS.onFootDefaultDistanceMeters,
+        minDistance: CAMERA_COMFORT_DEFAULTS.onFootMinDistanceMeters,
+        maxDistance: CAMERA_COMFORT_DEFAULTS.onFootMaxDistanceMeters,
+        collisionProbeRadiusMeters: CAMERA_COMFORT_DEFAULTS.probeRadiusMeters,
+        collisionMarginMeters: 0.22,
+        minPullbackDistanceMeters: 1.1,
         nearFadeStartDistanceMeters: 0.9,
         nearHideDistanceMeters: 0.42,
         initialYawRadians: 0,
-        initialPitchRadians: 0.34,
+        initialPitchRadians: 0.28,
       },
+    });
+    // 摄影机 #4a：下调步行枢轴至 1.24m 胸肩重心（而非 1.55m 头顶），拉近时看到角色上半身与前方道路
+    this.soulsCameraRig.setMountState({
+      pivotHeight: CAMERA_COMFORT_DEFAULTS.onFootPivotHeightMeters,
+      distance: CAMERA_COMFORT_DEFAULTS.onFootDefaultDistanceMeters,
+      minDistance: CAMERA_COMFORT_DEFAULTS.onFootMinDistanceMeters,
+      maxDistance: CAMERA_COMFORT_DEFAULTS.onFootMaxDistanceMeters,
+      shoulderOffset: 0,
+      fovDegrees: 54,
     });
     // 兼容只读引用：底层运动学 followCamera 与唯一单段 SoulsCameraRig 保持同源
     this.followCamera = this.soulsCameraRig.followCamera;
     this.lastCameraPoseSnapshot = this.soulsCameraRig.getPoseSnapshot();
     this.cameraTargetScratch = { x: 50, y: 0, z: 50 };
+    this.cameraComfortOutScratch = { x: 0, y: 0, z: 0 };
+    this.cameraPivotWorldScratch = { x: 50, y: 1.24, z: 50 };
     this.activeCameraMountKey = 'on_foot';
     this.cameraOrbitYawRadians = 0;
-    this.cameraOrbitPitchRadians = 0.34;
-    this.cameraDistanceMeters = 5.2;
-    this.cameraLookCurrent = new THREE.Vector3(50, 1.5, 50);
+    this.cameraOrbitPitchRadians = 0.28;
+    this.cameraDistanceMeters = CAMERA_COMFORT_DEFAULTS.onFootDefaultDistanceMeters;
+    this.cameraLookCurrent = new THREE.Vector3(50, 1.24, 50);
     this.shakeTrauma = 0;
     this.shakeClockSeconds = 0;
     this.totalShakeTriggers = 0;
@@ -146,8 +167,10 @@ export class WastelandSceneRenderer {
     this.elapsedSeconds = 0;
 
     // Synty 商业 GLB、SharedAssets 零拷贝村落资产与 GPU BoneTexture 多动作混合运行时状态
-    this.syntyCatalog = new SyntyAssetCatalogLoader();
-    this.sharedVillageAssets = new SharedVillageAssetLoader();
+    this.syntyCatalog = new SyntyAssetCatalogLoader({ targetAnisotropy: this.targetAnisotropy });
+    this.sharedVillageAssets = new SharedVillageAssetLoader({ targetAnisotropy: this.targetAnisotropy });
+    this.mechRealModelLoaded = false;
+    this.mechModelLoadStarted = false;
     this.steelboneVillageHandle = null;
     this.atmosphereFogColorTemp = new THREE.Color();
     this.atmosphereSkyColorTemp = new THREE.Color();
@@ -221,8 +244,87 @@ export class WastelandSceneRenderer {
       this.ftWorldPipelineBridge?.effectsV0330?.setCommercialAssetsAvailable(Boolean(loaded));
       if (loaded) {
         this.rebuildSteelboneVillageChunk();
+        // 若已处于机甲态则即刻升级真 GLB 模型
+        if (this.simulation.player.isPilotingMech) {
+          this.ensureRealMechModelLoaded();
+        }
       }
     });
+  }
+
+  /**
+   * 决策 #67 模块 E：按需将玩家机甲替换为真实 SM_Veh_Mech_01_Recon.lod1.glb（贴地 3.35m + IGN Dither + --no-commercial 零 404）。
+   */
+  async ensureRealMechModelLoaded() {
+    if (this.mechRealModelLoaded) return true;
+    if (this.mechModelLoadPromise) return this.mechModelLoadPromise;
+    if (!this.sharedVillageAssets.hasSharedAssets || this.sharedVillageAssets.commercialDisabled) {
+      return false;
+    }
+    this.mechModelLoadStarted = true;
+    this.mechModelLoadPromise = (async () => {
+      try {
+        const tpl = await this.sharedVillageAssets.loadReconMechTemplate();
+        if (!tpl) {
+          this.mechModelLoadStarted = false;
+          return false;
+        }
+        const realMech = this.sharedVillageAssets.cloneReconMechModel({ targetHeightMeters: 3.35 });
+        if (!realMech) {
+          this.mechModelLoadStarted = false;
+          return false;
+        }
+        // 独立克隆材质挂载 IGN 屏门 Dither（避免污染共享材质）
+        const ditherCloneMap = new Map();
+        realMech.traverse((child) => {
+          if (child.isMesh && child.material) {
+            let matClone = ditherCloneMap.get(child.material);
+            if (!matClone) {
+              matClone = child.material.clone();
+              matClone.depthWrite = true;
+              matClone.depthTest = true;
+              matClone.transparent = false;
+              ditherCloneMap.set(child.material, matClone);
+              this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(matClone);
+            }
+            child.material = matClone;
+            child.frustumCulled = false;
+          }
+        });
+        // 调整 71 骨机甲双臂脱离 T-Pose，自然下垂至战备微曲姿态（反转 Z 轴令双臂向下贴身而非上举）
+        realMech.updateMatrixWorld(true);
+        const dropShoulder = (name, sign) => {
+          const b = realMech.getObjectByName(name);
+          if (b) {
+            b.rotation.z += sign * 0.95;
+            b.rotation.x += 0.14;
+          }
+        };
+        dropShoulder('Shoulder_L', -1);
+        dropShoulder('Shoulder_R', 1);
+        const elbowL = realMech.getObjectByName('Elbow_L');
+        const elbowR = realMech.getObjectByName('Elbow_R');
+        if (elbowL) elbowL.rotation.x += 0.36;
+        if (elbowR) elbowR.rotation.x += 0.36;
+        realMech.updateMatrixWorld(true);
+
+        const holder = this.playerRig.mechExosuitGroup;
+        while (holder.children.length > 0) {
+          const oldChild = holder.children[holder.children.length - 1];
+          holder.remove(oldChild);
+        }
+        holder.add(realMech);
+        this.playerRig.mechRealModel = realMech;
+        this.mechRealModelLoaded = true;
+        return true;
+      } catch {
+        this.mechModelLoadStarted = false;
+        return false;
+      } finally {
+        this.mechModelLoadPromise = null;
+      }
+    })();
+    return this.mechModelLoadPromise;
   }
 
   rebuildSteelboneVillageChunk() {
@@ -486,6 +588,13 @@ export class WastelandSceneRenderer {
     this.sunLight.shadow.camera.near = 4;
     this.sunLight.shadow.camera.far = 160;
     const shadowBound = 58;
+    this.shadowBound = shadowBound;
+    this.sunShadowMapSize = 2048;
+    // 预计算太阳光正交基底，用于每帧阴影纹素对齐（Texel Snapping），根治移动/转视角时 NPC 与地物边缘暗边游泳残影
+    this.sunOffsetVec = new THREE.Vector3(36, 54, -28);
+    this.sunForwardAxis = this.sunOffsetVec.clone().normalize();
+    this.sunRightAxis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), this.sunForwardAxis).normalize();
+    this.sunUpAxis = new THREE.Vector3().crossVectors(this.sunForwardAxis, this.sunRightAxis).normalize();
     this.sunLight.shadow.camera.left = -shadowBound;
     this.sunLight.shadow.camera.right = shadowBound;
     this.sunLight.shadow.camera.top = shadowBound;
@@ -616,21 +725,28 @@ export class WastelandSceneRenderer {
     leftArmPivot.add(pipeWrench);
     proceduralBodyGroup.add(leftArmPivot);
 
-    // 机甲驾驶外骨骼框架（按 M 切换机甲状态时显示）
+    // 决策 #67 模块 E：机甲驾驶外骨骼容器（商业模式按需加载真实 SM_Veh_Mech_01_Recon.lod1.glb；无商资洁净回退亦呈现完整双足机甲轮廓，彻底告别三方块）
     const mechExosuitGroup = new THREE.Group();
-    const leftShoulderPod = new THREE.Mesh(
-      new THREE.BoxGeometry(0.34, 0.34, 0.44),
-      this.sharedMaterials.mechExoFrame
-    );
-    leftShoulderPod.position.set(-0.52, 1.54, -0.05);
-    const rightShoulderPod = leftShoulderPod.clone();
-    rightShoulderPod.position.x = 0.52;
-    const dorsalCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.2, 0.58, 8),
-      this.sharedMaterials.mechExoFrame
-    );
-    dorsalCore.position.set(0, 1.48, -0.34);
-    mechExosuitGroup.add(leftShoulderPod, rightShoulderPod, dorsalCore);
+    mechExosuitGroup.name = 'PlayerMechExosuitGroup';
+    const mechPelvis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.72), this.sharedMaterials.darkSteel);
+    mechPelvis.position.set(0, 1.38, 0);
+    mechPelvis.castShadow = true;
+    const mechTorso = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.08, 1.02), this.sharedMaterials.mechExoFrame);
+    mechTorso.position.set(0, 2.18, 0.04);
+    mechTorso.castShadow = true;
+    const mechVisor = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.28, 0.24), this.sharedMaterials.warmBeacon);
+    mechVisor.position.set(0, 2.48, 0.48);
+    const mechLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.36, 0.44), this.sharedMaterials.darkSteel);
+    mechLeftLeg.position.set(-0.36, 0.68, 0);
+    mechLeftLeg.castShadow = true;
+    const mechRightLeg = mechLeftLeg.clone();
+    mechRightLeg.position.x = 0.36;
+    const mechLeftArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.05, 0.46), this.sharedMaterials.rustMetal);
+    mechLeftArm.position.set(-0.88, 2.02, 0.16);
+    mechLeftArm.castShadow = true;
+    const mechRightArm = mechLeftArm.clone();
+    mechRightArm.position.x = 0.88;
+    mechExosuitGroup.add(mechPelvis, mechTorso, mechVisor, mechLeftLeg, mechRightLeg, mechLeftArm, mechRightArm);
     mechExosuitGroup.visible = false;
     bodyPivot.add(mechExosuitGroup);
 
@@ -1362,9 +1478,13 @@ export class WastelandSceneRenderer {
     const scaledYaw = deltaYawRadians * scale;
     const scaledPitch = deltaPitchRadians * scale;
     this.cameraOrbitYawRadians -= scaledYaw;
+    const desiredDist = this.soulsCameraRig?.getDesiredDistance?.() ?? this.cameraDistanceMeters;
+    const maxPitchCap = optics?.isActive
+      ? 1.18
+      : computeCloseZoomMaxPitchRadians(desiredDist, CAMERA_COMFORT_DEFAULTS.baseMaxPitchRadians);
     this.cameraOrbitPitchRadians = Math.max(
-      -0.35,
-      Math.min(1.18, this.cameraOrbitPitchRadians + scaledPitch)
+      CAMERA_COMFORT_DEFAULTS.baseMinPitchRadians,
+      Math.min(maxPitchCap, this.cameraOrbitPitchRadians + scaledPitch)
     );
     this.soulsCameraRig?.rotateByDelta(-scaledYaw, scaledPitch);
   }
@@ -1873,6 +1993,9 @@ export class WastelandSceneRenderer {
     });
 
     this.simulation.on('mechStateChanged', ({ isPilotingMech }) => {
+      if (isPilotingMech) {
+        this.ensureRealMechModelLoaded();
+      }
       this.sharedVfxPool?.emitMechDeployPillar({
         position: { ...this.simulation.player.position },
         isMount: Boolean(isPilotingMech),
@@ -2001,14 +2124,30 @@ export class WastelandSceneRenderer {
     this.baseViewportHeight = Math.max(1, Math.round(heightPixels));
     this.basePixelRatio = Math.max(0.5, Number(pixelRatio) || 1);
     const hasGpuComposer = Boolean(this.ftWorldPipelineBridge?.effectsV0330?.postComposer?.enabled);
-    const effectiveRatio = hasGpuComposer ? this.basePixelRatio : Math.max(0.5, this.basePixelRatio * this.currentDrsScale);
-    this.renderer.setPixelRatio(effectiveRatio);
-    // 严格保持 CSS 满屏铺满（updateStyle=false，由 CSS width/height 100% 铺满），确保 390×844 DRS 0.75× 右底零黑边
-    this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
+    // 决策 #67 场景 #3：将真实 HiDPI 物理像素分辨率（等比收敛至 maxRtWidth×maxRtHeight 包络）传给 WebGLCanvas 与 ThreePostProcessComposer，
+    // 并置 renderer.pixelRatio=1 避免 Pass-4 setViewport 二次乘 DPR 裁切，兼顾 2K/1.5x 高清远景与 390×844 DRS 0.75x 零黑边！
+    const clampedDpr = Math.min(2, Math.max(1, this.basePixelRatio));
+    const maxW = this.ftWorldPipelineBridge?.maxRtWidth || 2560;
+    const maxH = this.ftWorldPipelineBridge?.maxRtHeight || 1440;
+    const rawPhysW = Math.round(this.baseViewportWidth * clampedDpr);
+    const rawPhysH = Math.round(this.baseViewportHeight * clampedDpr);
+    const fitScale = Math.min(1, maxW / Math.max(1, rawPhysW), maxH / Math.max(1, rawPhysH));
+    this.physicalViewportWidth = Math.max(1, Math.round(rawPhysW * fitScale));
+    this.physicalViewportHeight = Math.max(1, Math.round(rawPhysH * fitScale));
+
+    if (hasGpuComposer) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(this.physicalViewportWidth, this.physicalViewportHeight, false);
+      this.ftWorldPipelineBridge?.setViewportSize(this.physicalViewportWidth, this.physicalViewportHeight);
+    } else {
+      const effectiveRatio = Math.max(0.5, this.basePixelRatio * this.currentDrsScale);
+      this.renderer.setPixelRatio(effectiveRatio);
+      this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
+      this.ftWorldPipelineBridge?.setViewportSize(this.baseViewportWidth, this.baseViewportHeight);
+    }
     this.camera.aspect = Math.max(0.2, this.baseViewportWidth / Math.max(1, this.baseViewportHeight));
     this.camera.fov = verticalFovDegrees;
     this.camera.updateProjectionMatrix();
-    this.ftWorldPipelineBridge?.setViewportSize(this.baseViewportWidth, this.baseViewportHeight);
     this.ftWorldPipelineBridge?.updateProjectionMetrics({
       nearMeters: this.camera.near,
       fovDegrees: this.camera.fov,
@@ -2026,13 +2165,53 @@ export class WastelandSceneRenderer {
     this.currentDrsScale = clamped;
     this.ftWorldPipelineBridge?.setDrsScale(clamped);
     const hasGpuComposer = Boolean(this.ftWorldPipelineBridge?.effectsV0330?.postComposer?.enabled);
-    this.renderer.setPixelRatio(hasGpuComposer ? this.basePixelRatio : Math.max(0.5, this.basePixelRatio * clamped));
-    this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
+    if (hasGpuComposer) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(this.physicalViewportWidth, this.physicalViewportHeight, false);
+    } else {
+      this.renderer.setPixelRatio(Math.max(0.5, this.basePixelRatio * clamped));
+      this.renderer.setSize(this.baseViewportWidth, this.baseViewportHeight, false);
+    }
     return clamped;
   }
 
   setQualityTier(tier) {
     return this.ftWorldPipelineBridge?.setQualityTier(tier) || null;
+  }
+
+  /**
+   * 决策 #67 模块 A：供 FTEditor「渲染调试开关」读取与实时切换 10 项渲染管线参数。
+   */
+  getRenderDebugState() {
+    const bridgeFlags = this.ftWorldPipelineBridge?.getRenderDebugFlags?.() || {};
+    return {
+      ...bridgeFlags,
+      fog: this.fogEnabledOverride,
+    };
+  }
+
+  setRenderDebugFlag(key, value) {
+    const b = this.ftWorldPipelineBridge;
+    if (!b) return null;
+    if (key === 'postProcess') {
+      const enabled = b.setPostProcessEnabled(Boolean(value));
+      this.resize(this.baseViewportWidth, this.baseViewportHeight, this.basePixelRatio, this.camera.fov);
+      return enabled;
+    }
+    if (key === 'bloom') return b.setBloomEnabled(Boolean(value));
+    if (key === 'gtao') return b.setGtaoEnabled(Boolean(value));
+    if (key === 'dof') return b.setDofEnabled(Boolean(value));
+    if (key === 'fog') {
+      this.fogEnabledOverride = Boolean(value);
+      if (!this.fogEnabledOverride && this.scene?.fog) this.scene.fog.density = 0;
+      return this.fogEnabledOverride;
+    }
+    if (key === 'boxFog') return b.setBoxFogVisible(Boolean(value));
+    if (key === 'cloudShadow') return b.setCloudShadowEnabled(Boolean(value));
+    if (key === 'drsScale') return this.setDrsScale(Number(value));
+    if (key === 'qualityTier') return this.setQualityTier(String(value));
+    if (key === 'skyCloudResolution') return b.setCloudNoiseResolution(Number(value));
+    return null;
   }
 
   updateAndRender(deltaSeconds) {
@@ -2105,18 +2284,34 @@ export class WastelandSceneRenderer {
       wadingActors,
     });
 
-    // 太阳阴影跟随主角位置，始终保持 58m 范围高清晰阴影
+    // 决策 #67 场景 #4：太阳阴影纹素对齐（Texel Snapping）——在光源正交平面按 worldTexelSize 量化对齐阴影中心，根治移动与转视角时 NPC 边缘阴影游泳/暗边残影
     const playerPos = this.simulation.player.position;
-    this.sunLight.position.set(playerPos.x + 36, 54, playerPos.z - 28);
-    this.sunLight.target.position.set(playerPos.x, playerPos.y || 0, playerPos.z);
+    const py = playerPos.y || 0;
+    const texelSize = ((this.shadowBound || 58) * 2) / (this.sunShadowMapSize || 2048);
+    const projR = playerPos.x * this.sunRightAxis.x + py * this.sunRightAxis.y + playerPos.z * this.sunRightAxis.z;
+    const projU = playerPos.x * this.sunUpAxis.x + py * this.sunUpAxis.y + playerPos.z * this.sunUpAxis.z;
+    const projF = playerPos.x * this.sunForwardAxis.x + py * this.sunForwardAxis.y + playerPos.z * this.sunForwardAxis.z;
+    const snapR = Math.round(projR / texelSize) * texelSize;
+    const snapU = Math.round(projU / texelSize) * texelSize;
+    const snappedTx = this.sunRightAxis.x * snapR + this.sunUpAxis.x * snapU + this.sunForwardAxis.x * projF;
+    const snappedTy = this.sunRightAxis.y * snapR + this.sunUpAxis.y * snapU + this.sunForwardAxis.y * projF;
+    const snappedTz = this.sunRightAxis.z * snapR + this.sunUpAxis.z * snapU + this.sunForwardAxis.z * projF;
+    this.sunLight.target.position.set(snappedTx, snappedTy, snappedTz);
+    this.sunLight.position.set(
+      snappedTx + this.sunOffsetVec.x,
+      snappedTy + this.sunOffsetVec.y,
+      snappedTz + this.sunOffsetVec.z
+    );
     this.sunLight.target.updateMatrixWorld();
 
-    // v0.2.8.0：正式经由 FTEngine v0.3.3.0 ThreePostProcessComposer 执行真 GPU Dual-Kawase Bloom + ZLIB LUT + GTTone 渲染
+    // v0.2.8.0 + v0.2.9.0：非阻塞 GPU Timer Query 包裹真 GPU Dual-Kawase Bloom + ZLIB LUT + GTTone 渲染
+    this.gpuFrameTimer?.beginFrame();
     if (this.ftWorldPipelineBridge?.effectsV0330?.postComposer?.enabled) {
       this.ftWorldPipelineBridge.renderScene(this.scene, this.camera);
     } else {
       this.renderer.render(this.scene, this.camera);
     }
+    this.gpuFrameTimer?.endFrame();
   }
 
   updateZoneAtmosphereAndVillage(deltaSeconds) {
@@ -2128,7 +2323,7 @@ export class WastelandSceneRenderer {
     this.atmosphereFogColorTemp.setHex(outdoor.fogColorHex);
     this.scene.background.copy(this.atmosphereFogColorTemp);
     this.scene.fog.color.copy(this.atmosphereFogColorTemp);
-    this.scene.fog.density = outdoor.fogDensity;
+    this.scene.fog.density = this.fogEnabledOverride ? outdoor.fogDensity : 0;
 
     this.sunLight.intensity = outdoor.sunIntensity;
     this.atmosphereSkyColorTemp.setHex(outdoor.hemiSkyHex);
@@ -2189,13 +2384,48 @@ export class WastelandSceneRenderer {
     const animIntent = this.simulation.getPlayerAnimationIntent();
     this.playerRig.root.position.set(player.position.x, player.position.y, player.position.z);
     this.playerRig.root.rotation.y = player.facingYawRadians;
-    this.playerRig.mechExosuitGroup.visible = player.isPilotingMech;
+
+    // 决策 #67 模块 E：机甲驾驶态隐藏林川徒步肉身，完整展示真实 SM_Veh_Mech_01_Recon GLB（配稳重步态与武器后坐力反馈）
+    const pilotingMech = Boolean(player.isPilotingMech);
+    this.playerRig.mechExosuitGroup.visible = pilotingMech;
+    if (pilotingMech) {
+      this.playerRig.syntyRoot.visible = false;
+      this.playerRig.proceduralBodyGroup.visible = false;
+      this.playerRig.cloak.visible = false;
+      const mSpeed = Math.hypot(player.velocity.x, player.velocity.z);
+      const strideFreq = player.isSprinting ? 9.5 : 7.0;
+      const isMechAtk =
+        player.actionState === PLAYER_ACTION_STATES.ATTACK_LIGHT ||
+        player.actionState === PLAYER_ACTION_STATES.ATTACK_HEAVY;
+      const atkKick = isMechAtk
+        ? Math.sin(
+            Math.min(1, player.actionElapsedSeconds / Math.max(0.1, player.actionDurationSeconds)) * Math.PI
+          ) * -0.14
+        : 0;
+      this.playerRig.mechExosuitGroup.position.set(
+        0,
+        mSpeed > 0.25 ? Math.abs(Math.sin(this.elapsedSeconds * strideFreq)) * 0.11 : 0,
+        atkKick
+      );
+      this.playerRig.mechExosuitGroup.rotation.set(
+        mSpeed > 0.25 ? (player.isSprinting ? 0.08 : 0.04) : 0,
+        mSpeed > 0.25 ? Math.sin(this.elapsedSeconds * strideFreq) * 0.045 : 0,
+        mSpeed > 0.25 ? Math.cos(this.elapsedSeconds * strideFreq) * 0.025 : 0
+      );
+    } else {
+      this.playerRig.syntyRoot.visible = Boolean(this.playerBoneActor);
+      this.playerRig.proceduralBodyGroup.visible = !this.playerBoneActor;
+      this.playerRig.cloak.visible = !this.playerBoneActor;
+      this.playerRig.mechExosuitGroup.position.set(0, 0, 0);
+      this.playerRig.mechExosuitGroup.rotation.set(0, 0, 0);
+    }
 
     const speed = Math.hypot(player.velocity.x, player.velocity.z);
-    if (this.playerBoneActor) {
-      // 基于 SharedAssets 13 组零膝扭魂系动作库（Idle/Walk/Run/AttackLight/AttackLight2/AttackHeavy/Roll/Climb/Fall/Land/HitReact/Death）
+    if (this.playerBoneActor && !pilotingMech) {
+      // 基于 SharedAssets 14+ 组零膝扭魂系动作库（Idle/Walk/Run/Sprint/Jump/AttackLight/AttackLight2/AttackHeavy/Roll/Climb/Fall/Land/HitReact/Death）
       // 驱动 GPU BoneTexture 多动作混合树，并与 SoulsCharacterController 标准化 animationIntent 100% 对齐。
       const isRolling = player.actionState === PLAYER_ACTION_STATES.ROLL;
+      const isJumping = player.actionState === PLAYER_ACTION_STATES.JUMP;
       const isClimbing = player.actionState === PLAYER_ACTION_STATES.CLIMB;
       const isFalling = player.actionState === PLAYER_ACTION_STATES.FALL;
       const isLanding = player.actionState === PLAYER_ACTION_STATES.LAND;
@@ -2204,8 +2434,17 @@ export class WastelandSceneRenderer {
       const isStaggered = player.actionState === PLAYER_ACTION_STATES.STAGGER;
       const isDead = player.actionState === PLAYER_ACTION_STATES.DEAD;
       const isSpecialAction =
-        isRolling || isClimbing || isFalling || isLanding || isLightAttacking || isHeavyAttacking || isStaggered || isDead;
+        isRolling ||
+        isJumping ||
+        isClimbing ||
+        isFalling ||
+        isLanding ||
+        isLightAttacking ||
+        isHeavyAttacking ||
+        isStaggered ||
+        isDead;
       const isMoving = speed > 0.25 && !isSpecialAction;
+      const isSprinting = isMoving && Boolean(player.isSprinting);
       const hasClip = (clipName) => this.playerBoneActor.getClipDurationSeconds(clipName) > 0;
       const activeLightClip =
         player.attackComboStep === 2 && hasClip('AttackLight2') ? 'AttackLight2' : 'AttackLight';
@@ -2219,6 +2458,7 @@ export class WastelandSceneRenderer {
         if (isLightAttacking) this.playerBoneActor.setLayerPlayTime(activeLightClip, 0);
         if (isHeavyAttacking) this.playerBoneActor.setLayerPlayTime('AttackHeavy', 0);
         if (isRolling) this.playerBoneActor.setLayerPlayTime('Roll', 0);
+        if (isJumping && hasClip('Jump')) this.playerBoneActor.setLayerPlayTime('Jump', 0);
         if (isLanding && hasClip('Land')) this.playerBoneActor.setLayerPlayTime('Land', 0);
         if (isStaggered) this.playerBoneActor.setLayerPlayTime('HitReact', 0);
         if (isDead) this.playerBoneActor.setLayerPlayTime('Death', 0);
@@ -2227,29 +2467,25 @@ export class WastelandSceneRenderer {
       this.previousPlayerAttackComboStep = player.attackComboStep;
       this.previousPlayerActionElapsedSeconds = player.actionElapsedSeconds;
 
-      // v0.2.7.0（GW-R1）：全面切回中台 Wave 1 原生 360° 右肩前滚 GLB v2（anim_roll_forward.glb，50/50 满骨、零漂移、零膝扭、无坐地举手），退役 Land+Run 低姿代偿方案
+      // v0.2.9.0：长按 Space 冲刺驱动 Sprint 剪辑、F 键起跳驱动 Jump 剪辑（缺失优雅回退 Run / Fall），保留原生 360° 前肩滚 Roll
       const targetWeights = {
         Idle: !isMoving && !isSpecialAction ? 1 : 0,
-        Walk: isMoving && speed <= 4.5 ? 1 : 0,
-        Run: isMoving && speed > 4.5 && !player.isPilotingMech ? 1 : 0,
-        Sprint: isMoving && speed > 4.5 && player.isPilotingMech ? (hasClip('Sprint') ? 1 : 0) : 0,
+        Walk: isMoving && speed <= 4.2 ? 1 : 0,
+        Run: isMoving && speed > 4.2 && !(isSprinting && hasClip('Sprint')) ? 1 : 0,
+        Sprint: isSprinting && hasClip('Sprint') ? 1 : 0,
         AttackLight: isLightAttacking && activeLightClip === 'AttackLight' ? 1 : 0,
         AttackLight2: isLightAttacking && activeLightClip === 'AttackLight2' ? 1 : 0,
         AttackHeavy: isHeavyAttacking ? 1 : 0,
         Roll: isRolling ? 1 : 0,
         Climb: isClimbing && hasClip('Climb') ? 1 : 0,
-        Fall: isFalling && hasClip('Fall') ? 1 : 0,
+        Jump: isJumping && hasClip('Jump') ? 1 : 0,
+        Fall: (isFalling || (isJumping && !hasClip('Jump'))) && hasClip('Fall') ? 1 : 0,
         Land: isLanding && hasClip('Land') ? 1 : 0,
         HitReact: isStaggered ? 1 : 0,
         Death: isDead ? 1 : 0,
         CombatIdle: 0,
         Crouch: 0,
-        Jump: 0,
       };
-      // 若机甲加速未含独立 Sprint 剪辑则平滑复用 Run
-      if (isMoving && speed > 4.5 && player.isPilotingMech && !hasClip('Sprint')) {
-        targetWeights.Run = 1;
-      }
 
       // 单次战斗/攀爬/下落动作首帧即干脆切入满权重，移动态保持柔和过渡
       const blendFadeRate = isSpecialAction ? 1 : Math.min(1, deltaSeconds * 12);
@@ -2290,6 +2526,9 @@ export class WastelandSceneRenderer {
       } else if (isRolling) {
         syncClipToActionProgress('Roll');
         this.playerBoneActor.syncUniformsNow();
+      } else if (isJumping && hasClip('Jump')) {
+        syncClipToActionProgress('Jump');
+        this.playerBoneActor.syncUniformsNow();
       } else if (isLanding && hasClip('Land')) {
         syncClipToActionProgress('Land');
         this.playerBoneActor.syncUniformsNow();
@@ -2329,7 +2568,15 @@ export class WastelandSceneRenderer {
       // GW-R1：由 50 骨原生 360° 右肩前滚 GLB v2 承载全部翻滚姿态，bodyPivot 恒定保持单位零变换
       this.playerRig.bodyPivot.rotation.set(0, 0, 0);
       this.playerRig.bodyPivot.position.set(0, 0, 0);
-    } else if (player.actionState === PLAYER_ACTION_STATES.CLIMB) {
+    } else if (!pilotingMech && player.actionState === PLAYER_ACTION_STATES.JUMP) {
+      // --no-commercial 程序化回退：起跳腾空收腿扬臂姿态
+      this.playerRig.bodyPivot.rotation.set(0.1, 0, 0);
+      this.playerRig.bodyPivot.position.y = 0;
+      this.playerRig.rightArmPivot.rotation.x = -1.35;
+      this.playerRig.leftArmPivot.rotation.x = -1.15;
+      this.playerRig.leftLeg.rotation.x = -0.68;
+      this.playerRig.rightLeg.rotation.x = 0.42;
+    } else if (!pilotingMech && player.actionState === PLAYER_ACTION_STATES.CLIMB) {
       // --no-commercial 程序化回退：交替抓杠攀爬姿态（随 climbAnimPhase 驱动，停梯即定帧）
       const climbWave = Math.sin(player.climbAnimPhase * Math.PI * 2);
       this.playerRig.bodyPivot.rotation.set(0.08, 0, 0);
@@ -2739,12 +2986,39 @@ export class WastelandSceneRenderer {
     }
     this.playerRig.root.visible = true;
 
-    // 2) 常规背后第三人称视角：由 FTEngine v0.2.0.1 L3 world/camera/SoulsCameraRig 唯一单段权威驱动
-    //    （单段 32B BLAS 球扫弹簧臂 + IGN 屏门 Dither depthWrite=true + 零 GC 只读 CameraPoseSnapshot，完整保留玩家滚轮视距）
+    // 2) 常规背后第三人称视角：SoulsCameraRig 单段权威 32B BLAS 弹簧臂 + CameraComfortGuard 四项舒适度保护
     const mountKey = this.simulation.player.isPilotingMech ? 'mech' : 'on_foot';
     if (mountKey !== this.activeCameraMountKey) {
       this.activeCameraMountKey = mountKey;
-      this.soulsCameraRig.setMountState(mountKey);
+      if (mountKey === 'mech') {
+        this.soulsCameraRig.setMountState({
+          pivotHeight: CAMERA_COMFORT_DEFAULTS.mechPivotHeightMeters,
+          distance: CAMERA_COMFORT_DEFAULTS.mechDefaultDistanceMeters,
+          minDistance: CAMERA_COMFORT_DEFAULTS.mechMinDistanceMeters,
+          maxDistance: CAMERA_COMFORT_DEFAULTS.mechMaxDistanceMeters,
+          shoulderOffset: 0,
+          fovDegrees: 58,
+        });
+      } else {
+        this.soulsCameraRig.setMountState({
+          pivotHeight: CAMERA_COMFORT_DEFAULTS.onFootPivotHeightMeters,
+          distance: CAMERA_COMFORT_DEFAULTS.onFootDefaultDistanceMeters,
+          minDistance: CAMERA_COMFORT_DEFAULTS.onFootMinDistanceMeters,
+          maxDistance: CAMERA_COMFORT_DEFAULTS.onFootMaxDistanceMeters,
+          shoulderOffset: 0,
+          fovDegrees: 54,
+        });
+      }
+    }
+
+    // 摄影机 #4a：拉近距离（<3.2m）时动态柔和收敛最大俯角，防低头只见头顶
+    const curDesiredDist = this.soulsCameraRig.getDesiredDistance();
+    const dynamicMaxPitch = computeCloseZoomMaxPitchRadians(
+      curDesiredDist,
+      CAMERA_COMFORT_DEFAULTS.baseMaxPitchRadians
+    );
+    if (this.cameraOrbitPitchRadians > dynamicMaxPitch) {
+      this.cameraOrbitPitchRadians = dynamicMaxPitch;
     }
 
     // 若已锁定敌人，柔和偏向敌人方向以便观察红蓝前摇
@@ -2774,14 +3048,56 @@ export class WastelandSceneRenderer {
       instant: true,
     });
     this.lastCameraPoseSnapshot = poseView;
-    this.cameraDistanceMeters = poseView.currentDistance;
+
+    // 同步 SoulsCameraRig 基础位姿至 Three.js 相机
+    this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
+    this.soulsCameraRig.syncToThreeCamera(this.camera);
+
+    // 摄影机 #2 & #3：B01~B05 永久屋顶室内天花板净高夹紧（含门洞过渡带），杜绝进屋卡上屋顶
+    this.cameraPivotWorldScratch.x = poseView.target.x;
+    this.cameraPivotWorldScratch.y = poseView.target.y;
+    this.cameraPivotWorldScratch.z = poseView.target.z;
+    const buildings = this.simulation.buildingSystem?.buildings || null;
+    const activeCeilingY = findEnclosingBuildingCeilingY(
+      playerPos,
+      buildings,
+      CAMERA_COMFORT_DEFAULTS.doorwayCeilingMarginMeters
+    );
+    if (activeCeilingY !== null) {
+      const ceilRes = clampCameraBelowBuildingCeiling(
+        this.camera.position,
+        this.cameraPivotWorldScratch,
+        activeCeilingY,
+        CAMERA_COMFORT_DEFAULTS.ceilingClearanceMeters,
+        this.cameraComfortOutScratch
+      );
+      if (ceilRes.clamped) {
+        this.camera.position.set(ceilRes.position.x, ceilRes.position.y, ceilRes.position.z);
+      }
+    }
+
+    // 摄影机 #4b：拉远/仰视防穿地底硬底线（camY >= groundY + 0.35m）
+    const floorResolver = this.simulation.buildingSystem?.resolveWalkableFloorY
+      ? (x, z, refY) => this.simulation.buildingSystem.resolveWalkableFloorY(x, z, refY)
+      : null;
+    const groundRes = clampCameraAboveGround(
+      this.camera.position,
+      this.cameraPivotWorldScratch,
+      floorResolver,
+      CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
+      this.cameraComfortOutScratch
+    );
+    if (groundRes.clamped) {
+      this.camera.position.set(groundRes.position.x, groundRes.position.y, groundRes.position.z);
+    }
+
+    // 重算最终视距、lookAt 与世界矩阵，确保本帧 SkyDome / 3D SDF / PostProcess / Overhead UI 100% 同步零残影
+    this.camera.lookAt(this.cameraLookCurrent);
+    this.camera.updateMatrixWorld(true);
+    this.cameraDistanceMeters = this.camera.position.distanceTo(this.cameraLookCurrent);
 
     // 应用 SoulsCameraRig 求解出的 IGN 屏门 Dither 透明度至全部主角注册材质（永保 depthWrite=true）
     this.ftWorldPipelineBridge?.applyPlayerDitherOpacity(poseView.playerFadeOpacity);
-
-    // v0.2.8.0：FTEngine v0.3.3.0 已根治 SoulsCameraRig.js:249 传参签名，并内置 CameraImpulseRig 6-DOF rollRad 与 BLAS 防穿墙夹紧，直接同步相机！
-    this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
-    this.soulsCameraRig.syncToThreeCamera(this.camera);
 
     // 仅极端贴脸 (<0.38m) 时硬隐藏，[0.38m~0.90m] 区间完全交给 IGN 屏门 Dither 平滑淡出（depthWrite=true）
     this.playerRig.root.visible = this.cameraDistanceMeters >= 0.38;
@@ -2805,6 +3121,22 @@ export class WastelandSceneRenderer {
     return {
       drawCalls: reportedDrawCalls,
       triangles: reportedTriangles,
+      vertices: reportedTriangles * 3,
+      programs: this.renderer.info?.programs?.length || 0,
+      geometries: this.renderer.info?.memory?.geometries || 0,
+      textures: this.renderer.info?.memory?.textures || 0,
+      gpuTimerMeasured: Boolean(this.gpuFrameTimer?.hasMeasuredSample),
+      gpuFrameMs: this.gpuFrameTimer?.hasMeasuredSample
+        ? this.gpuFrameTimer.lastGpuMs
+        : Number(postLast?.gpuMs || 0),
+      cssWidth: this.baseViewportWidth,
+      cssHeight: this.baseViewportHeight,
+      physWidth: this.physicalViewportWidth,
+      physHeight: this.physicalViewportHeight,
+      dpr: this.basePixelRatio,
+      drsScale: this.currentDrsScale,
+      shadowMapSize: this.sunShadowMapSize || 2048,
+      mechRealModelLoaded: this.mechRealModelLoaded,
       loadedChunkVisuals: this.chunkGroups.size,
       totalVfxBursts: this.totalVfxBursts,
       totalShakeTriggers: this.totalShakeTriggers,

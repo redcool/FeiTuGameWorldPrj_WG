@@ -38,10 +38,22 @@
  *   bindWindowFocusGuards: (windowTarget: EventTarget, documentTarget?: EventTarget | null) => () => void,
  * }}
  */
+export const SPACE_SPRINT_HOLD_THRESHOLD_MS = 220;
+
+function readNowMs(explicitNowMs) {
+  if (typeof explicitNowMs === 'number' && Number.isFinite(explicitNowMs)) {
+    return explicitNowMs;
+  }
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 export function createWindowInputGuard() {
   const heldKeyCodes = new Set();
   const edgePressQueue = {
     rollPressed: false,
+    jumpPressed: false,
     lightAttackPressed: false,
     heavyAttackPressed: false,
     interactPressed: false,
@@ -56,13 +68,20 @@ export function createWindowInputGuard() {
   let isOrbitDragging = false;
   let totalFocusClearCount = 0;
   let lastClearReason = '';
+  // 决策 #67 模块 D：魂系 Space 长按（>=220ms）冲刺 / 短按松开（<220ms）翻滚状态机
+  let spaceHeldSinceMs = null;
+  let spaceSprintTriggered = false;
 
-  function handleKeyDown(code) {
+  function handleKeyDown(code, nowMs) {
     if (!code) {
       return;
     }
+    const ts = readNowMs(nowMs);
     if (!heldKeyCodes.has(code)) {
-      if (code === 'Space') edgePressQueue.rollPressed = true;
+      if (code === 'Space') {
+        spaceHeldSinceMs = ts;
+        spaceSprintTriggered = false;
+      }
       if (code === 'KeyJ') edgePressQueue.lightAttackPressed = true;
       if (code === 'KeyK') edgePressQueue.heavyAttackPressed = true;
       if (code === 'KeyE') edgePressQueue.interactPressed = true;
@@ -70,22 +89,48 @@ export function createWindowInputGuard() {
       if (code === 'KeyQ') edgePressQueue.toggleLockPressed = true;
       if (code === 'KeyV') edgePressQueue.opticsTogglePressed = true;
       if (code === 'KeyZ') edgePressQueue.opticsZoomPressed = true;
-      if (code === 'KeyF') edgePressQueue.opticsSpotPressed = true;
+      // 决策 #67 模块 D：F 键在常规探索/战斗触发跳跃，望远镜开镜时保留标定功能（由模拟层按 optics.isActive 互斥路由）
+      if (code === 'KeyF') {
+        edgePressQueue.opticsSpotPressed = true;
+        edgePressQueue.jumpPressed = true;
+      }
       if (code === 'KeyX') edgePressQueue.boxScanPressed = true;
     }
     heldKeyCodes.add(code);
   }
 
-  function handleKeyUp(code) {
+  function handleKeyUp(code, nowMs) {
     if (!code) {
       return;
     }
+    if (code === 'Space' && heldKeyCodes.has('Space')) {
+      const ts = readNowMs(nowMs);
+      const heldMs = spaceHeldSinceMs !== null ? Math.max(0, ts - spaceHeldSinceMs) : 0;
+      if (!spaceSprintTriggered && heldMs < SPACE_SPRINT_HOLD_THRESHOLD_MS) {
+        edgePressQueue.rollPressed = true;
+      }
+      spaceHeldSinceMs = null;
+      spaceSprintTriggered = false;
+    }
     heldKeyCodes.delete(code);
+  }
+
+  function isSprintHeld(nowMs) {
+    if (!heldKeyCodes.has('Space') || spaceHeldSinceMs === null) {
+      return false;
+    }
+    const ts = readNowMs(nowMs);
+    if (ts - spaceHeldSinceMs >= SPACE_SPRINT_HOLD_THRESHOLD_MS) {
+      spaceSprintTriggered = true;
+      return true;
+    }
+    return false;
   }
 
   function consumeFrameEdgePresses() {
     const snapshot = {
       rollPressed: edgePressQueue.rollPressed,
+      jumpPressed: edgePressQueue.jumpPressed,
       lightAttackPressed: edgePressQueue.lightAttackPressed,
       heavyAttackPressed: edgePressQueue.heavyAttackPressed,
       interactPressed: edgePressQueue.interactPressed,
@@ -98,6 +143,7 @@ export function createWindowInputGuard() {
     };
 
     edgePressQueue.rollPressed = false;
+    edgePressQueue.jumpPressed = false;
     edgePressQueue.lightAttackPressed = false;
     edgePressQueue.heavyAttackPressed = false;
     edgePressQueue.interactPressed = false;
@@ -132,7 +178,10 @@ export function createWindowInputGuard() {
   function clearAllTransientInputs(reason = 'manual') {
     const clearedKeyCount = heldKeyCodes.size;
     heldKeyCodes.clear();
+    spaceHeldSinceMs = null;
+    spaceSprintTriggered = false;
     edgePressQueue.rollPressed = false;
+    edgePressQueue.jumpPressed = false;
     edgePressQueue.lightAttackPressed = false;
     edgePressQueue.heavyAttackPressed = false;
     edgePressQueue.interactPressed = false;
@@ -194,6 +243,7 @@ export function createWindowInputGuard() {
     handleKeyUp,
     consumeFrameEdgePresses,
     readLocalDirectionalAxes,
+    isSprintHeld,
     isFastSlideHeld,
     clearAllTransientInputs,
     bindWindowFocusGuards,

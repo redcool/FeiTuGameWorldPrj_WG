@@ -221,11 +221,11 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.equal(STEELBONE_INDOOR_LAMPS.length, 10, 'B01~B05 应配置全部 10 处室内工业笼灯');
   assert.equal(STEELBONE_PERIMETER_SEGMENTS.length, 9, '四面围合应配置 9 段边界');
 
-  // 全部 5 栋建筑室内氛围严禁压暗环境亮度（sun=1.45, hemi=0.88, fog=0.0058）
+  // 全部 5 栋建筑室内氛围严禁压暗环境亮度（sun=1.45, hemi=0.88, fog 与室外清透基准一致）
   for (const b of STEELBONE_BUILDINGS) {
     assert.equal(b.zoneVolume.atmosphere.sunIntensity, 1.45, `${b.buildingId} 进屋严禁压暗 sunIntensity`);
     assert.equal(b.zoneVolume.atmosphere.hemiIntensity, 0.88, `${b.buildingId} 进屋严禁压暗 hemiIntensity`);
-    assert.equal(b.zoneVolume.atmosphere.fogDensity, 0.0058, `${b.buildingId} 进屋雾效保持通透`);
+    assert.equal(b.zoneVolume.atmosphere.fogDensity, 0.0032, `${b.buildingId} 进屋雾效保持清透`);
     assert.ok(Array.isArray(b.ambientLights) && b.ambientLights.length === 2, `${b.buildingId} 应配 2 处室内点光源`);
   }
 
@@ -235,5 +235,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("version: '0.2.8.3'"), 'src/main.js 版本号必须更新至 0.2.8.3');
+  assert.ok(mainSrc.includes("version: '0.2.9.0'"), 'src/main.js 版本号必须更新至 0.2.9.0');
 });

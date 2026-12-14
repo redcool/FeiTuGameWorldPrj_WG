@@ -1911,17 +1911,14 @@ export function buildSteelboneVillageVisuals({
     sharedVfxPool = null
   ) {
     const safeDelta = Math.min(0.05, Math.max(0.001, Number(deltaSeconds || 0.016)));
-    const hiddenSet = new Set(atmosphere?.roofHiddenBuildingIds || []);
-    const playerY = Number(simulation.player.position.y || 0);
-    for (const [buildingId, visual] of buildingVisuals.entries()) {
-      const shouldHideRoof =
-        hiddenSet.has(buildingId) && !(buildingId === 'B05' && playerY >= 2.2);
+    // v0.2.9.0（决策 #67 场景 #1）：全村 B01~B05 屋顶与哨塔二层永久常驻可见，严禁进屋自动消失；配合室内天花板相机夹紧确保操作流畅
+    for (const visual of buildingVisuals.values()) {
       if (visual.roofGroup) {
-        visual.roofGroup.visible = !shouldHideRoof;
+        visual.roofGroup.visible = true;
       }
       if (visual.formaWatchtowerUpperNodes.length > 0) {
         for (const node of visual.formaWatchtowerUpperNodes) {
-          node.visible = !shouldHideRoof;
+          node.visible = true;
         }
       }
     }

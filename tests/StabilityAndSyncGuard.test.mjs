@@ -52,10 +52,11 @@ test('WindowInputGuard 在 window blur、visibilitychange(hidden) 与 pointercan
   const mockDocument = Object.assign(createMockEventTarget(), { hidden: false });
   const unbind = inputGuard.bindWindowFocusGuards(mockWindow, mockDocument);
 
-  // 1) 模拟玩家按住 W + D 移动并触发翻滚 + 右键拖拽视角后 Alt+Tab 失焦
-  inputGuard.handleKeyDown('KeyW');
-  inputGuard.handleKeyDown('KeyD');
-  inputGuard.handleKeyDown('Space');
+  // 1) 模拟玩家按住 W + D 移动并短按松开 Space 触发翻滚 + 右键拖拽视角后 Alt+Tab 失焦
+  inputGuard.handleKeyDown('KeyW', 100);
+  inputGuard.handleKeyDown('KeyD', 100);
+  inputGuard.handleKeyDown('Space', 100);
+  inputGuard.handleKeyUp('Space', 210);
   inputGuard.isOrbitDragging = true;
 
   assert.deepEqual(inputGuard.readLocalDirectionalAxes(), { localRight: 1, localForward: 1 });

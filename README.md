@@ -2,11 +2,17 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.8.3`
+- **当前版本**：`v0.2.9.0`
 - **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.3.5.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.8.3）
+## 核心特性（v0.2.9.0）
+
+- **决策 #67 人类 PC 试玩 13 项实机反馈全面修复与体验打磨（五大模块）**：
+  - **PC 试玩默认自动显示 `FTEditor` 渲染调试停靠栏 + Unity Statistics 性能面板**：本地开发态自动懒加载 `FeiTuPlaytestDock.ft-editor.dev.js`（保留 `>= 85%` 主游戏可玩视口 + 10 项渲染开关实时生效 + 一键展开完整 3D 工作台，`F1` 折叠/展开，`?editor=0`/`?clean=1` 关闭，发行包严格 `0 KB` 剥离）与零每帧 DOM 分配的 `UnityStatsProfilerPanel`（`F3` 显隐，CPU 分域/GPU 异步计时/DC/Tris/VRAM/Heap/DRS）；
+  - **场景 4 大画质与稳定性根治**：`B01~B05` 屋顶永久常驻可见并统一纳入 32B BLAS；PC 天空云升至 `64³` 2-Tap 柔化去块（`48×24` 穹顶）；PC 默认画质升至 `HIGH 1.0x` + 物理像素 RT（`2560×1440` 上限）+ 全量贴图 `8x` 各向异性过滤 + 清透远景雾（`0.0032`）；太阳阴影正交纹素对齐（Texel Snapping）+ NPC 蒙皮写深/禁误剔除 + 帧末相机矩阵强同步彻底根治移动/旋转残影；
+  - **摄影机 4 大硬伤彻底根治（`CameraComfortGuard.js`）**：`near=0.15m / probeRadius=0.22m < 0.45m` + 面靠墙反侧防误缩臂守卫、`B01~B05` 永久屋顶室内天花板夹紧（`<= ceilingY - 0.32m`）绝不卡顶、步行胸肩低枢轴（`1.24m`）+ 近距俯角柔和收敛、地面防穿透硬底线（`>= groundY + 0.35m`）；
+  - **魂系经典键位重塑与真机甲 GLB 替换**：长按 `Space`（`>=220ms`）+ 方向冲刺（接入 `anim_sprint_forward.glb`）、单击 `Space`（`<220ms`）+ 方向翻滚、`F` 键跳跃（完整抛物线物理 + `Jump` 起跳动画，望远镜开镜仍保留标定零冲突）；机甲驾驶态彻底替换为真实 `SM_Veh_Mech_01_Recon.lod1.glb`（3.35m 贴地 + IGN Dither + 机甲步态反馈，告别三方块）；
 
 - **决策 #65 遗留未决全清（`E-06` 空间音频 + `E-11` AssetManager/I18n + `FtProfiler` DC 口径合一）**：
   - **`E-06` 空间音频与 4 区室内外混响**：`WastelandAudioController` 将既有 `WebAudioMixer` 唯一 `AudioContext` 共享注入 `FTEngine/audio` `SpatialAudioEngine` + `DopplerAndReverbBus`（全局 `AudioContext <= 1`），联动室外荒原 / `B01` 掩体混凝土 / `B02` 铁皮棚 / `B05` 高台风声 `~0.35s` 平滑切换 + 对话/剧情 Ducking + 爆桶/敌吼 3D 距离衰减；

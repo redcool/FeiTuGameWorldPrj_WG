@@ -22,6 +22,7 @@ import {
   CLOUD_NOISE_TIERS,
   GLSL300_PROCEDURAL_SKY_FRAG,
   GLSL300_PROCEDURAL_SKY_VERT,
+  buildProceduralCloudNoise3D,
 } from '../../vendor/FTEngine/rendering/sky/ProceduralSkyAndClouds.js';
 import {
   BOX_SCENE_FOG_ALGORITHMS,
@@ -46,6 +47,10 @@ import { AA_MODES } from '../../vendor/FTEngine/rendering/post-process/AntiAlias
 import { SIMPLE_BLOOM_STAGE_PRESETS } from '../../vendor/FTEngine/rendering/post-process/SimpleBloomPass.js';
 import { SDF_TEXT_PRESETS } from '../../vendor/FTEngine/ui/SdfTextCore.js';
 import { createFtV0330EffectsSubsystem } from './FtV0330EffectsSubsystem.js';
+import {
+  CAMERA_COMFORT_DEFAULTS,
+  resolveAntiFrontWallPullback,
+} from './CameraComfortGuard.js';
 import {
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
@@ -387,22 +392,98 @@ function createDualTilingFogBoxVisual(THREE, fogVolumeSpec) {
   };
 }
 
+// v0.2.9.0（决策 #67 场景 #2）：PC 64³ 3D 噪点 + 双频软过渡片元着色器，彻底消除云体块状感与硬边缘（严格 GLSL 300 es、仅 2-Tap 轻量）
+const WASTELAND_SOFT_SKY_FRAG = /* glsl */ `
+precision highp float;
+precision highp sampler3D;
+
+in vec3 vRayDir;
+in vec3 vSkyColor;
+in vec3 vGroundColor;
+in vec3 vSunColor;
+
+uniform sampler3D uCloudNoise3D;
+uniform vec3 uSunDir;
+uniform vec4 uCelestialRanges;
+uniform vec4 uCloudDomeScale;
+uniform vec4 uCloudDistHeight;
+uniform vec4 uCloudScroll;
+uniform vec3 uCloudMaxColor;
+uniform vec3 uCloudMinColor;
+
+out vec4 fragColor;
+
+float hgPhase(float g, float cosT) {
+  float g2 = g * g;
+  return (1.0 - g2) / pow(max(1e-5, 1.0 + g2 - 2.0 * g * cosT), 1.5);
+}
+
+float diskAtten(vec3 dir, vec3 ray, vec2 rng) {
+  float s = smoothstep(rng.x, rng.y, clamp(dot(dir, ray), 0.0, 1.0));
+  return clamp(s * s * (1.0 + 0.08 * min(25.0, hgPhase(0.88, s))), 0.0, 3.0);
+}
+
+void main() {
+  vec3 ray = normalize(vRayDir);
+  float horizonT = clamp(ray.y / 0.02, 0.0, 1.0);
+  vec3 col = mix(vGroundColor, vSkyColor, horizonT);
+
+  if (ray.y > 0.0) {
+    float sunDisk = diskAtten(uSunDir, ray, uCelestialRanges.xy);
+    float moonDisk = diskAtten(-uSunDir, ray, uCelestialRanges.zw);
+    col += vSunColor * sunDisk + vec3(0.68, 0.78, 0.96) * moonDisk * 0.85;
+
+    if (uCloudScroll.w > 0.5) {
+      vec3 cloudPos = ray / (max(ray.y, uCloudDomeScale.x) + uCloudDomeScale.y);
+      vec3 baseCoord = cloudPos * uCloudDomeScale.z + uCloudScroll.xyz;
+      vec4 baseNoise = texture(uCloudNoise3D, baseCoord);
+      vec3 warp = (baseNoise.yzx - 0.5) * 0.14;
+      vec4 detailNoise = texture(uCloudNoise3D, baseCoord * 2.15 + warp + uCloudScroll.xyz * 0.55);
+
+      float upAtten = max(0.10, clamp(uSunDir.y, 0.0, 1.0));
+      float baseDensity = 1.0 - baseNoise.x;
+      float detailErode = (detailNoise.x - 0.5) * 0.24 + (detailNoise.y - 0.5) * 0.12;
+      float softField = clamp(baseDensity - detailErode * 0.55, 0.0, 1.0);
+      float shapeAtten = clamp(
+        mix(dot(1.0 - baseNoise.xyz, vec3(0.0, 0.48, 0.72)), 1.0 - detailNoise.z, 0.35),
+        0.22,
+        1.0
+      );
+      float rawCloud = smoothstep(uCloudDistHeight.x, uCloudDistHeight.y, softField) * uCloudDomeScale.w;
+      float horizonFade = smoothstep(0.0, 0.28, ray.y - uCloudDistHeight.z);
+      float cloudAlpha = clamp(rawCloud * rawCloud * (3.0 - 2.0 * rawCloud) * horizonFade * shapeAtten, 0.0, 0.88);
+
+      float silver = pow(clamp(dot(uSunDir, ray), 0.0, 1.0), 8.0) * uCloudDistHeight.w * upAtten;
+      vec3 cloudLit = mix(uCloudMinColor, uCloudMaxColor, clamp(shapeAtten * upAtten + 0.24, 0.0, 1.0))
+        + vSunColor * (silver * 0.11);
+      col = mix(col, cloudLit, cloudAlpha);
+    }
+  }
+  fragColor = vec4(max(col, vec3(0.0)), 1.0);
+}
+`;
+
 /**
- * 构建真实 WebGL2 GLSL 300 es 过程天空 + 1-Tap 3D 远景云网格（复用 FTEngine 原生着色器源码与 32³ 3D 云噪声体积）。
+ * 构建真实 WebGL2 GLSL 300 es 过程天空 + 2-Tap 柔化 3D 远景云网格（PC 默认 64³ / 移动 32³，支持运行期实时热切）。
  */
 function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
-  const res = cloudNoiseVolume.resolution;
-  const cloudTexture3D = new THREE.Data3DTexture(cloudNoiseVolume.data, res, res, res);
-  cloudTexture3D.format = THREE.RGBAFormat;
-  cloudTexture3D.type = THREE.UnsignedByteType;
-  cloudTexture3D.minFilter = THREE.LinearFilter;
-  cloudTexture3D.magFilter = THREE.LinearFilter;
-  cloudTexture3D.wrapS = THREE.RepeatWrapping;
-  cloudTexture3D.wrapT = THREE.RepeatWrapping;
-  cloudTexture3D.wrapR = THREE.RepeatWrapping;
-  cloudTexture3D.needsUpdate = true;
+  const buildCloudTex3D = (vol) => {
+    const res = vol.resolution;
+    const tex = new THREE.Data3DTexture(vol.data, res, res, res);
+    tex.format = THREE.RGBAFormat;
+    tex.type = THREE.UnsignedByteType;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.wrapR = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  let cloudTexture3D = buildCloudTex3D(cloudNoiseVolume);
 
-  const geometry = new THREE.SphereGeometry(1.0, 32, 16);
+  // 穹顶分段提升至 48×24 消除低面数折线
+  const geometry = new THREE.SphereGeometry(1.0, 48, 24);
   geometry.setAttribute('aPosition', geometry.getAttribute('position'));
 
   const sunDir = new THREE.Vector3(36, 54, -28).normalize();
@@ -412,7 +493,7 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
   const material = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
     vertexShader: stripGlsl3Header(GLSL300_PROCEDURAL_SKY_VERT),
-    fragmentShader: stripGlsl3Header(GLSL300_PROCEDURAL_SKY_FRAG),
+    fragmentShader: WASTELAND_SOFT_SKY_FRAG || stripGlsl3Header(GLSL300_PROCEDURAL_SKY_FRAG),
     side: THREE.BackSide,
     depthTest: true,
     depthWrite: false,
@@ -427,11 +508,11 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
       uSkyAtmoParams: { value: new THREE.Vector4(0.76, 0.95, 0.0, 0.0) },
       uCloudNoise3D: { value: cloudTexture3D },
       uCelestialRanges: { value: new THREE.Vector4(0.985, 1.0, 0.996, 1.0) },
-      uCloudDomeScale: { value: new THREE.Vector4(0.032, 0.06, 0.42, 0.86) },
-      uCloudDistHeight: { value: new THREE.Vector4(0.28, 0.62, 0.025, 0.24) },
+      uCloudDomeScale: { value: new THREE.Vector4(0.042, 0.075, 0.34, 0.84) },
+      uCloudDistHeight: { value: new THREE.Vector4(0.30, 0.72, 0.03, 0.22) },
       uCloudScroll: { value: new THREE.Vector4(0.0, 0.0, 0.0, 1.0) },
       uCloudMaxColor: { value: new THREE.Vector3(0.92, 0.91, 0.88) },
-      uCloudMinColor: { value: new THREE.Vector3(0.50, 0.54, 0.59) },
+      uCloudMinColor: { value: new THREE.Vector3(0.52, 0.56, 0.61) },
     },
   });
 
@@ -444,8 +525,18 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
     mesh,
     geometry,
     material,
-    cloudTexture3D,
+    get cloudTexture3D() {
+      return cloudTexture3D;
+    },
     viewProjNoTranslate,
+    replaceCloudNoiseVolume(nextVolume) {
+      if (!nextVolume || !nextVolume.data) return;
+      const oldTex = cloudTexture3D;
+      cloudTexture3D = buildCloudTex3D(nextVolume);
+      material.uniforms.uCloudNoise3D.value = cloudTexture3D;
+      material.needsUpdate = false;
+      oldTex?.dispose?.();
+    },
     dispose() {
       geometry.dispose();
       material.dispose();
@@ -465,13 +556,16 @@ export function createFtWorldPipelineBridge({
   isMobileTier = false,
   viewportWidth = 1280,
   viewportHeight = 800,
-  nearMeters = 0.35,
+  nearMeters = CAMERA_COMFORT_DEFAULTS.nearPlaneMeters,
   fovDegrees = 54,
   aspect = 16 / 9,
   attachProfilerToWindow = Boolean(THREE && scene),
 } = {}) {
-  // 默认以 MEDIUM 档作为中端/掌机基线（开启 3 级 SimpleBloom，低中配默认关闭 GTAO-lite，支持动态升档至 HIGH/ULTRA）
-  const initialQualityTier = isMobileTier ? QUALITY_TIERS.MEDIUM : QUALITY_TIERS.MEDIUM;
+  // v0.2.9.0（决策 #67 场景 #2/#3）：PC 端默认画质升至 HIGH（1.0x 全物理分辨率 + 8x AF + 64³ 柔化云），移动端维持 MEDIUM 控显存
+  const initialQualityTier = isMobileTier ? QUALITY_TIERS.MEDIUM : QUALITY_TIERS.HIGH;
+  const maxRtWidth = isMobileTier ? 1280 : 2560;
+  const maxRtHeight = isMobileTier ? 960 : 1440;
+  let activeCloudNoiseResolution = isMobileTier ? CLOUD_NOISE_TIERS.MOBILE_32 : CLOUD_NOISE_TIERS.PC_64;
 
   // 1. 实例化官方 FtWorldRenderPipeline v0.1.9.1（全量接入 __ftProfiler v2、Quality/DRS、Phase I-1~I-4）
   const pipeline = createFtWorldRenderPipeline({
@@ -483,8 +577,8 @@ export function createFtWorldPipelineBridge({
     backend: 'webgl2',
     qualityTier: initialQualityTier,
     drsOptions: {
-      maxWidth: 1920,
-      maxHeight: 1080,
+      maxWidth: maxRtWidth,
+      maxHeight: maxRtHeight,
       baseWidth: viewportWidth,
       baseHeight: viewportHeight,
       minScale: 0.75,
@@ -493,20 +587,20 @@ export function createFtWorldPipelineBridge({
     },
     skyOptions: {
       scatterTier: isMobileTier ? 'mobile_single_step' : 'high_dual_sample',
-      cloudNoiseResolution: CLOUD_NOISE_TIERS.MOBILE_32,
+      cloudNoiseResolution: activeCloudNoiseResolution,
       atmosphereThickness: 0.76,
       skyTint: [0.45, 0.50, 0.57],
       groundColor: [0.45, 0.45, 0.43],
       exposure: 0.95,
-      domeProjection: [0.032, 0.06],
-      cloudScale: 0.42,
-      cloudSpeed: 0.035,
-      cloudDistribution: [0.28, 0.62],
-      cloudIntensity: 0.86,
-      cloudDisappearHeight: 0.025,
+      domeProjection: [0.042, 0.075],
+      cloudScale: 0.34,
+      cloudSpeed: 0.032,
+      cloudDistribution: [0.30, 0.72],
+      cloudIntensity: 0.84,
+      cloudDisappearHeight: 0.03,
       cloudMaxColor: [0.92, 0.91, 0.88],
-      cloudMinColor: [0.50, 0.54, 0.59],
-      silverLiningStrength: 0.24,
+      cloudMinColor: [0.52, 0.56, 0.61],
+      silverLiningStrength: 0.22,
     },
     probeOptions: {
       pmremFaceSize: 64,
@@ -583,10 +677,11 @@ export function createFtWorldPipelineBridge({
         nearMeters,
         fovDegrees,
         aspect,
-        safetyMarginMeters: 0.14,
+        probeRadiusMeters: CAMERA_COMFORT_DEFAULTS.probeRadiusMeters,
+        safetyMarginMeters: 0.04,
         wallMarginMeters: 0.04,
         minArmLengthMeters: 0.45,
-        initialDistanceMeters: 5.2,
+        initialDistanceMeters: CAMERA_COMFORT_DEFAULTS.onFootDefaultDistanceMeters,
         recoveryHysteresisSeconds: 0.12,
         recoverySpringStiffness: 14,
       },
@@ -692,13 +787,17 @@ export function createFtWorldPipelineBridge({
           boxes.push(shiftBox(obs));
         }
       }
-      if (!building.hideRoofWhenInside && building.outerBox) {
+      // v0.2.9.0（决策 #67 场景 #1）：B01~B05 屋顶全部常驻并统一写入 32B BLAS；B05 顶板严格止于二层可行走面下方 0.02m 防挡二层步行
+      if (building.outerBox) {
+        const roofMaxY = building.upperPlatform
+          ? Math.min(building.outerBox.maxY + 0.34, building.upperPlatform.floorY - 0.02)
+          : building.outerBox.maxY + 0.4;
         boxes.push(
           shiftBox({
             minX: building.outerBox.minX - 0.2,
             maxX: building.outerBox.maxX + 0.2,
-            minY: building.outerBox.maxY - 0.05,
-            maxY: building.outerBox.maxY + 0.4,
+            minY: building.outerBox.maxY - 0.08,
+            maxY: Math.max(building.outerBox.maxY + 0.02, roofMaxY),
             minZ: building.outerBox.minZ - 0.2,
             maxZ: building.outerBox.maxZ + 0.2,
           })
@@ -828,22 +927,38 @@ export function createFtWorldPipelineBridge({
   /**
    * 将 FTEngine v0.3.3.0 L3 world/camera/SoulsCameraRig 绑定至唯一权威 32B BLAS 弹簧臂、IGN Dither 与内聚 CameraImpulseRig（移除旧 v0.2.0.1 偏差守卫）。
    */
+  const scratchAntiWallStart = { x: 0, y: 0, z: 0 };
+
   function createBoundSoulsCameraRig({
     cameraOptions = {},
     near = nearMeters,
     far = 320,
     aspect: rigAspect = aspect,
   } = {}) {
-    // 零 GC 单段弹簧臂适配器：直接透传 pipeline.physics.springArm.solve（FTEngine v0.3.3.0 已根治 SoulsCameraRig.js:249 双参签名），
-    // applyOriginShift 交由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移，严防二次平移。
+    // 零 GC 单段弹簧臂适配器：直连 pipeline.physics.springArm.solve + 摄影机 #1 面靠墙防误缩臂守卫（严锁 probeRadius=0.22m < 0.45m 角色半径）
     const authoritativeSpringArmAdapter = {
       solve(params) {
         const res = pipeline.physics.springArm.solve(params);
+        if (res && params?.armDirection) {
+          resolveAntiFrontWallPullback({
+            physicsWorld: pipeline.physics.world,
+            collisionMask: COLLISION_LAYERS.CAMERA_COLLISION,
+            safePivot: res.safePivot || params.pivotPosition,
+            armDirection: params.armDirection,
+            desiredDistance: params.desiredDistance,
+            springArmResult: res,
+            probeRadiusMeters: CAMERA_COMFORT_DEFAULTS.probeRadiusMeters,
+            wallMarginMeters: 0.04,
+            minArmLengthMeters: 0.45,
+            scratchBackStart: scratchAntiWallStart,
+          });
+        }
         lastSpringArmState = res;
         return res;
       },
-      updateProjectionMetrics(metrics) {
-        return pipeline.physics.springArm.updateProjectionMetrics(metrics);
+      updateProjectionMetrics() {
+        // 锁定安全球径 0.22m（严格小于 0.45m 角色半径），防止宽屏缩放将探测球抬高导致面靠墙 t=0 误判
+        return CAMERA_COMFORT_DEFAULTS.probeRadiusMeters;
       },
       applyOriginShift() {
         // 已由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移
@@ -973,13 +1088,79 @@ export function createFtWorldPipelineBridge({
     };
   }
 
-  function updateProjectionMetrics({ nearMeters: n, fovDegrees: f, aspect: a } = {}) {
-    return pipeline.physics.springArm.updateProjectionMetrics({
-      nearMeters: n ?? nearMeters,
-      fovDegrees: f ?? fovDegrees,
-      aspect: a ?? aspect,
-      safetyMarginMeters: 0.14,
-    });
+  function updateProjectionMetrics() {
+    // 决策 #67 摄影机 #1：始终维持 0.22m 探测球径（< 0.45m 角色碰撞半径），避免宽屏投影重算将其放大回 0.48m
+    return CAMERA_COMFORT_DEFAULTS.probeRadiusMeters;
+  }
+
+  let bloomEnabledOverride = true;
+  let boxFogEnabledOverride = true;
+  const cachedCloudVolumes = new Map();
+
+  function setCloudNoiseResolution(nextRes) {
+    if (disposed) return activeCloudNoiseResolution;
+    const targetRes = Number(nextRes) >= 64 ? CLOUD_NOISE_TIERS.PC_64 : CLOUD_NOISE_TIERS.MOBILE_32;
+    if (targetRes === activeCloudNoiseResolution && skyVisual) return activeCloudNoiseResolution;
+    activeCloudNoiseResolution = targetRes;
+    let vol = cachedCloudVolumes.get(targetRes);
+    if (!vol) {
+      vol = buildProceduralCloudNoise3D(targetRes);
+      cachedCloudVolumes.set(targetRes, vol);
+    }
+    if (skyVisual) {
+      skyVisual.replaceCloudNoiseVolume(vol);
+    }
+    return activeCloudNoiseResolution;
+  }
+
+  function setPostProcessEnabled(flag) {
+    effectsV0330.postComposer.setEnabled(Boolean(flag));
+    return Boolean(effectsV0330.postComposer.getDiagnostics().enabled);
+  }
+
+  function setBloomEnabled(flag) {
+    bloomEnabledOverride = Boolean(flag);
+    pipeline.simpleBloomPass?.setEnabled?.(bloomEnabledOverride);
+    pipeline.simpleBloomPass?.setActiveLevels?.(bloomEnabledOverride ? 3 : 0);
+    return bloomEnabledOverride;
+  }
+
+  function setGtaoEnabled(flag) {
+    const enabled = Boolean(flag);
+    pipeline.gtaoLitePass?.setEnabled?.(enabled);
+    return enabled;
+  }
+
+  function setDofEnabled(flag) {
+    const enabled = Boolean(flag);
+    pipeline.simpleDofPass?.setEnabled?.(enabled);
+    return enabled;
+  }
+
+  function setBoxFogVisible(flag) {
+    boxFogEnabledOverride = Boolean(flag);
+    if (fogBoxVisual?.mesh) {
+      fogBoxVisual.mesh.visible = boxFogEnabledOverride;
+    }
+    return boxFogEnabledOverride;
+  }
+
+  function setCloudShadowEnabled(flag) {
+    return effectsV0330.setCloudShadowEnabled(Boolean(flag));
+  }
+
+  function getRenderDebugFlags() {
+    return {
+      postProcess: Boolean(effectsV0330.postComposer.getDiagnostics().enabled),
+      bloom: bloomEnabledOverride,
+      gtao: Boolean(pipeline.gtaoLitePass?.getDiagnostics?.().gtaoActive),
+      dof: Boolean(pipeline.simpleDofPass?.getDiagnostics?.().dofEnabled),
+      boxFog: boxFogEnabledOverride,
+      cloudShadow: effectsV0330.isCloudShadowEnabled(),
+      drsScale: pipeline.drsScaler.getState().currentScale,
+      qualityTier: pipeline.qualityController.getDiagnostics().activeTier,
+      skyCloudResolution: activeCloudNoiseResolution,
+    };
   }
 
   function setQualityTier(tier) {
@@ -1399,8 +1580,8 @@ export function createFtWorldPipelineBridge({
       },
       skyAndClouds: {
         mounted: Boolean(skyVisual),
-        domeProjection: [0.032, 0.06],
-        cloudNoiseResolution: pipeline.skyAndProbes.cloudNoiseVolume.resolution,
+        domeProjection: [0.042, 0.075],
+        cloudNoiseResolution: activeCloudNoiseResolution,
       },
       probes: {
         registeredCount: STEELBONE_PROBE_VOLUME_SPECS.length,
@@ -1513,6 +1694,16 @@ export function createFtWorldPipelineBridge({
     setQualityTier,
     setDrsScale,
     setViewportSize,
+    setCloudNoiseResolution,
+    setPostProcessEnabled,
+    setBloomEnabled,
+    setGtaoEnabled,
+    setDofEnabled,
+    setBoxFogVisible,
+    setCloudShadowEnabled,
+    getRenderDebugFlags,
+    maxRtWidth,
+    maxRtHeight,
     solveCameraSpringArmAndDither,
     updateEnvironment,
     renderScene,

@@ -41,3 +41,5 @@
 | `T-GW-20261213-001` | `[DONE]`（**93分 ✅ 深度找茬突破**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 决策 #59 周一试玩前纯玩家 20 帧 8 维深度找茬：0 P0 + 5 高体感 P1（`PMD-01~05` B03 飞字/B04 重影/翻滚坐地+砍刀横腿/罗盘压字/公路左黑块）+ 3 P2（`PMD-06~08`） |
 | `T-GW-20261213-002` | `[DONE]`（**91分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #59 周一试玩精品版 `v0.2.6.1`：一次清零 `PMD-01~07` + 同步纯净 `FTEngine v0.2.0.0`（247 文件），68/68 PASS / `sync --check` 0 漂移 / `gate` 0 违规 |
 | `T-GW-20261213-003` | `[DONE]`（**90分 ✅ R2 全绿放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #59 R2 同位清零复测：8/8 销号 `PMD-01~08` + 68/68 单测 + `FTEngine v0.2.0.0` 0 漂移 + 双模式 4 轮显存 `+0/+0`，准予单口发布 `v0.2.6.1` |
+| `T-GW-20261213-004` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #60 Wave 2：**`v0.2.7.0`** 同步 `FTEngine v0.2.0.1` + 原生 360° 前肩滚/砍刀/B02 + L3 `SoulsCameraRig` + 0 KB `AiDebugGizmosOverlay`（72/72 PASS） |
+| `T-GW-20261213-005` | `[DONE]`（**90分 ✅ 首轮清零放行**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #60 Wave 2 终验：`v0.2.7.0` 6/6 硬门禁 11 帧首轮全绿清零（0 P0 / 0 P1 / 0 P2，4 轮显存 `+0/+0`），准予单口发布 `v0.2.7.0` |

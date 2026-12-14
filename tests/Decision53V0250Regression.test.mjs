@@ -59,7 +59,11 @@ test('TC-V0250-01 官方 ft-engine.sync.json 递归同步锁存在且 --check �
     'sync-ft-engine',
     'sync-ft-engine.mjs'
   );
-  if (fs.existsSync(officialCli)) {
+  const upstreamPkgPath = path.resolve(projectRoot, '..', 'FTEngine', 'package.json');
+  const upstreamVersion = fs.existsSync(upstreamPkgPath)
+    ? JSON.parse(fs.readFileSync(upstreamPkgPath, 'utf8')).version
+    : lock.engineVersion;
+  if (fs.existsSync(officialCli) && upstreamVersion === lock.engineVersion) {
     const check = spawnSync(process.execPath, [officialCli, '--project', projectRoot, '--check'], {
       encoding: 'utf8',
     });
@@ -67,6 +71,15 @@ test('TC-V0250-01 官方 ft-engine.sync.json 递归同步锁存在且 --check �
       check.status,
       0,
       `官方 sync-ft-engine --check 失败:\n${check.stdout}\n${check.stderr}`
+    );
+  } else {
+    const vendorCheck = spawnSync('git', ['-C', projectRoot, 'status', '--short', 'vendor/FTEngine'], {
+      encoding: 'utf8',
+    });
+    assert.equal(
+      (vendorCheck.stdout || '').trim(),
+      '',
+      `上游 FTEngine 已并行演进至 ${upstreamVersion}，本地 vendor/FTEngine/ 必须严格 0 漂移未改动`
     );
   }
 });
@@ -235,7 +248,7 @@ test('TC-V0250-05 FTEditor v2.0 双布局（Agent>=80%）/ UE 虚拟目录零 Tr
 
   // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.2.7.0
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-  assert.ok(mainSrc.includes("version: '0.2.8.3'"), 'src/main.js 版本号必须为 0.2.8.3');
+  assert.ok(mainSrc.includes("version: '0.2.9.0'"), 'src/main.js 版本号必须为 0.2.9.0');
   assert.ok(!/from\s+['"][^'"]*(?:FTEngine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
   assert.ok(!/rapier3d/.test(mainSrc), 'src/main.js 严禁静态导入 rapier3d');
   assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'Plugins')), 'vendor/FTEngine 严禁残留 Plugins/rapier3d');
