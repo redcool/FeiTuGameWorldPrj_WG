@@ -370,6 +370,17 @@ export function createFtV0330EffectsSubsystem({
     if (disposed) return null;
     const metrics = postComposer.render(sceneArg || scene, cameraArg);
     if (metrics && pipeline?.profiler) {
+      // QA v0.2.8.1 §五 / v0.2.8.3：将 ThreePostProcessComposer 真实总 DrawCalls / 场景三角形透传至 FtProfiler，使 smoke JSON 与 HUD DC 口径 100% 一致
+      const unifiedDrawCalls =
+        metrics.sceneDrawCalls > 0
+          ? metrics.totalDrawCalls || metrics.sceneDrawCalls + Math.max(0, (metrics.drawCalls || 1) - 1)
+          : metrics.drawCalls || 0;
+      if (unifiedDrawCalls > 0 || metrics.sceneTriangles > 0) {
+        pipeline.profiler.recordRenderStats({
+          drawCalls: unifiedDrawCalls,
+          triangles: metrics.sceneTriangles || 0,
+        });
+      }
       pipeline.profiler.recordPostProcess({
         bloomLevels: metrics.bloomLevels || 0,
         bloomMs: metrics.bloomMs || 0,

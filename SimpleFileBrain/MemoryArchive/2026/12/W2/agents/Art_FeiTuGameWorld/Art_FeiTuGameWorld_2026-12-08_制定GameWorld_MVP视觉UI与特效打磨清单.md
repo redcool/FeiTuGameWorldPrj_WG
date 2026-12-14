@@ -26,7 +26,7 @@
   3. 完工更新本工单状态并投递 `R-GW-20261208-004` 报 `inbox-PM_Ops_FeiTuGameWorld.md`！
 
 ## 状态
-- **当前状态**：`[DISPATCHED]`
+- **当前状态**：`[DONE]`
 - **创建时间**：`2026-12-08 16:18`
 - **完成时间**：`（Art_FeiTuGameWorld 完工后填写）`
 - **完成度 [0-100]**：`（PM_Ops_FeiTuGameWorld 验收后填写）`

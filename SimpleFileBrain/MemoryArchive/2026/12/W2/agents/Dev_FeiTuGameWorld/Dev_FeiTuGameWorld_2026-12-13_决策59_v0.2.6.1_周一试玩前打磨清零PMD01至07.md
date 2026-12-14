@@ -59,7 +59,7 @@
 5. 0 残留进程、0 自行 Git；更新本工单置 `[REVIEWING]`（85 分反通胀基准自评 + 写实 `W` + `Next Plan`）、更新 `Agent同步状态-研发.md`，并用 `post-receipt.mjs --project FeiTuGameWorld` 投递 `R-GW-20261213-002` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。
 
 ## 状态
-- **当前状态**：`[DISPATCHED]`
+- **当前状态**：`[DONE]`
 - **完成时间**：`待填`
 - **完成度**：`0`
 - **目标者自评 [0-100]**：`待填`

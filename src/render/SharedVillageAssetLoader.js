@@ -11,6 +11,7 @@ import {
   createHumanoidAnimationClipPlayer,
   diagnoseSkinnedRig,
 } from '../../vendor/FTEngine/animation/character-camera-rig/index.js';
+import { createAssetManager } from '../../vendor/FTEngine/core/AssetManager.js';
 
 const SHARED_TEXTURE_PATHS = Object.freeze({
   apoc01: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp',
@@ -97,6 +98,11 @@ export class SharedVillageAssetLoader {
   constructor() {
     this.gltfLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
+    // E-11：接入 FTEngine core/AssetManager 统一托管共享 GLB/纹理加载、并发去重（同 URL 重复请求归 0）与引用计数释放
+    this.assetManager = createAssetManager({
+      commercialMode: 'commercial',
+      fallbackFactory: () => null,
+    });
     this.isLoaded = false;
     this.commercialDisabled = false;
     this.hasSharedAssets = false;
@@ -127,11 +133,12 @@ export class SharedVillageAssetLoader {
     const availability = await this.probeAvailability();
     this.commercialDisabled = Boolean(availability.commercialDisabled);
     this.hasSharedAssets = Boolean(availability.hasSharedAssets && !availability.commercialDisabled);
+    this.assetManager.setCommercialMode(this.hasSharedAssets ? 'commercial' : 'no-commercial');
     if (!this.hasSharedAssets) {
       return false;
     }
 
-    // 1. 加载 ArtDirector 核准的外部压缩图集（flipY=false + sRGB）
+    // 1. 加载 ArtDirector 核准的外部压缩图集（flipY=false + sRGB，统一经 AssetManager 托管防重）
     const textureEntries = Object.entries(SHARED_TEXTURE_PATHS);
     await Promise.all(
       textureEntries.map(async ([key, url]) => {
@@ -180,7 +187,7 @@ export class SharedVillageAssetLoader {
 
     await Promise.all([
       this.loadEntriesInBatches(Object.entries(FORMA_GLB_PATHS), 6, async ([key, url]) => {
-        const gltf = await this.gltfLoader.loadAsync(url);
+        const gltf = await this.loadManagedGltf(url, 'forma');
         if (gltf?.scene) {
           const castShadow = key !== 'formaRadCockroach' && key !== 'formaLootCrate';
           const bakedGroup = this.bakeFormaSceneToMergedGroup(gltf.scene, {
@@ -191,7 +198,7 @@ export class SharedVillageAssetLoader {
         }
       }),
       this.loadEntriesInBatches(Object.entries(SYNTY_PROP_GLB_PATHS), 8, async ([key, url]) => {
-        const gltf = await this.gltfLoader.loadAsync(url);
+        const gltf = await this.loadManagedGltf(url, 'synty_prop');
         if (gltf?.scene) {
           const propCastShadow = !noShadowProps.has(key);
           gltf.scene.traverse((child) => {
@@ -207,13 +214,13 @@ export class SharedVillageAssetLoader {
         }
       }),
       this.loadEntriesInBatches(Object.entries(SYNTY_CHARACTER_GLB_PATHS), 6, async ([key, url]) => {
-        const gltf = await this.gltfLoader.loadAsync(url);
+        const gltf = await this.loadManagedGltf(url, 'character');
         if (gltf?.scene) {
           this.characterScenes.set(key, gltf.scene);
         }
       }),
       this.loadEntriesInBatches(Object.entries(SHARED_NPC_IDLE_ANIM_PATHS), 2, async ([stateKey, url]) => {
-        const gltf = await this.gltfLoader.loadAsync(url);
+        const gltf = await this.loadManagedGltf(url, 'npc_anim');
         if (gltf?.animations?.[0]) {
           this.npcAnimationClips[stateKey] = gltf.animations[0];
         }
@@ -360,13 +367,39 @@ export class SharedVillageAssetLoader {
     return { commercialDisabled: true, hasSharedAssets: false };
   }
 
+  async loadManagedGltf(url, categoryTag = 'shared_glb') {
+    try {
+      return await this.assetManager.load(
+        url,
+        async () => this.gltfLoader.loadAsync(url),
+        {
+          tags: [categoryTag, 'village_shared'],
+          commercialAsset: true,
+          fallbackFactory: () => null,
+        }
+      );
+    } catch (_error) {
+      return null;
+    }
+  }
+
   async loadAtlasTexture(url) {
     try {
-      const texture = await this.textureLoader.loadAsync(url);
-      texture.flipY = false;
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.needsUpdate = true;
-      return texture;
+      return await this.assetManager.load(
+        url,
+        async () => {
+          const texture = await this.textureLoader.loadAsync(url);
+          texture.flipY = false;
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          return texture;
+        },
+        {
+          tags: ['atlas_texture', 'village_shared'],
+          commercialAsset: true,
+          fallbackFactory: () => null,
+        }
+      );
     } catch (_error) {
       return null;
     }
@@ -448,6 +481,20 @@ export class SharedVillageAssetLoader {
     return { root: cloned, animator };
   }
 
+  dispose() {
+    for (const mat of this.atlasMaterials.values()) {
+      mat.dispose?.();
+    }
+    this.atlasMaterials.clear();
+    this.sharedFormaBakedMaterial?.dispose?.();
+    this.formaScenes.clear();
+    this.syntyScenes.clear();
+    this.characterScenes.clear();
+    this.npcAnimationClips = {};
+    this.assetManager.disposeAll();
+    this.isLoaded = false;
+  }
+
   getSummary() {
     return {
       isLoaded: this.isLoaded,
@@ -457,6 +504,7 @@ export class SharedVillageAssetLoader {
       syntyPropLoadedCount: this.syntyScenes.size,
       characterLoadedCount: this.characterScenes.size,
       npcClipCount: Object.keys(this.npcAnimationClips).length,
+      assetManager: this.assetManager.getDiagnostics(),
     };
   }
 }

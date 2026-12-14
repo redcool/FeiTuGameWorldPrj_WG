@@ -2,12 +2,16 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.8.2`
+- **当前版本**：`v0.2.8.3`
 - **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.3.5.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.8.2）
+## 核心特性（v0.2.8.3）
 
+- **决策 #65 遗留未决全清（`E-06` 空间音频 + `E-11` AssetManager/I18n + `FtProfiler` DC 口径合一）**：
+  - **`E-06` 空间音频与 4 区室内外混响**：`WastelandAudioController` 将既有 `WebAudioMixer` 唯一 `AudioContext` 共享注入 `FTEngine/audio` `SpatialAudioEngine` + `DopplerAndReverbBus`（全局 `AudioContext <= 1`），联动室外荒原 / `B01` 掩体混凝土 / `B02` 铁皮棚 / `B05` 高台风声 `~0.35s` 平滑切换 + 对话/剧情 Ducking + 爆桶/敌吼 3D 距离衰减；
+  - **`E-11` 统一资产托管与多语言全覆盖**：`SharedVillageAssetLoader` 接入 `FTEngine/core/AssetManager.js` 实现共享 GLB/纹理引用计数与并发防重（重复请求归 `0`，`--no-commercial` 零 404）；`WastelandSystemsBridge` 补全 `LocalizationManager` 对 HUD/罗盘地标/暂停菜单/多槽存档面板词表覆盖（`zh-CN` 全量 + `en-US` 核心，0 `undefined`）；
+  - **`FtProfiler` DrawCall 口径合一**：`ThreePostProcessComposer` `lastRender.totalDrawCalls / sceneTriangles` 实时透传至 `FtProfiler.recordRenderStats`，使自动化 `smoke` 与游戏 HUD `DC` 100% 一致；
 - **决策 #64 夜班 Round 3 Step C 终验封版（同步 `FTEngine v0.3.5.0` `0/0/0` 收官版零回归）**：
   - 轻量同步 `FTEngine v0.3.5.0`（`14c9503`，34 模块 315 文件，`--check` 0 漂移，72/72 导入 0 断链），零改码兼容 `R3-DEF-01..06`（两段式 `SaveSystem`/`AnimationStateMachine`、KTX2 源格式守卫、LUT 过渡保护、BoxScan 收环自动隐匿、懒挂载漂移与 `ShellFur`/`SSPR` GPU 释放），实机确认 **`0 P0 / 0 P1 / 0 P2`** 零回归；
 - **决策 #64 夜班 Round 2 Step C（`FTEngine v0.3.4.0+` + `FTCommonTools v0.0.1.42` 原生无垫片回归验真）**：

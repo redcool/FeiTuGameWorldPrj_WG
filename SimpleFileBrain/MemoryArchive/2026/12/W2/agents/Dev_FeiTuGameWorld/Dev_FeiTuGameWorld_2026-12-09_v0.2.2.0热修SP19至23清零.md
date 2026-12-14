@@ -40,7 +40,7 @@
   4. 按工单 v3.1 更新状态为 `[REVIEWING]`、填写 `目标者自评 [0-100]` 与 `下一步工作建议（Next Plan）` 并用 `post-receipt.mjs --project FeiTuGameWorld` 投递 `R-GW-20261209-002` 报 `inbox-PM_Ops_FeiTuGameWorld.md`；0 残留进程、0 自行 Git！
 
 ## 状态与流转记录
-- **当前状态**：`[DISPATCHED]`
+- **当前状态**：`[DONE]`
 - **返工计数**：`0 / 2`
 - **完成时间**：`（目标者完工后填写）`
 - **目标者自评 [0-100]**：`（目标者完工必填分数 + 一句话自检短板/风险）`

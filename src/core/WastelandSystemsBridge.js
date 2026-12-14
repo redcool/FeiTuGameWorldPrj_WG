@@ -1,7 +1,7 @@
-// WastelandSystemsBridge.js — 《废土中的正义》v0.2.8.0 存档 / 国际化与 SDF 预热 / 动画状态机三合一业务桥接器。
-// 严格遵守 SPEC-ENG-KISS-001（<= 380L）与零 DOM 硬依赖设计，Node 单测与浏览器真机同源运行：
+// WastelandSystemsBridge.js — 《废土中的正义》v0.2.8.3 存档 / 国际化与 SDF 预热 / 动画状态机三合一业务桥接器。
+// 严格遵守 SPEC-ENG-KISS-001（<= 450L）与零 DOM 硬依赖设计，Node 单测与浏览器真机同源运行：
 //   1. SaveSystem（storageMode:'auto' + 3 手动槽 + autosave + Schema 迁移 + 损坏隔离自愈）；
-//   2. LocalizationManager（zh-CN / en-US 词典 + prewarmSdfTextTarget 直连 SdfTextRenderer.prewarm() 首帧零缺字）；
+//   2. LocalizationManager（zh-CN 全量 + en-US 核心词典覆盖 HUD/罗盘/暂停菜单/多槽存档面板 + prewarmSdfTextTarget 首帧零缺字）；
 //   3. AnimationStateMachine（林川轻魂动作状态图，含平滑 fadeWeight、翻滚->轻砍取消窗与原生 360° 前肩滚零退化守卫）。
 
 import { createSaveSystem, DEFAULT_AUTOSAVE_SLOT } from '../../vendor/FTEngine/world/SaveSystem.js';
@@ -11,12 +11,63 @@ import { createAnimationStateMachine } from '../../vendor/FTEngine/animation/Ani
 export const WASTELAND_I18N_DICTIONARIES = Object.freeze({
   'zh-CN': Object.freeze({
     hud: Object.freeze({
+      hp: '生命',
+      energy: '精力',
+      alloy: '高熵合金',
+      exploration: '钢骨村探索',
+      pity: '保底',
+      load: '负重',
+      study: '学习',
+      weapon_left: '左 · 管钳',
+      weapon_right: '右 · 砍刀',
+      controls_hint: 'WASD 移动 · Space 翻滚 · E 攀爬/交互 · V 望远镜 · Z 变焦 · F 标定 · J/K 斩击 · Q 锁定 · X 扫描 · F5/F9 存读档',
       save_ok: '存档已写入 [{slot}]（高熵合金 {alloy}）',
       load_ok: '已读取存档 [{slot}]（恢复坐标与主线进度）',
       save_corrupt_recovered: '存档 [{slot}] 已损坏，已自动隔离并恢复安全快照',
       scan_hit: '废土脉冲扫描：32m 内发现 {crates} 处补给点、{enemies} 个敌对目标',
       scan_cooldown: '探测扫描冷却中（剩余 {sec}s）',
       dummy_hit: '试刀靶桩命中：伤害 {dmg}（安全区练手无消耗）',
+    }),
+    compass: Object.freeze({
+      north: '北',
+      east: '东',
+      south: '南',
+      west: '西',
+      front: '正前',
+      back: '背后',
+      left: '左侧',
+      right: '右侧',
+      b01: 'B01 周村长棚屋',
+      b02: 'B02 旧车床修械棚',
+      b03: 'B03 废品零件库',
+      b04: 'B04 废弃诊所',
+      b05: 'B05 东村口哨塔',
+      east_gate: '东村口防线大门',
+      objective_default: '探索钢骨村并整备出发',
+    }),
+    menu: Object.freeze({
+      title: '废土战术暂停菜单',
+      sound_on: '音效：开',
+      sound_off: '音效：静音',
+      optics: '望远镜',
+      debug_drawer: '调试',
+      resume: '继续游戏',
+      save_panel: '多槽存档',
+      settings: '设置',
+      language_toggle: '语言：简体中文',
+      anim_editor: '动作混合器',
+    }),
+    savePanel: Object.freeze({
+      title: '多槽废土档案管理',
+      autosave: '自动存档',
+      slot_1: '手动槽位 1',
+      slot_2: '手动槽位 2',
+      slot_3: '手动槽位 3',
+      empty_slot: '空档案槽位',
+      btn_save: '写入存档 [F5]',
+      btn_load: '读取存档 [F9]',
+      saved_at: '保存时间：{time}',
+      corrupt_healed: '已隔离坏档并恢复',
     }),
     signs: Object.freeze({
       b01: '03号掩体 · 安全区',
@@ -34,12 +85,63 @@ export const WASTELAND_I18N_DICTIONARIES = Object.freeze({
   }),
   'en-US': Object.freeze({
     hud: Object.freeze({
+      hp: 'HP',
+      energy: 'STAMINA',
+      alloy: 'ALLOY',
+      exploration: 'Steelbone',
+      pity: 'Pity',
+      load: 'Load',
+      study: 'Drill',
+      weapon_left: 'L · Wrench',
+      weapon_right: 'R · Machete',
+      controls_hint: 'WASD Move · Space Roll · E Interact · V Optics · Z Zoom · F Mark · J/K Slash · Q Lock · X Scan · F5/F9 Save/Load',
       save_ok: 'Saved [{slot}] (Alloy {alloy})',
       load_ok: 'Loaded [{slot}] (World & Hero restored)',
       save_corrupt_recovered: 'Slot [{slot}] corrupted; quarantined and recovered',
       scan_hit: 'BoxScan 32m: {crates} caches, {enemies} hostiles',
       scan_cooldown: 'Scan cooling down ({sec}s)',
       dummy_hit: 'Practice Dummy hit: {dmg} DMG',
+    }),
+    compass: Object.freeze({
+      north: 'N',
+      east: 'E',
+      south: 'S',
+      west: 'W',
+      front: 'Ahead',
+      back: 'Behind',
+      left: 'Left',
+      right: 'Right',
+      b01: 'B01 Chief Shelter',
+      b02: 'B02 Lathe Shed',
+      b03: 'B03 Scrap Depot',
+      b04: 'B04 Clinic',
+      b05: 'B05 East Tower',
+      east_gate: 'East Gate',
+      objective_default: 'Explore Steelbone Village',
+    }),
+    menu: Object.freeze({
+      title: 'Tactical Pause Menu',
+      sound_on: 'Audio: ON',
+      sound_off: 'Audio: MUTE',
+      optics: 'Optics',
+      debug_drawer: 'Debug',
+      resume: 'Resume',
+      save_panel: 'Save Slots',
+      settings: 'Settings',
+      language_toggle: 'Lang: English',
+      anim_editor: 'Anim Mixer',
+    }),
+    savePanel: Object.freeze({
+      title: 'Wasteland Save Slots',
+      autosave: 'Autosave',
+      slot_1: 'Manual Slot 1',
+      slot_2: 'Manual Slot 2',
+      slot_3: 'Manual Slot 3',
+      empty_slot: 'Empty Slot',
+      btn_save: 'Save [F5]',
+      btn_load: 'Load [F9]',
+      saved_at: 'Saved: {time}',
+      corrupt_healed: 'Corrupt slot isolated',
     }),
     signs: Object.freeze({
       b01: 'B01 Shelter 03',
@@ -154,10 +256,15 @@ export function createWastelandSystemsBridge({
   function prewarmSdfTarget(target = sdfTextRenderer) {
     if (!target) return null;
     lastPrewarmReport = i18n.prewarmSdfTextTarget(target, {
-      namespaces: ['signs', 'combat'],
+      namespaces: ['signs', 'combat', 'compass'],
       maxGlyphs: 256,
     });
     return lastPrewarmReport;
+  }
+  function translateSafe(key, params = null) {
+    const out = i18n.t(key, params || undefined);
+    if (out === undefined || out === null || out === '') return String(key || '');
+    return String(out);
   }
   if (sdfTextRenderer) {
     prewarmSdfTarget(sdfTextRenderer);
@@ -284,6 +391,7 @@ export function createWastelandSystemsBridge({
     i18n,
     animStateMachine,
     prewarmSdfTarget,
+    translateSafe,
     saveGameSlot,
     loadGameSlot,
     listSaveSlots,

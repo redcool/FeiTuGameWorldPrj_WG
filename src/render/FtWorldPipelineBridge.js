@@ -1259,11 +1259,22 @@ export function createFtWorldPipelineBridge({
     const sdfDiag = pipeline.sdfTextRenderer?.getDiagnostics() || null;
 
     pipeline.profiler.recordFrame(dt * 1000);
+    const postLastRender = effectsV0330.postComposer.getDiagnostics()?.lastRender || null;
+    const unifiedDrawCalls =
+      postLastRender && postLastRender.sceneDrawCalls > 0
+        ? postLastRender.totalDrawCalls || postLastRender.sceneDrawCalls + Math.max(0, (postLastRender.drawCalls || 1) - 1)
+        : undefined;
+    const unifiedTriangles =
+      postLastRender && postLastRender.sceneTriangles > 0
+        ? postLastRender.sceneTriangles
+        : undefined;
     pipeline.profiler.recordRenderStats({
       backend: 'webgl2',
       qualityPreset: pipeline.qualityController.getDiagnostics().activeTier,
       drsScale: pipeline.drsScaler.getState().currentScale,
       resolutionScale: pipeline.drsScaler.getState().currentScale,
+      ...(unifiedDrawCalls !== undefined ? { drawCalls: unifiedDrawCalls } : {}),
+      ...(unifiedTriangles !== undefined ? { triangles: unifiedTriangles } : {}),
       activeTextureUnits: passUnits.forward,
       passTextureUnits: passUnits,
       normalMrtMode: pipeline.hybridNormalPass.getDiagnostics().mode,

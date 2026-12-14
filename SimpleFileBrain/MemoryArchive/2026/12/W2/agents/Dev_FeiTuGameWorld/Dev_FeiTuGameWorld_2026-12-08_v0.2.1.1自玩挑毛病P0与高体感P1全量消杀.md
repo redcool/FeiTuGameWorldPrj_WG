@@ -68,7 +68,7 @@
   4. **严格遵守工单 v3.0**：更新本工单状态为 `[REVIEWING]`、填写 `目标者自评 [0-100]`（含短板说明）与 `交付回执与自测证据`，用 `node H:\Works\dsh-remote\proxy\post-receipt.mjs --project FeiTuGameWorld` 向 `inbox-PM_Ops_FeiTuGameWorld.md` 投递 `R-GW-20261208-007`；0 残留进程、0 自行 Git！
 
 ## 状态与流转记录
-- **当前状态**：`[DISPATCHED]`
+- **当前状态**：`[DONE]`
 - **返工计数**：`0 / 2`
 - **完成时间**：`（目标者完工后填写）`
 - **目标者自评 [0-100]**：`（目标者完工必填分数 + 一句话自检短板/风险）`

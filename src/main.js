@@ -357,6 +357,15 @@ function animationLoop(nowMilliseconds) {
   const simDeltaSeconds = hitstopStep ? hitstopStep.scaledDt : deltaSeconds;
   simulation.step(simDeltaSeconds, frameInput);
   systemsBridge.stepAnimationStateMachine(simDeltaSeconds, simulation.player);
+  const audioAtmo = simulation.getAtmosphereSnapshot();
+  const storyRunSnap = simulation.getStoryRunnerSnapshot();
+  audioController.update(deltaSeconds, {
+    listenerPosition: simulation.player.position,
+    listenerYawRadians: simulation.player.facingYawRadians,
+    activeBuildingId: audioAtmo?.activeBuildingId || null,
+    playerY: simulation.player.position?.y || 0,
+    isDialogueActive: Boolean(storyRunSnap?.isRunning || simulation.getActiveNpcDialogue?.()?.isOpen),
+  });
   sceneRenderer.updateAndRender(deltaSeconds);
   hudController.update(deltaSeconds, sceneRenderer.getRenderMetrics());
 
@@ -364,7 +373,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.8.2',
+  version: '0.2.8.3',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -471,8 +480,10 @@ window.__FEITU_DEBUG__ = {
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.8.2',
+      version: '0.2.8.3',
       v0280Systems: systemsBridge.getDiagnostics(),
+      audioDiagnostics: audioController.getDiagnostics(),
+      sharedAssetsSummary: sceneRenderer.sharedVillageAssets?.getSummary?.() || null,
       overheadPoolStats: hudController.overheadOverlay?.getPoolStats?.() || null,
       worldName: simulation.worldSave.worldName,
       worldSave: simulation.worldSave,

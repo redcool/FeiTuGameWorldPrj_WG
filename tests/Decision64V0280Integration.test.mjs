@@ -22,7 +22,9 @@ import {
 } from '../src/sim/SteelboneVillageBlueprint.js';
 import { createFtWorldPipelineBridge } from '../src/render/FtWorldPipelineBridge.js';
 import { resolveAtmosphereStageForLogicalPos, STAGE_ATMOSPHERE_IDS } from '../src/render/FtV0330EffectsSubsystem.js';
-import { createWastelandSystemsBridge } from '../src/core/WastelandSystemsBridge.js';
+import { createWastelandSystemsBridge, WASTELAND_I18N_DICTIONARIES } from '../src/core/WastelandSystemsBridge.js';
+import { WastelandAudioController, resolveWastelandAudioZoneId } from '../src/audio/WastelandAudioController.js';
+import { createAssetManager } from '../vendor/FTEngine/core/AssetManager.js';
 import { createWindowInputGuard } from '../src/core/WindowInputGuard.js';
 import { createMemoryStorageAdapter } from '../vendor/FTEngine/world/save-system/SaveChecksumAndStorage.js';
 import * as THREE from '../vendor/three/three.module.js';
@@ -271,7 +273,7 @@ test('TC-V0280-04 钢骨村 13 村民三层对话 + B02 试刀靶桩 + [X] BoxSc
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.2.8.2'), 'startGame.bat 必须标明 v0.2.8.2');
+  assert.ok(batStr.includes('v0.2.8.3'), 'startGame.bat 必须标明 v0.2.8.3');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 
@@ -280,6 +282,8 @@ test('TC-V0280-05 SPEC-ENG-KISS-001 新增业务模块行数严守 <= 600L', () 
     'src/render/FtV0330EffectsSubsystem.js',
     'src/render/BaiheShallowWaterAndCraterPatch.js',
     'src/core/WastelandSystemsBridge.js',
+    'src/audio/WastelandAudioController.js',
+    'src/render/SharedVillageAssetLoader.js',
   ]) {
     const lines = fs.readFileSync(path.join(projectRoot, relPath), 'utf8').split(/\r?\n/).length;
     assert.ok(lines <= 600, `${relPath} 行数 ${lines} 超出 SPEC-ENG-KISS-001 600L 红线`);
@@ -433,8 +437,145 @@ test('TC-V0281-01 Round 2 原生无垫片回归：零 Proxy/fetcher/waterPos/com
       1,
       '单次 webglcontextrestored 严禁重复触发 postComposer（应为 1，非 2）'
     );
+
+    // QA v0.2.8.1 §五 / v0.2.8.3：FtProfiler 口径合一——recordFrame() 不得把真实 DC 覆写回 1
+    const snapAfterRender = bridge.profiler.getSnapshot();
+    assert.equal(snapAfterRender.drawCalls, m2.totalDrawCalls, 'FtProfiler.drawCalls 必须等于 postComposer.totalDrawCalls');
+    assert.equal(snapAfterRender.triangles, 14200, 'FtProfiler.triangles 必须等于真实场景三角形数');
+    bridge.updateEnvironment(0.016, {
+      camera: mockCamera,
+      playerPosition: { x: 50, y: 0, z: 50 },
+      playerLogicalPosition: { x: 50, y: 0, z: 50 },
+    });
+    const snapAfterUpdate = bridge.profiler.getSnapshot();
+    assert.equal(
+      snapAfterUpdate.drawCalls,
+      m2.totalDrawCalls,
+      'updateEnvironment() 内 recordFrame() 后 FtProfiler.drawCalls 仍必须保持真实总 DC 而非回退为 1'
+    );
   } finally {
     bridge.dispose();
   }
   assert.equal(listeners.has('webglcontextrestored'), false, 'dispose() 必须卸载原生 webglcontextrestored 监听');
+});
+
+test('TC-V0283-01 决策#65 Batch 3 收口：E-06 单AudioContext空间音频4区混响/Ducking + E-11 AssetManager去重与I18n全词表', async () => {
+  // 1) E-06：单 AudioContext 严守 <= 1 + 4 区混响平滑切换 + 对话 Ducking + 3D 距离衰减
+  let constructedCtxCount = 0;
+  const prevAudioCtx = globalThis.AudioContext;
+  class MockAudioContext {
+    constructor() {
+      constructedCtxCount += 1;
+      this.state = 'running';
+      this.sampleRate = 44100;
+      this.currentTime = 0;
+      this.destination = { connect() {} };
+    }
+    createDynamicsCompressor() {
+      return { threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 }, connect() {} };
+    }
+    createGain() {
+      return { gain: { value: 1, setTargetAtTime() {} }, connect() {}, disconnect() {} };
+    }
+    createBiquadFilter() {
+      return { type: 'lowpass', frequency: { value: 18500, setTargetAtTime() {} }, Q: { value: 0.7 }, connect() {}, disconnect() {} };
+    }
+    createBuffer(_ch, len) {
+      return { getChannelData: () => new Float32Array(len) };
+    }
+    resume() { return Promise.resolve(); }
+  }
+  globalThis.AudioContext = MockAudioContext;
+  try {
+    const audio = new WastelandAudioController();
+    assert.equal(constructedCtxCount, 0, '无用户手势前严禁预先创建 AudioContext');
+    assert.equal(audio.getDiagnostics().activeAudioContextCount, 0);
+    audio.unlock();
+    audio.unlock();
+    assert.equal(constructedCtxCount, 1, '全局 AudioContext 实例必须严格 <= 1（SpatialAudioEngine 共享唯一上下文）');
+    assert.equal(audio.getDiagnostics().activeAudioContextCount, 1);
+    assert.equal(audio.getDiagnostics().ownsSeparateSpatialContext, false);
+    assert.equal(audio.getDiagnostics().sharingSingleAudioContext, true);
+
+    // 4 区声学预设核验
+    assert.equal(resolveWastelandAudioZoneId({ activeBuildingId: null, playerY: 0 }), 'outdoor_wasteland');
+    assert.equal(resolveWastelandAudioZoneId({ activeBuildingId: 'B01', playerY: 0 }), 'b01_concrete_bunker');
+    assert.equal(resolveWastelandAudioZoneId({ activeBuildingId: 'B02', playerY: 0 }), 'b02_sheetmetal_shed');
+    assert.equal(resolveWastelandAudioZoneId({ activeBuildingId: 'B05', playerY: 3.56 }), 'b05_watchtower_wind');
+
+    const outdoorState = audio.update(0.2, { listenerPosition: { x: 50, y: 0, z: 50 }, activeBuildingId: null, playerY: 0 });
+    assert.equal(outdoorState.presetId, 'outdoor_wasteland');
+    const b01State = audio.update(0.2, { listenerPosition: { x: 50, y: 0, z: 68 }, activeBuildingId: 'B01', playerY: 0 });
+    assert.equal(b01State.presetId, 'b01_concrete_bunker');
+    assert.ok(b01State.lowpassHz < outdoorState.lowpassHz, '进入 B01 掩体混凝土应平滑压低高频滤波');
+
+    const b02State = audio.update(0.2, { listenerPosition: { x: 30, y: 0, z: 56 }, activeBuildingId: 'B02', playerY: 0 });
+    assert.equal(b02State.presetId, 'b02_sheetmetal_shed');
+    const b05State = audio.update(0.2, { listenerPosition: { x: 82, y: 3.56, z: 26 }, activeBuildingId: 'B05', playerY: 3.56 });
+    assert.equal(b05State.presetId, 'b05_watchtower_wind');
+
+    // 对话 Ducking：压低 SFX 增益，关闭后回升
+    const normalSfx = audio.getDiagnostics().effectiveSfxGain;
+    audio.update(0.3, { listenerPosition: { x: 50, y: 0, z: 50 }, isDialogueActive: true });
+    const duckedSfx = audio.getDiagnostics().effectiveSfxGain;
+    assert.ok(duckedSfx < normalSfx, `对话 Ducking 应压低 SFX 增益（${duckedSfx} < ${normalSfx}）`);
+    audio.update(0.4, { listenerPosition: { x: 50, y: 0, z: 50 }, isDialogueActive: false });
+    assert.ok(audio.getDiagnostics().effectiveSfxGain > duckedSfx, '退出对话后 SFX 增益应恢复');
+
+    // 3D 距离衰减：近距爆炸 > 远距爆炸
+    const nearBlast = audio.playSpatialCue('barrel_explosion', { x: 52, y: 0, z: 50 });
+    const farBlast = audio.playSpatialCue('barrel_explosion', { x: 95, y: 0, z: 50 });
+    assert.ok(nearBlast.attenuation > farBlast.attenuation, `近距爆炸衰减 (${nearBlast.attenuation}) 应大于远距 (${farBlast.attenuation})`);
+    audio.dispose();
+  } finally {
+    globalThis.AudioContext = prevAudioCtx;
+  }
+
+  // 2) E-11：AssetManager 并发去重（同 URL 重复请求归 0）+ --no-commercial 零请求 + 4 轮加载/释放清零
+  const loaderSrc = fs.readFileSync(path.join(projectRoot, 'src/render/SharedVillageAssetLoader.js'), 'utf8');
+  assert.ok(loaderSrc.includes("vendor/FTEngine/core/AssetManager.js"), 'SharedVillageAssetLoader 必须接入 FTEngine core/AssetManager.js');
+
+  let networkLoads = 0;
+  const am = createAssetManager({ commercialMode: 'commercial', fallbackFactory: () => ({ fallback: true }) });
+  const fakeLoader = async (k) => {
+    networkLoads += 1;
+    await new Promise((r) => setTimeout(r, 5));
+    return { key: k, disposed: false, dispose() { this.disposed = true; } };
+  };
+  const [r1, r2, r3] = await Promise.all([
+    am.load('./shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb', fakeLoader, { tags: ['character'] }),
+    am.load('./shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb', fakeLoader, { tags: ['character'] }),
+    am.load('./shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb', fakeLoader, { tags: ['character'] }),
+  ]);
+  assert.equal(networkLoads, 1, '同 URL 并发请求必须去重为 1 次真实加载');
+  assert.equal(r1, r2);
+  assert.equal(r2, r3);
+  assert.equal(am.getDiagnostics().dedupedRequestCount, 2);
+  am.disposeAll();
+
+  const amNoComm = createAssetManager({ commercialMode: 'no-commercial', fallbackFactory: () => ({ placeholder: true }) });
+  let forbiddenCalls = 0;
+  const fb = await amNoComm.load('./shared-assets/glb/forma/bunker03_blast_door.glb', async () => { forbiddenCalls += 1; return {}; });
+  assert.equal(forbiddenCalls, 0, '--no-commercial 模式下严禁发起任何商业网络请求');
+  assert.equal(fb.placeholder, true);
+  amNoComm.disposeAll();
+
+  // 3) E-11：LocalizationManager 全词表覆盖（HUD / 罗盘 / 菜单 / 多槽存档面板，zh-CN & en-US 均 0 undefined）
+  const systems = createWastelandSystemsBridge({ storageMode: 'memory' });
+  const requiredNamespaces = ['hud', 'compass', 'menu', 'savePanel', 'signs', 'combat'];
+  for (const locale of ['zh-CN', 'en-US']) {
+    systems.i18n.setLocale(locale);
+    for (const ns of requiredNamespaces) {
+      const keys = Object.keys(WASTELAND_I18N_DICTIONARIES[locale][ns]);
+      assert.ok(keys.length >= 3, `${locale}.${ns} 词条数应 >= 3`);
+      for (const k of keys) {
+        const val = systems.translateSafe(`${ns}.${k}`, { slot: 'slot1', alloy: 50, crates: 2, enemies: 1, sec: 3, dmg: 20, time: '08:00' });
+        assert.ok(typeof val === 'string' && val.length > 0 && !val.includes('undefined'), `${locale} ${ns}.${k} 不可含 undefined: ${val}`);
+      }
+    }
+  }
+  // 缺键安全回退 0 undefined
+  const missingFallback = systems.translateSafe('menu.non_existent_key');
+  assert.ok(typeof missingFallback === 'string' && !missingFallback.includes('undefined'));
+  systems.dispose();
 });

@@ -67,7 +67,7 @@
    - `../FTEngine` 已提交 `v0.0.1.13`（`1db16ba`，`ft-editor` + `ai-kit` + `physics-kit`），且工作区内 **`story-runtime/`、`ft-editor/StoryEditorPanel.js`、`ft-editor/StoryStageState.js`** 均已落地；同步 `vendor/FTEngine/` 时请一并核验导入路径与测试全绿（若 `story-runtime/` 尚在微调有缺口可无缝向下兼容，确保零报错）。
 
 ## 状态
-- **当前状态**：`[DISPATCHED]`（已于 2026-12-09 13:04 验收 `Designer 004` 97/100 后正式放行并 `add` 入列 `ad_1455ce0e`！）
+- **当前状态**：`[DONE]`（已于 2026-12-09 13:04 验收 `Designer 004` 97/100 后正式放行并 `add` 入列 `ad_1455ce0e`！）
 - **完成时间**：`待填`
 - **完成度**：`0`
 - **目标者自评**：`待填（0-100）`
