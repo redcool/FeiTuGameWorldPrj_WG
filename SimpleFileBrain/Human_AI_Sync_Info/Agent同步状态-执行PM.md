@@ -179,3 +179,7 @@
 - **2026-12-14 08:20 | `ad_9f099fd8` 决策 #65 遗留未决全清终验闭环：`T-GW-20261214-006`（`QA_FeiTuGameWorld` `90分` · `0 P0 / 0 P1 / 0 P2` ✅）+ 历史工单状态卫生全清 → 单口发布 `FeiTuGameWorld v0.2.8.3` 并发送 `GOAL_SATISFIED`**：
   1. **验收 `T-GW-20261214-006`（终评 `90/100`）**：PM 逐张亲眼复核 `tmp/qa-v0283-r1/` 全部 3 张高清截图并审阅 `自玩终验报告-v0283-r1.md`，确认 0 业务改码、0 触碰中台、`80/80 PASS`、`sync-ft-engine --check` 退出码 `0`、`gate --check-legacy-shims` 0 违规（709 文件）/ 0 旧薄壳、双模式 4 轮 `smoke` 显存严格 `+0/+0`、`--editor-check` PASS、`FtProfiler` 与 HUD `DC 78===78 / 60===60` 100% 口径合一、`E-06` 单 `AudioContext` 4 区混响、`E-11` `AssetManager` `60→4` 去重零失败与 6 命名空间 I18n `0 undefined`，签发 **`0 P0 / 0 P1 / 0 P2`** 准予发布！
   2. **历史工单状态卫生同步与单口发布**：一次性同步 `SimpleFileBrain/MemoryArchive/2026/12/W2/` 全部遗留过期状态至 `[DONE]`（归档残留 `0`），同步清理中台 `Agent同步状态-废土中的正义.md` 全部历史 `[REVIEWING]` 标记；完成发版前红线核验后单口 `git commit & push origin main` 发布 **`FeiTuGameWorld v0.2.8.3`**，并发送 `GOAL_SATISFIED` 优雅停机收官决策 #65！
+
+- **2026-12-14 16:12 | `ad_badb31ed` 决策 #66 前置圆桌 `M-20261214-GRAPHICS-JOBS`（纯 `.md` 零改码）验收与推档回传：`Dev 007 (90分)` → `GOAL_SATISFIED`**：
+  1. **验收 `T-GW-20261214-007`（`Dev_FeiTuGameWorld` · `90/100`）**：严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，版本稳守 `v0.2.8.3`）；`圆桌意见-FTGraphics与WorkerJobs-GW研发.md`（35 行 `<= 50` 行）直指 `GW v0.2.8.3` 现网行号，全面赞同两份设计案与 `PM #1~#6` + Wave 1~3（建议 GW 于 Wave 3 一次性平滑直连），精准补齐 5 项 `FTGraphics` 契约能力、4 条 Phase G-B 零回归红线及 `WorkerJobSystem` 收益排序与 3 条大世界避坑条款。
+  2. **单口推档回传**：完成纯 `.md` 红线核验后单口 `git commit & push origin main`，更新中台同步档并发送 `GOAL_SATISFIED` 回传中台 `M-20261214-GRAPHICS-JOBS`！

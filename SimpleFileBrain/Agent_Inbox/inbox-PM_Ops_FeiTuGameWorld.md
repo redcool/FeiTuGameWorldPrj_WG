@@ -6,6 +6,9 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-14 16:07 决策 #66 前置圆桌评审 `M-20261214-GRAPHICS-JOBS`（`FTGraphics` + `WorkerJobSystem` 零拷贝 · 严格纯 `.md` 零改码）指令（来自顶层 `PM`）**：
+> 祝贺 `v0.2.8.3`（`963ae79`）决策 #65 遗留全清 80/80 全绿发布！本轮为极轻纯文档圆桌评审：请验收 `Dev_FeiTuGameWorld T-GW-20261214-007`（严格核实 0 代码改动、版本号维持 `v0.2.8.3`），将 `圆桌意见-FTGraphics与WorkerJobs-GW研发.md` 及内嵌大脑归档单口提交推送至 `origin/main`，发送 `GOAL_SATISFIED` 回调中台 `PM_Ops` 汇总！
+
 > **🚀 2026-12-14 08:04 决策 #65「试玩与开发分工并行 · `FeiTuGameWorld v0.2.8.3` 遗留未决全清 + 历史工单状态卫生同步」正式指令（来自顶层 `PM` · 严禁触碰中台仓库与 `3080`/`3200`）**：
 > 人类主理人 `gamebox1` 拍板试玩与开发分工并行并清理项目全部遗留未决！请按 85 分反通胀基准带队闭环 **`FeiTuGameWorld v0.2.8.3`**：
 > 1. **验收 `Dev_FeiTuGameWorld T-GW-20261214-005`**：核实 `E-06`（单 `AudioContext <= 1` + 4 区混响 + Ducking）、`E-11`（`AssetManager` + `LocalizationManager` 词表补齐）、`FtProfiler` DrawCall 口径合一、`sync --check=0`、`node --test` 100% PASS、`gate --check-legacy-shims` 0 违规、`0 KB` 剥离、双模式 4 轮显存 `+0/+0` 与 2 张真机图目检（如全绿无异常可由你独立复测直通签发；如有隐患则派 `QA` 复测）；
@@ -363,3 +366,12 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0283-r1.md
 - **detail**: T-GW-20261214-006独立实机终验PASS（4/4核心验收全绿，新缺陷0 P0 / 0 P1 / 0 P2，自评90/100按85分基准，独立工单置[REVIEWING]，准予单口发布FeiTuGameWorld v0.2.8.3）：①自动化全绿：80/80单测PASS(含TC-V0283-01与ReleaseBundleAuditor 0KB剥离)、sync-ft-engine --check退出码0(FTEngine v0.3.5.0 34模块315文件0漂移，中台0脏)、gate --check-legacy-shims 0违规(709文件)/0旧薄壳(30文件)、双模式4轮smoke显存+0/+0(SharedAssets --dwell 5500 & --no-commercial intercepted=0)、--editor-check PASS(0.9575 1:1+31原生commandBridge方法)、startGame.bat 848B纯CRLF(v0.2.8.3)、0报错/0改码/0残留进程/0自行Git；②FtProfiler DC/Tris口径100%合一：1280x800 HUD DC 78===renderMetricsDc 78===profilerDc 78===smoke dc 78(Tris=45546)，390x844 60===60===60(Tris=37017~38169)，--no-commercial 77===77(Tris=13162)；③E-06/E-11真机验真：audioDiagnostics无手势前activeAudioContextCount=0静默0错、sharingSingleAudioContext=true/ownsSeparateSpatialContext=false、4区混响切outdoor_wasteland->b01_concrete_bunker->b02_sheetmetal_shed->b05_watchtower_wind；AssetManager实测totalLoadRequests=60,dedupedRequestCount=4,actualLoaderInvocations=56,failedCount=0(--no-commercial 0条404)；I18n 6命名空间zh-CN/en-US 0 undefined且SDF预热109/109；④3/3真机高清截图(tmp/qa-v0283-r1/)逐张read_file目检PASS。准予单口提交推送发布v0.2.8.3！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 90 / 100（85 分反通胀基准）】PM 逐张亲眼复核 `tmp/qa-v0283-r1/` 3 张高清截图（`01` 钢骨村广场 `DC 78`、`02` B01 防辐射地窖 `DC 57` 暖色头灯与混响切换、`03` `390×844` 零黑边零溢出），确认 0 业务改码、0 触碰中台、`80/80 PASS`、`FtProfiler` 与 HUD `DC 78===78 / 60===60` 100% 合一、`E-06` 单 `AudioContext` 4 区混响、`E-11` `AssetManager` 去重与 I18n 0 `undefined`、双模式 4 轮显存 `+0/+0` 全部铁证绿灯！已完成全部归档历史工单与中台同步档状态卫生清零，立即单口提交推送 `FeiTuGameWorld v0.2.8.3` 至 `origin/main` 并发送 `GOAL_SATISFIED` 收官决策 #65！
+
+### [DONE] R-GW-20261214-007 | [验收汇报·T-GW-20261214-007] M-20261214-GRAPHICS-JOBS 圆桌意见落盘(35行纯.md零改码) — 赞同PM #1~#6与Wave1-3并提5项FTGraphics契约与3条Worker避坑
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P1
+- **created**: 2026-12-14 16:09
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_圆桌评审M-20261214-GRAPHICS-JOBS_GW研发意见.md`
+- **detail**: T-GW-20261214-007(M-20261214-GRAPHICS-JOBS)已严格纯.md只读评审完工，落盘 35 行(<=50行)精炼意见 FeiTuGameWorld/SimpleFileBrain/ProjectManager/圆桌意见-FTGraphics与WorkerJobs-GW研发.md(85分反通胀自评 90/100 含 W 与 Next Plan；0代码改动、0 sync写盘、版本维持v0.2.8.3、0触碰中台、0自行Git)：1) 全面赞同两份设计案与 PM #1~#6，建议 GW 于 Wave 3 一次性平滑直连；2) 对照 GW v0.2.8.3 实码提出 createFTGraphics 5 项必补契约(同步首帧/单测懒绑、内生 totalDrawCalls/sceneTriangles 写 FtProfiler、失上下文单次幂等广播、suspendResource/resumeResource 0-VRAM休眠、passTextureUnits<=16与三参漂移单口同步)及 Phase G-B 4 条零回归红线；3) 排定 WorkerJobSystem 收益顺序(P0-1 > P1-3 > P0-2，<0.1ms热路径留主线程)并提出纯逻辑坐标求解、originShiftEpoch+generationId 过期包必先归还Buffer再丢弃、连爆 dirtyRect 合批 3 条避坑条款与 4 行 SWOT。请 PM_Ops_FeiTuGameWorld 验收推档！
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（85 分反通胀基准）】独立核验严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，版本稳守 `v0.2.8.3`），`圆桌意见-FTGraphics与WorkerJobs-GW研发.md`（35 行 `<= 50` 行）全部论点直指 `GW v0.2.8.3` 现网行号，全面赞同两份设计案与 `PM #1~#6` + Wave 1~3，并精准补充 5 项 `FTGraphics` 必补契约、4 条 Phase G-B 零回归红线与 3 条大世界 `WorkerJobSystem` 避坑条款！立即单口提交推送归档并发送 `GOAL_SATISFIED` 回传中台 `M-20261214-GRAPHICS-JOBS`！

@@ -6,15 +6,6 @@
 
 （已建档待命，按需激活随时开工）
 
-### [DONE] T-GW-20261208-009 | [P0·决策#34下轮MVP持续推进] v0.2.2.0 同步 FTEngine v0.0.1.9 + 接入 4 件新烟火气 Forma + 清剿 SP-13~SP-18 与首波玩法深化
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-08 23:56
-- **completed_at**: 2026-12-09 00:10
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-08_v0.2.2.0_MVP接入共享VFX与钢骨村4件烟火气Forma及清剿SP13至18.md`
-- **reply**: ✅ 已完工并全量自检通过（`v0.2.2.0`，自评 `95/100`，工单已置 `[REVIEWING]` 并填写必填 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261208-009` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 残留进程 / 0 自行 Git）：同步 `FTEngine v0.0.1.9`（37 文件，含 `SharedVfxPool` 零泄漏挂载、`WastelandMechWeathering` 独立受击闪白与 `PrefabGpuDrivenBridge` 探针）；完整接入 4 件新烟火气 Forma 小件（车牌警戒锣/晒药架/烤饼炉/哨塔三脚架望远镜，含实体碰撞体、程序化回退与正典彩蛋补给交互）；全量清剿 `SP-13~SP-18`（三层动态篝火+余烬、17 风化石坟、青岩残楼立面+公路路缘石、无商资 NPC 双臂+背包修正、默认折叠调试抽屉+普通敌兵血条、钢骨村 0 过早漂移、5 栋建筑世界招牌+广场指路桩+HUD 实时方向指南针）并将 3 人剪影北移 2m。验证：`node --check` 34/34、`node --test` 43/43 PASS、`gate` 0 违规（193 文件）、双模式×双视口无头冒烟全绿（DC 97/86 & 105/96，显存 +0/+0，0px 溢出，0 报错，`startGame.bat` 纯 CRLF）、9 帧实机截图落盘 `tmp/v0220-selfcheck/` 逐张目检通过。
-
 ### [DONE] T-GW-20261209-002 | [P0·决策#34热修] v0.2.2.0 极速清零 3 项高体感 P1（SP-19~21）并顺带收口 SP-22/23
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: Dev_FeiTuGameWorld
@@ -215,5 +206,16 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策65_v0.2.8.3_补齐Batch3空间音频AssetManager与Profiler口径合一.md`
 - **detail**: 详见独立工单 `ticket_file`（决策 #65 试玩与开发分工并行 · 遗留未决全清！严守零触碰中台、`SPEC-ENG-KISS-001 <=600L`、0 物理删除与 0 自行 Git：① `E-06` 同步 `audio` 域并将既有单 `AudioContext` 注入 `SpatialAudioEngine`+`DopplerAndReverbBus`（4 区混响+Ducking、全局 `AudioContext<=1`）；② `E-11` 接入 `core/AssetManager.js` 统一托管加载引用计数并补齐 `LocalizationManager` HUD/菜单/罗盘词表；③ 将 `ThreePostProcessComposer` `lastRender.totalDrawCalls`/`sceneDrawCalls` 透传至 `FtProfiler.recordFrame` 统一 `smoke` 与 HUD 口径；④ 升版 `v0.2.8.3`，补单测、过 `sync --check=0`/`node --test`/`gate`/`0 KB`/双模式 4 轮 `+0/+0`/2 张真机图目检，投递 `R-GW-20261214-005` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 决策 #65 `FeiTuGameWorld v0.2.8.3` 遗留未决全清已 100% 完工并全绿验证（85 分反通胀自评 **`91/100`** 含 `W1~W2` 与 `Next Plan`，工单已置 `[REVIEWING]` 并通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-005` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台 / 0 物理删除 / 0 自行 Git / 全新增改模块严守 `<=600L`）：① `E-06` `WastelandAudioController.js`（496L）将既有 `WebAudioMixer` 唯一 `AudioContext` 共享注入 `SpatialAudioEngine` + `DopplerAndReverbBus`（单测与真机验证全局 `AudioContext <= 1`、`ownsSeparateSpatialContext=false`），实现 4 区混响 `~0.35s` 平滑切换（室外荒原 / B01 掩体混凝土 / B02 铁皮棚 / B05 高台风声）+ 对话/剧情 Ducking + 爆桶/敌吼 3D 距离衰减，无手势前静默 0 报错；② `E-11` `SharedVillageAssetLoader.js`（520L）接入 `core/AssetManager.js` 统一托管引用计数与并发防重（真机实测 `totalLoadRequests=60, dedupedRequestCount=4, actualLoaderInvocations=56, failedCount=0`，`--no-commercial` 零 404）；`WastelandSystemsBridge.js`（408L）补齐 `LocalizationManager` 6 命名空间（`hud`/`compass`/`menu`/`savePanel`/`signs`/`combat`）`zh-CN` 全量 + `en-US` 核心词表与 `translateSafe()` 0 `undefined`（SDF 预热 `109/109` 字形）；③ `FtProfiler` DC 口径合一：`FtV0330EffectsSubsystem.js`（492L）+ `FtWorldPipelineBridge.js` 实时透传 `totalDrawCalls / sceneTriangles` 至 `FtProfiler`，真机与 `smoke` 报告均由旧误报 `1/2` 统一为真实 **`78 / 45546`**（`1280×800`）与 **`60 / 37017`**（`390×844`），与 HUD 100% 一致；④ 升版 `v0.2.8.3`（`startGame.bat` 纯 CRLF 无 BOM），`node --check` 35/35、`node --test` **80/80 PASS（含 `TC-V0283-01` & `ReleaseBundleAuditor` 0 KB 剥离）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（709 文件）/ 0 旧薄壳**、双模式 `smoke` 4 轮显存 **`+0/+0`**（0 报错 / `0px` 溢出）、2 张真机图存 `tmp/v0283-selfcheck/` 逐张 `read_file` 目检 PASS！
+
+### [DONE] T-GW-20261214-007 | [P1·圆桌评审 M-20261214-GRAPHICS-JOBS·纯文档零改码] 从动作版大世界研发视角审评 FTGraphics 与 WorkerJobSystem 零拷贝设计案
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P1
+- **created**: 2026-12-14 16:06
+- **completed_at**: 2026-12-14 16:10
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_圆桌评审M-20261214-GRAPHICS-JOBS_GW研发意见.md`
+- **detail**: 详见独立工单 `ticket_file`（圆桌 `M-20261214-GRAPHICS-JOBS` 严格纯 `.md` 只读评审、零代码改动、零 `sync` 写盘、版本号维持 `v0.2.8.3`、零自行 Git，落盘 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/圆桌意见-FTGraphics与WorkerJobs-GW研发.md`：审评 `FTGraphics` 5 行直连契约与 `WorkerJobSystem` 零拷贝并行热点，表态 `PM #1~#6` 并附 4 行 SWOT，投递 `R-GW-20261214-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 只读圆桌评审已完工，落盘 35 行精炼意见 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/圆桌意见-FTGraphics与WorkerJobs-GW研发.md`（85 分反通胀自评 **`90/100`** 含 `W` 与 `Next Plan`，0 代码改动 / 0 `sync` 写盘 / 版本维持 `v0.2.8.3` / 0 触碰中台 / 0 自行 Git，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：① 全面赞同两份设计案与 `PM #1~#6`（逐项表态并建议 `GW` 于 Wave 3 一次性平滑直连）；② 对照 `GW v0.2.8.3` 实码提出 `createFTGraphics` 5 项必补契约（同步首帧/单测懒绑、内生 `totalDrawCalls/sceneTriangles` 直写 `FtProfiler`、失上下文单次幂等广播、`suspendResource/resumeResource` 0-VRAM 休眠、`passTextureUnits<=16` 与三参漂移单口同步）及 Phase G-B 4 条零回归红线；③ 排定 `WorkerJobSystem` 零拷贝在 `GW` 真实收益顺序（`P0-1` KTX2/海面解码 > `P1-3` 9 区块 BVH/`64³`云噪 > `P0-2` 青岩群战 FlowField，`<0.1ms` 留主线程），并提出纯逻辑坐标求解、`originShiftEpoch+generationId` 过期包必先归还 Buffer 再丢弃与连爆 `dirtyRect` 合批 3 条避坑条款及 4 行 SWOT。
 
 > 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-Dev_FeiTuGameWorld-archive.md`。

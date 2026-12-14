@@ -19,3 +19,12 @@
 - **completed_at**: 2026-12-08 23:34
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-08_v0.2.1.1自玩挑毛病P0与高体感P1全量消杀.md`
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.1.1`，目标者自评 `94/100`，工单已置 `[REVIEWING]` 并通过 `post-receipt.mjs` 投递 `R-GW-20261208-007` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 残留进程 / 0 自行 Git）：一次性清零全部 2 项 P0（`SP-01` 隔墙视线阻断、`SP-02` 390×844 浮动摇杆+5 键 SVG 触控簇+可点按交互提示+30px 单行任务胶囊）与 10 项高体感 P1（`SP-03` 室内 1.2m 保底防隐身、`SP-04` B03 蟑螂入道+探测犬远离王大爷、`SP-05` 东门去穿模+南北实体隔离翼墙、`SP-06` B05 外墙提亮+铁梯北移 6m 避斜坡、`SP-07` B02 镂空龙门/工业车床台+B03 三层钢架、`SP-08` 全池化拉伸火花+斜角渐变刀光+柔边冲击波、`SP-09` 开镜隐藏奖卡+深底字幕、`SP-10` 5× 远景 3 人剪影+张远去蒙面特警、`SP-11` 曲面贴肩红披风+翻滚收束、`SP-12` 林烈碑解锁后清提示与 7/7 封口）。验证：`node --check` 33/33、`node --test` 39/39 PASS、`gate` 0 违规（184 文件）、正常/`--no-commercial` 双模式×双视口无头冒烟全绿（DC 88/80 & 97/90，显存 +0/+0，0px 溢出，0 报错）、12 张对照截图落盘 `tmp/v0211-selfcheck/` 逐张目检通过。
+
+### [DONE] T-GW-20261208-009 | [P0·决策#34下轮MVP持续推进] v0.2.2.0 同步 FTEngine v0.0.1.9 + 接入 4 件新烟火气 Forma + 清剿 SP-13~SP-18 与首波玩法深化
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-08 23:56
+- **completed_at**: 2026-12-09 00:10
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-08_v0.2.2.0_MVP接入共享VFX与钢骨村4件烟火气Forma及清剿SP13至18.md`
+- **reply**: ✅ 已完工并全量自检通过（`v0.2.2.0`，自评 `95/100`，工单已置 `[REVIEWING]` 并填写必填 `Next Plan`，已通过 `post-receipt.mjs` 投递 `R-GW-20261208-009` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 残留进程 / 0 自行 Git）：同步 `FTEngine v0.0.1.9`（37 文件，含 `SharedVfxPool` 零泄漏挂载、`WastelandMechWeathering` 独立受击闪白与 `PrefabGpuDrivenBridge` 探针）；完整接入 4 件新烟火气 Forma 小件（车牌警戒锣/晒药架/烤饼炉/哨塔三脚架望远镜，含实体碰撞体、程序化回退与正典彩蛋补给交互）；全量清剿 `SP-13~SP-18`（三层动态篝火+余烬、17 风化石坟、青岩残楼立面+公路路缘石、无商资 NPC 双臂+背包修正、默认折叠调试抽屉+普通敌兵血条、钢骨村 0 过早漂移、5 栋建筑世界招牌+广场指路桩+HUD 实时方向指南针）并将 3 人剪影北移 2m。验证：`node --check` 34/34、`node --test` 43/43 PASS、`gate` 0 违规（193 文件）、双模式×双视口无头冒烟全绿（DC 97/86 & 105/96，显存 +0/+0，0px 溢出，0 报错，`startGame.bat` 纯 CRLF）、9 帧实机截图落盘 `tmp/v0220-selfcheck/` 逐张目检通过。

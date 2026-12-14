@@ -36,13 +36,14 @@
 - **W（不足）**：待验收填写（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-13_决策60_v0.2.7.0_6硬门禁独立终验.md`）
 
 ## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-14` 保留多数细节）
-### 2026-12-14（`T-0` · 11 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-14.md`）
+### 2026-12-14（`T-0` · 12 份原档 · 详版日摘要：`2026/12/W2/daily_summary/日摘要_2026-12-14.md`）
 - **活跃角色**：`测试`、`研发`、`执行PM`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#64/决策#57/决策#59/决策#60/决策#63/决策#30 · 版本 v0.2.8.1/v0.3.4.0/v0.0.1.42/v0.2.6.0/v0.2.6.1/v0.2.0.0 · 实测 79/79 PASS/68/68 PASS/72/72 PASS/77/77 PASS
 - **`Dev_FeiTuGameWorld`** `T-GW-20261214-003` 工单 `T-GW-20261214-003`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_夜班引擎会诊R3意见_M-20261214-AUDIT-R3.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261214-001` 工单 `T-GW-20261214-001`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_同步FTEngine_v0.3.4.0拆垫片原生回归验真.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261214-004` 工单 — `T-GW-20261214-004`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.2_轻量同步FTEngine_v0.3.5.0终验000封版.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261214-005` 工单 — `T-GW-20261214-005`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策65_v0.2.8.3_补齐Batch3空间音频AssetManager与Profiler口径合一.md`）
+- **`Dev_FeiTuGameWorld`** `T-GW-20261214-007` 工单 — `T-GW-20261214-007`（`2026/12/W2/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_圆桌评审M-20261214-GRAPHICS-JOBS_GW研发意见.md`）
 - **`QA_FeiTuGameWorld`** `T-GW-20261214-002` 独立工单 · T-GW-20261214-002（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_Round2原生极速复测签发.md`）
 - **`QA_FeiTuGameWorld`** `T-GW-20261214-006` 工单 — `T-GW-20261214-006`（`2026/12/W2/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_决策65_v0.2.8.3_独立实机终验签发.md`）
 - **流程**：`00:08:09` [FeiTuGameWorld·启动] 驱动 ad_588a8d78 启动（模式=night · 审校=PM_Ops_FeiTuGameWorld · 目标=决策#64 夜班 Round2 StepC：GW v0.2.8.1 同步 FTEngine v0.3.4.0 + FTCommonTools v0.0.1.42 + 拆…
@@ -89,11 +90,11 @@
 - **2026-12-07（`T-7`）**：测试、策划、研发、艺术、执行PM 同步快照 6 份 → 日摘要 `2026/12/W1/daily_summary/日摘要_2026-12-07.md` | 原档索引 `2026/12/W1/MANIFEST.md`
 
 ## [3] 历史周摘要索引与要点（`weekly_summary/`）
-- **`2026-12_W2`**（2026-12-08~2026-12-14 · 93 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
+- **`2026-12_W2`**（2026-12-08~2026-12-14 · 94 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 - **`2026-12_W1`**（2026-12-07~2026-12-07 · 6 份原档 · 5 席）：5 席同步归档 → `2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 
 ## [4] 历史月摘要索引与要点（`MONTHLY-SUMMARY`）
-- **`2026-12`**（2 周 · 99 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
+- **`2026-12`**（2 周 · 100 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
 
 ---
 
