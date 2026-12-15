@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261216-001 | [P1·圆桌 M-20261216-TOUCH-SINGLE-BTN·纯.md零改码] 审评单主钮触屏操控(竖屏防误砍/底缘翻滚/Boss情境仲裁/自动防御公平边界)
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P1
+- **created**: 2026-12-16 00:12
+- **dispatched_at**: 2026-12-16 00:12
+- **completed_at**: 2026-12-16 00:16
+- **write_domain**: dev:review
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_圆桌M-20261216-TOUCH-SINGLE-BTN_GW研发评审意见.md`
+- **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，版本号维持 `v0.3.1.0`，零触碰中台仓库：实查 `FeiTuGameWorld` `390×844` 触屏/魂系战斗与地下室巨鼠 Boss 代码，逐条回应 `PM-TOUCH-V11 #1~#6`，落盘 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md`，零盘符、零自行 Git，完工投递 `R-GW-20261216-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W1~W2` 与 4 行 SWOT，版本号维持 `v0.3.1.0`，0 源码改动 / 0 触碰中台仓库 / 0 盘符 / 0 自行 Git，工单置 `[REVIEWING]`，已原子投递 `R-GW-20261216-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 45 行 1 页纸意见 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md`：① 实查 `index.html:196-244`、`style.css:795-862`、`PlayerInputBootstrap.js:136,148,217-223` 及 `InputMappingContextStack.js:180-184`，实锤右区 6 钮拥挤/缺药瓶 DOM/缺 `pointerId` 隔离与 L0 `injectVirtualButton` 亚帧吞键真缺陷；② 逐条表态 `PM-TOUCH-V11 #1~#6`，拍板竖屏零灰区三态（`<220ms` Tap / `>=220ms` Charge / `>=14px` 推杆）+ 横屏/Pad 保 `0ms` + 主钮本体起手快划翻滚（`>=42px & (>=720px/s || <=140ms)`），补齐 `OPTICS_SCOPE (220)` 自动隐让，固化 `smartContextAction` 4 级优先级与 `autoGuardOnIdle` 对巨鼠 Boss 5 招可防/不可防白名单，并给出 GW 3 步净减约 `~120L` 最小接入与旧触屏壳退场清单。
+
 ### [DONE] T-GW-20261215-006 | [P0·决策#73] FeiTuGameWorld v0.3.1.0：全装实作「钢骨村 10 分钟真 MVP 魂系箱庭(20m 地下室真 3D 巨鼠 Boss)」+ 实装 FTEngine v0.5.5.0 & 1024 面 v3 3 NPC
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -74,18 +86,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261213-002 | [P0·决策#59·周一试玩精品版 v0.2.6.1] 一次性清零 QA 实锤 5 项高体感 P1(PMD-01~05) + 2 项视觉 P2(PMD-06/07) + 条件同步 FTEngine
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-13 11:08
-- **completed_at**: 2026-12-13 11:20
-- **run_id**: `ad_56714a05`
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策59_v0.2.6.1_周一试玩前打磨清零PMD01至07.md`
-- **ref**: `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0260-周一前打磨.md`
-- **detail**: 决策 #59 周一试玩前深度自玩挑毛病（QA 20 帧 93/100）实锤 5 项高体感 P1 + 2 项视觉 P2，请一次打磨清零并升版本至 `v0.2.6.1`（0 触碰中台/0 物理删除/0 自行 Git）：① `PMD-01` B03 3D SDF 标牌坐标校准至水泥实墙内杜绝三字飞天（顺查全 6 栋边界）；② `PMD-02` B04 3D SDF 与原黑底铭牌彻底错开零重影；③ `PMD-03` 根治向前翻滚中段后仰坐地举手+红披风插地（保末段零滑步），校准待机右手砍刀 `weapons.prefab.json` 自然垂持身侧不横插腿前；④ `PMD-04` 顶部 180° 罗盘改上下两行微轨（上轨方位+金星★、下轨地标防碰撞避让）根治压字且保 `390×844` 紧凑零重叠；⑤ `PMD-05` 清除东门外废墟公路 `(122,26)` 左侧 40% 纯黑遮挡物并保视野通透；⑥ `PMD-06` 广场指路牌西移 `1.6~2.0m` 让开首屏直视周村长；⑦ `PMD-07` 抬高近景村民名牌 `+0.18m`、DRS 下 SDF 描边 `1.3` 与收窄竖屏横幅；⑧ `PMD-08` 仅当 `git -C ../FTEngine status` 100% 干净且 `v0.2.0.0` 已提交时才顺手 `sync-ft-engine` 减重，若有 WIP 严禁混入！完成全量单测/`gate` 0 违规并实拍 >=7 张同位图至 `tmp/v0261-polish/` 逐张 `read_file` 目检后投递 `R-GW-20261213-002` 回执。
-- **reply**: ✅ 决策 #59 周一试玩精品版 `v0.2.6.1` 已一次性清零全部 `PMD-01~07` 并条件完成 `PMD-08` 同步 `FTEngine v0.2.0.0`（85 分反通胀基准自评 **`90/100`** 含 `W1~W2` 与 `Next Plan`，工单已置 `[REVIEWING]` 并投递 `R-GW-20261213-002` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台 / 0 物理删除 / 0 残留进程 / 0 自行 Git）：① `PMD-01/02` 校准全 6 栋 3D SDF 标牌至实墙边界内（B03 `[67.86,2.55,49.85]` 零飞天、B04 `[28.4,2.35,33.14]` 与黑底铭牌及晒药架间距 `>4.4m` 零重影）；② `PMD-03` 根治翻滚中段后仰坐地举手与红披风插地（低姿前倾突进 `+41°` + 披风高收 + 末段 `maxTailSpeed=0` 零滑步），校准右手砍刀 `[215,-32,0]` 自然外斜下垂于身侧；③ `PMD-04` 顶部 180° 罗盘升级上下两行微轨（上轨刻度/方位/`★`、下轨地标 `>=38px` 防碰撞），任意朝向及 `390×844` 零压字零重叠；④ `PMD-05` 将阻塞公路入口 `(122,26)` 的 chunk `(1,0)` 电塔 `(22,24)` 北移至 `(26,68)` 并提亮 `darkSteel`，东门外视野通透；⑤ `PMD-06/07` 广场指路桩西移至 `(44.4,55.6)` 配碰撞体让开首屏周村长，村民名牌抬高至 `2.26m`（王磊清晰离额），DRS `<0.9` 自动将 SDF 描边补至 `1.3px` 并收窄竖屏剧情横幅；⑥ `PMD-08` 核实 `../FTEngine` 干净且已提交 `v0.2.0.0`（`10c6299`），同步减重至 247 文件并软迁旧 `ft-editor/` 至 `.trash/`。验证：`node --check` 0 错、`node --test` **68/68 PASS（747ms）**、`sync-ft-engine --check` 0 漂移、`gate` **0 违规（586 文件）**、`startGame.bat` 纯 CRLF 无 BOM、`bareConsole=0`、8 张同位对比图落盘 `tmp/v0261-polish/` 逐张 `read_file` 目检 PASS。
 
 ### [DONE] T-GW-20261213-004 | [P0·决策#60 Wave 2] FeiTuGameWorld v0.2.7.0：全量清零遗留项（接原生 360° 前肩滚 GLB / 砍刀背视微调 / B02 后墙补亮）+ 深度接入 FTEngine v0.2.0.1 world/camera/SoulsCameraRig 与 AI Debug Gizmos（0 KB 剥离）
 - **from**: PM

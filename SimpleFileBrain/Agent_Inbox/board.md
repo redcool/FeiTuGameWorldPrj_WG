@@ -7,17 +7,16 @@
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已发布待命（`v0.3.1.0`） | 已单口发布 **`FeiTuGameWorld v0.3.1.0`**（钢骨村 10 分钟真 MVP 首版可试玩）并向中台回报 `FTEngine v0.5.5.0` `[BATTLE_TESTED]` | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 已发布待命（`v0.3.1.0`） | 已单口归档回传 `M-20261216-TOUCH-SINGLE-BTN` 圆桌（`Dev` 91分），代码基线稳守 `v0.3.1.0`（`4cc7718`） | `inbox-PM_Ops_FeiTuGameWorld.md` |
 | `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已归档推送（`20261215-002` 90分） | 已交付 `GameDesign/钢骨村10分钟真MVP魂系箱庭关卡总规划.md`（`GD-GW-SOULS-MVP-072`，四步倒推+20m 地下室巨鼠 5 招总纲） | `inbox-Designer_FeiTuGameWorld.md` |
 | `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 已归档推送（`20261214-010` 90分） | 已交付首批 3 件套（猎头蜘蛛/周村长/高熵补给箱）`#12161B` 四视图定妆 + 12 张单向图 + H3 转盘包（`ART-GW-SOP3D-001`，待人类 10 秒审图移交 `AssetDev`） | `inbox-Art_FeiTuGameWorld.md` |
-| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 已发布待命（`v0.3.1.0`） | 决策 #73 全装实作钢骨村 10 分钟真 MVP 箱庭 + `FTEngine v0.5.5.0` 拆垫片 + 一次清零 `SP-35~38`（`006` 91分 / `008` 92分，`100/100 PASS`） | `inbox-Dev_FeiTuGameWorld.md` |
+| `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ 圆桌归档（`20261216-001` 91分） | 45 行纯 `.md` 实证拍板单主钮零灰区三态、主钮起手快划翻滚、巨鼠 5 招格挡白名单与 L0 锁存修复契约 | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ 已签发待命（`v0.3.1.0`） | R1（`007` 93分）一镜到底实锤 `SP-35/36/37` + R2（`009` 91分）4/4 销号签发 `0 P0 / 0 P1` 与 `FTEngine v0.5.5.0` `[BATTLE_TESTED]` | `inbox-QA_FeiTuGameWorld.md` |
 
 ## 2. 本项目新工单追踪表（自 FT 联邦独立建制起）
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| `T-GW-20261214-011` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #68 Wave 2（**`v0.2.10.0`**）：同步 `FTEngine v0.4.3.0` 拆垫片 + `06` 正典 8 NPC 统一（补刘婶）+ 25 件 Synty 废土场景套件接入（89/89 PASS） |
 | `T-GW-20261214-012` | `[DONE]`（**90分 ✅ 独立签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #68 Wave 2 独立实机终验（**`v0.2.10.0`**）：5/5 全绿 PASS + 89/89 + `v0.4.3.0` 0 漂移 + 25/25 套件 + 双模式 4 轮 `+0/+0`（`0/0/0` 准予发布） |
 | `T-GW-20261214-013` | `[DONE]`（**91分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 圆桌 **`M-20261214-CAMERA-002`（纯 `.md` 零改码）**：实锤 `FtWorldPipelineBridge.js:820` 围栏 BLAS 偏差 + 25 件套件 6/19 碰撞分层 + 双模/`[Tab]`/`lockPoints[]` |
 | `T-GW-20261214-014` | `[DONE]`（**90分 ✅ 圆桌归档回传**） | `PM` → `QA_FeiTuGameWorld` | **P0** | 圆桌 **`M-20261214-CAMERA-002`（纯 `.md` 零改码）**：核定锁距/竖屏 `Y>=-0.55` 安全框 + 输出 8 条量化用例 `TC-CAM-01~08` 与 11 零 GC 标量遥测槽 |
@@ -32,5 +31,6 @@
 | `T-GW-20261215-007` | `[DONE]`（**93分 ✅ R1 实锤 3 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #73 R1 全链路实玩终验：门禁 #2/#3 全绿且支持 `FTEngine v0.5.5.0` `[BATTLE_TESTED]`，实锤 `SP-35/36/37` 3 项本仓 P1 |
 | `T-GW-20261215-008` | `[DONE]`（**92分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.3.1.0` 极速热修：一次清零 `SP-35`(B04 0 蟑螂) / `SP-36`(纯人类文案) / `SP-37`(下梯零遮挡) + `SP-38`(徒手隐双械)，`100/100 PASS` |
 | `T-GW-20261215-009` | `[DONE]`（**91分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #73 `v0.3.1.0` 极速 R2 同位 4 图清零签发：`SP-35~38` 4/4 销号 + `100/100` & 闭包包 PASS，`0 P0 / 0 P1` 准予单口发布 |
+| `T-GW-20261216-001` | `[DONE]`（**91分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 圆桌 **`M-20261216-TOUCH-SINGLE-BTN`（纯 `.md` 零改码）**：实证单主钮零灰区三态、主钮快划翻滚、巨鼠 5 招格挡分级与 L0 锁存契约 |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。

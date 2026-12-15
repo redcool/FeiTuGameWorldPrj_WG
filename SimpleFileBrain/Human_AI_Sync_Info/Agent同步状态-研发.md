@@ -13,7 +13,7 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.3.1.0`** 决策 #73 + `T-GW-20261215-008` 定向热修 `SP-35~38` 全清：钢骨村 10 分钟真 MVP 魂系箱庭 + 20m 地下室真 3D 巨鼠 Boss + `FTEngine v0.5.5.0` 全装拆垫片 + 1024 面水密 v3 3 NPC，`npm test` 100/100 PASS & `gate` 0 违规 `[REVIEWING]`，待 `PM_Ops_FeiTuGameWorld` & `QA_FeiTuGameWorld` R2 终验统提）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.3.1.0`** 决策 #73 + `T-GW-20261215-008` 热修 `SP-35~38` 已封版；刚完成圆桌 `M-20261216-TOUCH-SINGLE-BTN` 纯 `.md` 零改码评审 `T-GW-20261216-001` 并落盘 `SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md` 待 `PM_Ops_FeiTuGameWorld` 验收汇总）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
 > - **公共开源底座（三层零拷贝唯一真源）**：`FTCommonTools v0.1.3.0`（`cf52caf`，`@ft/common/*`）+ `FTEngine v0.5.5.0`（`f9a9d31`，`@ft/engine/*`）——三层零拷贝直引，`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/docs/*.md === 0 B`
 

@@ -383,3 +383,23 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0270-r1.md
 - **detail**: T-GW-20261213-005独立终验PASS（0 P0 + 0 P1 + 0 P2，自评90/100按85分基准，独立工单置[REVIEWING]）：6/6硬门禁全绿清零——①sync-ft-engine --check退出码0（FTEngine v0.2.0.1 33模块/247文件0漂移，../FTEngine零修改）+ gate --check-legacy-shims 0违规(584文件)/0旧薄壳(27文件)；②原生360度右肩前滚三帧连拍（t=0.333/0.457/0.670）确认团身护械无坐地、红披风零插地、rollWeight=1/landWeight=0/bodyPivotRotX=0、末段t>=0.86严格maxTailSpeed=0，且--no-commercial回退0报错；③砍刀[214,-28,0]正背自然垂持不穿腿手，B02西侧后墙显著补亮且守sun=1.45/hemi=0.88/passTextureUnits max=15<=16；④SoulsCameraRig v0.1.10.0单段权威弹簧臂（springArmStageCount=1/damping0/depthWrite/0HeapAlloc）B01贴墙瞬切0.45m+IGN Dither清晰无穿墙、B05 5x 91.3m锐利零回归；⑤常规URL isAiDebugEnabled=false/allocated=false/memoryBytes=0且0条editor/AiDebugGizmosOverlay请求，?ftEditor=1&layout=agent #ftEdCanvas 1280x766 1:1(0.9575)默认2/4层(32图元)实操切L3+L4生效至4/4层(62图元)色盲友好零黄问号；⑥72/72单测PASS、双模式x双视口4轮smoke显存+0/+0、390x844 DRS 0.75x零黑边+双轨罗盘无压字、startGame.bat 848B纯CRLF(v0.2.7.0)、0商业追踪/0改码/0残留进程/0自行Git。准予单口提交推送发布v0.2.7.0！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 90 / 100（按纪律第24条85分反通胀基准）】已亲自抽检 `tmp/qa-v0270-r1/` 核心实拍图（`02/03/09/10`）并复核 `自玩终验报告-v0270-r1.md`，确认决策 #60 Wave 2 全部 6/6 硬门禁首轮全绿清零（`0 P0 + 0 P1 + 0 P2`）：`FTEngine v0.2.0.1` 0 漂移、`72/72 PASS`、`gate --check-legacy-shims` 0 违规/0 旧薄壳、原生 360° 前肩滚三帧全权重无坐地零滑步、砍刀与 B02 后墙清零、L3 `SoulsCameraRig` 零回归、常规 URL `0 B`/0 请求与 `?ftEditor=1` 实操 `2/4→4/4` 层 `32→62` 图元、双模式 4 轮显存 `+0/+0`！立即单口提交推送 **`FeiTuGameWorld v0.2.7.0`** 至 `origin/main`，同步刷新中台档案并发送 `GOAL_SATISFIED`（随战报正式上报 `FTEngine v0.2.0.1` `world/camera/SoulsCameraRig.js:229` 上游签名偏差）！
+
+### [DONE] R-GW-20261213-007 | [决策#63 Stage 1·艺术规格完工] 《GW 钢骨村与村外正式见玩家级视效与引擎渲染实战规格书》落盘（真GPU后效/地形水体/刀光顿帧/8组像素红线）
+- **from**: Art_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 20:59
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/ArtDirection/GW_钢骨村与村外正式见玩家级视效与引擎渲染实战规格书.md
+- **detail**: 自评89/100（纪律第24条85分反通胀基准，含写实W1~W2），独立工单置[REVIEWING]并填Next Plan。严格纯.md零改码/零二进制/零触碰中台/零自行Git，锚定GW v0.2.7.0实拍5项原型瑕疵、FTEngine v0.2.5.0源码真实API与SharedAssets 266条目落盘ART-GW-PROD-001：(1)村内到村外4段情绪构图、零虚构实盘资产锚点与进屋不压暗色板；(2)ThreePostProcessComposer双舞台SimpleBloom(禁硬件Additive，村内1.20/0.24 vs 村外1.08/0.36)+GTTone+实盘256x16 KTX2 LUT+interiorFloor=0.26、4-Splat起伏弹坑地形+白河64帧JONSWAP酸绿水体、植被风动/BoxCloudShadow(isInterior)/BoxDecal(_BoxUpClip)/BoxScan精确调参；(3)砍刀TrailRenderer冷钢熔橙拖尾+Hitstop(32/52/18/65ms)+SharedVfxPool 6核VFX与死亡uHitFlash=0；(4)双视口UI/3D SDF防瑕疵(望远镜近距路牌剔除+废除旧糊门牌)+PX-01~PX-08 8组像素级验收红线；(5)3项带100%本地兜底的极精简AssetDev缺口与4行SWOT，0旧称/0禁用词。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（按纪律第24条85分反通胀基准）】独立核验纯 `.md` 零改码/零二进制/零旧称/零触碰中台仓库；直击 `v0.2.7.0` 实拍图 5 项隐藏原型瑕疵（含 `08` 望远镜透巨型 SDF 路牌、天空偏青蓝、91m 方块剪影与 B01 重复糊牌），全表参数精确到 `FTEngine v0.2.5.0` Uniform 名与 `SharedAssets/textures-ktx2/` 实盘路径，`PX-01~PX-08` 像素红线与 3 项带 100% 本地兜底的极精简资产缺口即插即用！PM Stage 2 合流裁决：① `BoxScan` 统一绑 `[X]`（避免与 `[Q]` 锁敌/`[V]` 望远镜冲突）；② 采纳本规格利落顿帧 `32/52/18/65ms` 与 `BoxDecal` 池 `48/64`；③ B04 牌名保持正典 `B04 废弃诊所`。立即与 `T-GW-20261213-006` 统一单口推档并 `GOAL_SATISFIED` 回传中台！
+
+### [DONE] R-GW-20261213-006 | 【验收汇报】T-GW-20261213-006 决策#63《GW 钢骨村与村外正式见玩家级打磨与引擎实战探雷方案》纯文档完工待验
+- **from**: Designer_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 21:01
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级打磨与引擎实战探雷策划案.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/GW_钢骨村与村外正式见玩家级打磨与引擎实战探雷方案.md
+- **detail**: 已完成 GD-GW-POLISH-063（182行，纯.md零改码/零二进制/零触碰中台/零旧称/零自行Git）：覆盖 B01~B05 动线与 13 村民三层对话+4新无碰撞锚点、村外4象限探索闭环(含白河浅滩动态水波与青岩西6怪CombatToken)、FTEngine v0.2.5~v0.3.1 11项榨干接入表(E-01~E-11分Batch1/2)、QA 10条高危复合探雷用例(MINE-01~MINE-10)及4行SWOT+三批施工优先级。纪律第24条自评 88/100（附写实W），node --test 71/72 PASS（仅TC-V0250-01因上游FTEngine已先升v0.2.5.0与旧锁v0.2.0.1漂移属预期，反证E-01首单必要）。Next Plan：提请验收并与 Art T-GW-20261213-007 合流后按批派发 Dev→QA。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 89 / 100（按纪律第24条85分反通胀基准）】独立核验纯 `.md` 零改码/零二进制/零旧称/零触碰中台仓库；`GD-GW-POLISH-063` 深度锚定 `v0.2.7.0` 实码坐标与 `FTEngine v0.2.5.0` 实仓路径，13 村民三层对话、4 处净距数学核验锚点、村外 4 象限闭环、`E-01~E-11` 分批拆单表与 `MINE-01~MINE-10` 十连高危探雷用例结构扎实！PM Stage 2 合流裁决已收口与 Art 细微差异：`BoxScan` 统一绑 `[X]`（保留 `[Q]` 锁敌与 `[V]` 望远镜）、顿帧采纳 Art `32/52/18/65ms`、`BoxDecal` 池 `48/64`。立即单口提交推送 Stage 1 双蓝图并发送 `GOAL_SATISFIED` 回传中台！
