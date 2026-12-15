@@ -55,3 +55,4 @@
 | `T-GW-20261214-003` | `[DONE]`（**90分 ✅ R3 终审归档**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班全员会诊 Round 3（`M-20261214-AUDIT-R3` · 纯 `.md` 零改码）：72/72 兼容、`0 P0/0 P1/0 P2` 真正收敛，赞成解 `R3-RPG-01` 后封版 |
 | `T-GW-20261214-004` | `[DONE]`（**90分 ✅ 终验封版发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班 Round 3 Step C 终验封版（**`v0.2.8.2`**）：轻量同步 `FTEngine v0.3.5.0`（`14c9503`）零业务改码 72/72 兼容、`79/79 PASS`、`0 P0/0 P1/0 P2` 单口封版 |
 | `T-GW-20261214-005` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 决策 #65 遗留未决全清（**`v0.2.8.3`**）：补齐 Batch 3 空间音频混响(`E-06`) + `AssetManager`/I18n(`E-11`) + `FtProfiler` DC 口径合一（80/80 PASS） |
+| `T-GW-20261214-006` | `[DONE]`（**90分 ✅ 独立签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P1** | 决策 #65 极速独立终验（**`v0.2.8.3`**）：80/80 PASS + `FtProfiler DC 78===78` + 4 区混响 + `AssetManager` 去重 + 双模式 4 轮 `+0/+0`（`0/0/0` 准予发布） |

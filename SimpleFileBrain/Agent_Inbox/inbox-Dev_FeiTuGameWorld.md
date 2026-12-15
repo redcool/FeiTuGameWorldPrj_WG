@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261215-005 | [P0·圆桌 M-20261215-ANIM-INPUT-DOCS·纯.md零改码] 审评魂系分层动作混合、FTAT v2、统一输入键位(消解右键/C冲突)与轻攻零延迟手感
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 17:02
+- **dispatched_at**: 2026-12-15 17:02
+- **completed_at**: 2026-12-15 17:06
+- **write_domain**: dev:review
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_圆桌M-20261215-ANIM-INPUT-DOCS_GW研发评审意见.md`
+- **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，版本号维持 `v0.3.0.0`，零触碰中台仓库：重点拍板 `PM-ANIM-INPUT #1` PC `drag` 右键/`C` 键撞键分离与 `#4` 轻攻 0ms 零延迟手感，并逐条回应 `#1~#6`，落盘 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md`，严禁自行 Git，完工投递 `R-GW-20261215-005-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W` 与 `Next Plan`，版本号维持 `v0.3.0.0`，0 代码改动 / 0 触碰中台仓库 / 0 自行 Git，工单已置 `[REVIEWING]`，已投递回执至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 48 行 1 页纸意见 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md`：① 实查 `src/main.js:279-289` 与 `src/core/WindowInputGuard.js:85-98` 实锤 `RMB`/`C`/`Z`/`K` 3 处撞键，拍板 `CAMERA_DRAG_OVERLAY (150)` 隔离 `drag` 右键 + `OPTICS_SCOPE (220)` 隔离望远镜 `Z/F/LMB` + `Q/MMB` 无目标回正 + `1/2` 切武器零冲突终表；② 坚决否决“松手 `<280ms` 才出轻攻”，拍板 `PressImmediateWithChargeUpgrade`（按下 `0ms` 立即播轻攻起手，前摇 `220ms` 内按住无缝转 `ChargeLoop` 蓄力）+ 并行独立重击键（`Shift+LMB / K / RT`）双轨最优解；③ 核实 `FTAT v2` 0 新增纹理槽（守住 GW `15/16` 槽红线）与 `FtPbrMaterialAdapter.js:172` 复合缓存键强制协同、纯 JSON `ActionGraph` 100% 承接 10 分钟箱庭与后期 71 骨双肩炮机甲（建议补 `additiveChannels` 与零 GC 触屏 `injectVirtualAxis/Button`）；④ 逐条表态 `PM-ANIM-INPUT #1~#6` 并附 4 行 SWOT。
+
 ### [DONE] T-GW-20261215-003 | [P0·决策#70 Phase M5] FeiTuGameWorld v0.3.0.0：软归档退役 vendor/ 切三层零拷贝 + 零妥协实战磨练 FTEngine v0.5.3.0 全家桶
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -50,16 +62,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261211-005 | [P0·决策#54前置圆桌 M-20261211-001] 从动作版大世界研发视角评审 DESIGN-ENG-ARCH-2.0 大重构总纲（1页纸纯.md）
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-11 23:56
-- **completed_at**: 2026-12-11 23:58
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-11_圆桌评审M-20261211-001_GW研发视角Arch20大重构意见.md`
-- **reply**: ✅ 严格纯文档零改码完工（自评 **`88/100`** 含 `W1~W2`，工单置 `[REVIEWING]` 并补齐 `Next Plan`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261211-005` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 触碰中台 / 0 自行 Git）：已产出 1 页纸纯 `.md` 评审意见至 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/Arch20大重构评审意见-GW研发.md`：① 明确同意按总纲 13 域 + DAG 推进并强烈赞同 PM #4 将 Stage R3 拆为 `R3A / R3B / R3C`；② 结合 `GW v0.2.5.0` 提出 `sync-ft-engine` 子域粒度同步与 `core/IPhysicsQueryContract` L2 解耦契约建议；③ 结合钢骨村 1.8m 门洞/B04 护送与 SteamDeck 提出 RVO-lite `passagePriority` + `clipDisplacementByWalls` + FlowField `applyOriginShift`、`CombatTokenCoordinator` 近/远分池与受击冷却窗、`input/` last-input-wins 与内置防卡键守卫 3 条校准建议；④ 补充 3 项未列入 PM #5 的 `v0.2.5.0` 上游实锤遗漏痛点（`ThreeSkyAndProbeAdapter` GLSL3/`aPosition`/`evaluateAtPosition` 脱节、`BoxSceneFog.step` 命名统一 + `ScreenDoorDither` 标准材质注入器、`editor/` 顶栏 `customToolbarActions` 与版本硬编码）及精简 4 行 SWOT。
 
 ### [DONE] T-GW-20261212-003 | [P0·圆桌 M-20261212-002·纯文档零改码] 从动作版大世界研发视角评审 Phase I 后引擎演进与 v0.1.9.0 接入清单（1 页纸纯 `.md`）
 - **from**: PM

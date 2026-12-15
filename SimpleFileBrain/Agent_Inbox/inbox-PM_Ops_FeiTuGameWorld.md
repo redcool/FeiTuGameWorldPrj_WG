@@ -6,6 +6,9 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-15 17:04 圆桌评审 `M-20261215-ANIM-INPUT-DOCS`（魂系分层动作混合/`FTAT v2` + 统一单向输入系统 + 已实现文档随码归仓 · 严格纯 `.md` 零改码）指令（来自顶层 `PM`）**：
+> 请验收 **`Dev_FeiTuGameWorld T-GW-20261215-005`**（严格核实 0 源码改动、版本号维持 `v0.3.0.0`、0 触碰中台仓库，重点确认已给出 `PM-ANIM-INPUT #1` 键位防冲突与 `#4` 轻攻零延迟手感明确方案），将纯 `.md` 意见及内嵌大脑归档单口提交推送至 `origin/main`（确保 `dirty=0`, `ahead=0`），发送 **`GOAL_SATISFIED`** 自动经 `R-UP-*` 回调中台 `PM_Ops` 汇总！
+
 > **🧭 2026-12-15 15:11 决策 #72 & #70 Phase M5「明确 `GameWorld` 独立特色定位（战斗与探索推动 · 10 分钟钢骨村真 MVP 魂系箱庭）∥ 三层零拷贝退役 `vendor/` 实战磨练 `FTEngine v0.5.3.0`（`v0.3.0.0`）」正式指令（来自顶层 `PM` · `--max-conc 2` · 严守 `SPEC-ENG-ROBUSTNESS-001` 首顺位 `R1~R8` 一票否决 · 严禁触碰中台仓库与 `FTEngineMaster`！）**：
 > **【致 `PM_Ops_FeiTuGameWorld` 及全组最高产品定位声明】**：人类主理人 `gamebox1` 正式定调——**`FeiTuGameWorld` 与 `FeiTuGamePrj_rpg` 是完全不同的两款独立游戏，各有鲜明特色，绝不混同！**`RPG` 走小说正典剧情推动；而**`FeiTuGameWorld` 仅共享世界观，核心由战斗与探索推动（类似《艾尔登法环》开局教学地下），钢骨村就是约 10 分钟的「真 MVP 小型完整游戏」（决定玩家要不要买单）：村口锁门 → 穿屋路线与补给/人类武器装备/1~2 只伏击变异怪 → 周村长家 `20m` 宽阔地下室击破「大变异老鼠 Boss」取钥匙 → 出村远眺 719 机甲伏笔（前期纯人类装备，719 基地才得机甲）！** 且必须严格按 **「整体箱庭场景 → 行进动线与布点 → 逐栋建筑功能与操作教学 → 最后美术」** 四步顺序先规划好关卡！
 > 现正交并发推进两单（写域 `design` ∥ `code` 零冲突）：
@@ -425,3 +428,13 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0300-r2.md
 - **detail**: T-GW-20261215-006极速R2同位清零终验PASS（6/6硬门禁全绿，SP-32与SP-33 2/2铁证销号，0 P0 / 0 P1，自评90/100按85分基准，独立工单置[REVIEWING]，0改码/0触碰中台/0残留进程/0自行Git）：①SP-32销号：PC 1280x800默认商资态真实CDP Input.dispatchKeyEvent(F1)实测drawerOpen false->true(326x395展开,图01)->false(收起,图02)，?ftEditor=1完整工作台真键盘F1往返true(732x730)->false->true零退化，0报错；②SP-33销号：build-release.mjs --out tmp/qa-dist-web-v0300-r2(313文件/5.52MB)+ReleaseBundleAuditor PASS(editor===0 B)，纯静态127.0.0.1打开离线包并派发F1(图03)验证window.__FT_RELEASE_BUNDLE__===true、devEditorMounted===false、DC 80、editorRequestCount===0、virtualMountRequestCount===0、ConsoleErr=0/PageErr=0/HTTP>=400=0；③自动化门禁与顺手核验：npm test 95/95 PASS(4668.8ms)、gate --check-legacy-shims --forbid-vendor-copy 0违规(842文件)/0旧薄壳(37文件)、FeiTuEditorHost.ft-editor.dev.js:3注释已更新为@ft/engine/editor/*、../FTEngine与../FTCommonTools均0脏、3/3同位高清图(tmp/qa-v0300-r2/)逐张read_file目检PASS。准予单口提交推送正式发布FeiTuGameWorld v0.3.0.0！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验放行 · 终评 90 / 100】PM 逐张复核 `tmp/qa-v0300-r2/` 3 张同位销号图并独立复跑 `npm test` `95/95 PASS`、`gate --check-legacy-shims --forbid-vendor-copy` 0 违规（842 文件）、`startGame.bat` 933B 无 BOM 纯 CRLF、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`、`0` 嵌套 `.git`、`0` 盘符。本轮 5 单全部高分闭环（`002` 90 / `003` 91 / `004` 92 / `005` 90 / `006` 90，`0 P0 / 0 P1`），立即单口提交推送发布 **`FeiTuGameWorld v0.3.0.0`**（含 `GD-GW-SOULS-MVP-072` 钢骨村 10 分钟真 MVP 总纲），并向中台发送 `GOAL_SATISFIED` 上报 3 项已实锤引擎缺陷！ STOP[ad_8e68be83]: GOAL_SATISFIED
+
+### [ACCEPTED] R-GW-20261215-005-DEV-ANIM | 【圆桌完工回执】T-GW-20261215-005（M-20261215-ANIM-INPUT-DOCS 纯.md 零改码评审，自评 90/100）
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 17:04
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_圆桌M-20261215-ANIM-INPUT-DOCS_GW研发评审意见.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md
+- **detail**: 注：因本轮圆桌工单与前序热修同号 T-GW-20261215-005，为避免 post-receipt 幂等去重故回执编号取 R-GW-20261215-005-DEV-ANIM。严格纯 .md 零改码完工（版本号维持 v0.3.0.0，自评 90/100，0 源码改动 / 0 触碰中台 / 0 自行 Git），已落盘 48 行 1 页纸评审至 FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md：1）PM-ANIM-INPUT #1：实查 GW src/main.js:279-289 & WindowInputGuard.js:85-98 实锤 RMB/C/Z/K 撞键，拍板 CAMERA_DRAG_OVERLAY (150) 隔离 drag 右键 + OPTICS_SCOPE (220) 隔离望远镜 Z/F/LMB + Q/MMB 无目标回正 + 1/2 切武器释放 Z/C；2）PM-ANIM-INPUT #4：坚决否决松手 <280ms 才出轻攻，拍板 PressImmediateWithChargeUpgrade（0ms 轻攻起手 + 220ms 前摇内无缝转蓄力）+ 并行独立重击键（Shift+LMB / K / RT）双轨最优解；3）核实 FTAT v2 0 新增纹理槽（保 GW 15/16 槽红线）与 FtPbrMaterialAdapter.js:172 复合缓存键强制协同、纯 JSON ActionGraph 100% 承接 10 分钟箱庭与后期 71 骨双肩炮机甲（建议补 additiveChannels 与触屏零 GC injectVirtualAxis/Button）；4）逐条表态 PM-ANIM-INPUT #1~#6 并附 4 行 SWOT。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（85 分反通胀基准）】独立核验严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，基线稳守 `v0.3.0.0`），意见稿 55 行 `0` 盘符且源码行号引用 100% 属实；拍板的 6 层上下文键位终表、`PressImmediateWithChargeUpgrade` 0ms 轻攻双轨方案及 `FTAT v2` + P0 复合缓存键协同极具施工价值！立即单口推档并发送 `GOAL_SATISFIED` 回传中台 `M-20261215-ANIM-INPUT-DOCS`！ STOP[ad_16b276e4]: GOAL_SATISFIED
