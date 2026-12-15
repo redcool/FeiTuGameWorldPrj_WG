@@ -5,7 +5,7 @@
 //   3. 严格遵守 --no-commercial 零 404 红线：commercialDisabled=true 时零网络请求，退化为轻量化程序化轮廓体，零报错零紫红；
 //   4. 零显存泄漏：所有克隆实例共享模板 Geometry 与单一共享 Material，chunk 卸载及全量 dispose 严格回收（4 轮 +0/+0）。
 
-import { createAssetManager } from '../../vendor/FTEngine/core/AssetManager.js';
+import { createAssetManager } from '@ft/engine/core/AssetManager.js';
 import {
   SCENE_KIT_ATLAS_CONFIG,
   getAssetSlotSpec,

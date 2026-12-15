@@ -4,16 +4,16 @@
 //   2. 联动钢骨村 4 类声学区域（室外荒原 / B01 掩体混凝土 / B02 铁皮棚 / B05 高台风声）~0.35s 平滑切换无爆音；
 //   3. 支持对话/剧情 Ducking 与爆炸/敌吼 3D 距离衰减，无用户手势前与无头 Node 环境静默回退 0 报错 0 警告。
 
-import { WebAudioMixer } from '../../vendor/FTCommonTools/audio-mixer/WebAudioMixer.js';
-import { AUDIO_BUS_IDS, REVERB_ZONE_PRESETS } from '../../vendor/FTEngine/audio/AudioContracts.js';
+import { WebAudioMixer } from '@ft/common/audio-mixer/WebAudioMixer.js';
+import { AUDIO_BUS_IDS, REVERB_ZONE_PRESETS } from '@ft/engine/audio/AudioContracts.js';
 import {
   computeDistanceAttenuation,
   createSpatialAudioEngine,
-} from '../../vendor/FTEngine/audio/SpatialAudioEngine.js';
+} from '@ft/engine/audio/SpatialAudioEngine.js';
 import {
   createAmbientReverbZoneAdapter,
   createAudioBusMixer,
-} from '../../vendor/FTEngine/audio/DopplerAndReverbBus.js';
+} from '@ft/engine/audio/DopplerAndReverbBus.js';
 
 export const WASTELAND_REVERB_PRESETS = Object.freeze({
   OUTDOOR_WASTELAND: REVERB_ZONE_PRESETS.OUTDOOR_WASTELAND,

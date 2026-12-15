@@ -1,6 +1,6 @@
 # 周记忆总摘要 — 2026-12_W3（项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖时间段**：2026-12-08 ~ 2026-12-15（共 8 天 · 66 份不可变原档） · **活跃角色**：7 席 · **重跑策略**：支持周内/周后随时重复覆盖刷新
+> **覆盖时间段**：2026-12-08 ~ 2026-12-15（共 8 天 · 72 份不可变原档） · **活跃角色**：8 席 · **重跑策略**：支持周内/周后随时重复覆盖刷新
 > **本周关键词**：决策 决策#30 / 决策#29 / 决策#33 / 决策#34 / 决策#38 / 决策#39 / 决策#44 / 决策#53 / 决策#57 / 决策#63 · 版本 v0.2.0.0 / v0.2.2.0 / v0.2.1.0 / v0.2.1 / v0.3.0 / v0.3.0.0 / v0.2.2 / v0.2.3 / v0.0.1.7 / v0.2.4.0
 
 ## 1. `[PINNED]` 本周决策、红线与永不遗忘事项（衰变 = 0）
@@ -46,12 +46,13 @@
 | 角色 | 原档数 | 角色周摘要路径 | 本周要点 |
 | --- | ---: | --- | --- |
 | `Art_FeiTuGameWorld` | 4（含工单 4） | `2026/12/W3/weekly_summary/Art_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉… |
-| `Designer_FeiTuGameWorld` | 5（含工单 5） | `2026/12/W3/weekly_summary/Designer_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` M… |
-| `Dev_FeiTuGameWorld` | 26（含工单 26） | `2026/12/W3/weekly_summary/Dev_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿… |
-| `QA_FeiTuGameWorld` | 26（含工单 26） | `2026/12/W3/weekly_summary/QA_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） |
+| `Designer_FeiTuGameWorld` | 6（含工单 6） | `2026/12/W3/weekly_summary/Designer_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` M… |
+| `Dev_FeiTuGameWorld` | 28（含工单 28） | `2026/12/W3/weekly_summary/Dev_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿… |
+| `QA_FeiTuGameWorld` | 28（含工单 28） | `2026/12/W3/weekly_summary/QA_FeiTuGameWorld_2026-12_W3.md` | 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） |
 | `执行PM` | 1（含工单 0） | `2026/12/W3/weekly_summary/执行PM_2026-12_W3.md` | Agent 同步记录 — 废土中的正义·执行PM（`PM_Ops_FeiTuGameWorld` · 项目大脑总控与中台对接唯… |
 | `测试` | 1（含工单 0） | `2026/12/W3/weekly_summary/测试_2026-12_W3.md` | Agent 同步记录 — 废土中的正义·测试（`QA_FeiTuGameWorld` · 已继承本项目历史复测报告） |
 | `研发` | 1（含工单 0） | `2026/12/W3/weekly_summary/研发_2026-12_W3.md` | Agent 同步记录 — 废土中的正义·研发（`Dev_FeiTuGameWorld` · 已无损继承原 `FeiTuGame… |
+| `策划` | 1（含工单 0） | `2026/12/W3/weekly_summary/策划_2026-12_W3.md` | Agent 同步记录 — 废土中的正义·策划（`Designer_FeiTuGameWorld` · 已继承中台历史策划资产） |
 
 ## 4. 本周未清零技术债（W）与待办风险
 - **W（不足）**：§1.3 中室内 `sunIntensity` 设 `1.18~1.28`（较室外 `1.45` 略降，依赖新增顶灯补平），与 `T-GW-20261208-001` “进入室内不改变 `sunIntensity`/`hemiIntensity` 亮度”口径略有细微差异；§4.3 P0 需求中主角与武器手心审计其实已由中台 `AssetDev 007` 完…（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
@@ -68,7 +69,7 @@
 - **W（不足）**：新增背靠背双面路牌令稳态 DC 仅增 `+1`（`98/87`），无明显短板；唯一待确认项为经独立 QA r2 实跑复核后放行。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-09_v0.2.2.0热修SP19至23清零.md`）
 
 ## 5. 底层日摘要与圆桌溯源
-- `2026-12-15`（6 份原档）：`2026/12/W3/daily_summary/日摘要_2026-12-15.md`
+- `2026-12-15`（12 份原档）：`2026/12/W3/daily_summary/日摘要_2026-12-15.md`
 - 周原档完整清单：`2026/12/W3/MANIFEST.md`
 
 ---

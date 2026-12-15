@@ -14,16 +14,16 @@ import { createWindowInputGuard } from '../src/core/WindowInputGuard.js';
 import {
   STANDARD_SOCKET_SPECS,
   createSocketMatrixBuffer,
-} from '../vendor/FTCommonTools/anim-texture/SocketRegistry.js';
-import { createBoneSpringChainSolver } from '../vendor/FTCommonTools/anim-texture/BoneSpringPhysics.js';
-import { createDeterministicRandomGenerator } from '../vendor/FTCommonTools/core-math/DeterministicRandomGenerator.js';
-import { createAlignedStructLayout } from '../vendor/FTCommonTools/data-memory/AlignedStructLayout.js';
-import { createResourceRegistry } from '../vendor/FTCommonTools/data-memory/ResourceRegistry.js';
+} from '@ft/common/anim-texture/SocketRegistry.js';
+import { createBoneSpringChainSolver } from '@ft/common/anim-texture/BoneSpringPhysics.js';
+import { createDeterministicRandomGenerator } from '@ft/common/core-math/DeterministicRandomGenerator.js';
+import { createAlignedStructLayout } from '@ft/common/data-memory/AlignedStructLayout.js';
+import { createResourceRegistry } from '@ft/common/data-memory/ResourceRegistry.js';
 import {
   WORLD_STREAMING_GRID_MODES,
   createWorldStreamingConfig,
   planQuad2x2StreamingDelta,
-} from '../vendor/FTCommonTools/world-streaming/WorldStreamingMath.js';
+} from '@ft/common/world-streaming/WorldStreamingMath.js';
 
 const testDirectory = fileURLToPath(new URL('./', import.meta.url));
 const projectRoot = path.resolve(testDirectory, '..');
@@ -99,10 +99,10 @@ test('src/main.js 已接入 WindowInputGuard 与 expand 视口模式（防止竖
   assert.ok(mainSource.includes("mode: 'expand'"), "ViewportListener 应使用合法 mode: 'expand'");
 });
 
-test('tools/export-synty-assets.mjs 与 sync-common-tools.mjs 无硬编码绝对盘符路径且清单校验通过', async () => {
+test('tools/export-synty-assets.mjs / dev-server.mjs / build-release.mjs 无硬编码绝对盘符路径且清单校验通过', async () => {
   // 匹配 Windows 盘符绝对路径（如 C:\ 或 H:/），避免误匹配 http:// 协议前缀
   const driveLetterPattern = /(?:^|['"`\s])[A-Za-z]:[\\/]/;
-  for (const relativeScript of ['tools/export-synty-assets.mjs', 'tools/sync-common-tools.mjs', 'tools/dev-server.mjs']) {
+  for (const relativeScript of ['tools/export-synty-assets.mjs', 'tools/dev-server.mjs', 'tools/build-release.mjs']) {
     const scriptContent = await readFile(path.join(projectRoot, relativeScript), 'utf8');
     assert.equal(
       driveLetterPattern.test(scriptContent),
@@ -119,7 +119,9 @@ test('tools/export-synty-assets.mjs 与 sync-common-tools.mjs 无硬编码绝对
   assert.ok(output.includes('清单校验通过'), `期望校验通过提示，实际输出: ${output}`);
 });
 
-test('FTCommonTools v0.0.1.9 全部 12 个运行期模块已同步且 core-math / data-memory / quad2x2 可正常调用', () => {
+test('FTCommonTools 三层零拷贝直引：vendor/FTCommonTools 已软归档退役且 ../FTCommonTools 全部运行期模块可用', () => {
+  assert.equal(existsSync(path.join(projectRoot, 'vendor/FTCommonTools')), false, 'Phase M5 必须退役 vendor/FTCommonTools');
+  const commonRoot = path.resolve(projectRoot, '..', 'FTCommonTools');
   const requiredModules = [
     'anim-texture',
     'audio-mixer',
@@ -128,15 +130,17 @@ test('FTCommonTools v0.0.1.9 全部 12 个运行期模块已同步且 core-math 
     'data-memory',
     'floating-joystick',
     'input-actions',
+    'physics-core',
     'procedural-audio',
     'responsive-viewport',
+    'scene-graph',
     'structured-logger',
     'world-streaming',
   ];
   for (const moduleName of requiredModules) {
     assert.ok(
-      existsSync(path.join(projectRoot, 'vendor/FTCommonTools', moduleName)),
-      `缺少同步模块 vendor/FTCommonTools/${moduleName}`
+      existsSync(path.join(commonRoot, moduleName)),
+      `唯一真源 ../FTCommonTools 缺少模块 ${moduleName}`
     );
   }
 

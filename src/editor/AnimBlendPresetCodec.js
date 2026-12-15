@@ -1,7 +1,7 @@
 // AnimBlendPresetCodec.js — GPU BoneTexture 多动作混合树预设编解码与校验器（纯逻辑，可在 Node 与浏览器通用）。
 // 设计目的：让动作混合编辑器的预设能够无损导出/导入 JSON，并在自动化单测中验证 N 动作权重与骨骼遮罩合法性。
 
-import { createBoneMaskFromNames, upsertBlendLayer } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+import { createBoneMaskFromNames, upsertBlendLayer } from '@ft/common/anim-texture/MultiClipBlendTree.js';
 
 export const DEFAULT_UPPER_BODY_BONE_KEYWORDS = Object.freeze([
   'spine',

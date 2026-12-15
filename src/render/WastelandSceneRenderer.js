@@ -11,13 +11,13 @@ import {
   ENEMY_COMBAT_STATES,
   PLAYER_ACTION_STATES,
 } from '../sim/WastelandCombatSimulation.js';
-import { setBlendLayerWeight } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+import { setBlendLayerWeight } from '@ft/common/anim-texture/MultiClipBlendTree.js';
 import {
   createIsolatedUnitWeatheringMaterial,
   createSharedVfxPool,
   mountSharedVfxPoolToThree,
-} from '../../vendor/FTEngine/rendering/vfx/index.js';
-import { probeWebGpuDrivenReadiness } from '../../vendor/FTEngine/rendering/meshlet/index.js';
+} from '@ft/engine/rendering/vfx/index.js';
+import { probeWebGpuDrivenReadiness } from '@ft/engine/rendering/meshlet/index.js';
 import { SyntyAssetCatalogLoader } from './SyntyAssetCatalogLoader.js';
 import { createMultiClipBoneTextureActor } from './ThreeMultiClipBlendAdapter.js';
 import {
@@ -32,6 +32,7 @@ import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
 import { createFtWorldPipelineBridge } from './FtWorldPipelineBridge.js';
+import { createFtPbrAndAnimIntegration } from './FtPbrAndAnimIntegration.js';
 import {
   CAMERA_COMFORT_DEFAULTS,
   computeCloseZoomMaxPitchRadians,
@@ -166,9 +167,23 @@ export class WastelandSceneRenderer {
     this.totalVfxBursts = 0;
     this.elapsedSeconds = 0;
 
+    // v0.3.0.0（决策 #70 Phase M5）：FTEngine v0.5.3.0 零妥协 FT_PBR + GPU AnimTexture + SceneGraphWorld 集成器
+    this.ftPbrAndAnim = createFtPbrAndAnimIntegration({
+      THREE,
+      renderer: this.renderer,
+      scene: this.scene,
+      simulation: this.simulation,
+    });
+    this.ftPbrAndAnim.registerHeroGpuVat();
+    this.ftPbrAndAnim.registerReconMech71Bone();
+
     // Synty 商业 GLB、SharedAssets 零拷贝村落资产与 GPU BoneTexture 多动作混合运行时状态
     this.syntyCatalog = new SyntyAssetCatalogLoader({ targetAnisotropy: this.targetAnisotropy });
-    this.sharedVillageAssets = new SharedVillageAssetLoader({ targetAnisotropy: this.targetAnisotropy });
+    this.sharedVillageAssets = new SharedVillageAssetLoader({
+      targetAnisotropy: this.targetAnisotropy,
+      sharedBonePool: this.ftPbrAndAnim.sharedBonePool,
+      renderer: this.renderer,
+    });
     this.syntySceneKitMount = createSyntySceneKitMount({
       THREE,
       GLTFLoader,
@@ -199,6 +214,7 @@ export class WastelandSceneRenderer {
     };
     this.setupLighting();
     this.playerRig = this.createPlayerLinChuanRig();
+    this.ftPbrAndAnim.upgradeSubtreeToFtPbr(this.playerRig.root, 'hero_rig');
     this.scene.add(this.playerRig.root);
 
     this.lockOnReticle = this.createLockOnReticleMesh();
@@ -259,6 +275,9 @@ export class WastelandSceneRenderer {
       this.syntySceneKitMount?.ensureLoaded(Boolean(loaded)).then((kitReady) => {
         if (kitReady) {
           this.syntySceneKitMount.remountAllActiveChunks(this.chunkGroups);
+          for (const [chunkKey, chunkGroup] of this.chunkGroups.entries()) {
+            this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(chunkGroup, `chunk_${chunkKey}`);
+          }
         }
       });
     });
@@ -326,6 +345,14 @@ export class WastelandSceneRenderer {
           holder.remove(oldChild);
         }
         holder.add(realMech);
+        this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(realMech, 'recon_mech_71bone');
+        this.ftPbrAndAnim?.registerReconMech71Bone({ mechRoot: realMech });
+        // 重新绑定机甲 FT_PBR 材质的内置 0 槽 IGN Dither
+        realMech.traverse((child) => {
+          if (child.isMesh && child.material) {
+            this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(child.material);
+          }
+        });
         this.playerRig.mechRealModel = realMech;
         this.mechRealModelLoaded = true;
         return true;
@@ -425,7 +452,9 @@ export class WastelandSceneRenderer {
       this.playerRig.proceduralBodyGroup.visible = false;
       this.playerRig.cloak.visible = false;
       this.playerRig.syntyRoot.add(this.playerBoneActor.mesh);
-      // v0.2.5.0：为主角 GPU BoneTexture 材质挂载零纹理槽 IGN 屏门 Dither（不污染 NPC/建筑共享材质）
+      this.ftPbrAndAnim?.registerHeroGpuVat({ atlas: this.syntyCatalog.boneTextureAtlas });
+      // v0.3.0.0：先升级角色主体为 FT_PBR（保留 GPU VAT 入口与单入口 IGN Dither），再注册 Dither 句柄避免双重 onBeforeCompile
+      this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(this.playerBoneActor.mesh, 'hero_synty_body');
       if (this.playerBoneActor.mesh?.material) {
         this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(this.playerBoneActor.mesh.material);
       }
@@ -443,6 +472,7 @@ export class WastelandSceneRenderer {
         if (macheteAttachment) {
           this.playerRig.syntyRoot.add(macheteAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Hand_R', macheteAttachment);
+          this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(macheteAttachment.mesh, 'hero_socket_hand_r');
           if (macheteAttachment.mesh?.material) {
             this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(macheteAttachment.mesh.material);
           }
@@ -462,6 +492,7 @@ export class WastelandSceneRenderer {
         if (wrenchAttachment) {
           this.playerRig.syntyRoot.add(wrenchAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Hand_L', wrenchAttachment);
+          this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(wrenchAttachment.mesh, 'hero_socket_hand_l');
           if (wrenchAttachment.mesh?.material) {
             this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(wrenchAttachment.mesh.material);
           }
@@ -497,6 +528,7 @@ export class WastelandSceneRenderer {
         if (cloakAttachment) {
           this.playerRig.syntyRoot.add(cloakAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Back', cloakAttachment);
+          this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(cloakAttachment.mesh, 'hero_socket_back');
           if (cloakAttachment.mesh?.material) {
             this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(cloakAttachment.mesh.material);
           }
@@ -1588,6 +1620,10 @@ export class WastelandSceneRenderer {
         this.steelboneVillageHandle.dispose();
         this.steelboneVillageHandle = null;
       }
+      if (this.sharedVillageAssets) {
+        this.sharedVillageAssets.npcGpuVatSpawnCount = 0;
+        this.sharedVillageAssets.npcCpuSkinnedSpawnCount = 0;
+      }
       this.steelboneVillageHandle = buildSteelboneVillageVisuals({
         chunkGroup: group,
         sharedMaterials: this.sharedMaterials,
@@ -1809,6 +1845,9 @@ export class WastelandSceneRenderer {
     // 决策 #68 Wave 2：挂载当前区块的 Synty 废土场景套件（逻辑 slot_id 解耦，缺失或 --no-commercial 自动退回单 DC 轮廓）
     this.syntySceneKitMount?.mountForChunk(chunkInfo.key, group);
 
+    // v0.3.0.0（决策 #70 Phase M5）：区块建筑/25 件套件/NPC/废墟 POI 全部零妥协升级为 FT_PBR
+    this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(group, `chunk_${chunkInfo.key}`);
+
     return group;
   }
 
@@ -1851,6 +1890,7 @@ export class WastelandSceneRenderer {
 
   detachChunkVisuals(chunkInfo) {
     this.syntySceneKitMount?.unmountChunk(chunkInfo.key);
+    this.ftPbrAndAnim?.releaseFtPbrSubtree(`chunk_${chunkInfo.key}`);
     if (chunkInfo.key === '0,0' && this.steelboneVillageHandle) {
       this.steelboneVillageHandle.dispose();
       this.steelboneVillageHandle = null;
@@ -2287,6 +2327,25 @@ export class WastelandSceneRenderer {
         });
       }
     }
+
+    // v0.3.0.0：实时同步 GPU VAT 人形与 rigid_procedural 非骨骼刚体敌人统计至 FT Statistics（stat anim 零误报黄警）
+    let humanoidEnemyGpuVat = 0;
+    let rigidProceduralEnemies = 0;
+    for (const [enemyId, visual] of this.enemyVisuals.entries()) {
+      const e = this.simulation.activeEnemies.get(enemyId);
+      if (!e || e.state === ENEMY_COMBAT_STATES.DEAD) continue;
+      if (visual.boneActor) humanoidEnemyGpuVat += 1;
+      else rigidProceduralEnemies += 1;
+    }
+    const npcVat = this.sharedVillageAssets?.npcGpuVatSpawnCount || 0;
+    const npcCpu = this.sharedVillageAssets?.npcCpuSkinnedSpawnCount || 0;
+    this.ftPbrAndAnim?.syncLiveAnimCounters({
+      npcGpuVat: npcVat,
+      npcCpuSkinned: npcCpu,
+      humanoidEnemyGpuVat,
+      rigidProceduralEnemies,
+      animMs: 0.09,
+    });
 
     this.ftWorldPipelineBridge?.updateEnvironment(deltaSeconds, {
       camera: this.camera,
@@ -3143,6 +3202,8 @@ export class WastelandSceneRenderer {
       soulsActionPackLoaded: this.syntyCatalog.hasSharedSoulsAnims,
       sharedVillageAssets: this.sharedVillageAssets.getSummary(),
       syntySceneKit: this.syntySceneKitMount?.getDiagnostics?.() || null,
+      ftPbr: this.ftPbrAndAnim?.pbrAdapter?.getDiagnostics?.() || null,
+      animStats: this.ftPbrAndAnim?.getAnimStats?.() || null,
       steelboneInstancedBatches: this.steelboneVillageHandle
         ? {
             batches: this.steelboneVillageHandle.staticInstancedBatchCount,

@@ -19,13 +19,13 @@ import {
   composeSocketLocalMatrixColumnMajor,
 } from '../src/render/CharacterSocketSystem.js';
 import { createFtWorldPipelineBridge } from '../src/render/FtWorldPipelineBridge.js';
-import { evaluateRollVelocityMetersPerSec } from '../vendor/FTEngine/animation/character-controller/index.js';
+import { evaluateRollVelocityMetersPerSec } from '@ft/engine/animation/character-controller/index.js';
 import {
   AI_GIZMO_COLORBLIND_PALETTE,
   AI_GIZMO_LAYER_IDS,
   AI_GIZMO_LAYER_SPECS,
   createAiDebugGizmosOverlay,
-} from '../vendor/FTEngine/editor/AiDebugGizmosOverlay.js';
+} from '@ft/engine/editor/AiDebugGizmosOverlay.js';
 import { auditReleaseBundle } from '../../FTCommonTools/qa-automation-toolkit/ReleaseBundleAuditor.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -198,7 +198,7 @@ test('TC-V0270-03 GW-R4a SoulsCameraRig 单段式 32B BLAS 弹簧臂 + IGN Dithe
   bridge.dispose();
 });
 
-test('TC-V0270-04 GW-R4b L1 AiDebugSnapshotContract 默认 0 B 开销 + L4 AiDebugGizmosOverlay 色盲友好 + 正式包 0 KB 剥离', () => {
+test('TC-V0270-04 GW-R4b L1 AiDebugSnapshotContract 默认 0 B 开销 + L4 AiDebugGizmosOverlay 色盲友好 + 正式包 0 KB 剥离', async () => {
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
 
   // 1) 默认常规游玩态：debugEnabled=false，严格 0 B 内存 / 未分配 TypedArray
@@ -269,20 +269,24 @@ test('TC-V0270-04 GW-R4b L1 AiDebugSnapshotContract 默认 0 B 开销 + L4 AiDeb
     );
   }
 
-  // 模拟正式发布包目录：仅含运行时代码，剥离开发态动态挂载分支，严禁含 editor/ 与 *.ft-editor.dev.js
-  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'ftgw-v0270-release-'));
+  // 真实通过 WebBundlePackager 构建离线正式包并由 ReleaseBundleAuditor 核验 editor/ === 0 B 与零未解析裸说明符
+  const packagerUrl = new URL('../../FTCommonTools/cross-platform-shell/WebBundlePackager.js', import.meta.url).href;
+  const { packageReleaseWebBundle } = await import(packagerUrl);
+  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'ftgw-v0300-release-'));
   try {
-    fs.mkdirSync(path.join(tmpDist, 'src'), { recursive: true });
-    fs.mkdirSync(path.join(tmpDist, 'tools'), { recursive: true });
-    fs.copyFileSync(path.join(PROJECT_ROOT, 'index.html'), path.join(tmpDist, 'index.html'));
-    fs.copyFileSync(path.join(PROJECT_ROOT, 'style.css'), path.join(tmpDist, 'style.css'));
-    fs.writeFileSync(path.join(tmpDist, 'tools', 'anim-blend-editor.html'), '<!doctype html><html></html>', 'utf8');
-    const strippedMain = mainSrc
-      .replace(/['"]\.\/editor\/FeiTuEditorHost\.ft-editor\.dev\.js['"]/g, '""')
-      .replace(/editor\/|ft-editor/g, 'dev_disabled');
-    fs.writeFileSync(path.join(tmpDist, 'src', 'main.js'), strippedMain, 'utf8');
+    await packageReleaseWebBundle({
+      projectRootDirectory: PROJECT_ROOT,
+      outputDirectory: tmpDist,
+      shellConfig: {
+        webRoot: '.',
+        runtimeEntries: ['index.html', 'style.css', 'src', 'content', 'vendor'],
+        enabledPlugins: [],
+      },
+    });
     const audit = auditReleaseBundle({ bundleDirectory: tmpDist });
     assert.equal(audit.passed, true, `正式包剥离审计必须通过：${JSON.stringify(audit)}`);
+    assert.equal(fs.existsSync(path.join(tmpDist, '_ft_engine', 'editor')), false, 'dist 严禁含 _ft_engine/editor');
+    assert.equal(fs.existsSync(path.join(tmpDist, 'src', 'editor')), false, 'dist 严禁含 src/editor');
   } finally {
     fs.rmSync(tmpDist, { recursive: true, force: true });
   }

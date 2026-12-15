@@ -4,7 +4,7 @@
 //   2. 内部托管 FTEngine v0.4.3.0 原生 editor/RenderDebugInspectorPanel 状态机，实时驱动全部 10 项渲染开关；
 //   3. 一键折叠/展开（联动 F1）与一键切换完整 3D FTEditor 工作台（Scene/Prefab/Story 编辑 + 3D Gizmo + Ctrl+S 写盘）。
 
-import { createRenderDebugInspectorPanel } from '../../vendor/FTEngine/editor/RenderDebugInspectorPanel.js';
+import { createRenderDebugInspectorPanel } from '@ft/engine/editor/RenderDebugInspectorPanel.js';
 
 const DOCK_TO_ENGINE_DEBUG_KEY = Object.freeze({
   postProcess: 'postProcessEnabled',

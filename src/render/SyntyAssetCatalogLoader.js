@@ -7,8 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   bakeBoneTextureFromThreeSkinnedMesh,
   createBoneDataTexture,
-} from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
-import { sanitizeAnimationClipForSkeleton } from '../../vendor/FTEngine/animation/character-camera-rig/HumanoidAnimationClipPlayer.js';
+} from '@ft/common/anim-texture/ThreeBoneTextureAdapter.js';
+import { sanitizeAnimationClipForSkeleton } from '@ft/engine/animation/character-camera-rig/HumanoidAnimationClipPlayer.js';
 import { trimAnimationClipTimeWindow } from '../core/AnimationClipTrimUtils.js';
 import { computeBoneSocketOffsetMatrices } from './ThreeMultiClipBlendAdapter.js';
 

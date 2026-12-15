@@ -24,45 +24,21 @@ import { createFtWorldPipelineBridge } from '../src/render/FtWorldPipelineBridge
 import { resolveAtmosphereStageForLogicalPos, STAGE_ATMOSPHERE_IDS } from '../src/render/FtV0330EffectsSubsystem.js';
 import { createWastelandSystemsBridge, WASTELAND_I18N_DICTIONARIES } from '../src/core/WastelandSystemsBridge.js';
 import { WastelandAudioController, resolveWastelandAudioZoneId } from '../src/audio/WastelandAudioController.js';
-import { createAssetManager } from '../vendor/FTEngine/core/AssetManager.js';
+import { createAssetManager } from '@ft/engine/core/AssetManager.js';
 import { createWindowInputGuard } from '../src/core/WindowInputGuard.js';
-import { createMemoryStorageAdapter } from '../vendor/FTEngine/world/save-system/SaveChecksumAndStorage.js';
+import { createMemoryStorageAdapter } from '@ft/engine/world/save-system/SaveChecksumAndStorage.js';
 import * as THREE from '../vendor/three/three.module.js';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(testDir, '..');
 
-test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.4.3.0 + FTCommonTools v0.0.1.42）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'ft-engine.sync.json'), 'utf8'));
-  const lock = JSON.parse(
-    fs.readFileSync(path.join(projectRoot, 'vendor', 'FTEngine', '.ft-engine-sync-lock.json'), 'utf8')
-  );
-  assert.equal(lock.engineVersion, '0.4.3.0');
-  for (const mod of ['audio', 'rendering/terrain', 'rendering/water', 'rendering/foliage', 'rendering/interactive-field']) {
-    assert.ok(manifest.modules.includes(mod), `ft-engine.sync.json 必须声明 ${mod}`);
-  }
-  assert.equal(
-    fs.existsSync(path.join(projectRoot, 'vendor', 'FTCommonTools', 'static-dev-server')),
-    false,
-    'vendor/FTCommonTools/static-dev-server 必须已软迁移清除，确保正式包 0 KB 剥离'
-  );
-
-  // 真实执行 sync-ft-engine --check（若上游 ../FTEngine 正并行推进更高版本如决策 #66 v0.4.x WIP 且本单严禁同步中台，则校验本地 vendor/FTEngine/ 零修改且锁内文件全在位）
+test('TC-V0280-01 三层零拷贝双底座唯一真源（FTEngine v0.5.3.0 + FTCommonTools v0.1.2.0）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
+  assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine')), false, 'Phase M5 必须退役 vendor/FTEngine');
+  assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTCommonTools')), false, 'Phase M5 必须退役 vendor/FTCommonTools');
   const upstreamPkg = JSON.parse(
     fs.readFileSync(path.resolve(projectRoot, '..', 'FTEngine', 'package.json'), 'utf8')
   );
-  if (upstreamPkg.version === lock.engineVersion) {
-    const syncScript = path.resolve(projectRoot, '..', 'FTCommonTools', 'sync-ft-engine', 'sync-ft-engine.mjs');
-    const syncOut = execFileSync(process.execPath, [syncScript, '--project', projectRoot, '--check'], {
-      encoding: 'utf8',
-    });
-    assert.ok(syncOut.includes('ok=true') && syncOut.includes(`engineVersion=${lock.engineVersion}`), syncOut);
-  } else {
-    const vendorDirty = execFileSync('git', ['-C', projectRoot, 'status', '--short', 'vendor/FTEngine'], {
-      encoding: 'utf8',
-    }).trim();
-    assert.equal(vendorDirty, '', `上游并行推进 ${upstreamPkg.version} 期间，严禁触碰 vendor/FTEngine/`);
-  }
+  assert.ok(upstreamPkg.version >= '0.5.3.0', `真源 ../FTEngine 版本应 >= 0.5.3.0，实测 ${upstreamPkg.version}`);
 
   // 真实执行 WebBundlePackager + ReleaseBundleAuditor 审计 dist-web 严格 0 KB editor/* & static-dev-server
   const packagerUrl = pathToFileURL(
@@ -74,7 +50,7 @@ test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.4.3.0 + FTCommonTools v
   const { packageReleaseWebBundle } = await import(packagerUrl);
   const { auditReleaseBundle } = await import(auditorUrl);
 
-  const tmpOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ftgw-v0280-dist-'));
+  const tmpOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ftgw-v0300-dist-'));
   try {
     await packageReleaseWebBundle({
       projectRootDirectory: projectRoot,
@@ -89,14 +65,14 @@ test('TC-V0280-01 双底座同步 0 漂移（FTEngine v0.4.3.0 + FTCommonTools v
     const auditRes = auditReleaseBundle({ bundleDirectory: tmpOutDir, targetPlatform: 'web' });
     assert.equal(auditRes.passed, true, `ReleaseBundleAuditor 必须 0 违规: ${JSON.stringify(auditRes.issues)}`);
     assert.equal(
-      fs.existsSync(path.join(tmpOutDir, 'vendor', 'FTEngine', 'editor')),
+      fs.existsSync(path.join(tmpOutDir, '_ft_engine', 'editor')),
       false,
-      'dist-web 严禁包含 vendor/FTEngine/editor'
+      'dist-web 严禁包含 _ft_engine/editor'
     );
     assert.equal(
-      fs.existsSync(path.join(tmpOutDir, 'vendor', 'FTCommonTools', 'static-dev-server')),
+      fs.existsSync(path.join(tmpOutDir, '_ft_common', 'static-dev-server')),
       false,
-      'dist-web 严禁包含 vendor/FTCommonTools/static-dev-server'
+      'dist-web 严禁包含 _ft_common/static-dev-server'
     );
   } finally {
     fs.rmSync(tmpOutDir, { recursive: true, force: true });
@@ -283,7 +259,7 @@ test('TC-V0280-04 钢骨村 14 村民三层对话（含刘婶）+ B02 试刀靶�
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.2.10.0'), 'startGame.bat 必须标明 v0.2.10.0');
+  assert.ok(batStr.includes('v0.3.0.0'), 'startGame.bat 必须标明 v0.3.0.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 
@@ -543,7 +519,7 @@ test('TC-V0283-01 决策#65 Batch 3 收口：E-06 单AudioContext空间音频4�
 
   // 2) E-11：AssetManager 并发去重（同 URL 重复请求归 0）+ --no-commercial 零请求 + 4 轮加载/释放清零
   const loaderSrc = fs.readFileSync(path.join(projectRoot, 'src/render/SharedVillageAssetLoader.js'), 'utf8');
-  assert.ok(loaderSrc.includes("vendor/FTEngine/core/AssetManager.js"), 'SharedVillageAssetLoader 必须接入 FTEngine core/AssetManager.js');
+  assert.ok(loaderSrc.includes('@ft/engine/core/AssetManager.js'), 'SharedVillageAssetLoader 必须零拷贝接入 @ft/engine/core/AssetManager.js');
 
   let networkLoads = 0;
   const am = createAssetManager({ commercialMode: 'commercial', fallbackFactory: () => ({ fallback: true }) });

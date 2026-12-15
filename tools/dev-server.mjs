@@ -1,6 +1,8 @@
-// dev-server.mjs — 《废土中的正义》零依赖本地静态开发服务器。
+// dev-server.mjs — 《废土中的正义》三层零拷贝本地开发服务器（原生复用 FTCommonTools/static-dev-server）。
 // 支持：
+//   - /@ft-engine/* -> ../FTEngine 与 /@ft-common/* -> ../FTCommonTools 零拷贝虚拟挂载 + 无损 HTML importmap 注入
 //   - /shared-assets/* 零拷贝挂载与 /__asset-availability.json 零 404 门禁
+//   - /__ft-editor/health & /__ft-editor/save 回环白名单安全写回端点
 //   - --port <N>（默认 5171，遇端口占用自动 +1 顺延，最多尝试 32 次）
 //   - --open（监听就绪后自动拉起系统默认浏览器）
 //   - --no-commercial（洁净无商业素材程序化回退验证）
@@ -13,9 +15,33 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, '..');
+const engineRoot = path.resolve(projectRoot, '..', 'FTEngine');
+const commonToolsRoot = path.resolve(projectRoot, '..', 'FTCommonTools');
 const sharedAssetsRoot = path.resolve(projectRoot, '..', 'SharedAssets');
 const DEFAULT_PORT = 5171;
 const MAX_PORT_SCAN_ATTEMPTS = 32;
+
+// R1 零拷贝前置诊断：缺兄弟仓时输出清晰中文指引，绝不静默 404
+const missingSiblings = [];
+if (!fs.existsSync(engineRoot)) missingSiblings.push(`../FTEngine (${engineRoot})`);
+if (!fs.existsSync(commonToolsRoot)) missingSiblings.push(`../FTCommonTools (${commonToolsRoot})`);
+if (missingSiblings.length > 0) {
+  console.error(
+    `[FEITU_DEV_SERVER_MISSING_WORKSPACE] 三层零拷贝模式缺少同级兄弟仓：${missingSiblings.join('、')}。\n` +
+      '请先在同一工作区目录并列克隆 FTEngine 与 FTCommonTools 仓库后再启动 dev-server。'
+  );
+  process.exit(1);
+}
+
+const virtualMountModuleUrl = pathToFileURL(
+  path.join(commonToolsRoot, 'static-dev-server', 'VirtualMountAndImportMap.js')
+).href;
+const {
+  normalizeVirtualMounts,
+  resolveVirtualMountFilePath,
+  buildInjectedImportMapEntries,
+  injectOrMergeImportMapIntoHtml,
+} = await import(virtualMountModuleUrl);
 
 function parseCliOptions(argv) {
   let requestedPort = Number(process.env.PORT || DEFAULT_PORT);
@@ -52,6 +78,15 @@ const { requestedPort, openBrowser, disableCommercialAssets, enableEditorSave } 
   process.argv.slice(2)
 );
 
+const normalizedVirtualMounts = normalizeVirtualMounts(
+  {
+    '/@ft-engine': engineRoot,
+    '/@ft-common': commonToolsRoot,
+  },
+  projectRoot
+);
+const injectedImportMapEntries = buildInjectedImportMapEntries(true, normalizedVirtualMounts);
+
 const COMMERCIAL_RELATIVE_PREFIXES = Object.freeze([
   'assets/models/synty/',
   'assets/textures/synty/',
@@ -72,17 +107,15 @@ const mimeTypes = {
   '.glb': 'model/gltf-binary',
   '.ktx2': 'application/octet-stream',
   '.bin': 'application/octet-stream',
+  '.wgsl': 'text/plain; charset=utf-8',
   '.ogg': 'audio/ogg',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
 };
 
-// 按相对路径尝试接入 FTCommonTools 的 /shared-assets/* 挂载器；独立克隆缺失兄弟目录时安静跳过
 let handleSharedAssetsMount = null;
-const staticAssetMountScript = path.resolve(
-  projectRoot,
-  '..',
-  'FTCommonTools',
+const staticAssetMountScript = path.join(
+  commonToolsRoot,
   'unitypackage-fbx-glb-pipeline',
   'StaticAssetMount.js'
 );
@@ -94,12 +127,9 @@ if (!disableCommercialAssets && fs.existsSync(staticAssetMountScript)) {
   });
 }
 
-// 挂载开发态 FTEditor 安全写回端点（仅 127.0.0.1/::1 回环 + 白名单路径 + 原子写盘；从兄弟仓 FTCommonTools 解析以保 dist-web 0 KB 隔离）
 let handleEditorSaveEndpoint = null;
-const editorSaveEndpointScript = path.resolve(
-  projectRoot,
-  '..',
-  'FTCommonTools',
+const editorSaveEndpointScript = path.join(
+  commonToolsRoot,
   'static-dev-server',
   'EditorSaveEndpoint.js'
 );
@@ -129,6 +159,10 @@ function buildAssetAvailabilityPayload() {
     hasMacheteGlb: checkLocalAsset('assets/models/synty/weapon_machete.glb'),
     hasWrenchGlb: checkLocalAsset('assets/models/synty/weapon_wrench.glb'),
     hasSharedAssets: !disableCommercialAssets && fs.existsSync(sharedAssetsRoot),
+    zeroCopyWorkspace: {
+      engineMounted: true,
+      commonMounted: true,
+    },
   };
 }
 
@@ -136,19 +170,59 @@ function openUrlInDefaultBrowser(targetUrl) {
   try {
     let child = null;
     if (process.platform === 'win32') {
-      child = spawn('cmd', ['/c', 'start', '', targetUrl], {
-        detached: true,
-        stdio: 'ignore',
-      });
+      child = spawn('cmd', ['/c', 'start', '', targetUrl], { detached: true, stdio: 'ignore' });
     } else if (process.platform === 'darwin') {
       child = spawn('open', [targetUrl], { detached: true, stdio: 'ignore' });
     } else {
       child = spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' });
     }
     child?.unref();
-  } catch (_error) {
+  } catch {
     // 无法拉起浏览器时不阻塞开发服务器运行
   }
+}
+
+function serveFileResponse(request, response, targetFile, { allowHtmlImportMapInjection = false } = {}) {
+  if (!fs.existsSync(targetFile)) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(`Not found: ${request.url || '/'}`);
+    return;
+  }
+  const stat = fs.statSync(targetFile);
+  const resolvedTarget = stat.isDirectory() ? path.join(targetFile, 'index.html') : targetFile;
+  if (!fs.existsSync(resolvedTarget)) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(`Not found: ${request.url || '/'}`);
+    return;
+  }
+
+  const extension = path.extname(resolvedTarget).toLowerCase();
+  const contentType = mimeTypes[extension] || 'application/octet-stream';
+
+  if (allowHtmlImportMapInjection && (extension === '.html' || extension === '.htm') && injectedImportMapEntries) {
+    const rawHtml = fs.readFileSync(resolvedTarget, 'utf8');
+    const injectedHtml = injectOrMergeImportMapIntoHtml(rawHtml, injectedImportMapEntries);
+    const buffer = Buffer.from(injectedHtml, 'utf8');
+    response.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': buffer.byteLength,
+      'Cache-Control': 'no-store',
+    });
+    response.end(request.method === 'HEAD' ? undefined : buffer);
+    return;
+  }
+
+  const targetStat = fs.statSync(resolvedTarget);
+  response.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': targetStat.size,
+    'Cache-Control': 'no-store',
+  });
+  if (request.method === 'HEAD') {
+    response.end();
+    return;
+  }
+  fs.createReadStream(resolvedTarget).pipe(response);
 }
 
 const server = http.createServer(async (request, response) => {
@@ -171,6 +245,20 @@ const server = http.createServer(async (request, response) => {
       'Cache-Control': 'no-store',
     });
     response.end(request.method === 'HEAD' ? undefined : jsonBuffer);
+    return;
+  }
+
+  // 三层零拷贝虚拟挂载：/@ft-engine/* -> ../FTEngine 与 /@ft-common/* -> ../FTCommonTools（含路径穿越 403 守门）
+  const virtualMountHit = resolveVirtualMountFilePath(rawUrlPath, normalizedVirtualMounts);
+  if (virtualMountHit.matched) {
+    if (virtualMountHit.forbidden) {
+      response.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('Forbidden: virtual mount path traversal rejected');
+      return;
+    }
+    serveFileResponse(request, response, virtualMountHit.resolvedPath, {
+      allowHtmlImportMapInjection: false,
+    });
     return;
   }
 
@@ -199,26 +287,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  const stat = fs.statSync(resolvedPath);
-  const targetFile = stat.isDirectory() ? path.join(resolvedPath, 'index.html') : resolvedPath;
-  if (!fs.existsSync(targetFile)) {
-    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end(`Not found: ${rawUrlPath}`);
-    return;
-  }
-
-  const extension = path.extname(targetFile).toLowerCase();
-  const targetStat = fs.statSync(targetFile);
-  response.writeHead(200, {
-    'Content-Type': mimeTypes[extension] || 'application/octet-stream',
-    'Content-Length': targetStat.size,
-    'Cache-Control': 'no-store',
-  });
-  if (request.method === 'HEAD') {
-    response.end();
-    return;
-  }
-  fs.createReadStream(targetFile).pipe(response);
+  serveFileResponse(request, response, resolvedPath, { allowHtmlImportMapInjection: true });
 });
 
 let activePort = requestedPort;
@@ -238,7 +307,7 @@ server.on('error', (error) => {
 server.on('listening', () => {
   const modeLabel = disableCommercialAssets ? ' [NO-COMMERCIAL FALLBACK]' : '';
   const url = `http://127.0.0.1:${activePort}`;
-  console.log(`FEITU_DEV_SERVER_READY: ${url}${modeLabel}`);
+  console.log(`FEITU_DEV_SERVER_READY: ${url}${modeLabel} [ZERO-COPY: @ft/engine & @ft/common]`);
   if (openBrowser) {
     openUrlInDefaultBrowser(`${url}/`);
   }

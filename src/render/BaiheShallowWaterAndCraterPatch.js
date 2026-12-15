@@ -4,7 +4,7 @@
 //   2. 同步驱动 FTEngine ThreeTerrainAndWaterAdapter（waterOptions 精确匹配 TerrainWaterSplatConfig.js 字段 + 漂移后对齐 waterMesh.position）与 DeformableHeightField 24B DeformStamp；
 //   3. 引爆 barrel_2_1_a / barrel_2_1_b 时实时下凹弹坑 (-0.38m)、微隆焦边 (+0.12m) 并染黑焦炭顶点色，返回 applied===true 与 updatedVertices>0。
 
-import { createThreeTerrainAndWaterAdapter } from '../../vendor/FTEngine/rendering/terrain/ThreeTerrainAndWaterAdapter.js';
+import { createThreeTerrainAndWaterAdapter } from '@ft/engine/rendering/terrain/ThreeTerrainAndWaterAdapter.js';
 
 export const BAIHE_WATER_WORLD_ORIGIN = Object.freeze([250, 0, 140]);
 export const BAIHE_TERRAIN_PATCH_CENTER = Object.freeze([250, 0.02, 148]);

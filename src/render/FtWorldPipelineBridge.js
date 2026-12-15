@@ -16,36 +16,36 @@ import {
   PIPELINE_TEXTURE_UNIT_BUDGET,
   WEBGL2_MAX_TEXTURE_UNITS,
   createFtWorldRenderPipeline,
-} from '../../vendor/FTEngine/rendering/pipeline/FtWorldRenderPipeline.js';
-import { createSoulsCameraRig } from '../../vendor/FTEngine/world/camera/index.js';
+} from '@ft/engine/rendering/pipeline/FtWorldRenderPipeline.js';
+import { createSoulsCameraRig } from '@ft/engine/world/camera/index.js';
 import {
   CLOUD_NOISE_TIERS,
   GLSL300_PROCEDURAL_SKY_FRAG,
   GLSL300_PROCEDURAL_SKY_VERT,
   buildProceduralCloudNoise3D,
-} from '../../vendor/FTEngine/rendering/sky/ProceduralSkyAndClouds.js';
+} from '@ft/engine/rendering/sky/ProceduralSkyAndClouds.js';
 import {
   BOX_SCENE_FOG_ALGORITHMS,
   BOX_SCENE_FOG_HAZARDS,
   BOX_SCENE_FOG_MODES,
   buildSeamlessFogDetailNoise128x128,
   buildSeamlessFogMainNoise128x128,
-} from '../../vendor/FTEngine/rendering/box-render/BoxSceneFog.js';
+} from '@ft/engine/rendering/box-render/BoxSceneFog.js';
 import {
   BOX_DECAL_KINDS,
   createBoxDecalPool,
-} from '../../vendor/FTEngine/rendering/box-render/BoxDecal.js';
-import { COLLISION_LAYERS } from '../../vendor/FTEngine/physics/core/PhysicsCoreContracts.js';
+} from '@ft/engine/rendering/box-render/BoxDecal.js';
+import { COLLISION_LAYERS } from '@ft/common/physics-core/PhysicsCoreContracts.js';
 import {
   SCREEN_DOOR_DITHER_CONTRACT,
   SCREEN_DOOR_DITHER_MODES,
-} from '../../vendor/FTEngine/rendering/pbr/FtPbrShaderCore.js';
-import { injectIgnScreenDoorDither } from '../../vendor/FTEngine/rendering/pbr/StandardMaterialDitherInjector.js';
-import { QUALITY_TIERS } from '../../vendor/FTEngine/quality/QualityContracts.js';
-import { TONE_MAP_PRESETS } from '../../vendor/FTEngine/rendering/post-process/ToneMapping.js';
-import { AA_MODES } from '../../vendor/FTEngine/rendering/post-process/AntiAliasing.js';
-import { SIMPLE_BLOOM_STAGE_PRESETS } from '../../vendor/FTEngine/rendering/post-process/SimpleBloomPass.js';
-import { SDF_TEXT_PRESETS } from '../../vendor/FTEngine/ui/SdfTextCore.js';
+} from '@ft/engine/rendering/pbr/FtPbrShaderCore.js';
+import { injectIgnScreenDoorDither } from '@ft/engine/rendering/pbr/StandardMaterialDitherInjector.js';
+import { QUALITY_TIERS } from '@ft/engine/quality/QualityContracts.js';
+import { TONE_MAP_PRESETS } from '@ft/engine/rendering/post-process/ToneMapping.js';
+import { AA_MODES } from '@ft/engine/rendering/post-process/AntiAliasing.js';
+import { SIMPLE_BLOOM_STAGE_PRESETS } from '@ft/engine/rendering/post-process/SimpleBloomPass.js';
+import { SDF_TEXT_PRESETS } from '@ft/engine/ui/SdfTextCore.js';
 import { createFtV0330EffectsSubsystem } from './FtV0330EffectsSubsystem.js';
 import { CAMERA_COMFORT_DEFAULTS } from './CameraComfortGuard.js';
 import {
@@ -816,30 +816,103 @@ export function createFtWorldPipelineBridge({
       }
     }
 
-    const perimBoxes = STEELBONE_PERIMETER_SEGMENTS.map((seg) => {
-      const pos = seg.transform?.position || [0, 0, 0];
-      const size = seg.size || [1, 3, 1];
-      return shiftBox({
-        minX: pos[0] - size[0] * 0.5,
-        maxX: pos[0] + size[0] * 0.5,
-        minY: pos[1],
-        maxY: pos[1] + size[1],
-        minZ: pos[2] - size[2] * 0.5,
-        maxZ: pos[2] + size[2] * 0.5,
-      });
-    });
-    const perimMesh = buildTriangleMeshFromAabbBoxes(perimBoxes);
-    if (perimMesh.triangleCount > 0) {
+    // v0.3.0.0（决策 #70 Phase M5）：修复原 seg.transform?.position 空读漏洞，改用蓝图精确 AABB/position，
+    // 并按 SoulsCameraRig v2.1 四目标分流：实墙/集装箱入 CAMERA_COLLISION（4.1 球体滑移），铁丝网/镂空护栏入 CAMERA_DITHER（4.2 屏门透明）
+    const solidPerimBoxes = [];
+    const ditherPerimBoxes = [];
+    for (const seg of STEELBONE_PERIMETER_SEGMENTS) {
+      const box =
+        Number.isFinite(seg.minX) && Number.isFinite(seg.maxX)
+          ? shiftBox(seg)
+          : (() => {
+              const pos = seg.position || seg.transform?.position || [0, 0, 0];
+              const size = seg.size || [1, 3, 1];
+              return shiftBox({
+                minX: pos[0] - size[0] * 0.5,
+                maxX: pos[0] + size[0] * 0.5,
+                minY: pos[1],
+                maxY: pos[1] + size[1],
+                minZ: pos[2] - size[2] * 0.5,
+                maxZ: pos[2] + size[2] * 0.5,
+              });
+            })();
+      const isWireOrSlimFence =
+        typeof seg.style === 'string' &&
+        (seg.style.includes('wire') || seg.style.includes('fence'));
+      if (isWireOrSlimFence) {
+        ditherPerimBoxes.push(box);
+      } else {
+        solidPerimBoxes.push(box);
+      }
+    }
+
+    const solidPerimMesh = buildTriangleMeshFromAabbBoxes(solidPerimBoxes);
+    if (solidPerimMesh.triangleCount > 0) {
       const perimBlasId = 'blas_steelbone_perimeter';
       pipeline.physics.world.addStaticTriangleMesh({
         id: perimBlasId,
-        positions: perimMesh.positions,
-        indices: perimMesh.indices,
+        positions: solidPerimMesh.positions,
+        indices: solidPerimMesh.indices,
         layer: COLLISION_LAYERS.STATIC_WORLD | COLLISION_LAYERS.CAMERA_COLLISION,
         materialId: 'metal',
       });
       registeredBlasIds.push(perimBlasId);
-      totalBlasTriangles += perimMesh.triangleCount;
+      totalBlasTriangles += solidPerimMesh.triangleCount;
+    }
+
+    const ditherPerimMesh = buildTriangleMeshFromAabbBoxes(ditherPerimBoxes);
+    if (ditherPerimMesh.triangleCount > 0) {
+      const ditherPerimId = 'blas_steelbone_perimeter_dither';
+      pipeline.physics.world.addStaticTriangleMesh({
+        id: ditherPerimId,
+        positions: ditherPerimMesh.positions,
+        indices: ditherPerimMesh.indices,
+        layer: COLLISION_LAYERS.STATIC_WORLD | COLLISION_LAYERS.CAMERA_DITHER,
+        materialId: 'wire_fence',
+      });
+      registeredBlasIds.push(ditherPerimId);
+      totalBlasTriangles += ditherPerimMesh.triangleCount;
+    }
+
+    // 注册 25 件 Synty 废土场景套件中的钢骨村实体与细小遮挡分流（6 类重体入 CAMERA_COLLISION，其余细小件入 CAMERA_DITHER）
+    const heavyKitBoxes = [
+      shiftBox({ minX: 15.0, maxX: 20.0, minY: 0, maxY: 6.5, minZ: 72.5, maxZ: 77.5 }), // 水塔基座
+      shiftBox({ minX: 14.5, maxX: 18.5, minY: 0, maxY: 3.1, minZ: 33.0, maxZ: 38.0 }), // 拾荒棚屋01
+      shiftBox({ minX: 82.2, maxX: 86.2, minY: 0, maxY: 3.1, minZ: 72.0, maxZ: 77.0 }), // 拾荒棚屋02
+      shiftBox({ minX: 18.5, maxX: 22.5, minY: 0, maxY: 2.6, minZ: 19.5, maxZ: 23.5 }), // 前哨帐篷
+    ];
+    const heavyKitMesh = buildTriangleMeshFromAabbBoxes(heavyKitBoxes);
+    if (heavyKitMesh.triangleCount > 0) {
+      const kitColId = 'blas_steelbone_scenekit_collision';
+      pipeline.physics.world.addStaticTriangleMesh({
+        id: kitColId,
+        positions: heavyKitMesh.positions,
+        indices: heavyKitMesh.indices,
+        layer: COLLISION_LAYERS.STATIC_WORLD | COLLISION_LAYERS.CAMERA_COLLISION,
+        materialId: 'metal',
+      });
+      registeredBlasIds.push(kitColId);
+      totalBlasTriangles += heavyKitMesh.triangleCount;
+    }
+
+    const slimDitherBoxes = [
+      shiftBox({ minX: 44.15, maxX: 44.65, minY: 0, maxY: 2.2, minZ: 55.35, maxZ: 55.85 }), // 广场指路桩
+      shiftBox({ minX: 90.2, maxX: 91.0, minY: 0, maxY: 2.2, minZ: 21.9, maxZ: 22.7 }), // 东门警示牌
+      shiftBox({ minX: 15.0, maxX: 16.0, minY: 0, maxY: 4.5, minZ: 86.0, maxZ: 87.0 }), // 西北枯树
+      shiftBox({ minX: 81.5, maxX: 82.5, minY: 0, maxY: 4.5, minZ: 85.5, maxZ: 86.5 }), // 东北枯树
+    ];
+    const slimDitherMesh = buildTriangleMeshFromAabbBoxes(slimDitherBoxes);
+    if (slimDitherMesh.triangleCount > 0) {
+      const kitDitherId = 'blas_steelbone_slim_dither';
+      pipeline.physics.world.addStaticTriangleMesh({
+        id: kitDitherId,
+        positions: slimDitherMesh.positions,
+        indices: slimDitherMesh.indices,
+        layer: COLLISION_LAYERS.STATIC_WORLD | COLLISION_LAYERS.CAMERA_DITHER,
+        materialId: 'slim_prop',
+      });
+      registeredBlasIds.push(kitDitherId);
+      totalBlasTriangles += slimDitherMesh.triangleCount;
     }
   }
 
@@ -954,6 +1027,8 @@ export function createFtWorldPipelineBridge({
       springArm: authoritativeSpringArmAdapter,
       ditherController: pipeline.physics.ditherController,
       impulseRig: effectsV0330.cameraImpulseRig,
+      debugThree: THREE,
+      debugScene: scene,
       cameraOptions,
       near,
       far,
@@ -978,6 +1053,21 @@ export function createFtWorldPipelineBridge({
   function registerPlayerDitherMaterial(material) {
     if (!material) return false;
     if (playerDitherHandles.has(material)) return true;
+    // FT_PBR 已内置 0 槽 IGN Dither（uFtDitherOpacity），严禁重复挂 second onBeforeCompile 导致 GLSL 重定义
+    if (material.userData?.ftPbrManaged && material.userData?.ftPbrUniforms?.uFtDitherOpacity) {
+      const uOp = material.userData.ftPbrUniforms.uFtDitherOpacity;
+      uOp.value = lastPlayerDitherOpacity;
+      const handle = {
+        setOpacity(nextOpacity) {
+          uOp.value = Math.max(0.14, Math.min(1.0, Number.isFinite(nextOpacity) ? nextOpacity : 1.0));
+        },
+        getOpacity() {
+          return uOp.value;
+        },
+      };
+      playerDitherHandles.set(material, handle);
+      return true;
+    }
     const handle = attachIgnScreenDoorDitherToMaterial(material, lastPlayerDitherOpacity);
     if (handle) {
       playerDitherHandles.set(material, handle);
@@ -1589,6 +1679,7 @@ export function createFtWorldPipelineBridge({
       },
       physicsSpringArm: {
         blasMeshCount: registeredBlasIds.length + registeredDoorBlasIds.size,
+        registeredBlasIds: [...registeredBlasIds],
         blasTriangleCount: totalBlasTriangles,
         probeRadiusMeters: pipeline.physics.springArm.getDiagnostics().probeRadiusMeters,
         lastBlocked: Boolean(lastSpringArmState?.blocked),

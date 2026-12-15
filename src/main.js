@@ -1,13 +1,13 @@
 // main.js — 《废土中的正义》OpenGame + Three.js 轻魂大世界主组合编排器。
 
-import { StructuredLogger } from '../vendor/FTCommonTools/structured-logger/StructuredLogger.js';
-import { createViewportListener } from '../vendor/FTCommonTools/responsive-viewport/ViewportListener.js';
-import { createFloatingJoystickListener } from '../vendor/FTCommonTools/floating-joystick/FloatingJoystickListener.js';
+import { StructuredLogger } from '@ft/common/structured-logger/StructuredLogger.js';
+import { createViewportListener } from '@ft/common/responsive-viewport/ViewportListener.js';
+import { createFloatingJoystickListener } from '@ft/common/floating-joystick/FloatingJoystickListener.js';
 import {
   INPUT_DEVICE_CHANGED_EVENT,
   INPUT_DEVICE_TYPES,
   createInputManager,
-} from '../vendor/FTEngine/input/index.js';
+} from '@ft/engine/input/index.js';
 import { createWindowInputGuard } from './core/WindowInputGuard.js';
 import { createWastelandSystemsBridge } from './core/WastelandSystemsBridge.js';
 import { createWastelandCombatSimulation } from './sim/WastelandCombatSimulation.js';
@@ -394,7 +394,9 @@ function animationLoop(nowMilliseconds) {
   const renderMetrics = sceneRenderer.getRenderMetrics();
   hudController.update(deltaSeconds, renderMetrics);
 
-  if (unityStatsPanel) {
+  if (devEditorHandle?.sampleStatistics) {
+    devEditorHandle.sampleStatistics(rawFrameMs);
+  } else if (unityStatsPanel) {
     fillUnityStatsTelemetryInto(statsTelemetryScratch, {
       totalSimMs,
       audioMs,
@@ -410,7 +412,7 @@ function animationLoop(nowMilliseconds) {
 }
 
 logger.info('game_booted', {
-  version: '0.2.10.0',
+  version: '0.3.0.0',
   worldName: simulation.worldSave.worldName,
   region: simulation.getCurrentRegionTitle(),
   loadedChunks: simulation.worldStreaming.getSnapshot().loadedChunkKeys.length,
@@ -433,7 +435,12 @@ const configsReadyPromise = loadDeclarativeWorldConfigs()
 //   - PC 本地试玩默认以轻量 Playtest Dock 悬浮展示（保留 >= 85% 可玩视口 + 10 项渲染调试开关，?editor=0 / ?clean=1 / ?noEditor=1 可关）；
 //   - 显式携带 ?ftEditor=1 / ?editor=1 则直接进入完整 3D FTEditor 工作台（兼容所有既有 QA 探针与 --editor-check）；
 //   - PC 本地试玩默认开启 Unity Statistics 风格性能面板（F3 切换显隐，?stats=0 / ?clean=1 可关）。
+const isReleaseBundle =
+  typeof window !== 'undefined' &&
+  (window.__FT_RELEASE_BUNDLE__ === true ||
+    Boolean(document?.querySelector?.('script[type="importmap"]')?.textContent?.includes('./_ft_engine/')));
 const isLocalDevHost =
+  !isReleaseBundle &&
   typeof window !== 'undefined' &&
   ['127.0.0.1', 'localhost', '::1'].includes(String(window.location?.hostname || '').toLowerCase());
 const bootUrlParams =
@@ -450,20 +457,14 @@ const hasNoEditorFlag = Boolean(
 );
 const hasNoStatsFlag = Boolean(bootUrlParams && (bootUrlParams.get('stats') === '0' || bootUrlParams.get('clean') === '1'));
 
-const unityStatsPanel =
-  isLocalDevHost && !isNarrowMobileViewport && typeof document !== 'undefined'
-    ? createUnityStatsProfilerPanel({
-        container: rootElement || document.body,
-        initialVisible: !hasNoStatsFlag,
-      })
-    : null;
+const unityStatsPanel = null;
 
 let devEditorHandle = null;
 let devEditorLoadingPromise = null;
 async function ensureDevEditorMounted(autoOpen = true, mode = 'workbench') {
   if (!isLocalDevHost) return null;
   if (devEditorHandle) {
-    if (mode === 'workbench' && devEditorHandle.mode === 'playtest-dock') {
+    if (mode === 'workbench' && (devEditorHandle.mode === 'playtest-dock' || devEditorHandle.mode === 'dev-resident')) {
       await devEditorHandle.mountFullWorkbench?.();
       return devEditorHandle;
     }
@@ -481,6 +482,9 @@ async function ensureDevEditorMounted(autoOpen = true, mode = 'workbench') {
         autoOpen,
         mode,
       });
+      if (hasNoStatsFlag && devEditorHandle?.statisticsOverlay?.setVisible) {
+        devEditorHandle.statisticsOverlay.setVisible(false);
+      }
       return devEditorHandle;
     })().catch(() => {
       devEditorLoadingPromise = null;
@@ -500,15 +504,15 @@ if (isLocalDevHost) {
   if (hasExplicitEditorUrlFlag) {
     ensureDevEditorMounted(true, 'workbench');
   } else if (!isNarrowMobileViewport && !hasNoEditorFlag) {
-    ensureDevEditorMounted(true, 'playtest-dock');
+    ensureDevEditorMounted(true, 'dev-resident');
   }
   window.addEventListener('keydown', (event) => {
     if (event.key === 'F1') {
       event.preventDefault();
-      if (devEditorHandle) {
-        devEditorHandle.toggle();
-      } else {
-        ensureDevEditorMounted(true, 'playtest-dock');
+      // SP-32：已挂载 dev-resident(mountFtDevToolsDefault) 或 workbench(mountFtEditorIfDev) 时引擎侧已唯一监听 F1，
+      // 此处仅在尚未挂载（如 ?editor=0）时按需拉起，彻底根治同帧双重 toggle 抵消
+      if (!devEditorHandle) {
+        ensureDevEditorMounted(true, 'dev-resident');
       }
     }
   });
@@ -540,7 +544,7 @@ window.__FEITU_DEBUG__ = {
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
   getStateSummary() {
     return {
-      version: '0.2.10.0',
+      version: '0.3.0.0',
       v0280Systems: systemsBridge.getDiagnostics(),
       audioDiagnostics: audioController.getDiagnostics(),
       sharedAssetsSummary: sceneRenderer.sharedVillageAssets?.getSummary?.() || null,

@@ -86,6 +86,21 @@ body,
   gap: 10px;
 }
 
+/* v0.3.0.0：开发态挂载原生 FTEditor 顶角胶囊与 FT Statistics 面板时自动错开桌面 HUD，零叠压遮挡 */
+@media (min-width: 1024px) {
+  body.ft-devtools-active .vitals-panel {
+    top: 46px;
+  }
+  body.ft-devtools-active .prologue-tracker {
+    top: 146px;
+  }
+  body.ft-devtools-active .economy-panel {
+    top: auto;
+    bottom: 16px;
+    right: 16px;
+  }
+}
+
 .vital-row {
   display: flex;
   align-items: center;

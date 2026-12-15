@@ -10,8 +10,9 @@ import {
   cloneSkinnedHierarchy,
   createHumanoidAnimationClipPlayer,
   diagnoseSkinnedRig,
-} from '../../vendor/FTEngine/animation/character-camera-rig/index.js';
-import { createAssetManager } from '../../vendor/FTEngine/core/AssetManager.js';
+} from '@ft/engine/animation/character-camera-rig/index.js';
+import { createAssetManager } from '@ft/engine/core/AssetManager.js';
+import { createNpcGpuVatInstance } from './NpcGpuVatFactory.js';
 
 const SHARED_TEXTURE_PATHS = Object.freeze({
   apoc01: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp',
@@ -101,10 +102,15 @@ const RECON_MECH_GLB_CANDIDATES = Object.freeze([
 ]);
 
 export class SharedVillageAssetLoader {
-  constructor({ targetAnisotropy = 8 } = {}) {
+  constructor({ targetAnisotropy = 8, sharedBonePool = null, renderer = null } = {}) {
     this.gltfLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
     this.targetAnisotropy = Math.max(1, Math.min(16, Number(targetAnisotropy) || 8));
+    this.sharedBonePool = sharedBonePool;
+    this.rendererRef = renderer;
+    this.npcVatGeometryCache = new Map();
+    this.npcGpuVatSpawnCount = 0;
+    this.npcCpuSkinnedSpawnCount = 0;
     // E-11：接入 FTEngine core/AssetManager 统一托管共享 GLB/纹理加载、并发去重（同 URL 重复请求归 0）与引用计数释放
     this.assetManager = createAssetManager({
       commercialMode: 'commercial',
@@ -176,17 +182,14 @@ export class SharedVillageAssetLoader {
       'propBarrelWarning', 'propBedBunk', 'propBedHospital', 'propShelf', 'propWallWire', 'propShippingContainer',
       'propBarricadeCorrugated', 'propSandbagWall', 'propBarricadeWired', 'propTireWall', 'propEnvRock', 'propTreeDead',
     ]);
-
     await Promise.all([
       this.loadEntriesInBatches(Object.entries(FORMA_GLB_PATHS), 6, async ([key, url]) => {
         const gltf = await this.loadManagedGltf(url, 'forma');
         if (gltf?.scene) {
-          const castShadow = key !== 'formaRadCockroach' && key !== 'formaLootCrate';
-          const bakedGroup = this.bakeFormaSceneToMergedGroup(gltf.scene, {
-            castShadow,
+          this.formaScenes.set(key, this.bakeFormaSceneToMergedGroup(gltf.scene, {
+            castShadow: key !== 'formaRadCockroach' && key !== 'formaLootCrate',
             splitWatchtowerUpper: key === 'formaWatchtower',
-          });
-          this.formaScenes.set(key, bakedGroup);
+          }));
         }
       }),
       this.loadEntriesInBatches(Object.entries(SYNTY_PROP_GLB_PATHS), 8, async ([key, url]) => {
@@ -194,28 +197,21 @@ export class SharedVillageAssetLoader {
         if (gltf?.scene) {
           const propCastShadow = !noShadowProps.has(key);
           gltf.scene.traverse((child) => {
-            if (child.isMesh) {
-              if (this.sharedApocalypseMaterial) {
-                child.material = this.sharedApocalypseMaterial;
-              }
-              child.castShadow = propCastShadow;
-              child.receiveShadow = true;
-            }
+            if (!child.isMesh) return;
+            if (this.sharedApocalypseMaterial) child.material = this.sharedApocalypseMaterial;
+            child.castShadow = propCastShadow;
+            child.receiveShadow = true;
           });
           this.syntyScenes.set(key, gltf.scene);
         }
       }),
       this.loadEntriesInBatches(Object.entries(SYNTY_CHARACTER_GLB_PATHS), 6, async ([key, url]) => {
         const gltf = await this.loadManagedGltf(url, 'character');
-        if (gltf?.scene) {
-          this.characterScenes.set(key, gltf.scene);
-        }
+        if (gltf?.scene) this.characterScenes.set(key, gltf.scene);
       }),
       this.loadEntriesInBatches(Object.entries(SHARED_NPC_IDLE_ANIM_PATHS), 2, async ([stateKey, url]) => {
         const gltf = await this.loadManagedGltf(url, 'npc_anim');
-        if (gltf?.animations?.[0]) {
-          this.npcAnimationClips[stateKey] = gltf.animations[0];
-        }
+        if (gltf?.animations?.[0]) this.npcAnimationClips[stateKey] = gltf.animations[0];
       }),
     ]);
 
@@ -416,70 +412,56 @@ export class SharedVillageAssetLoader {
 
   cloneFormaScene(key) {
     const source = this.formaScenes.get(key);
-    if (!source) {
-      return null;
-    }
-    return source.clone(true);
+    return source ? source.clone(true) : null;
   }
 
   cloneSyntyProp(key, { scale = 1 } = {}) {
     const source = this.syntyScenes.get(key);
-    if (!source) {
-      return null;
-    }
+    if (!source) return null;
     const clone = source.clone(true);
-    if (scale !== 1) {
-      clone.scale.setScalar(scale);
-    }
+    if (scale !== 1) clone.scale.setScalar(scale);
     return clone;
   }
 
-  /**
-   * 严格通过 FTEngine/character-camera-rig/SkinnedModelCloner 深拷贝 50 骨 LOD0 Synty NPC，
-   * 并接入 HumanoidAnimationClipPlayer 播放真实零膝扭待机动画（无商业动画时自动回退自然程序化呼吸，告别僵硬 A-Pose）。
-   */
   cloneSkinnedCharacter(key, atlasKey = 'apoc01', options = {}) {
     const source = this.characterScenes.get(key);
-    if (!source) {
-      return null;
-    }
+    if (!source) return null;
     const cloned = cloneSkinnedHierarchy(source, { threeNamespace: THREE });
-    const diagnosis = diagnoseSkinnedRig(cloned);
-    if (!diagnosis.healthy) {
-      return null;
-    }
+    if (!diagnoseSkinnedRig(cloned).healthy) return null;
     const targetMat = this.atlasMaterials.get(atlasKey) || this.sharedApocalypseMaterial;
     cloned.traverse((child) => {
-      if (child.isMesh) {
-        if (targetMat) {
-          child.material = targetMat;
-        } else if (child.material) {
-          child.material.side = THREE.DoubleSide;
-        }
-        // 决策 #67 场景 #4：强制所有 NPC 蒙皮网格严格写深/测深/不透明且禁误剔除，消除相机快转残影与闪隐
-        if (child.material) {
-          child.material.depthWrite = true;
-          child.material.depthTest = true;
-          child.material.transparent = false;
-        }
-        child.frustumCulled = false;
-        child.castShadow = false;
-        child.receiveShadow = true;
+      if (!child.isMesh) return;
+      if (targetMat) child.material = targetMat;
+      else if (child.material) child.material.side = THREE.DoubleSide;
+      if (child.material) {
+        child.material.depthWrite = true;
+        child.material.depthTest = true;
+        child.material.transparent = false;
       }
+      child.frustumCulled = false;
+      child.castShadow = false;
+      child.receiveShadow = true;
     });
     const hasClips = Object.keys(this.npcAnimationClips).length > 0;
     const defaultIdleState =
-      options.idleState && this.npcAnimationClips[options.idleState]
-        ? options.idleState
-        : 'idle';
+      options.idleState && this.npcAnimationClips[options.idleState] ? options.idleState : 'idle';
+    if (hasClips && targetMat) {
+      const vatNpc = createNpcGpuVatInstance({
+        THREE, characterKey: key, clonedRoot: cloned, targetMaterial: targetMat,
+        npcAnimationClips: this.npcAnimationClips, defaultIdleState,
+        sharedBonePool: this.sharedBonePool, geometryCache: this.npcVatGeometryCache, renderer: this.rendererRef,
+      });
+      if (vatNpc) {
+        this.npcGpuVatSpawnCount += 1;
+        return vatNpc;
+      }
+    }
     const animator = createHumanoidAnimationClipPlayer(cloned, {
-      threeNamespace: THREE,
-      clips: hasClips ? this.npcAnimationClips : null,
-      defaultIdleState,
+      threeNamespace: THREE, clips: hasClips ? this.npcAnimationClips : null, defaultIdleState,
     });
-    // 首帧立即推进一次待机姿势，确保后续 groundObjectToFloorY 在自然站立姿态下精确量测脚底
+    this.npcCpuSkinnedSpawnCount += 1;
     animator.update(0.016, { moveSpeed: 0 });
-    return { root: cloned, animator };
+    return { root: cloned, animator, isGpuVat: false };
   }
 
   /**
@@ -567,14 +549,15 @@ export class SharedVillageAssetLoader {
   }
 
   dispose() {
-    for (const mat of this.atlasMaterials.values()) {
-      mat.dispose?.();
-    }
+    for (const mat of this.atlasMaterials.values()) mat.dispose?.();
     this.atlasMaterials.clear();
     this.sharedFormaBakedMaterial?.dispose?.();
     this.formaScenes.clear();
     this.syntyScenes.clear();
     this.characterScenes.clear();
+    this.npcVatGeometryCache.clear();
+    this.npcGpuVatSpawnCount = 0;
+    this.npcCpuSkinnedSpawnCount = 0;
     this.reconMechTemplate = null;
     this.npcAnimationClips = {};
     this.assetManager.disposeAll();
@@ -591,6 +574,8 @@ export class SharedVillageAssetLoader {
       characterLoadedCount: this.characterScenes.size,
       reconMechLoaded: Boolean(this.reconMechTemplate),
       npcClipCount: Object.keys(this.npcAnimationClips).length,
+      npcGpuVatSpawnCount: this.npcGpuVatSpawnCount,
+      npcCpuSkinnedSpawnCount: this.npcCpuSkinnedSpawnCount,
       targetAnisotropy: this.targetAnisotropy,
       assetManager: this.assetManager.getDiagnostics(),
     };

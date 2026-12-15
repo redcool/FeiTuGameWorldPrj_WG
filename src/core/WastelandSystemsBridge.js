@@ -4,9 +4,9 @@
 //   2. LocalizationManager（zh-CN 全量 + en-US 核心词典覆盖 HUD/罗盘/暂停菜单/多槽存档面板 + prewarmSdfTextTarget 首帧零缺字）；
 //   3. AnimationStateMachine（林川轻魂动作状态图，含平滑 fadeWeight、翻滚->轻砍取消窗与原生 360° 前肩滚零退化守卫）。
 
-import { createSaveSystem, DEFAULT_AUTOSAVE_SLOT } from '../../vendor/FTEngine/world/SaveSystem.js';
-import { createLocalizationManager } from '../../vendor/FTEngine/ui/LocalizationManager.js';
-import { createAnimationStateMachine } from '../../vendor/FTEngine/animation/AnimationStateMachine.js';
+import { createSaveSystem, DEFAULT_AUTOSAVE_SLOT } from '@ft/engine/world/SaveSystem.js';
+import { createLocalizationManager } from '@ft/engine/ui/LocalizationManager.js';
+import { createAnimationStateMachine } from '@ft/engine/animation/AnimationStateMachine.js';
 
 export const WASTELAND_I18N_DICTIONARIES = Object.freeze({
   'zh-CN': Object.freeze({

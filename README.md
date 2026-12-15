@@ -2,11 +2,18 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.2.10.0`
-- **开源通用底座**：`FTCommonTools v0.0.1.42` + `FTEngine v0.4.3.0`（通过官方 `sync-ft-engine v2` 纯净 13+1 Domain 两段式路径同步并写入 `vendor/FTEngine/.ft-engine-sync-lock.json`）
+- **当前版本**：`v0.3.0.0`
+- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.2.0`（`@ft/common/*`）+ `FTEngine v0.5.3.0`（`@ft/engine/*`）——已彻底软归档退役 `vendor/FTEngine` 与 `vendor/FTCommonTools`（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.2.10.0）
+## 核心特性（v0.3.0.0）
+
+- **决策 #70 Phase M5（软归档退役 `vendor/` 切三层零拷贝 + 零妥协实战磨练 `FTEngine v0.5.3.0` 全家桶）**：
+  - **三层零拷贝落地（`R1` 零拷贝铁律）**：`vendor/FTEngine` 与 `vendor/FTCommonTools` 及旧 `sync-*` 脚本软归档至 `.trash/`（保留离线本地 `vendor/three/` 与 `vendor/jsm/`）；全仓 `src/`、`tests/`、`tools/` 全面切换 `@ft/engine/*` 与 `@ft/common/*`；`tools/dev-server.mjs` 直调 `FTCommonTools/static-dev-server/VirtualMountAndImportMap.js` 挂载 `/@ft-engine` & `/@ft-common` 并无损注入 importmap（同步覆盖 `index.html` 与 `tools/anim-blend-editor.html`）；`package.json` 直调 `FtWorkspaceLoader.mjs` 零拷贝跑单测；`tools/build-release.mjs` 直调 `WebBundlePackager.js` 闭环打包且通过 `ReleaseBundleAuditor`（`editor/ === 0 B`，0 未解析 bare specifier）。
+  - **`FT_PBR` 零妥协真上屏（`FtPbrMaterialAdapter.convertSceneToFtPbr`）**：钢骨村、`25` 件 Synty 废土场景套件、角色与 71 骨侦察机甲全量切换 `FT_PBR`（单入口 `onBeforeCompile` 保活 `DoubleSide`/`SkinnedMesh`/`InstancedMesh`/`vertexColors`/GPU VAT、`max(passTextureUnits) <= 16`、室内 `interiorFloor=0.26` 保持亮度不压暗、支持 `r.PbrMode ft_pbr | standard` 热切）。
+  - **Unity 组件化物理球体摄影机 v2.1（`SoulsCameraRig`）**：修复钢骨村 9 段围墙 `seg.position` BLAS 注册并严格分流 `4.1 CAMERA_COLLISION`（实墙/集装箱/重型套件）与 `4.2 CAMERA_DITHER`（铁丝网/路牌/细小件），直传 `debugThree`/`debugScene` 实时驱动 `cam.DebugSphere 1` / `cam.LockOnDebug 1` / `cam.DitherDebug 1`。
+  - **GPU `AnimTexture` 默认化（`CharacterAnimationComponent` + `SharedBoneTexturePool`）**：主角（50 骨）、全村 50 骨 Synty 村民（共享 `SharedBoneTexturePool` + `NpcGpuVatFactory` 告别 CPU `AnimationMixer`）与 71 骨侦察机甲（`precision:'auto'` 自动升格 `float32` 防抖）全部切入 GPU `AnimTexture`；非骨骼 Forma 刚体敌兵显式标注 `CPU_FALLBACK_REASONS.RIGID_PROCEDURAL` 杜绝 `stat anim` 误报黄警。
+  - **`FT Statistics` + UE 20 指令台 + `FTEditor` 非发布态默认常驻**：直连 `mountFtDevToolsDefault` + `statisticsOverlay.bindRenderer` + 逐帧 `sampleAndUpdate()`（全字段真采真报、0 `'--'` 空壳、桌面 HUD 智能避让零叠压、`--release` 物理剥离 `0 B`）。
 
 - **决策 #68 Wave 2 双轨大升级（同步 `FTEngine v0.4.3.0` 拆垫片 + `06` 正典全村 NPC 统一 + 25 件 Synty 废土试用场景套件接入）**：
   - **同步 `FTEngine v0.4.3.0`（`7d920a8`）并拆除 `v0.2.9.0` 游戏侧临时垫片**：`UnityStatsProfilerPanel` 直连原生 `profiler/GpuTimerQueryRing` 并双口同步 `FtProfiler v2`；`FeiTuPlaytestDock` 直连原生 `editor/RenderDebugInspectorPanel`（严格 `0 KB` 发包剥离）；`FtWorldPipelineBridge` & `WastelandSceneRenderer` 拆除反侧墙/室内顶板/地底后置覆写垫片，全权交由引擎原生 `CameraSpringArm` + `SoulsCameraRig` 单段求解；`ThreePostProcessComposer` 激活原生 PC `MSAA 4x` + `EdgeLuma FXAA`。
@@ -55,9 +62,14 @@
 Windows 玩家可直接双击根目录 **`startGame.bat`** 一键启动并自动打开浏览器（默认端口 `5171`，遇占用自动 +1 顺延）。
 
 ```bash
-# 1. 官方 FTEngine 递归同步与锁校验
-node ../FTCommonTools/sync-ft-engine/sync-ft-engine.mjs --project .
-node ../FTCommonTools/sync-ft-engine/sync-ft-engine.mjs --project . --check
+# 1. 三层零拷贝运行期依赖（同级工作区并列存在 ../FTEngine 与 ../FTCommonTools，零 vendor 副本）
+npm test
+
+# 2. 启动本地三层零拷贝开发服务器（含 /@ft-engine、/@ft-common 与 /shared-assets 虚拟挂载）
+npm run dev
+
+# 3. 打包正式离线发行包（自动闭包打包 _ft_engine/_ft_common 并物理剥离 editor/ === 0 B）
+npm run build:release
 
 # 2. （可选）从 CSV 重新生成数据表
 node tools/build-data.mjs

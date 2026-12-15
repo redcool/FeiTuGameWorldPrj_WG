@@ -6,18 +6,18 @@
 //   - TC-IO-04：2 次迭代 XZ 切向滑动推离 + 相机射线防穿墙回拉
 //   - TC-IO-05：所有建筑墙体、门扇、触发盒与斜坡完整随 onOriginShifted 平移零误差
 
-import { clampScalar } from '../../vendor/FTCommonTools/core-math/InterpolationAndSpring.js';
-import { intersectRayAndAabb3D } from '../../vendor/FTCommonTools/core-math/GeometryIntersection.js';
+import { clampScalar } from '@ft/common/core-math/InterpolationAndSpring.js';
+import { intersectRayAndAabb3D } from '@ft/common/core-math/GeometryIntersection.js';
 import {
   createAabbShape,
   createPhysicsWorldAdapter,
-} from '../../vendor/FTEngine/physics/index.js';
+} from '@ft/engine/physics/index.js';
 import {
   NAV_CELL_BLOCKED,
   NAV_CELL_WALKABLE_DEFAULT,
   createNavigationGrid,
   findGridAStarPath,
-} from '../../vendor/FTEngine/ai/index.js';
+} from '@ft/engine/ai/index.js';
 import {
   OUTDOOR_STEELBONE_ATMOSPHERE,
   PLAYER_COLLISION_RADIUS_METERS,

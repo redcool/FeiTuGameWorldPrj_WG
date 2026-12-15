@@ -29,13 +29,13 @@ import {
   AI_PERCEPTION_STATES,
   COMBAT_TOKEN_POOLS,
   PASSAGE_PRIORITIES,
-} from '../vendor/FTEngine/ai/index.js';
+} from '@ft/engine/ai/index.js';
 import {
   INPUT_DEVICE_CHANGED_EVENT,
   INPUT_DEVICE_TYPES,
   createInputManager,
-} from '../vendor/FTEngine/input/index.js';
-import { createEngineEventBus } from '../vendor/FTEngine/core/index.js';
+} from '@ft/engine/input/index.js';
+import { createEngineEventBus } from '@ft/engine/core/index.js';
 import { auditReleaseBundle } from '../../FTCommonTools/qa-automation-toolkit/ReleaseBundleAuditor.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -81,9 +81,9 @@ function collectSourceFiles(dirPath, out = []) {
   return out;
 }
 
-test('TC-V0260-01 全仓 src/ 与 tests/ 零旧顶层壳路径导入 + sync-ft-engine v2 13-Domain 锁校验', () => {
+test('TC-V0260-01 全仓 src/ 与 tests/ 零旧顶层壳与零 vendor 拷贝路径导入 + 真源 13-Domain 校验', () => {
   const legacyImportRegex = new RegExp(
-    `from\\s+['"][^'"]*vendor/FTEngine/(${LEGACY_FT_ENGINE_SHELL_DIRS.join('|')})/`,
+    `from\\s+['"][^'"]*(?:vendor/(?:FTEngine|FTCommonTools)/|@ft/engine/(${LEGACY_FT_ENGINE_SHELL_DIRS.join('|')})/)`,
     'g'
   );
   const violations = [];
@@ -99,39 +99,15 @@ test('TC-V0260-01 全仓 src/ 与 tests/ 零旧顶层壳路径导入 + sync-ft-e
       }
     }
   }
-  assert.deepEqual(violations, [], `仍存在未清零的 FTEngine 旧顶层壳导入：${JSON.stringify(violations)}`);
+  assert.deepEqual(violations, [], `仍存在未清零的旧路径或 vendor 副本导入：${JSON.stringify(violations)}`);
 
-  const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, 'ft-engine.sync.json'), 'utf8'));
-  const lock = JSON.parse(
-    fs.readFileSync(path.join(projectRoot, 'vendor', 'FTEngine', '.ft-engine-sync-lock.json'), 'utf8')
-  );
-  assert.equal(manifest.enginePath, '../FTEngine');
-  assert.ok(manifest.modules.includes('rendering/pipeline'), 'ft-engine.sync.json 必须采用 13-Domain 两段式模块路径');
-  assert.ok(manifest.modules.includes('rendering/post-process'), 'ft-engine.sync.json 必须包含 rendering/post-process');
-  assert.equal(lock.engineVersion, '0.4.3.0', '锁文件必须指向 FTEngine v0.4.3.0 决策 #68 同步封版');
-  assert.equal(
-    fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'ft-editor')),
-    false,
-    'PMD-08：升至 FTEngine v0.2.0.0 后 vendor/FTEngine/ft-editor 旧过渡目录必须已软迁移清除'
-  );
+  assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine')), false, 'Phase M5 必须退役 vendor/FTEngine');
+  const upstreamEngineRoot = path.resolve(projectRoot, '..', 'FTEngine');
   for (const domainMod of [
-    'core',
-    'profiler',
-    'quality',
-    'physics',
-    'animation',
-    'ai',
-    'world',
-    'input',
-    'ui',
-    'rendering/pipeline',
-    'rendering/sky',
-    'rendering/box-render',
-    'rendering/pbr',
-    'rendering/post-process',
-    'editor',
+    'core', 'profiler', 'quality', 'physics', 'animation', 'ai', 'world', 'input', 'ui',
+    'rendering/pipeline', 'rendering/sky', 'rendering/box-render', 'rendering/pbr', 'rendering/post-process', 'editor',
   ]) {
-    assert.ok(lock.syncedModules.includes(domainMod), `13-Domain 锁文件必须包含 ${domainMod}`);
+    assert.ok(fs.existsSync(path.join(upstreamEngineRoot, domainMod)), `唯一真源 ../FTEngine 必须包含 ${domainMod}`);
   }
 });
 
@@ -331,7 +307,7 @@ test('TC-V0260-04 Stage R3B AI 核心三件套：纯枚举感知+安全区守卫
   assert.ok(aiDiag.maxTokens === 4 && aiDiag.yieldEventsCount >= 1);
 });
 
-test('TC-V0260-05 input/InputManager 失焦归零 + last-input-wins 广播 + editor/ 0 KB 发包审计', () => {
+test('TC-V0260-05 input/InputManager 失焦归零 + last-input-wins 广播 + editor/ 0 KB 发包审计', async () => {
   const eventBus = createEngineEventBus();
   const deviceEvents = [];
   eventBus.on(INPUT_DEVICE_CHANGED_EVENT, (payload) => deviceEvents.push(payload));
@@ -362,20 +338,20 @@ test('TC-V0260-05 input/InputManager 失焦归零 + last-input-wins 广播 + edi
     mgr.dispose();
   }
 
-  // 3) 模拟正式发包目录（剥离 editor/、ft-editor/ 与 *.ft-editor.dev.js）通过 ReleaseBundleAuditor 0 违规
-  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'ftgw-v0260-release-'));
+  // 3) 真实通过 WebBundlePackager 打包并由 ReleaseBundleAuditor 验证 0 泄漏与 editor/ === 0 B
+  const packagerUrl = new URL('../../FTCommonTools/cross-platform-shell/WebBundlePackager.js', import.meta.url).href;
+  const { packageReleaseWebBundle } = await import(packagerUrl);
+  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'ftgw-v0300-release-'));
   try {
-    fs.copyFileSync(path.join(projectRoot, 'index.html'), path.join(tmpDist, 'index.html'));
-    fs.copyFileSync(path.join(projectRoot, 'style.css'), path.join(tmpDist, 'style.css'));
-    fs.mkdirSync(path.join(tmpDist, 'tools'), { recursive: true });
-    fs.writeFileSync(path.join(tmpDist, 'tools', 'anim-blend-editor.html'), '<!doctype html><html></html>', 'utf8');
-    const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-    fs.mkdirSync(path.join(tmpDist, 'src'), { recursive: true });
-    // 模拟构建剔除开发态 dev-host 字符串后的纯净入口
-    const strippedMain = mainSrc
-      .replace(/['"]\.\/editor\/FeiTuEditorHost\.ft-editor\.dev\.js['"]/g, '""')
-      .replace(/editor\/|ft-editor/g, 'dev_disabled');
-    fs.writeFileSync(path.join(tmpDist, 'src', 'main.js'), strippedMain, 'utf8');
+    await packageReleaseWebBundle({
+      projectRootDirectory: projectRoot,
+      outputDirectory: tmpDist,
+      shellConfig: {
+        webRoot: '.',
+        runtimeEntries: ['index.html', 'style.css', 'src', 'content', 'vendor'],
+        enabledPlugins: [],
+      },
+    });
     const report = auditReleaseBundle({ bundleDirectory: tmpDist });
     assert.equal(report.passed, true, `正式发包剥离 editor/ 后必须 0 泄漏：${JSON.stringify(report)}`);
   } finally {

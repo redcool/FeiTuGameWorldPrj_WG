@@ -25,7 +25,7 @@ import {
   QUEST_MARKER_STATES,
   resolveOverheadLayouts,
   resolveQuestMarkerMeta,
-} from '../vendor/FTEngine/ui/world-overhead-ui/index.js';
+} from '@ft/engine/ui/world-overhead-ui/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -235,5 +235,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("version: '0.2.10.0'"), 'src/main.js 版本号必须更新至 0.2.10.0');
+  assert.ok(mainSrc.includes("version: '0.3.0.0'"), 'src/main.js 版本号必须更新至 0.3.0.0');
 });

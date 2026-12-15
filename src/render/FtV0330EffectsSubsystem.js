@@ -6,25 +6,25 @@
 //   4. 真 GPU TrailRenderer 砍刀双锚点刀光（breakStrip() 断带 + 移动端安全混合 + 可选 vfx_trail_slash_256.ktx2）；
 //   5. CameraImpulseAndHitstop（轻32/重52/破65/终结90ms + 严格锁定决策 #N1 0 伤冷铁 0ms，CameraImpulseRig 直挂 SoulsCameraRig 内聚防穿墙）。
 
-import { createThreePostProcessComposer } from '../../vendor/FTEngine/rendering/post-process/ThreePostProcessComposer.js';
-import { TONE_MAP_PRESETS } from '../../vendor/FTEngine/rendering/post-process/ToneMapping.js';
-import { SIMPLE_BLOOM_STAGE_PRESETS } from '../../vendor/FTEngine/rendering/post-process/SimpleBloomPass.js';
+import { createThreePostProcessComposer } from '@ft/engine/rendering/post-process/ThreePostProcessComposer.js';
+import { TONE_MAP_PRESETS } from '@ft/engine/rendering/post-process/ToneMapping.js';
+import { SIMPLE_BLOOM_STAGE_PRESETS } from '@ft/engine/rendering/post-process/SimpleBloomPass.js';
 import { createBaiheShallowWaterAndCraterPatch } from './BaiheShallowWaterAndCraterPatch.js';
 import {
   mountBoxCloudShadowToThree,
   mountBoxScanToThree,
-} from '../../vendor/FTEngine/rendering/box-render/ThreeBoxEffectMounters.js';
-import { mountFoliageWindToThree } from '../../vendor/FTEngine/rendering/foliage/ThreeFoliageWindMounter.js';
+} from '@ft/engine/rendering/box-render/ThreeBoxEffectMounters.js';
+import { mountFoliageWindToThree } from '@ft/engine/rendering/foliage/ThreeFoliageWindMounter.js';
 import {
   TRAIL_MODES,
   createTrailRenderer,
   mountTrailRendererToThree,
-} from '../../vendor/FTEngine/rendering/vfx/TrailRenderer.js';
+} from '@ft/engine/rendering/vfx/TrailRenderer.js';
 import {
   createCameraImpulseRig,
   createHitstopController,
-} from '../../vendor/FTEngine/world/camera/CameraImpulseAndHitstop.js';
-import { SAFE_BLEND_INTENTS } from '../../vendor/FTEngine/rendering/common/GpuTextureAndBufferTools.js';
+} from '@ft/engine/world/camera/CameraImpulseAndHitstop.js';
+import { SAFE_BLEND_INTENTS } from '@ft/engine/rendering/common/GpuTextureAndBufferTools.js';
 
 export const STAGE_ATMOSPHERE_IDS = Object.freeze({
   STEELBONE_MORNING: 'steelbone_morning',

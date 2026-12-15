@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Designer_FeiTuGameWorld`（2026-12_W3 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-13（共 4 天 · 5 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.3.0.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
+> **覆盖日期**：2026-12-08 ~ 2026-12-15（共 5 天 · 6 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.3.0.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` MVP 持续完善路线与下一版迭代拆单清单（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP持续完善规划与迭代拆单清单.md`）
@@ -8,6 +8,7 @@
 - `2026-12-09` `T-GW-20261209-009` 独立工单 · T-GW-20261209-009（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-09_GW钢骨村全貌H3标杆与特色打磨方案.md`）
 - `2026-12-10` `T-GW-20261210-001` 独立工单 · T-GW-20261210-001（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF渲染与交互玩法意见.md`）
 - `2026-12-13` `T-GW-20261213-006` 工单 `T-GW-20261213-006`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级打磨与引擎实战探雷策划案.md`）
+- `2026-12-15` `T-GW-20261215-002` 工单：`T-GW-20261215-002` — 决策 #72 `FeiTuGameWorld` 差异化定调 + 「钢骨村 10 分钟真 MVP 魂系箱庭关卡」总规划（先场景→动线→建筑功能→最后美术）（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-15_决策72_钢骨村10分钟真MVP魂系箱庭关卡总规划.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] 人类 `gamebox1` 实机对比试玩了 `FeiTuGamePrj_rpg` 与 `FeiTuGameWorld` 后，拍板决策 #39：
@@ -19,6 +20,7 @@
 - **W（不足）**：正如自评所述，3 支 H3 标杆视频切片仍待后续在具备 ComfyUI/MiniMax H3 算力时生成落盘至 `SharedAssets/design-slices/SteelboneActionGW/`。
 - **W（不足）**：涉水手感校准数值为基于轻魂经验的理论建议，后续 F2 原型实装后需结合实机翻滚帧数再做一次手感微调。
 - **W（诚实短板与边界）**：① `E-07 ~ E-11`（`TrailRenderer` / `HitstopAndTimeScale` / `AnimationStateMachine` / `SaveSystem` / `AssetManager` / `I18nManager`）对应的 `FTEngine v0.2.6.0~v0.3.1.0` 尚在冲刺封版，待其落仓…
+- **W（诚实短板与边界）**：① 核心高潮资产（`enemy_giant_mutant_rat_boss` 13 段动作、`enemy_mutant_rat_stalker` 与 `bldg_b01_basement_arena_20x20` 地下室）需待 `Art` 定妆与中台 `AssetDev` 走 `SOP-ART-3D-001` 产出，`Dev` 首波需先用精确米制…
 
 ---
 

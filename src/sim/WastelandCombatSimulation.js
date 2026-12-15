@@ -1,17 +1,17 @@
 // WastelandCombatSimulation.js — 《废土中的正义》纯逻辑轻魂类 3C、8 状态敌人 AI、大世界流式与双模式死亡编排器。
 // 零 DOM / Three.js 依赖，可在 Node 下毫秒级执行完整战斗与大世界单元测试。
 
-import { createWorldStreamingOrchestrator } from '../../vendor/FTCommonTools/world-streaming/WorldStreamingOrchestrator.js';
+import { createWorldStreamingOrchestrator } from '@ft/common/world-streaming/WorldStreamingOrchestrator.js';
 import {
   ACTION_BITS,
   createEntityControlRouter,
   createManualInputSource,
   hasActionBit,
-} from '../../vendor/FTEngine/input/index.js';
+} from '@ft/engine/input/index.js';
 import {
   createLadderClimbAndRollController,
   createOpticsSpotterRig,
-} from '../../vendor/FTEngine/animation/traversal-optics-kit/index.js';
+} from '@ft/engine/animation/traversal-optics-kit/index.js';
 import {
   DEFAULT_ROLL_VELOCITY_CURVE,
   DEFAULT_SOULS_CONTROLLER_CONFIG,
@@ -19,11 +19,11 @@ import {
   SOULS_CHARACTER_STATES,
   evaluateRollVelocityMetersPerSec,
   resolveRollWeightPreset,
-} from '../../vendor/FTEngine/animation/character-controller/index.js';
+} from '@ft/engine/animation/character-controller/index.js';
 import {
   createStoryRunner,
   createStoryWorldAdapter,
-} from '../../vendor/FTEngine/world/story-runtime/index.js';
+} from '@ft/engine/world/story-runtime/index.js';
 import {
   AI_PERCEPTION_STATES,
   AI_SOUND_CATEGORIES,
@@ -32,11 +32,11 @@ import {
   createAiPerceptionSystem,
   createCombatTokenCoordinator,
   createLocalAvoidanceRvoLite,
-} from '../../vendor/FTEngine/ai/index.js';
+} from '@ft/engine/ai/index.js';
 import {
   AI_DEBUG_LOD_BUCKET_CODES,
   createAiDebugSnapshotBuffer,
-} from '../../vendor/FTEngine/core/AiDebugSnapshotContract.js';
+} from '@ft/engine/core/AiDebugSnapshotContract.js';
 import {
   getAllLootRewards,
   getChunkContentDefinition,
@@ -69,7 +69,7 @@ import {
 } from './DeterministicLootSystem.js';
 import { createInitialHeroProfile, createInitialWorldSave } from './WorldSaveSchema.js';
 import { PROLOGUE_STAGES, createSteelbonePrologueDirector } from './SteelbonePrologueDirector.js';
-import { QUEST_MARKER_STATES } from '../../vendor/FTEngine/ui/world-overhead-ui/index.js';
+import { QUEST_MARKER_STATES } from '@ft/engine/ui/world-overhead-ui/index.js';
 
 export const PLAYER_ACTION_STATES = Object.freeze({
   IDLE: 'idle',

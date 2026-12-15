@@ -5,7 +5,7 @@
 //   3. 同步向 window.__ftProfiler (FtProfiler v2) 写入 recordCpuBreakdown / recordGpuStats，双口合一；
 //   4. 默认 PC 本地开发态展示于左中空区（严禁遮挡生命条/罗盘/武器栏），支持 F3 快捷键与面板按钮一键折叠/隐藏。
 
-import { createGpuTimerQueryRing } from '../../vendor/FTEngine/profiler/GpuTimerQueryRing.js';
+import { createGpuTimerQueryRing } from '@ft/engine/profiler/GpuTimerQueryRing.js';
 
 const FRAME_RING_CAPACITY = 120;
 

@@ -1,7 +1,7 @@
 // DeterministicLootSystem.js — 钢骨村 4 档确定性随机奖励系统、防 SL 种子派生与 3 连保底状态机。
 // 严格零 Math.random()，统一调用 FTCommonTools/core-math/DeterministicRandomGenerator.js 派生独立容器子流。
 
-import { createDeterministicRandomGenerator } from '../../vendor/FTCommonTools/core-math/DeterministicRandomGenerator.js';
+import { createDeterministicRandomGenerator } from '@ft/common/core-math/DeterministicRandomGenerator.js';
 
 export const CONTAINER_STATES = Object.freeze({
   UNOPENED: 'UNOPENED',

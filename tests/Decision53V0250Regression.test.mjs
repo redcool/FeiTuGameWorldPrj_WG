@@ -27,60 +27,22 @@ import {
   EDITOR_LAYOUT_PRESETS,
   computeLayoutMetrics,
   createEditorLayoutManager,
-} from '../vendor/FTEngine/editor/EditorLayoutManager.js';
-import { createFolderOutlinerState } from '../vendor/FTEngine/editor/FolderOutlinerState.js';
+} from '@ft/engine/editor/EditorLayoutManager.js';
+import { createFolderOutlinerState } from '@ft/engine/editor/FolderOutlinerState.js';
 import { DEFAULT_RUNTIME_JSON_SAVE_PREFIXES } from '../../FTCommonTools/static-dev-server/EditorSaveEndpoint.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 
-test('TC-V0250-01 官方 ft-engine.sync.json 递归同步锁存在且 --check 严格 0 漂移', () => {
-  const manifestPath = path.join(projectRoot, 'ft-engine.sync.json');
-  const lockPath = path.join(projectRoot, 'vendor', 'FTEngine', '.ft-engine-sync-lock.json');
-  assert.ok(fs.existsSync(manifestPath), '缺少 ft-engine.sync.json');
-  assert.ok(fs.existsSync(lockPath), '缺少 vendor/FTEngine/.ft-engine-sync-lock.json');
-
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-  assert.equal(manifest.enginePath, '../FTEngine');
-  assert.equal(manifest.targetDir, 'vendor/FTEngine');
-  assert.equal(manifest.includeDevEditor, true);
-  assert.ok(lock.syncedModules.includes('rendering/pipeline'), '锁文件必须包含 rendering/pipeline');
-  assert.ok(lock.syncedModules.includes('rendering/sky'), '锁文件必须包含 rendering/sky');
-  assert.ok(lock.syncedModules.includes('physics'), '锁文件必须包含 physics');
-  assert.ok(lock.syncedModules.includes('rendering/box-render'), '锁文件必须包含 rendering/box-render');
-  assert.ok(lock.syncedModules.includes('editor'), '锁文件必须包含 editor');
-
-  const officialCli = path.resolve(
-    projectRoot,
-    '..',
-    'FTCommonTools',
-    'sync-ft-engine',
-    'sync-ft-engine.mjs'
-  );
-  const upstreamPkgPath = path.resolve(projectRoot, '..', 'FTEngine', 'package.json');
-  const upstreamVersion = fs.existsSync(upstreamPkgPath)
-    ? JSON.parse(fs.readFileSync(upstreamPkgPath, 'utf8')).version
-    : lock.engineVersion;
-  if (fs.existsSync(officialCli) && upstreamVersion === lock.engineVersion) {
-    const check = spawnSync(process.execPath, [officialCli, '--project', projectRoot, '--check'], {
-      encoding: 'utf8',
-    });
-    assert.equal(
-      check.status,
-      0,
-      `官方 sync-ft-engine --check 失败:\n${check.stdout}\n${check.stderr}`
-    );
-  } else {
-    const vendorCheck = spawnSync('git', ['-C', projectRoot, 'status', '--short', 'vendor/FTEngine'], {
-      encoding: 'utf8',
-    });
-    assert.equal(
-      (vendorCheck.stdout || '').trim(),
-      '',
-      `上游 FTEngine 已并行演进至 ${upstreamVersion}，本地 vendor/FTEngine/ 必须严格 0 漂移未改动`
-    );
+test('TC-V0250-01 三层零拷贝直引：已彻底退役 vendor/FTEngine 副本且直连唯一真源 ../FTEngine', () => {
+  assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine')), false, 'Phase M5：vendor/FTEngine 必须已软归档退役');
+  assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTCommonTools')), false, 'Phase M5：vendor/FTCommonTools 必须已软归档退役');
+  const upstreamRoot = path.resolve(projectRoot, '..', 'FTEngine');
+  const upstreamPkg = JSON.parse(fs.readFileSync(path.join(upstreamRoot, 'package.json'), 'utf8'));
+  assert.ok(upstreamPkg.version >= '0.5.3.0', `唯一真源 ../FTEngine 版本应 >= 0.5.3.0，实测 ${upstreamPkg.version}`);
+  for (const mod of ['rendering/pipeline', 'rendering/sky', 'physics', 'rendering/box-render', 'editor']) {
+    assert.ok(fs.existsSync(path.join(upstreamRoot, mod)), `真源 ../FTEngine 必须存在 ${mod}`);
   }
 });
 
@@ -246,12 +208,12 @@ test('TC-V0250-05 FTEditor v2.0 双布局（Agent>=80%）/ UE 虚拟目录零 Tr
   // 3) 9 类运行期 JSON 白名单完整就绪
   assert.equal(DEFAULT_RUNTIME_JSON_SAVE_PREFIXES.length, 9, '官方保存端点必须覆盖全部 9 类运行期 JSON');
 
-  // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.2.7.0
+  // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.3.0.0
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-  assert.ok(mainSrc.includes("version: '0.2.10.0'"), 'src/main.js 版本号必须为 0.2.10.0');
-  assert.ok(!/from\s+['"][^'"]*(?:FTEngine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
+  assert.ok(mainSrc.includes("version: '0.3.0.0'"), 'src/main.js 版本号必须为 0.3.0.0');
+  assert.ok(!/from\s+['"][^'"]*(?:@ft\/engine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
   assert.ok(!/rapier3d/.test(mainSrc), 'src/main.js 严禁静态导入 rapier3d');
-  assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine', 'Plugins')), 'vendor/FTEngine 严禁残留 Plugins/rapier3d');
+  assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine')), 'vendor/FTEngine 必须已软归档退役');
 });
 
 test('TC-V0250-06 SP-27 回归：婴儿交接瞬间短发女名牌去后缀 + 护送启动与行进中张远 ? 立即消失', () => {
@@ -306,10 +268,11 @@ test('TC-V0250-07 SP-28 回归：FTEditor v2.0 切回原生 editor/FtEditorWorkb
     path.join(projectRoot, 'src', 'editor', 'FeiTuEditorHost.ft-editor.dev.js'),
     'utf8'
   );
+  const upstreamEngineRoot = path.resolve(projectRoot, '..', 'FTEngine');
   const nativeWorkbenchSrc = [
-    path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'FtEditorWorkbench.js'),
-    path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'workbench', 'FtEditorWorkbenchStylesAndDefaults.js'),
-    path.join(projectRoot, 'vendor', 'FTEngine', 'editor', 'workbench', 'FtEditorWorkbenchPanelsRenderer.js'),
+    path.join(upstreamEngineRoot, 'editor', 'FtEditorWorkbench.js'),
+    path.join(upstreamEngineRoot, 'editor', 'workbench', 'FtEditorWorkbenchStylesAndDefaults.js'),
+    path.join(upstreamEngineRoot, 'editor', 'workbench', 'FtEditorWorkbenchPanelsRenderer.js'),
   ]
     .filter((p) => fs.existsSync(p))
     .map((p) => fs.readFileSync(p, 'utf8'))

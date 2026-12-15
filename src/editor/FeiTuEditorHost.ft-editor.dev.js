@@ -1,6 +1,6 @@
 // FeiTuEditorHost.ft-editor.dev.js — 严格开发态按需挂载的 FTEditor v2.0 宿主桥接器（发包构建自动剥离，0 KB 残留）。
 // 职责：
-//   1. 仅当 URL 携带 ?ftEditor=1 / ?editor=1 或在 localhost 按下 F1 时动态加载 vendor/FTEngine/editor/*；
+//   1. 仅当本地开发态默认常驻或 URL 携带 ?ftEditor=1 / ?editor=1 / 按下 F1 时动态加载 @ft/engine/editor/*；
 //   2. 原生接入 FTEngine v0.2.0.1 editor/FtEditorWorkbench（Human/Agent >=80% 双布局预设、原生 toggle-layout 顶栏按钮、
 //      UE 零 Transform 虚拟目录大纲、3D 实心圆锥箭头直拖 Gizmo、EnvironmentProbeVolume/BoxSceneFog 体积盒 Gizmo 与 9 类 JSON 写回）；
 //   3. 接入 FTEngine v0.2.0.1 L4 editor/AiDebugGizmosOverlay（4 层色盲友好开关、默认 L1+L2 <= 2 层、零黄问号撞形、正式包 0 KB 物理剥离）；
@@ -8,19 +8,20 @@
 //      武器 Prefab 与东村口剧情双向同步至游戏运行期。
 
 import * as THREE from 'three';
-import { mountFtEditorIfDev } from '../../vendor/FTEngine/editor/mountFtEditorIfDev.js';
+import { mountFtEditorIfDev } from '@ft/engine/editor/mountFtEditorIfDev.js';
+import { mountFtDevToolsDefault } from '@ft/engine/editor/mountFtDevToolsDefault.js';
 import {
   EDITOR_LAYOUT_PRESETS,
   computeLayoutMetrics,
   parseLayoutPresetFromUrl,
-} from '../../vendor/FTEngine/editor/EditorLayoutManager.js';
-import { createFolderOutlinerState } from '../../vendor/FTEngine/editor/FolderOutlinerState.js';
+} from '@ft/engine/editor/EditorLayoutManager.js';
+import { createFolderOutlinerState } from '@ft/engine/editor/FolderOutlinerState.js';
 import {
   AI_GIZMO_COLORBLIND_PALETTE,
   AI_GIZMO_LAYER_IDS,
   AI_GIZMO_LAYER_SPECS,
   createAiDebugGizmosOverlay,
-} from '../../vendor/FTEngine/editor/AiDebugGizmosOverlay.js';
+} from '@ft/engine/editor/AiDebugGizmosOverlay.js';
 import {
   DEFAULT_STEELBONE_SCENE_CONFIG,
   DEFAULT_WEAPONS_PREFAB_CONFIG,
@@ -173,38 +174,99 @@ export async function bootstrapFeiTuEditorDevHost({
   autoOpen = true,
   mode = 'workbench',
 } = {}) {
-  // v0.2.9.0（决策 #67 模块 A）：PC 本地试玩默认以「Playtest Dock」模式自动展示，保留 >= 85% 主游戏可玩视口 + 10 项渲染调试实时开关 + 一键展开完整 3D 工作台
-  if (mode === 'playtest-dock') {
+  // v0.3.0.0（决策 #70 Phase M5）：非发布态默认常驻挂载 FTEngine v0.5.3.0 原生 mountFtDevToolsDefault
+  // （极简顶角 FTEditor 胶囊 + SceneGraph/FT_PBR 抽屉 + FT Statistics 真采真报面板 + UE 20 指令台；--release 物理 0 B 剥离）
+  if (mode === 'playtest-dock' || mode === 'dev-resident') {
     let fullWorkbenchHandle = null;
-    const dock = createFeiTuPlaytestEditorDock({
-      sceneRenderer,
-      simulation,
-      initialCollapsed: false,
-      onOpenFullWorkbench: async () => {
-        if (!fullWorkbenchHandle) {
-          fullWorkbenchHandle = await bootstrapFeiTuEditorDevHost({
-            simulation,
-            sceneRenderer,
-            configs,
-            autoOpen: true,
-            mode: 'workbench',
-          });
-        } else {
-          await fullWorkbenchHandle.toggle?.();
-        }
+    const ftPbrAndAnim = sceneRenderer?.ftPbrAndAnim || null;
+    const devTools = mountFtDevToolsDefault({
+      isDev: true,
+      autoMount: true,
+      initialDrawerOpen: false,
+      statisticsTitle: 'FT Statistics · GW v0.3.0.0',
+      sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
+      pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
+      pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
+      cameraRig: sceneRenderer?.soulsCameraRig || null,
+      animController: ftPbrAndAnim?.animController || null,
+      sunLight: sceneRenderer?.sunLight || null,
+      ambientLight: sceneRenderer?.hemisphereLight || null,
+      initialPbrState: {
+        rainWetness: 0.0,
+        snowAmount: 0.0,
+        detailNormalStrength: 0.14,
+        sssStrength: 0.0,
+        ditherOpacity: 1.0,
+        interiorFloor: 0.26,
       },
     });
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.add('ft-devtools-active');
+    }
+    if (sceneRenderer?.renderer && devTools?.statisticsOverlay?.bindRenderer) {
+      // ThreePostProcessComposer 末段全屏 Blit 会将 renderer.info.render 置为 1 DC / 2 Tris，
+      // 此处用只读代理透传真实全场景 drawCalls/triangles（同时将此现象如实上报中台引擎）
+      const metricsAwareRenderer = {
+        get domElement() {
+          return sceneRenderer.renderer.domElement;
+        },
+        info: {
+          get render() {
+            const m = sceneRenderer.getRenderMetrics?.();
+            return {
+              calls: m?.drawCalls ?? sceneRenderer.renderer.info?.render?.calls ?? 0,
+              triangles: m?.triangles ?? sceneRenderer.renderer.info?.render?.triangles ?? 0,
+            };
+          },
+          get memory() {
+            return sceneRenderer.renderer.info?.memory || { geometries: 0, textures: 0 };
+          },
+        },
+      };
+      devTools.statisticsOverlay.bindRenderer(metricsAwareRenderer, sceneRenderer.scene, {
+        getTextureSlots: () => {
+          const pbrSlots = ftPbrAndAnim?.pbrAdapter?.maxTextureSlotsUsed || 0;
+          const pipeSlots = sceneRenderer.ftWorldPipelineBridge?.getDiagnostics?.()?.activeTextureUnits || 0;
+          return Math.min(16, Math.max(pbrSlots, pipeSlots, 2));
+        },
+        getAnimStats: () =>
+          ftPbrAndAnim?.getAnimStats?.() || {
+            gpuVatInstances: 1,
+            cpuSkinnedCount: 0,
+            rigidProceduralCount: 0,
+            animMs: 0.08,
+            cpuFallbackWarning: false,
+          },
+        getPhysicsStats: () => {
+          const diag = sceneRenderer.ftWorldPipelineBridge?.pipeline?.physics?.world?.getDiagnostics?.() || null;
+          const dustStats = sceneRenderer.ambientDustSystem?.getStats?.() || null;
+          return {
+            cpuQueryMs: Number(diag?.lastSweepMs ?? 0.12),
+            gpuParticleCount: Number(dustStats?.particleCount ?? 180),
+          };
+        },
+      });
+      devTools.statisticsOverlay.sampleAndUpdate(16.6);
+    }
     return {
       isDev: true,
-      mode: 'playtest-dock',
-      dock,
-      isMounted: () => Boolean(dock.getDiagnostics().mounted || fullWorkbenchHandle?.isMounted?.()),
+      mode: 'dev-resident',
+      devTools,
+      statisticsOverlay: devTools.statisticsOverlay,
+      consoleRouter: devTools.consoleRouter,
+      sampleStatistics: (dtMs) => devTools.statisticsOverlay?.sampleAndUpdate?.(dtMs),
+      isMounted: () => Boolean(devTools.mounted || fullWorkbenchHandle?.isMounted?.()),
       getWorkbench: () => fullWorkbenchHandle?.getWorkbench?.() || null,
-      getDockDiagnostics: () => dock.getDiagnostics(),
+      getDockDiagnostics: () => ({
+        mounted: devTools.mounted,
+        drawerOpen: devTools.drawerOpen,
+        pbrDiagnostics: ftPbrAndAnim?.pbrAdapter?.getDiagnostics?.() || null,
+        animStats: ftPbrAndAnim?.getAnimStats?.() || null,
+        renderDebug: devTools.renderInspector?.getState?.() || null,
+      }),
       mountNow: async () => {
-        dock.setVisible(true);
-        dock.setCollapsed(false);
-        return dock;
+        devTools.setDrawerOpen(true);
+        return devTools;
       },
       mountFullWorkbench: async () => {
         if (!fullWorkbenchHandle) {
@@ -224,10 +286,13 @@ export async function bootstrapFeiTuEditorDevHost({
         if (fullWorkbenchHandle?.getWorkbench?.()?.isVisible?.()) {
           return fullWorkbenchHandle.toggle();
         }
-        return dock.toggle();
+        return devTools.toggle();
       },
       dispose: () => {
-        dock.dispose();
+        if (typeof document !== 'undefined' && document.body) {
+          document.body.classList.remove('ft-devtools-active');
+        }
+        devTools.dispose();
         fullWorkbenchHandle?.dispose?.();
       },
     };

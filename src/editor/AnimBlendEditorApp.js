@@ -10,15 +10,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   bakeBoneTextureFromThreeSkinnedMesh,
   createBoneDataTexture,
-} from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
-import { encodeBoneTextureAtlas } from '../../vendor/FTCommonTools/anim-texture/BoneTextureCodec.js';
+} from '@ft/common/anim-texture/ThreeBoneTextureAdapter.js';
+import { encodeBoneTextureAtlas } from '@ft/common/anim-texture/BoneTextureCodec.js';
 import {
   buildMultiClipBlendGlslSnippet,
   buildMultiClipBlendWgslSnippet,
   createBoneMaskFromNames,
   resolveActiveBlendEntries,
   upsertBlendLayer,
-} from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+} from '@ft/common/anim-texture/MultiClipBlendTree.js';
 import {
   computeBoneSocketOffsetMatrices,
   createMultiClipBoneTextureActor,

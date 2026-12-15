@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 import {
   compileCsvTableWithSchema,
   formatCompiledTablesAsEsm,
-} from '../vendor/FTCommonTools/csv-binary-table/CsvModuleCompiler.js';
-import { parseCsvTable } from '../vendor/FTCommonTools/csv-binary-table/CsvParser.js';
-import { encodeBinaryTable } from '../vendor/FTCommonTools/csv-binary-table/BinaryTableCodec.js';
+} from '@ft/common/csv-binary-table/CsvModuleCompiler.js';
+import { parseCsvTable } from '@ft/common/csv-binary-table/CsvParser.js';
+import { encodeBinaryTable } from '@ft/common/csv-binary-table/BinaryTableCodec.js';
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, '..');

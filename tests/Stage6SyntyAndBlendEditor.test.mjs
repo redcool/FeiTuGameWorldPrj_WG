@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 import {
   createBoneTextureAtlas,
   writeColumnMajorMatrixToAtlas,
-} from '../vendor/FTCommonTools/anim-texture/BoneTextureCodec.js';
+} from '@ft/common/anim-texture/BoneTextureCodec.js';
 import {
   createMultiClipBlendState,
   packMultiClipBlendBuffer,
   sampleMultiClipBoneMatrix,
-} from '../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+} from '@ft/common/anim-texture/MultiClipBlendTree.js';
 import {
   applyBlendPresetToState,
   buildDefaultBlendPresets,

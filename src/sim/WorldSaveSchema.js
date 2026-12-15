@@ -2,7 +2,7 @@
 // 将「世界进度存档 WorldSave」与「角色个人档案 HeroProfile」在单人期即拆清，
 // 为 v0.3 四主角/本地 2P 同屏与 v0.4 命名平行世界联机铺平零重构轨道。
 
-import { createDeterministicRandomGenerator } from '../../vendor/FTCommonTools/core-math/DeterministicRandomGenerator.js';
+import { createDeterministicRandomGenerator } from '@ft/common/core-math/DeterministicRandomGenerator.js';
 
 /**
  * 合法废土地标世界名词根池（严守正典合规地名，禁用保留专有名词）。

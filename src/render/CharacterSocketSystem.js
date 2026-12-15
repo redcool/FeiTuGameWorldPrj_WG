@@ -6,8 +6,8 @@
 //   3. 同步输出 16 字节对齐的 Socket 矩阵缓冲布局与 WebGPU WGSL Compute Shader 算子，
 //      保证 SteamDeck（WebGL2）与高配端（WebGPU Compute 群体持械）共用同一套挂点数据契约。
 
-import { buildBoneTextureVertexDeclarations } from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
-import { DEFAULT_MAX_GPU_BLEND_CLIPS } from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+import { buildBoneTextureVertexDeclarations } from '@ft/common/anim-texture/ThreeBoneTextureAdapter.js';
+import { DEFAULT_MAX_GPU_BLEND_CLIPS } from '@ft/common/anim-texture/MultiClipBlendTree.js';
 
 const DEGREES_TO_RADIANS = Math.PI / 180;
 
@@ -521,6 +521,11 @@ ${buildGpuSocketVertexGlslSnippet(maxActiveClips)}
     }
   };
 
+  material.userData = {
+    ...(material.userData || {}),
+    ftAnimTexture: true,
+    ftAnimTextureKind: 'gpu_socket',
+  };
   material.needsUpdate = true;
   return material;
 }

@@ -4,7 +4,7 @@
 import {
   buildBoneTextureVertexDeclarations,
   createBoneDataTexture,
-} from '../../vendor/FTCommonTools/anim-texture/ThreeBoneTextureAdapter.js';
+} from '@ft/common/anim-texture/ThreeBoneTextureAdapter.js';
 import {
   DEFAULT_MAX_GPU_BLEND_CLIPS,
   advanceMultiClipBlendState,
@@ -12,7 +12,7 @@ import {
   createMultiClipBlendState,
   packMultiClipBlendBuffer,
   sampleMultiClipBoneMatrix,
-} from '../../vendor/FTCommonTools/anim-texture/MultiClipBlendTree.js';
+} from '@ft/common/anim-texture/MultiClipBlendTree.js';
 import { computeUnscaledBoneSocketCompensationMatrices } from './CharacterSocketSystem.js';
 
 /**
@@ -58,6 +58,11 @@ export function patchMaterialWithMultiClipBoneTexture(
     uCustomHitFlashWeight: { value: 0 },
   };
 
+  material.userData = {
+    ...(material.userData || {}),
+    ftAnimTexture: true,
+    ftAnimTextureKind: 'multi_clip_vat',
+  };
   material.customProgramCacheKey = () =>
     `ft_multi_clip_bone_tex_${maxActiveClips}_${enableHitFlash ? 'flash' : 'depth'}`;
 

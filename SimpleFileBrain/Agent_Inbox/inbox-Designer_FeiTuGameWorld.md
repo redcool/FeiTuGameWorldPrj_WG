@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261215-002 | [P0·决策#72·纯.md] 差异化定调 + 「钢骨村 10 分钟真 MVP 魂系箱庭关卡」总规划（先场景→动线→建筑功能→最后美术）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 15:10
+- **dispatched_at**: 2026-12-15 15:10
+- **completed_at**: 2026-12-15 15:15
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-15_决策72_钢骨村10分钟真MVP魂系箱庭关卡总规划.md`
+- **reply**: ✅ 已完工并置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `89/100`，附写实 `W`），正式落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/钢骨村10分钟真MVP魂系箱庭关卡总规划.md`（`GD-GW-SOULS-MVP-072`，220 行 / 38.2 KB）：严格按四步顺序交付 ① `GameWorld` 弱剧情动作箱庭差异化宣言（前期纯人类装备、719 才得机甲）、10 分钟黄金心流分段表与兼容现网 `0,0` 区块 + `20m×20m` 地下室的 ASCII 俯视拓扑；② 暖笼灯/路障/水塔/巨爪血痕四重无 UI 防迷路动线 + 10 项纯人类物资表 + 2 只伏击变异鼠精确参数；③ 逐栋建筑强制操作教学矩阵 + 地下室大变异老鼠 Boss（`3.2m / 420 HP`）5 招完整招式表（含前摇/视听提示/伤害/无敌帧/撞柱硬直/后摇窗口）与 `FTEngine v0.5.3.0` 球体摄影机/`FT_PBR`/顿帧拖尾挂钩；④ 最后倒推 Synty 25 件复用槽位、新建资产清单（巨鼠 Boss 13 动作/普通变异鼠/20m 地下室/人类装备/清晰头模真残缺 NPC）与灯光色板。自检 0 违禁旧称/0 串人/0 盘符/0 改码/0 触碰中台/0 自行 Git（四柱净空数学校验 `minWallGap=4.95m, pillarClear=7.90m`；并发观测 `Dev` 正在迁移 `@ft/common/*` 未干涉），已同步 `Agent同步状态-策划.md` 并投递 `R-GW-20261215-002-DES` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。Next Plan：待验收后并发派发 `Art` 定妆与 `Dev` 白盒实装。
+
 ### [DONE] T-GW-20261208-003 | [P0·决策#30] 策划领航首单：先找回项目记忆，统筹设计 GameWorld MVP 玩法（场景/角色/UI/特效/剧情）与下一版拆单清单
 - **from**: PM
 - **to**: Designer_FeiTuGameWorld

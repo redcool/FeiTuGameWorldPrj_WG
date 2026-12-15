@@ -1,0 +1,14 @@
+{
+  "name": "feitu-game-world",
+  "version": "0.3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《废土中的正义》OpenGame + Three.js + FTEngine 3.0 三层零拷贝动作大世界原型",
+  "scripts": {
+    "dev": "node tools/dev-server.mjs --port 5171 --enable-editor-save",
+    "dev:no-commercial": "node tools/dev-server.mjs --port 5171 --no-commercial",
+    "test": "node --import ../FTCommonTools/static-dev-server/FtWorkspaceLoader.mjs --test tests/*.test.mjs",
+    "build:data": "node --import ../FTCommonTools/static-dev-server/FtWorkspaceLoader.mjs tools/build-data.mjs",
+    "build:release": "node tools/build-release.mjs"
+  }
+}

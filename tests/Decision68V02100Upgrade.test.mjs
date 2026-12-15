@@ -38,26 +38,26 @@ const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const SHARED_ASSETS_ROOT = path.resolve(PROJECT_ROOT, '..', 'SharedAssets');
 
-test('TC-V02100-01 FTEngine v0.4.3.0 同步锁文件 + 拆除 v0.2.9.0 游戏侧垫片 + SPEC-ENG-KISS-001 <=600L', () => {
-  const lock = JSON.parse(
-    fs.readFileSync(path.join(PROJECT_ROOT, 'vendor/FTEngine/.ft-engine-sync-lock.json'), 'utf8')
-  );
-  assert.equal(lock.engineVersion, '0.4.3.0', '锁文件必须指向 FTEngine v0.4.3.0');
-  assert.ok(fs.existsSync(path.join(PROJECT_ROOT, 'vendor/FTEngine/profiler/GpuTimerQueryRing.js')));
-  assert.ok(fs.existsSync(path.join(PROJECT_ROOT, 'vendor/FTEngine/editor/RenderDebugInspectorPanel.js')));
+test('TC-V02100-01 三层零拷贝直引 FTEngine v0.5.3.0 + 拆除旧游戏侧垫片 + SPEC-ENG-KISS-001 <=600L', () => {
+  const upstreamEngineRoot = path.resolve(PROJECT_ROOT, '..', 'FTEngine');
+  const upstreamPkg = JSON.parse(fs.readFileSync(path.join(upstreamEngineRoot, 'package.json'), 'utf8'));
+  assert.ok(upstreamPkg.version >= '0.5.3.0', `唯一真源 ../FTEngine 版本应 >= 0.5.3.0，实测 ${upstreamPkg.version}`);
+  assert.equal(fs.existsSync(path.join(PROJECT_ROOT, 'vendor/FTEngine')), false, 'Phase M5 必须退役 vendor/FTEngine 副本');
+  assert.ok(fs.existsSync(path.join(upstreamEngineRoot, 'profiler/GpuTimerQueryRing.js')));
+  assert.ok(fs.existsSync(path.join(upstreamEngineRoot, 'editor/RenderDebugInspectorPanel.js')));
 
-  // 验证 v0.2.9.0 游戏侧手写垫片已拆除并直连引擎原生模块
+  // 验证 v0.2.9.0 游戏侧手写垫片已拆除并零拷贝直连引擎原生模块
   const statsSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/ui/UnityStatsProfilerPanel.js'), 'utf8');
   assert.ok(
-    statsSrc.includes("vendor/FTEngine/profiler/GpuTimerQueryRing.js"),
-    'UnityStatsProfilerPanel 必须直连 FTEngine v0.4.3.0 原生 GpuTimerQueryRing'
+    statsSrc.includes('@ft/engine/profiler/GpuTimerQueryRing.js'),
+    'UnityStatsProfilerPanel 必须零拷贝直连 @ft/engine/profiler/GpuTimerQueryRing.js'
   );
   assert.ok(!statsSrc.includes('TIME_ELAPSED_EXT'), '不应保留本地手写 WebGL2 Timer Query 垫片');
 
   const dockSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/editor/FeiTuPlaytestDock.ft-editor.dev.js'), 'utf8');
   assert.ok(
-    dockSrc.includes('vendor/FTEngine/editor/RenderDebugInspectorPanel.js'),
-    'FeiTuPlaytestDock 必须直连 FTEngine v0.4.3.0 原生 RenderDebugInspectorPanel'
+    dockSrc.includes('@ft/engine/editor/RenderDebugInspectorPanel.js'),
+    'FeiTuPlaytestDock 必须零拷贝直连 @ft/engine/editor/RenderDebugInspectorPanel.js'
   );
 
   const bridgeSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/FtWorldPipelineBridge.js'), 'utf8');
@@ -223,10 +223,10 @@ test('TC-V02100-04 v0.2.10.0 封版一致性 + startGame.bat 纯 CRLF 无 BOM + 
   const batBuf = fs.readFileSync(path.join(PROJECT_ROOT, 'startGame.bat'));
   const batStr = batBuf.toString('utf8');
 
-  assert.ok(mainSrc.includes("version: '0.2.10.0'"));
-  assert.ok(htmlSrc.includes('(v0.2.10.0)'));
-  assert.ok(readmeSrc.includes('v0.2.10.0') && readmeSrc.includes('FTEngine v0.4.3.0'));
-  assert.ok(batStr.includes('v0.2.10.0'));
+  assert.ok(mainSrc.includes("version: '0.3.0.0'"));
+  assert.ok(htmlSrc.includes('(v0.3.0.0)'));
+  assert.ok(readmeSrc.includes('v0.3.0.0') && readmeSrc.includes('FTEngine v0.5.3.0'));
+  assert.ok(batStr.includes('v0.3.0.0'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须纯 CRLF');
 
