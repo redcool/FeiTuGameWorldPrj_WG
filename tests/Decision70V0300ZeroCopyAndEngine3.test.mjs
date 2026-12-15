@@ -38,7 +38,7 @@ test('TC-V0300-01 R1 三层零拷贝硬校验：vendor/ 副本已软归档、全
 
   // package.json 零拷贝配置校验
   const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.3.0.0');
+  assert.equal(pkg.version, '0.3.1.0');
   assert.equal(pkg.type, 'module');
   assert.ok(pkg.scripts.test.includes('FtWorkspaceLoader.mjs'));
   assert.equal(fs.existsSync(path.join(PROJECT_ROOT, 'node_modules')), false, '严禁生成 node_modules 副本');
@@ -276,7 +276,7 @@ test('TC-V0300-05 R7/R8 mountFtDevToolsDefault 零空壳 + WebBundlePackager 0 B
         projectId: 'feitu-game-world',
         productName: '废土中的正义',
         appIdentifier: 'com.feitu.gameworld',
-        version: '0.3.0.0',
+        version: '0.3.1.0',
         semverVersion: '0.3.0',
         commercialMode: 'procedural-only',
         webRoot: '.',
@@ -298,8 +298,8 @@ test('TC-V0300-05 R7/R8 mountFtDevToolsDefault 零空壳 + WebBundlePackager 0 B
 
 test('TC-V0300-06 SP-32（F1 防双重翻转）& SP-33（离线包发布标记 0-404）& 旧 vendor 注释清零回归', async () => {
   // 1) src/main.js 严守 <=600L、识别 __FT_RELEASE_BUNDLE__ 与 ./_ft_engine/ 跳过 dev editor，且 dev-resident 态不重复 toggle F1
-  const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src', 'main.js'), 'utf8');
-  const mainLines = mainSrc.split(/\r?\n/).length;
+  const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src', 'main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(PROJECT_ROOT, 'src', 'core', 'PlayerInputBootstrap.js'), 'utf8');
+  const mainLines = fs.readFileSync(path.join(PROJECT_ROOT, 'src', 'main.js'), 'utf8').split(/\r?\n/).length;
   assert.ok(mainLines <= 600, `src/main.js 行数 ${mainLines} 超出 600L 红线`);
   assert.ok(mainSrc.includes('__FT_RELEASE_BUNDLE__'), 'src/main.js 必须识别 window.__FT_RELEASE_BUNDLE__');
   assert.ok(mainSrc.includes('./_ft_engine/'), 'src/main.js 必须识别离线包 ./_ft_engine/ importmap 特征');

@@ -191,7 +191,7 @@ test('TC-V0220-04 SP-13~SP-18 与 4 件 Forma 源码契约回归（默认折叠�
 test('TC-V0220-05 热修回归（SP-19~SP-23）：手机顶栏 0 重叠、Space 翻滚不误触 HUD 按钮、B05 全平台 5× 无遮挡、双面路牌与警戒锣文案统一', () => {
   const css = fs.readFileSync(path.join(PROJECT_ROOT, 'style.css'), 'utf8');
   const hudJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/ui/ApocalypseHudController.js'), 'utf8');
-  const mainJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(PROJECT_ROOT, 'src/core/PlayerInputBootstrap.js'), 'utf8');
   const builderJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/SteelboneVillageBuilder.js'), 'utf8');
   const poiJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/ExteriorWorldPoiBuilder.js'), 'utf8');
   const directorJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/sim/SteelbonePrologueDirector.js'), 'utf8');

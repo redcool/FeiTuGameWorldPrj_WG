@@ -1,7 +1,7 @@
-// FtPbrAndAnimIntegration.js — 《废土中的正义》v0.3.0.0（决策 #70 Phase M5）FTEngine v0.5.3.0 零妥协渲染与动画集成子系统（<= 340L）。
+// FtPbrAndAnimIntegration.js — 《废土中的正义》v0.3.1.0（决策 #73）FTEngine v0.5.5.0 零妥协渲染与动画集成子系统（<= 420L）。
 // 核心职责：
-//   1. 全场 FT_PBR 真上屏（convertSceneToFtPbr 覆盖钢骨村、25 件 Synty 套件、角色与 71 骨机甲，max(passTextureUnits)<=16，保活 DoubleSide/SkinnedMesh/InstancedMesh/vertexColors/GPU VAT）；
-//   2. GPU AnimTexture 默认化（CharacterAnimationComponent + SharedBoneTexturePool 覆盖 50 骨人形与 71 骨 float32 机甲，非骨骼 Forma 刚体显式声明 rigid_procedural 免黄警）；
+//   1. 全场 FT_PBR 真上屏（convertSceneToFtPbr 原生保留 prevCacheKey/ftatLayout/blendSlotBudget，已拆除 Phase M5 临时垫片）；
+//   2. GPU AnimTexture 默认化（CharacterAnimationComponent + SharedBoneTexturePool 覆盖 50 骨人形、71 骨 float32 机甲与 28 骨变异鼠/巨鼠 Boss，FTAT v2 0 新增纹理槽位）；
 //   3. 维护真实 SceneGraphWorld（GameObject + Transform SSOT）与复合 pbrAdapter/animController 供 FTEditor 与 FT Statistics 直连。
 
 import { createSceneGraphWorld } from '@ft/common/scene-graph/index.js';
@@ -116,9 +116,11 @@ export function createFtPbrAndAnimIntegration({
   let npcGpuVatCount = 0;
   let npcCpuSkinnedCount = 0;
   let humanoidEnemyGpuVatCount = 0;
+  let mutantRatGpuVatCount = 0;
   let rigidProceduralEnemyCount = 0;
   let mechBoneCount = 71;
   let mechPrecision = 'float32';
+  let layeredCombatRef = null;
   let disposed = false;
 
   // 默认预挂 1 个 rigid_procedural 组件占位，待实机敌兵同步时更新真实计数
@@ -133,35 +135,12 @@ export function createFtPbrAndAnimIntegration({
   animComponents.set('rigid_enemies', rigidEnemyComp);
 
   /**
-   * 对任意 Three.js 子树执行 FT_PBR 零妥协材质升级，并自动防撞 GPU VAT 与 GPU Socket 着色器缓存键。
+   * 对任意 Three.js 子树执行 FT_PBR 零妥协材质升级。
+   * v0.3.1.0：FTEngine v0.5.5.0 FtPbrMaterialAdapter.js:167-191 已原生保留 prevCacheKey/ftatLayout/blendSlotBudget，
+   * 已彻底拆除 Phase M5 本地缓存键临时垫片。
    */
   function upgradeSubtreeToFtPbr(rootObject, tag = 'default', extraOptions = {}) {
     if (disposed || !rootObject || !THREE) return null;
-
-    // 预扫描已有 GPU 顶点着色器缓存键，规避 FtPbrMaterialAdapter.js:172 省略 prevCacheKey 导致的 VAT(8槽 vs 4槽)/Socket 缓存撞键
-    if (typeof rootObject.traverse === 'function') {
-      rootObject.traverse((node) => {
-        if (!node?.material) return;
-        const mats = Array.isArray(node.material) ? node.material : [node.material];
-        for (const m of mats) {
-          if (!m || m.userData?.ftPbrManaged) continue;
-          if (typeof m.customProgramCacheKey === 'function') {
-            const keyStr = String(m.customProgramCacheKey() || '');
-            if (keyStr) {
-              const isVatOrSocket =
-                keyStr.includes('bone_tex') ||
-                keyStr.includes('gpu_socket') ||
-                keyStr.includes('multi_clip');
-              m.userData = {
-                ...(m.userData || {}),
-                ftAnimPrevCacheKey: keyStr,
-                ...(isVatOrSocket ? { ftAnimTexture: true } : {}),
-              };
-            }
-          }
-        }
-      });
-    }
 
     const oldHandle = pbrHandles.get(tag);
     if (oldHandle) {
@@ -179,27 +158,6 @@ export function createFtPbrAndAnimIntegration({
       maxTextureSlots: 16,
       ...extraOptions,
     });
-
-    // 为挂接了 GPU VAT（不同 maxActiveClips 槽数）或 GPU Socket 的材质补充完整原始缓存键后缀，杜绝 WebGLPrograms 误复用程序导致 uniform 数组越界
-    if (typeof rootObject.traverse === 'function') {
-      rootObject.traverse((node) => {
-        if (!node?.material) return;
-        const mats = Array.isArray(node.material) ? node.material : [node.material];
-        for (const m of mats) {
-          if (!m?.userData?.ftPbrManaged || m.userData?.ftPbrCacheKeyPatched) continue;
-          const origKey =
-            m.userData?.ftAnimPrevCacheKey ||
-            m.userData?.ftAnimTextureKind ||
-            (m.userData?.ftAnimTexture ? 'vat' : '');
-          if (origKey && typeof m.customProgramCacheKey === 'function') {
-            const baseKey = m.customProgramCacheKey();
-            m.customProgramCacheKey = () => `${baseKey}_${origKey}`;
-            m.userData.ftPbrCacheKeyPatched = true;
-            m.needsUpdate = true;
-          }
-        }
-      });
-    }
 
     if (activePbrMode !== FT_PBR_DIAGNOSTIC_MODES.FT_PBR) {
       handle.setPbrDiagnosticMode(activePbrMode);
@@ -286,19 +244,56 @@ export function createFtPbrAndAnimIntegration({
     return comp;
   }
 
+  function registerMutantRatGpuVat({ atlas = null, rigId = 'mutant_rat_28bone', maxSpanMeters = 3.2 } = {}) {
+    if (disposed) return null;
+    const prev = animComponents.get(rigId);
+    if (prev) {
+      prev.onDestroy?.();
+      prev.dispose?.();
+      animComponents.delete(rigId);
+    }
+    const effectiveAtlas = atlas || buildSingleFrameIdentityBoneAtlas(28, null, 'float16');
+    const ratGo = sceneGraphWorld.createGameObject({
+      name: rigId,
+      tag: 'MutantRat',
+      editorFolderPath: 'Characters/Enemies',
+    });
+    const comp = ratGo.addComponent(
+      new CharacterAnimationComponent({
+        rigId,
+        atlas: effectiveAtlas,
+        boneCount: effectiveAtlas.boneCount || 28,
+        maxSpanMeters,
+        precision: 'auto',
+        sharedPool: sharedBonePool,
+        renderer,
+        THREE,
+        defaultClipName: effectiveAtlas.clips?.[0]?.name || 'rat_idle',
+      })
+    );
+    animComponents.set(rigId, comp);
+    return comp;
+  }
+
+  function registerLayeredCombatController(layeredCombat) {
+    layeredCombatRef = layeredCombat || null;
+  }
+
   /**
-   * 同步钢骨村村民（50 骨共享池 GPU VAT）与活跃敌人（GPU VAT 人形 vs rigid_procedural 非骨骼刚体）计数。
+   * 同步钢骨村村民（50 骨共享池 GPU VAT）与活跃敌人（GPU VAT 人形/变异鼠 vs rigid_procedural 非骨骼刚体）计数。
    */
   function syncLiveAnimCounters({
     npcGpuVat = 0,
     npcCpuSkinned = 0,
     humanoidEnemyGpuVat = 0,
+    mutantRatGpuVat = 0,
     rigidProceduralEnemies = 0,
     animMs = 0.08,
   } = {}) {
     npcGpuVatCount = Math.max(0, Math.trunc(Number(npcGpuVat) || 0));
     npcCpuSkinnedCount = Math.max(0, Math.trunc(Number(npcCpuSkinned) || 0));
     humanoidEnemyGpuVatCount = Math.max(0, Math.trunc(Number(humanoidEnemyGpuVat) || 0));
+    mutantRatGpuVatCount = Math.max(0, Math.trunc(Number(mutantRatGpuVat) || 0));
     rigidProceduralEnemyCount = Math.max(0, Math.trunc(Number(rigidProceduralEnemies) || 0));
     if (Number.isFinite(Number(animMs))) lastAnimUpdateMs = Math.max(0.01, Number(animMs));
     rigidEnemyComp.instanceCount = Math.max(1, rigidProceduralEnemyCount);
@@ -313,9 +308,10 @@ export function createFtPbrAndAnimIntegration({
     const mechComp = animComponents.get('recon_mech');
     const heroGpu = heroComp?.mode === ANIMATION_MODES.GPU_ANIM_TEXTURE ? 1 : 0;
     const mechGpu = mechComp?.mode === ANIMATION_MODES.GPU_ANIM_TEXTURE ? 1 : 0;
-    const gpuVatInstances = heroGpu + mechGpu + npcGpuVatCount + humanoidEnemyGpuVatCount;
+    const gpuVatInstances = heroGpu + mechGpu + npcGpuVatCount + humanoidEnemyGpuVatCount + mutantRatGpuVatCount;
     const cpuSkinnedCount = npcCpuSkinnedCount;
     const rigidProceduralCount = rigidProceduralEnemyCount;
+    const combatTel = layeredCombatRef?.getTelemetry?.() || null;
     return {
       gpuVatInstances,
       cpuSkinnedCount,
@@ -325,6 +321,10 @@ export function createFtPbrAndAnimIntegration({
       cpuFallbackWarning: cpuSkinnedCount > 0 && gpuVatInstances === 0,
       mechBoneCount,
       mechPrecision,
+      mutantRatGpuVatCount,
+      layeredCombatState: combatTel?.stateId || 'Idle',
+      activeBlendSlots: combatTel?.activeBlendSlots ?? 1,
+      ftatLayout: combatTel?.ftatLayout || 'ftat_v2_pos_quat_2texel',
       sharedBonePoolEntries: sharedBonePool.getDiagnostics?.()?.entryCount ?? sharedBonePool.size ?? 0,
     };
   }
@@ -422,6 +422,8 @@ export function createFtPbrAndAnimIntegration({
     releaseFtPbrSubtree,
     registerHeroGpuVat,
     registerReconMech71Bone,
+    registerMutantRatGpuVat,
+    registerLayeredCombatController,
     syncLiveAnimCounters,
     getAnimStats,
     dispose,

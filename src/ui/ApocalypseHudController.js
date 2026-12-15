@@ -383,10 +383,14 @@ export class ApocalypseHudController {
     if (this.mechStatusElement) {
       const prologue = this.simulation.getPrologueSnapshot();
       const traversal = this.simulation.getTraversalSnapshot();
+      const mvpSnapForMech = this.simulation.getSoulsMvpSnapshot?.() || null;
       if (traversal?.isClimbing) {
         this.mechStatusElement.textContent = '姿态：梯子攀爬中（W/S 升降 · Shift 速降）';
       } else if (player.isPilotingMech) {
         this.mechStatusElement.textContent = '形态：东风-07 机甲驾驶中（防御+6）';
+      } else if (mvpSnapForMech?.isSoulsMvpMode && !this.simulation.isMechPilotAllowed()) {
+        // SP-36：souls_10min 模式未解锁机甲时无论东门是否开启，严禁误导显示「按 M 切换东风-07」
+        this.mechStatusElement.textContent = '形态：纯人类单兵（机甲赴 719 基地获取）';
       } else if (prologue?.flags?.FLAG_VILLAGE_EXIT_UNLOCKED || this.simulation.isMechPilotAllowed()) {
         this.mechStatusElement.textContent = '形态：废土徒步（按 M 切换东风-07）';
       } else {
@@ -395,18 +399,43 @@ export class ApocalypseHudController {
       this.mechStatusElement.classList.toggle('mech-active', player.isPilotingMech);
     }
 
-    // v0.2.0.0：钢骨村 7 动作学习关进度 + MIL-06 负重（kg）
+    // v0.3.1.0（GD-GW-SOULS-MVP-072）：10 分钟真 MVP 唯一目标、武器槽 [1/2]、盐水止血瓶 [R] 与 Boss 韧性/锁点显式呈现
+    const mvpSnap = this.simulation.getSoulsMvpSnapshot?.() || null;
     const prologue = this.simulation.getPrologueSnapshot();
     const heroProfile = this.simulation.heroProfile;
     const worldSave = this.simulation.worldSave;
-    if (this.prologueProgressElement && prologue) {
-      this.prologueProgressElement.textContent = `${worldSave?.worldName || '钢骨村'} · 学习 ${prologue.completedActionCount}/${prologue.totalActionCount}`;
-    }
-    if (this.worldCarryElement && heroProfile) {
-      this.worldCarryElement.textContent = `负重 ${Number(heroProfile.carryWeightKg || 0).toFixed(1)}/${Number(heroProfile.maxCarryWeightKg || 10).toFixed(1)} kg`;
-    }
-    if (this.prologueObjectiveElement && prologue) {
-      this.prologueObjectiveElement.textContent = prologue.objectiveText;
+    if (mvpSnap?.isSoulsMvpMode) {
+      if (this.prologueProgressElement) {
+        this.prologueProgressElement.textContent = mvpSnap.hasEastGateKey
+          ? '钢骨村 MVP · 已持有大门钥匙'
+          : `钢骨村 MVP · 药瓶 ${mvpSnap.flaskCount}/${mvpSnap.maxFlaskCount} · 防御 +${mvpSnap.bonusDefense}`;
+      }
+      if (this.worldCarryElement) {
+        this.worldCarryElement.textContent = `当前：${mvpSnap.activeWeapon?.displayName || '徒手'}`;
+      }
+      if (this.prologueObjectiveElement) {
+        this.prologueObjectiveElement.textContent = mvpSnap.objective?.title || '找村口大门钥匙（在周村长处）';
+      }
+      const slot1El = document.getElementById('hud-weapon-slot-1');
+      const slot2El = document.getElementById('hud-weapon-slot-2');
+      if (slot1El) {
+        const hasCrowbar = mvpSnap.unlockedWeaponIds.includes('wep_scrap_crowbar');
+        slot1El.textContent = hasCrowbar ? '[1] 废铁撬棍' : '[1] 徒手 / B05撬棍';
+      }
+      if (slot2El) {
+        const hasMachete = mvpSnap.unlockedWeaponIds.includes('wep_spring_steel_machete');
+        slot2El.textContent = hasMachete ? '[2] 弹簧钢砍刀' : `[R] 盐水瓶 ×${mvpSnap.flaskCount}`;
+      }
+    } else {
+      if (this.prologueProgressElement && prologue) {
+        this.prologueProgressElement.textContent = `${worldSave?.worldName || '钢骨村'} · 学习 ${prologue.completedActionCount}/${prologue.totalActionCount}`;
+      }
+      if (this.worldCarryElement && heroProfile) {
+        this.worldCarryElement.textContent = `负重 ${Number(heroProfile.carryWeightKg || 0).toFixed(1)}/${Number(heroProfile.maxCarryWeightKg || 10).toFixed(1)} kg`;
+      }
+      if (this.prologueObjectiveElement && prologue) {
+        this.prologueObjectiveElement.textContent = prologue.objectiveText;
+      }
     }
 
     // v0.2.0.0：纯矢量 SVG 望远镜标定覆盖层（1x/2.5x/5x + MIL-05 观测遥测）
@@ -622,12 +651,19 @@ export class ApocalypseHudController {
       }
     }
 
-    // Boss 专属血条
+    // Boss 专属血条（含地下室变异巨鼠韧性条与 Tab 胸/头锁点指示）
     const bossStatus = this.simulation.getActiveBossStatus();
     if (this.bossPanelElement) {
       if (bossStatus) {
         this.bossPanelElement.classList.remove('hidden');
-        this.bossTitleElement.textContent = `${bossStatus.displayName} ${Math.round(bossStatus.health)} / ${bossStatus.maxHealth}`;
+        const poiseSuffix =
+          Number.isFinite(bossStatus.poise) && bossStatus.maxPoise
+            ? ` · 韧性 ${bossStatus.poise}/${bossStatus.maxPoise}`
+            : '';
+        const lockSuffix = bossStatus.activeLockPoint?.label
+          ? ` · [Tab] 锁点：${bossStatus.activeLockPoint.label}`
+          : '';
+        this.bossTitleElement.textContent = `${bossStatus.displayName} ${Math.round(bossStatus.health)} / ${bossStatus.maxHealth}${poiseSuffix}${lockSuffix}`;
         const bossRatio = Math.max(0, Math.min(1, bossStatus.health / Math.max(1, bossStatus.maxHealth)));
         this.bossFillElement.style.width = `${(bossRatio * 100).toFixed(1)}%`;
       } else {

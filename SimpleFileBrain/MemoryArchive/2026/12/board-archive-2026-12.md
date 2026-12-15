@@ -56,3 +56,7 @@
 | `T-GW-20261214-004` | `[DONE]`（**90分 ✅ 终验封版发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #64 夜班 Round 3 Step C 终验封版（**`v0.2.8.2`**）：轻量同步 `FTEngine v0.3.5.0`（`14c9503`）零业务改码 72/72 兼容、`79/79 PASS`、`0 P0/0 P1/0 P2` 单口封版 |
 | `T-GW-20261214-005` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 决策 #65 遗留未决全清（**`v0.2.8.3`**）：补齐 Batch 3 空间音频混响(`E-06`) + `AssetManager`/I18n(`E-11`) + `FtProfiler` DC 口径合一（80/80 PASS） |
 | `T-GW-20261214-006` | `[DONE]`（**90分 ✅ 独立签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P1** | 决策 #65 极速独立终验（**`v0.2.8.3`**）：80/80 PASS + `FtProfiler DC 78===78` + 4 区混响 + `AssetManager` 去重 + 双模式 4 轮 `+0/+0`（`0/0/0` 准予发布） |
+| `T-GW-20261214-007` | `[DONE]`（**90分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 决策 #66 前置圆桌 **`M-20261214-GRAPHICS-JOBS`（纯 `.md` 零改码）**：35 行精炼意见赞同 `PM #1~#6` + Wave 1~3 并提 5 项 `FTGraphics` 契约与 3 条 Worker 避坑 |
+| `T-GW-20261214-008` | `[DONE]`（**92分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #67（**`v0.2.9.0`**）：人类 PC 试玩 13 项实机反馈全量修复（Editor+Unity Statistics / 屋顶常驻 / 64³ 云与远景高清 / NPC 0 残影 / 摄影机 4 项 / 魂系 Space+F 输入 / 真 71 骨机甲 GLB，85/85 PASS） |
+| `T-GW-20261214-009` | `[DONE]`（**91分 ✅ 13/13 独立签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #67 独立实机终验（**`v0.2.9.0`**）：13/13 全绿 PASS + 11/11 实拍目检 + 71 骨机甲前向 `dot=0.9992` + 双模式 4 轮 `+0/+0`（`0 P0/0 P1` 准予发布） |
+| `T-GW-20261214-010` | `[DONE]`（**90分 ✅ 已归档推送**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #68 Wave 2（阶段 1~2）：猎头蜘蛛/周村长/高熵补给箱 3 套 `#12161B` 四视图定妆 + 12 张单向图 + H3 转盘包（0 二进制进 Git） |

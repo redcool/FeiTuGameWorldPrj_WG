@@ -32,7 +32,7 @@ import {
   computeCloseZoomMaxPitchRadians,
   findEnclosingBuildingCeilingY,
 } from '../src/render/CameraComfortGuard.js';
-import { createUnityStatsProfilerPanel, createUnityStatsTelemetryScratch } from '../src/ui/UnityStatsProfilerPanel.js';
+import { createUnityStatsProfilerPanel, createUnityStatsTelemetryScratch } from '../src/editor/UnityStatsProfilerPanel.ft-editor.dev.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -281,7 +281,7 @@ test('TC-V0290-04 UnityStatsProfilerPanel 零每帧 DOM 分配 + 模块行预算
 
   // 行预算守卫（SPEC-ENG-KISS-001 <= 600L）
   for (const rel of [
-    'src/ui/UnityStatsProfilerPanel.js',
+    'src/editor/UnityStatsProfilerPanel.ft-editor.dev.js',
     'src/editor/FeiTuPlaytestDock.ft-editor.dev.js',
     'src/render/CameraComfortGuard.js',
     'src/main.js',
@@ -343,5 +343,5 @@ test('TC-V0290-05 真机甲 SM_Veh_Mech_01_Recon.lod1.glb 契约 + startGame.bat
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batText = batBytes.toString('utf8');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须严格纯 CRLF');
-  assert.ok(batText.includes('v0.3.0.0'), 'startGame.bat 必须升版至 v0.3.0.0');
+  assert.ok(batText.includes('v0.3.1.0'), 'startGame.bat 必须升版至 v0.3.1.0');
 });

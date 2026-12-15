@@ -33,12 +33,41 @@ import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
 import { createFtWorldPipelineBridge } from './FtWorldPipelineBridge.js';
 import { createFtPbrAndAnimIntegration } from './FtPbrAndAnimIntegration.js';
+import { createBasementArenaAndCustomAssetsRenderer } from './BasementArenaAndCustomAssetsRenderer.js';
+import { BASEMENT_ARENA_BOUNDS } from '../sim/BasementRatBossSystem.js';
 import {
   CAMERA_COMFORT_DEFAULTS,
   computeCloseZoomMaxPitchRadians,
   findEnclosingBuildingCeilingY,
 } from './CameraComfortGuard.js';
-import { createAsyncGpuFrameTimer } from '../ui/UnityStatsProfilerPanel.js';
+import { createGpuTimerQueryRing } from '@ft/engine/profiler/GpuTimerQueryRing.js';
+
+function createAsyncGpuFrameTimer(glContext) {
+  const ring = createGpuTimerQueryRing({ gl: glContext || null, ringSize: 4 });
+  return {
+    get supported() {
+      return ring.getState().supported;
+    },
+    get hasMeasuredSample() {
+      return ring.getState().completedSamples > 0;
+    },
+    get lastGpuMs() {
+      return ring.getState().lastGpuMs;
+    },
+    get source() {
+      return ring.getState().source;
+    },
+    beginFrame() {
+      return ring.beginFrameQuery();
+    },
+    endFrame() {
+      return ring.endFrameQuery();
+    },
+    dispose() {
+      ring.dispose();
+    },
+  };
+}
 
 const SPARK_POOL_CAPACITY = 160;
 const SLASH_ARC_POOL_CAPACITY = 6;
@@ -215,6 +244,11 @@ export class WastelandSceneRenderer {
     this.setupLighting();
     this.playerRig = this.createPlayerLinChuanRig();
     this.ftPbrAndAnim.upgradeSubtreeToFtPbr(this.playerRig.root, 'hero_rig');
+    this.playerRig.root.traverse((child) => {
+      if (child.isMesh && child.material) {
+        this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(child.material);
+      }
+    });
     this.scene.add(this.playerRig.root);
 
     this.lockOnReticle = this.createLockOnReticleMesh();
@@ -245,6 +279,17 @@ export class WastelandSceneRenderer {
     });
     this.scene.add(this.ambientDustSystem.points);
 
+    // v0.3.1.0（决策 #73）：B01 20m×20m 宽阔地下室、暖光笼灯引导、719 地平线剪影与真 3D 28 骨变异鼠/巨鼠 Boss 渲染器
+    this.basementAndCustomAssetsRenderer = createBasementArenaAndCustomAssetsRenderer({
+      THREE,
+      worldRoot: this.scene,
+      simulation: this.simulation,
+      sharedVillageAssets: this.sharedVillageAssets,
+      ftPbrAndAnim: this.ftPbrAndAnim,
+      renderer: this.renderer,
+    });
+    this.ftPbrAndAnim.upgradeSubtreeToFtPbr(this.basementAndCustomAssetsRenderer.rootGroup, 'souls_mvp_basement_and_rats');
+
     // 预分配头顶标牌投影用复用矩阵/向量（严禁每帧 new）
     this.overheadViewProjMatrix = new THREE.Matrix4();
     this.overheadCameraForward = new THREE.Vector3();
@@ -266,6 +311,7 @@ export class WastelandSceneRenderer {
       this.ftWorldPipelineBridge?.effectsV0330?.setCommercialAssetsAvailable(Boolean(loaded));
       if (loaded) {
         this.rebuildSteelboneVillageChunk();
+        this.basementAndCustomAssetsRenderer?.loadCustomRatAssetsIfAvailable?.();
         // 若已处于机甲态则即刻升级真 GLB 模型
         if (this.simulation.player.isPilotingMech) {
           this.ensureRealMechModelLoaded();
@@ -316,7 +362,6 @@ export class WastelandSceneRenderer {
               matClone.depthTest = true;
               matClone.transparent = false;
               ditherCloneMap.set(child.material, matClone);
-              this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(matClone);
             }
             child.material = matClone;
             child.frustumCulled = false;
@@ -804,7 +849,6 @@ export class WastelandSceneRenderer {
       if (!cloned) {
         cloned = baseMat.clone();
         playerClonedMaterials.set(baseMat, cloned);
-        this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(cloned);
       }
       mesh.material = cloned;
     };
@@ -823,6 +867,8 @@ export class WastelandSceneRenderer {
       rightLeg,
       leftArmPivot,
       rightArmPivot,
+      macheteBlade,
+      pipeWrench,
       mechExosuitGroup,
     };
   }
@@ -2059,6 +2105,13 @@ export class WastelandSceneRenderer {
       });
     });
 
+    // SP-37：下梯进入 B01 20m 地下室第 1 帧立即将镜头朝向正前方巨鼠 Boss (50, -6, 75)，100% 零铁梯挡屏
+    this.simulation.on('basementEntered', ({ facingYawRadians }) => {
+      this.cameraOrbitYawRadians = Number.isFinite(facingYawRadians) ? facingYawRadians : 0;
+      this.cameraOrbitPitchRadians = 0.16;
+      this.soulsCameraRig?.setDesiredDistance?.(4.4);
+    });
+
     this.simulation.on('livingPropInteracted', ({ prop, position }) => {
       const pos = { x: position.x, y: (position.y || 0) + 0.9, z: position.z };
       if (prop.effectKind === 'gong_chime') {
@@ -2276,6 +2329,7 @@ export class WastelandSceneRenderer {
     this.updateZoneAtmosphereAndVillage(deltaSeconds);
     this.updatePlayerVisual(deltaSeconds);
     this.updateEnemyVisuals(deltaSeconds);
+    this.basementAndCustomAssetsRenderer?.update?.(deltaSeconds, this.camera);
     this.updateScavengeBeacons();
     this.updateVfxPools(deltaSeconds);
     this.updateCameraWithMicroShake(deltaSeconds);
@@ -2343,6 +2397,7 @@ export class WastelandSceneRenderer {
       npcGpuVat: npcVat,
       npcCpuSkinned: npcCpu,
       humanoidEnemyGpuVat,
+      mutantRatGpuVat: this.basementAndCustomAssetsRenderer?.getRatGpuVatCount?.() || 0,
       rigidProceduralEnemies,
       animMs: 0.09,
     });
@@ -2353,7 +2408,7 @@ export class WastelandSceneRenderer {
       playerLogicalPosition: this.simulation.getPlayerLogicalPosition(),
       playerYawRadians: this.simulation.player.facingYawRadians,
       playerVelocity: this.simulation.player.velocity,
-      isInterior: Boolean(atmosphere?.activeBuildingId),
+      isInterior: Boolean(atmosphere?.activeBuildingId || (this.simulation.player.position?.y || 0) <= -3.0),
       opticsActive: Boolean(opticsSnap?.isActive),
       inCombat,
       aiMetrics: this.simulation.getAiDiagnostics?.() || null,
@@ -2494,6 +2549,30 @@ export class WastelandSceneRenderer {
       this.playerRig.cloak.visible = !this.playerBoneActor;
       this.playerRig.mechExosuitGroup.position.set(0, 0, 0);
       this.playerRig.mechExosuitGroup.rotation.set(0, 0, 0);
+
+      // SP-38：souls_10min 初始徒手态隐藏手部双械；拾取撬棍/砍刀后按当前装备显式挂出对应武器
+      const mvpSnap = this.simulation.getSoulsMvpSnapshot?.();
+      let showRightWeapon = true;
+      let showLeftWeapon = true;
+      if (mvpSnap?.isSoulsMvpMode) {
+        const activeId = mvpSnap.activeWeapon?.id || 'wep_bare_hands';
+        if (activeId === 'wep_bare_hands') {
+          showRightWeapon = false;
+          showLeftWeapon = false;
+        } else if (activeId === 'wep_scrap_crowbar') {
+          showRightWeapon = false;
+          showLeftWeapon = true;
+        } else if (activeId === 'wep_spring_steel_machete') {
+          showRightWeapon = true;
+          showLeftWeapon = false;
+        }
+      }
+      const handR = this.playerSocketAttachments.get('Socket_Hand_R');
+      const handL = this.playerSocketAttachments.get('Socket_Hand_L');
+      if (handR?.mesh) handR.mesh.visible = showRightWeapon;
+      if (handL?.mesh) handL.mesh.visible = showLeftWeapon;
+      if (this.playerRig.macheteBlade) this.playerRig.macheteBlade.visible = showRightWeapon;
+      if (this.playerRig.pipeWrench) this.playerRig.pipeWrench.visible = showLeftWeapon;
     }
 
     const speed = Math.hypot(player.velocity.x, player.velocity.z);
@@ -3097,14 +3176,27 @@ export class WastelandSceneRenderer {
       this.cameraOrbitPitchRadians = dynamicMaxPitch;
     }
 
-    // 若已锁定敌人，柔和偏向敌人方向以便观察红蓝前摇
-    const lockedEnemy = this.simulation.player.lockedEnemySpawnId
-      ? this.simulation.activeEnemies.get(this.simulation.player.lockedEnemySpawnId)
-      : null;
-    if (lockedEnemy && lockedEnemy.state !== ENEMY_COMBAT_STATES.DEAD) {
+    // 若已锁定敌人（含 B01 地下室巨鼠 Boss 与 B04/B03 伏击鼠），柔和偏向目标方向以便双人框景观察前摇
+    const lockedId = this.simulation.player.lockedEnemySpawnId;
+    let lockedTargetPos = null;
+    if (lockedId) {
+      const regularEnemy = this.simulation.activeEnemies.get(lockedId);
+      if (regularEnemy && regularEnemy.state !== ENEMY_COMBAT_STATES.DEAD) {
+        lockedTargetPos = regularEnemy.position;
+      } else {
+        const bSnap = this.simulation.getBasementBossSnapshot?.();
+        if (bSnap?.boss?.id === lockedId && bSnap.boss.health > 0) {
+          lockedTargetPos = bSnap.boss.activeLockPoint?.worldPosition || bSnap.boss.position;
+        } else {
+          const rat = bSnap?.ambushRats?.find((r) => r.id === lockedId && r.health > 0);
+          if (rat) lockedTargetPos = rat.position;
+        }
+      }
+    }
+    if (lockedTargetPos) {
       const targetYaw = Math.atan2(
-        lockedEnemy.position.x - playerPos.x,
-        lockedEnemy.position.z - playerPos.z
+        lockedTargetPos.x - playerPos.x,
+        lockedTargetPos.z - playerPos.z
       );
       let angleDelta = targetYaw - this.cameraOrbitYawRadians;
       while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
@@ -3117,18 +3209,21 @@ export class WastelandSceneRenderer {
     this.cameraTargetScratch.y = playerPos.y || 0;
     this.cameraTargetScratch.z = playerPos.z;
 
-    // 决策 #68（FTEngine v0.4.3.0 原生收口）：直接向 SoulsCameraRig 传入当前室内天花板净高与地面高度采样器，
-    // 由引擎原生 CameraSpringArm 贴顶滑移 + SoulsCameraRig 防穿地底一次求解（拆除 v0.2.9.0 游戏侧后置覆写垫片）
+    const inBasement = (playerPos.y || 0) <= -3.0;
     const buildings = this.simulation.buildingSystem?.buildings || null;
-    const activeCeilingY = findEnclosingBuildingCeilingY(
-      playerPos,
-      buildings,
-      CAMERA_COMFORT_DEFAULTS.doorwayCeilingMarginMeters
-    );
+    const activeCeilingY = inBasement
+      ? BASEMENT_ARENA_BOUNDS.ceilingY
+      : findEnclosingBuildingCeilingY(
+          playerPos,
+          buildings,
+          CAMERA_COMFORT_DEFAULTS.doorwayCeilingMarginMeters
+        );
     const engineCeilingY = activeCeilingY !== null ? activeCeilingY - 0.08 : null;
     if (!this._boundCameraGroundSampler) {
       this._boundCameraGroundSampler = (x, z) => {
-        const refY = (this.simulation.player?.position?.y || 0) + 1.24;
+        const py = this.simulation.player?.position?.y || 0;
+        if (py <= -3.0) return BASEMENT_ARENA_BOUNDS.floorY;
+        const refY = py + 1.24;
         return this.simulation.buildingSystem?.resolveWalkableFloorY
           ? this.simulation.buildingSystem.resolveWalkableFloorY(x, z, refY)
           : 0;
@@ -3138,16 +3233,39 @@ export class WastelandSceneRenderer {
     const poseView = this.soulsCameraRig.update({
       deltaSeconds,
       targetPosition: this.cameraTargetScratch,
-      isInterior: Boolean(atmosphere?.activeBuildingId),
+      isInterior: Boolean(atmosphere?.activeBuildingId || inBasement),
       instant: true,
       ceilingHeightMeters: engineCeilingY,
       groundHeightSampler: this._boundCameraGroundSampler,
     });
     this.lastCameraPoseSnapshot = poseView;
 
-    // 同步 SoulsCameraRig 权威位姿至 Three.js 相机（单段求解，零后置覆写）
+    // 同步 SoulsCameraRig 权威位姿至 Three.js 相机
     this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
     this.soulsCameraRig.syncToThreeCamera(this.camera);
+
+    // B01 20m×20m×5.8m 宽阔地下室边界夹紧与巨鼠 Boss 锁敌双人框景防穿墙
+    if (inBasement) {
+      this.camera.position.x = Math.max(
+        BASEMENT_ARENA_BOUNDS.minX + 0.65,
+        Math.min(BASEMENT_ARENA_BOUNDS.maxX - 0.65, this.camera.position.x)
+      );
+      this.camera.position.z = Math.max(
+        BASEMENT_ARENA_BOUNDS.minZ + 0.65,
+        Math.min(BASEMENT_ARENA_BOUNDS.maxZ - 0.65, this.camera.position.z)
+      );
+      this.camera.position.y = Math.max(
+        BASEMENT_ARENA_BOUNDS.floorY + 0.65,
+        Math.min(BASEMENT_ARENA_BOUNDS.ceilingY - 0.45, this.camera.position.y)
+      );
+      if (lockedTargetPos) {
+        this.cameraLookCurrent.set(
+          poseView.target.x * 0.45 + lockedTargetPos.x * 0.55,
+          poseView.target.y * 0.5 + (lockedTargetPos.y || BASEMENT_ARENA_BOUNDS.floorY + 1.0) * 0.5,
+          poseView.target.z * 0.45 + lockedTargetPos.z * 0.55
+        );
+      }
+    }
 
     // 刷新世界矩阵与视距，确保本帧 SkyDome / 3D SDF / PostProcess / Overhead UI 100% 同步零残影
     this.camera.lookAt(this.cameraLookCurrent);

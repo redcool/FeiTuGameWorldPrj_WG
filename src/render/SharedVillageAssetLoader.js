@@ -1,8 +1,4 @@
-// SharedVillageAssetLoader.js — 钢骨村与村外 POI 的 SharedAssets 零拷贝按需加载器与 --no-commercial 零 404 门禁。
-// 严格遵守红线：
-//   1. 先读 /__asset-availability.json，当 commercialDisabled=true 或 hasSharedAssets=false 时立即跳过，零 404 请求；
-//   2. 全部 Synty 外部图集设 flipY=false + THREE.SRGBColorSpace，严禁引用高饱和霓虹图集；
-//   3. 全部 50/71 骨 SkinnedMesh 一律通过 FTEngine/character-camera-rig/SkinnedModelCloner.js 安全深拷贝，严禁 .clone(true)。
+// SharedVillageAssetLoader.js — 钢骨村与村外 POI 的 SharedAssets 零拷贝按需加载器与 --no-commercial 零 404 门禁（<= 595L）。
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -68,22 +64,23 @@ const SYNTY_PROP_GLB_PATHS = Object.freeze({
   propTreeDead: './shared-assets/glb/synty-apocalypse/SM_Env_Tree_Dead_01.glb',
 });
 
-// 严守 Prefab 第 20 条规范与 QA C-02/C-05 根治：近景村民 NPC 一律采用 LOD0 完整网格（杜绝 LOD1 减面破洞）并去除现代蓝警服
+const CUSTOM_3D_NATIVE_MATERIAL_KEYS = new Set(['chrZhouChief', 'chrJiMo', 'chrSuHe']);
+const CUSTOM_3D_TARGET_HEIGHTS = Object.freeze({ chrZhouChief: 1.74, chrJiMo: 1.72, chrSuHe: 1.66 });
+
 const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
-  chrZhouChief: './shared-assets/glb/characters/SM_Chr_Homeless_Male_01.glb',
+  chrZhouChief: './shared-assets/glb/custom-3d/npc_zhou_village_chief.glb',
   chrLuoSmith: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrWangGuard: './shared-assets/glb/characters/SM_Chr_Wanderer_Male_01.glb',
   chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.glb',
   chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrThinMan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
   chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
-  // v0.2.4.0 新增 6 位钢骨村正典原住民生态 NPC（全部 LOD0 完整网格）
   chrDingLan: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
   chrWangLei: './shared-assets/glb/characters/SM_Chr_Teen_Male_01.glb',
   chrChenXiaoman: './shared-assets/glb/characters/SM_Chr_Nerd_Female_01.glb',
   chrFengHunter: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
-  chrJiMo: './shared-assets/glb/characters/SM_Chr_Homeless_Male_01.glb',
-  chrSuHe: './shared-assets/glb/characters/SM_Chr_Scout_Female_01.glb',
+  chrJiMo: './shared-assets/glb/custom-3d/npc_jimo_archivist.glb',
+  chrSuHe: './shared-assets/glb/custom-3d/npc_suhe_engraver.glb',
 });
 
 // NPC 真实待机与步行/慢跑动画库（支持东村口陈姐小跑接应、冯老伯慢速巡逻与王磊蹲检动作）
@@ -130,13 +127,9 @@ export class SharedVillageAssetLoader {
     });
     /** @type {Map<string, THREE.MeshStandardMaterial>} */
     this.atlasMaterials = new Map();
-    /** @type {Map<string, THREE.Object3D>} */
     this.formaScenes = new Map();
-    /** @type {Map<string, THREE.Object3D>} */
     this.syntyScenes = new Map();
-    /** @type {Map<string, THREE.Object3D>} */
     this.characterScenes = new Map();
-    /** @type {Record<string, THREE.AnimationClip>} */
     this.npcAnimationClips = {};
   }
 
@@ -220,10 +213,6 @@ export class SharedVillageAssetLoader {
     return this.isLoaded;
   }
 
-  /**
-   * 将零贴图多子网格 Forma 水密模型按顶点色烘焙合并为 1 个（B05 哨塔保留下层+tower_floor_2 共 2 个）共享 BufferGeometry，
-   * 完整保留全部 PBR 颜色与轮廓的同时将 7 只辐射蟑螂 / 探测犬 / 哨塔 DrawCall 压低 85%+。
-   */
   bakeFormaSceneToMergedGroup(sourceScene, { castShadow = true, splitWatchtowerUpper = false } = {}) {
     sourceScene.updateMatrixWorld(true);
     const mainMeshes = [];
@@ -426,32 +415,51 @@ export class SharedVillageAssetLoader {
   cloneSkinnedCharacter(key, atlasKey = 'apoc01', options = {}) {
     const source = this.characterScenes.get(key);
     if (!source) return null;
+    const isCustom3dNative = CUSTOM_3D_NATIVE_MATERIAL_KEYS.has(key);
     const cloned = cloneSkinnedHierarchy(source, { threeNamespace: THREE });
     if (!diagnoseSkinnedRig(cloned).healthy) return null;
-    const targetMat = this.atlasMaterials.get(atlasKey) || this.sharedApocalypseMaterial;
+    const targetMat = isCustom3dNative
+      ? null
+      : this.atlasMaterials.get(atlasKey) || this.sharedApocalypseMaterial;
     cloned.traverse((child) => {
       if (!child.isMesh) return;
-      if (targetMat) child.material = targetMat;
-      else if (child.material) child.material.side = THREE.DoubleSide;
-      if (child.material) {
+      if (targetMat) {
+        child.material = targetMat;
+      } else if (child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) {
+          m.side = THREE.DoubleSide;
+          m.depthWrite = true;
+          m.depthTest = true;
+          m.transparent = false;
+          if (m.map) m.map.anisotropy = this.targetAnisotropy;
+        }
+      }
+      if (child.material && !Array.isArray(child.material)) {
         child.material.depthWrite = true;
         child.material.depthTest = true;
         child.material.transparent = false;
       }
       child.frustumCulled = false;
-      child.castShadow = false;
+      child.castShadow = isCustom3dNative;
       child.receiveShadow = true;
     });
     const hasClips = Object.keys(this.npcAnimationClips).length > 0;
     const defaultIdleState =
       options.idleState && this.npcAnimationClips[options.idleState] ? options.idleState : 'idle';
-    if (hasClips && targetMat) {
+    if (hasClips && (targetMat || isCustom3dNative)) {
       const vatNpc = createNpcGpuVatInstance({
         THREE, characterKey: key, clonedRoot: cloned, targetMaterial: targetMat,
         npcAnimationClips: this.npcAnimationClips, defaultIdleState,
         sharedBonePool: this.sharedBonePool, geometryCache: this.npcVatGeometryCache, renderer: this.rendererRef,
+        preserveNativeMaterials: isCustom3dNative,
+        castShadow: isCustom3dNative,
       });
       if (vatNpc) {
+        if (isCustom3dNative) {
+          const desiredH = CUSTOM_3D_TARGET_HEIGHTS[key] || 1.72;
+          vatNpc.root.scale.setScalar(Number((desiredH / 1.44).toFixed(3)));
+        }
         this.npcGpuVatSpawnCount += 1;
         return vatNpc;
       }
@@ -459,14 +467,15 @@ export class SharedVillageAssetLoader {
     const animator = createHumanoidAnimationClipPlayer(cloned, {
       threeNamespace: THREE, clips: hasClips ? this.npcAnimationClips : null, defaultIdleState,
     });
+    if (isCustom3dNative) {
+      const desiredH = CUSTOM_3D_TARGET_HEIGHTS[key] || 1.72;
+      cloned.scale.setScalar(Number((desiredH / 1.44).toFixed(3)));
+    }
     this.npcCpuSkinnedSpawnCount += 1;
     animator.update(0.016, { moveSpeed: 0 });
     return { root: cloned, animator, isGpuVat: false };
   }
 
-  /**
-   * 决策 #67 模块 E：按需经 AssetManager 托管加载真实 Synty 机甲（SM_Veh_Mech_01_Recon.lod1.glb，缺失降级 lod2），--no-commercial 零 404。
-   */
   async loadReconMechTemplate() {
     if (this.reconMechTemplate) return this.reconMechTemplate;
     if (this.commercialDisabled || !this.hasSharedAssets) return null;
@@ -572,6 +581,7 @@ export class SharedVillageAssetLoader {
       formaLoadedCount: this.formaScenes.size,
       syntyPropLoadedCount: this.syntyScenes.size,
       characterLoadedCount: this.characterScenes.size,
+      custom3dNpcKeys: Array.from(CUSTOM_3D_NATIVE_MATERIAL_KEYS).filter((k) => this.characterScenes.has(k)),
       reconMechLoaded: Boolean(this.reconMechTemplate),
       npcClipCount: Object.keys(this.npcAnimationClips).length,
       npcGpuVatSpawnCount: this.npcGpuVatSpawnCount,

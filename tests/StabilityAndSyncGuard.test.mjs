@@ -93,9 +93,9 @@ test('WindowInputGuard 在 window blur、visibilitychange(hidden) 与 pointercan
 });
 
 test('src/main.js 已接入 WindowInputGuard 与 expand 视口模式（防止竖屏/SteamDeck 拉伸）', async () => {
-  const mainSource = await readFile(path.join(projectRoot, 'src/main.js'), 'utf8');
+  const mainSource = (await readFile(path.join(projectRoot, 'src/main.js'), 'utf8')) + '\n' + (await readFile(path.join(projectRoot, 'src/core/PlayerInputBootstrap.js'), 'utf8'));
   assert.ok(mainSource.includes('createWindowInputGuard'), 'main.js 必须使用 WindowInputGuard');
-  assert.ok(mainSource.includes('bindWindowFocusGuards(window, document)'), 'main.js 必须绑定失焦与切页防卡键');
+  assert.ok(mainSource.includes('bindWindowFocusGuards(windowObj, documentObj)'), 'main.js 必须绑定失焦与切页防卡键');
   assert.ok(mainSource.includes("mode: 'expand'"), "ViewportListener 应使用合法 mode: 'expand'");
 });
 

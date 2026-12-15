@@ -62,6 +62,16 @@ import {
 } from './SteelboneVillageBlueprint.js';
 import { createBuildingCollisionAndZoneSystem } from './BuildingCollisionAndZoneSystem.js';
 import {
+  SOULS_MVP_WAKE_POSITION,
+  ZHOU_CHIEF_MINIMAL_DIALOGUE,
+  createSteelboneSoulsMvpDirector,
+} from './SteelboneSoulsMvpDirector.js';
+import {
+  BASEMENT_ARENA_BOUNDS,
+  BOSS_MOVE_IDS,
+  createBasementRatBossSystem,
+} from './BasementRatBossSystem.js';
+import {
   CONTAINER_OPEN_DURATION_SECONDS,
   CONTAINER_STATES,
   createDeterministicLootManager,
@@ -274,10 +284,17 @@ export function createWastelandCombatSimulation(options = {}) {
   const rollPreset = resolveRollWeightPreset('medium');
   const rollVelocityCurve = rollPreset.curve || DEFAULT_ROLL_VELOCITY_CURVE;
 
+  // v0.3.1.0（决策 #73）：钢骨村 10 分钟真 MVP 魂系箱庭与 B01 20m×20m 地下室巨鼠 Boss 子系统
+  const soulsMvpDirector = createSteelboneSoulsMvpDirector({ mvpMode: options.mvpMode || 'sandbox' });
+  const basementRatBossSystem = createBasementRatBossSystem();
+  const initialSpawnPos = soulsMvpDirector.isSoulsMvpMode
+    ? { ...SOULS_MVP_WAKE_POSITION }
+    : { x: 50, y: 0, z: 50 };
+
   const player = {
-    position: { x: 50, y: 0, z: 50 }, // 渲染空间坐标（随原点漂移自动平移）
+    position: initialSpawnPos, // 渲染空间坐标（随原点漂移自动平移）
     velocity: { x: 0, y: 0, z: 0 },
-    facingYawRadians: 0,
+    facingYawRadians: soulsMvpDirector.isSoulsMvpMode ? Math.PI * 0.5 : 0,
     maxHealth: 100,
     health: 100,
     maxEnergy: 100,
@@ -724,6 +741,20 @@ export function createWastelandCombatSimulation(options = {}) {
       const worldX = renderOrigin.x + enemySpec.localX;
       const worldZ = renderOrigin.z + enemySpec.localZ;
 
+      // SP-35：souls_10min 模式下清退/不刷新 B04 废弃诊所原有 4 只旧辐射蟑螂，让伏击变异鼠 #1 独享 B04 1v1 舞台（sandbox 既有单测零回归）
+      if (soulsMvpDirector.isSoulsMvpMode && isRoach && chunkInfo.key === STEELBONE_CHUNK_KEY) {
+        const b04Box = buildingSystem.buildingsById.get('B04')?.outerBox;
+        if (
+          b04Box &&
+          worldX >= b04Box.minX - 1.5 &&
+          worldX <= b04Box.maxX + 1.5 &&
+          worldZ >= b04Box.minZ - 1.5 &&
+          worldZ <= b04Box.maxZ + 1.5
+        ) {
+          continue;
+        }
+      }
+
       const enemy = {
         spawnId: enemySpec.spawnId,
         chunkKey: chunkInfo.key,
@@ -924,6 +955,9 @@ export function createWastelandCombatSimulation(options = {}) {
   }
 
   function isMechPilotAllowed() {
+    if (!soulsMvpDirector.checkMechPilotGate().allowed) {
+      return false;
+    }
     return Boolean(mechTestingArenaUnlocked || worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED);
   }
 
@@ -935,11 +969,21 @@ export function createWastelandCombatSimulation(options = {}) {
       message: '已解锁 71 骨东风-07 外骨骼试驾测试（按 M 可随时切换徒步/机甲）。',
       tone: 'rare',
     });
+    soulsMvpDirector.setMechDebugUnlocked(true);
     return true;
   }
 
   function toggleMechPilotMode() {
     if (!isPlayerAlive()) {
+      return false;
+    }
+    const mvpMechGate = soulsMvpDirector.checkMechPilotGate();
+    if (!player.isPilotingMech && !mvpMechGate.allowed) {
+      emit('narrativeToast', {
+        title: mvpMechGate.title,
+        message: mvpMechGate.message,
+        tone: 'info',
+      });
       return false;
     }
     if (!player.isPilotingMech && !isMechPilotAllowed()) {
@@ -959,6 +1003,7 @@ export function createWastelandCombatSimulation(options = {}) {
     const nextValue = Boolean(pilotingMech);
     if (nextValue) {
       mechTestingArenaUnlocked = true;
+      soulsMvpDirector.setMechDebugUnlocked(true);
     }
     if (player.isPilotingMech === nextValue) {
       return;
@@ -978,8 +1023,26 @@ export function createWastelandCombatSimulation(options = {}) {
       return null;
     }
 
+    // 地下室优先锁定真 3D 巨鼠 Boss（支持 Tab 在 lock_chest / lock_head 间切换）
+    if (basementRatBossSystem.isPositionInBasement(player.position)) {
+      const boss = basementRatBossSystem.getBossRef();
+      if (boss && boss.health > 0) {
+        player.lockedEnemySpawnId = boss.id;
+        emit('lockTargetChanged', { enemy: boss, lockPoint: basementRatBossSystem.getActiveBossLockPoint() });
+        return boss;
+      }
+    }
+
     let closestEnemy = null;
     let closestDistanceSquared = 16 * 16;
+    for (const rat of basementRatBossSystem.getAmbushRatsRef()) {
+      if (rat.health <= 0 || rat.state === 'dead') continue;
+      const distSq = horizontalDistanceSquared(player.position, rat.position);
+      if (distSq < closestDistanceSquared) {
+        closestDistanceSquared = distSq;
+        closestEnemy = { ...rat, spawnId: rat.id };
+      }
+    }
     for (const enemy of activeEnemies.values()) {
       if (enemy.state === ENEMY_COMBAT_STATES.DEAD) {
         continue;
@@ -1932,17 +1995,30 @@ export function createWastelandCombatSimulation(options = {}) {
     if (!npc || !isNpcVisible(npc)) {
       return { triggered: false, reason: 'npc_unavailable' };
     }
+    const isZhouChief = npc.npcId === 'NPC_ZHOU_CHIEF' || npc.npcId === 'npc_zhou_village_chief';
+    if (isZhouChief) {
+      soulsMvpDirector.recordZhouChiefSpoken();
+    }
     const { storyEvent } = prologueDirector.recordNpcDialogue(npc.npcId);
     const isMidProgress =
       Boolean(heroProfile.weaponBladeHoned) ||
       defeatedEnemySpawnIds.size >= 2 ||
       worldSave.openedContainerIds.length >= 2;
-    const line = worldSave.flags.FLAG_ZHANGYUAN_ARRIVED
-      ? npc.dialogueAfterArrival || npc.dialogueBeforeArrival
-      : isMidProgress && npc.dialogueMidProgress
-        ? npc.dialogueMidProgress
-        : npc.dialogueBeforeArrival;
-    if (storyEvent) {
+    const line =
+      isZhouChief && soulsMvpDirector.isSoulsMvpMode
+        ? ZHOU_CHIEF_MINIMAL_DIALOGUE
+        : worldSave.flags.FLAG_ZHANGYUAN_ARRIVED
+          ? npc.dialogueAfterArrival || npc.dialogueBeforeArrival
+          : isMidProgress && npc.dialogueMidProgress
+            ? npc.dialogueMidProgress
+            : npc.dialogueBeforeArrival;
+    if (isZhouChief && soulsMvpDirector.isSoulsMvpMode) {
+      emit('narrativeToast', {
+        title: '周村长（B01 主屋 · 地下室解锁）',
+        message: ZHOU_CHIEF_MINIMAL_DIALOGUE,
+        tone: 'rare',
+      });
+    } else if (storyEvent) {
       emit('narrativeToast', storyEvent);
     } else if (line) {
       emit('narrativeToast', {
@@ -2130,9 +2206,88 @@ export function createWastelandCombatSimulation(options = {}) {
   }
 
   function tryInteractNearest() {
+    // 0. B01 20m×20m 宽阔地下室上下井铁梯
+    const basementLadder = basementRatBossSystem.findNearestLadderPrompt(
+      player.position,
+      soulsMvpDirector.isBasementHatchUnlocked()
+    );
+    if (basementLadder) {
+      if (basementLadder.disabled) {
+        emit('mvpToast', {
+          title: 'B01 地下室入口',
+          message: '先与屋内的周村长对话了解钥匙下落，再下地下室。',
+          tone: 'info',
+        });
+        return { triggered: false, kind: 'basement_ladder', reason: 'locked_before_zhou' };
+      }
+      if (basementLadder.kind === 'basement_descent') {
+        const res = basementRatBossSystem.enterBasement(player.position, player);
+        emit('basementEntered', { position: { ...player.position }, facingYawRadians: player.facingYawRadians });
+        emit('mvpToast', {
+          title: '进入 B01 地下室（20m×20m）',
+          message: '变异巨鼠正在暗处蛰伏！善用 4 根承重柱诱其撞柱失衡，[Tab] 可切胸/头锁点。',
+          tone: 'warning',
+        });
+        return { triggered: true, kind: 'basement_descent', ...res };
+      }
+      const res = basementRatBossSystem.exitBasement(player.position, basementLadder.kind === 'basement_return');
+      emit('mvpToast', {
+        title: '返回 B01 地面',
+        message: soulsMvpDirector.hasEastGateKey()
+          ? '已携带村口大门钥匙！沿东村口捷径返门开启废土之旅！'
+          : '已返回地面安全区。',
+        tone: 'safe',
+      });
+      return { triggered: true, kind: 'basement_return', ...res };
+    }
+
+    // 0.5 钢骨村 10 分钟真 MVP 专属交互（仅在 souls_10min 模式优先；sandbox 模式不抢占原有 NPC/箱子交互）
+    if (soulsMvpDirector.isSoulsMvpMode) {
+      const mvpHit = soulsMvpDirector.tryInteract(player, {
+        onToast: (payload) => emit('mvpToast', payload),
+        onEastGateUnlocked: () => {
+          buildingSystem.setEastExitGateUnlocked(true);
+          worldSave.flags.FLAG_VILLAGE_EXIT_UNLOCKED = true;
+          emit('villageExitUnlocked', { flags: { ...worldSave.flags }, byKey: true });
+        },
+        onShortcutUnlocked: () => {
+          emit('doorStateChanged', { action: 'unlock_shortcut', openingId: 'SHORTCUT_EAST_GATE' });
+        },
+      });
+      if (mvpHit.triggered || mvpHit.reason === 'locked_from_other_side') {
+        return mvpHit;
+      }
+    }
+
     // 交互优先级：① 铁梯攀爬 -> ② 附近门扇/破窗 -> ③ 钢骨村核心短对话 NPC -> ④ 林烈石碑致意 -> ⑤ 15 处探索容器/修械台 -> ⑥ 室外旧物资箱
     const travSnap = traversalController.getSnapshot();
-    if (travSnap.isClimbing) {
+    const basementLadderPrompt = basementRatBossSystem.findNearestLadderPrompt(
+      player.position,
+      soulsMvpDirector.isBasementHatchUnlocked()
+    );
+    const mvpInteractPrompt = soulsMvpDirector.isSoulsMvpMode
+      ? soulsMvpDirector.findNearestInteractable(player.position)
+      : null;
+
+    if (basementLadderPrompt) {
+      activeInteractionPrompt = {
+        kind: basementLadderPrompt.kind,
+        id: basementLadderPrompt.id,
+        promptText: basementLadderPrompt.promptText,
+        disabled: Boolean(basementLadderPrompt.disabled),
+        rarityColorHex: basementLadderPrompt.rarityColorHex,
+        progress: 0,
+      };
+    } else if (mvpInteractPrompt) {
+      activeInteractionPrompt = {
+        kind: mvpInteractPrompt.kind,
+        id: mvpInteractPrompt.id,
+        promptText: mvpInteractPrompt.promptText,
+        disabled: Boolean(mvpInteractPrompt.disabled),
+        rarityColorHex: mvpInteractPrompt.rarityColorHex,
+        progress: 0,
+      };
+    } else if (travSnap.isClimbing) {
       return { triggered: false, kind: 'ladder', reason: 'already_climbing' };
     }
 
@@ -2422,6 +2577,41 @@ export function createWastelandCombatSimulation(options = {}) {
       });
     }
 
+    // 决策 #73：同步命中 B04/B03 伏击变异鼠与 B01 地下室真 3D 巨鼠 Boss（含人类武器数值与磨刀石 +10% 加成）
+    const activeWep = soulsMvpDirector.getActiveWeaponSpec();
+    const mvpAtkPower = soulsMvpDirector.isSoulsMvpMode
+      ? isHeavy
+        ? activeWep.heavyDamage
+        : activeWep.lightDamage
+      : attackPower;
+    const ratHits = basementRatBossSystem.applyPlayerAttack({
+      playerPos: player.position,
+      attackPower: mvpAtkPower,
+      staggerPower: Math.round(22 * (activeWep.staggerMultiplier || 1.0)),
+      isHeavy,
+      bossDamageBonusRatio: soulsMvpDirector.getBossDamageBonusRatio(),
+      onBossDefeated: (boss) => {
+        soulsMvpDirector.grantEastGateKey();
+        emit('enemyDied', {
+          enemy: { ...boss, spawnId: boss.id, isBoss: true },
+          position: { ...boss.position },
+        });
+        emit('mvpToast', {
+          title: '击败地下室变异巨鼠！',
+          message: '获得「村口大门钥匙」！沿东侧铁梯返村，经单向捷径开启东村口大门！',
+          tone: 'rare',
+        });
+      },
+    });
+    for (const hit of ratHits) {
+      emit('enemyDamaged', {
+        enemy: { spawnId: hit.targetId, displayName: hit.displayName, isBoss: hit.targetId === 'boss_giant_mutant_rat' },
+        damageAmount: hit.damage,
+        isHeavyAttack: Boolean(isHeavy || hit.isRiposte),
+        position: { ...player.position },
+      });
+    }
+
     // L3 战术交互：挥砍命中村外红色警示油桶触发范围爆炸清怪
     for (const barrel of activeExplosiveBarrels.values()) {
       if (barrel.exploded) continue;
@@ -2435,8 +2625,23 @@ export function createWastelandCombatSimulation(options = {}) {
     }
   }
 
+  function resolveEffectiveFloorY(x, z, y) {
+    if ((y || 0) <= -3.0) {
+      return BASEMENT_ARENA_BOUNDS.floorY;
+    }
+    return buildingSystem.resolveWalkableFloorY(x, z, y);
+  }
+
+  function resolveEffectivePlayerMovement(opts) {
+    if ((player.position.y || 0) <= -3.0) {
+      basementRatBossSystem.constrainPositionToBasement(player.position, PLAYER_COLLISION_RADIUS_METERS);
+      return;
+    }
+    buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, opts);
+  }
+
   function applyPlayerVerticalGravityPhysics(deltaSeconds, allowEnterFall = true) {
-    const floorY = buildingSystem.resolveWalkableFloorY(
+    const floorY = resolveEffectiveFloorY(
       player.position.x,
       player.position.z,
       player.position.y
@@ -2687,6 +2892,34 @@ export function createWastelandCombatSimulation(options = {}) {
     if (input.toggleLockPressed) {
       toggleTargetLockOn();
     }
+    if (input.useFlaskPressed) {
+      const flaskRes = soulsMvpDirector.tryUseSalineFlask(player);
+      if (flaskRes.toastMessage) {
+        emit('mvpToast', {
+          title: flaskRes.toastTitle || '盐水止血瓶',
+          message: flaskRes.toastMessage,
+          tone: flaskRes.used ? 'safe' : 'warning',
+        });
+      }
+    }
+    if (input.weaponSlotIndex === 1 || input.weaponSlotIndex === 2) {
+      const sw = soulsMvpDirector.switchWeaponSlot(input.weaponSlotIndex);
+      if (sw.switched) {
+        emit('mvpToast', {
+          title: '切换武器',
+          message: `已装备「${sw.weapon.displayName}」（轻 ${sw.weapon.lightDamage} / 重 ${sw.weapon.heavyDamage}）`,
+          tone: 'info',
+        });
+      }
+    }
+    if (input.cycleLockPointPressed && basementRatBossSystem.isPositionInBasement(player.position)) {
+      const lp = basementRatBossSystem.cycleBossLockPoint();
+      emit('mvpToast', {
+        title: '切换 Boss 锁定部位',
+        message: `当前锁点：${lp.label}（${lp.id}）`,
+        tone: 'info',
+      });
+    }
     if (hasActionBit(unifiedCommand, ACTION_BITS.INTERACT_CLIMB)) {
       tryInteractNearest();
     }
@@ -2735,7 +2968,7 @@ export function createWastelandCombatSimulation(options = {}) {
       }
       player.position.x += player.velocity.x * deltaSeconds;
       player.position.z += player.velocity.z * deltaSeconds;
-      buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
+      resolveEffectivePlayerMovement({
         isRolling: false,
         allowFreeFall: true,
       });
@@ -2747,7 +2980,7 @@ export function createWastelandCombatSimulation(options = {}) {
       player.position.y += player.velocity.y * deltaSeconds;
       player.fallPeakY = Math.max(player.fallPeakY, player.position.y);
 
-      const floorY = buildingSystem.resolveWalkableFloorY(
+      const floorY = resolveEffectiveFloorY(
         player.position.x,
         player.position.z,
         player.position.y
@@ -3040,8 +3273,8 @@ export function createWastelandCombatSimulation(options = {}) {
       player.actionState = PLAYER_ACTION_STATES.IDLE;
     }
 
-    // 建筑墙体、关闭门扇、室内障碍与 B05 哨台斜坡统一 2.5D 碰撞求解 + 真实离地重力判定
-    buildingSystem.resolveEntityMovement(player.position, PLAYER_COLLISION_RADIUS_METERS, {
+    // 建筑墙体、关闭门扇、室内障碍与 B05 哨台斜坡统一 2.5D 碰撞求解 + 真实离地重力判定（含 B01 地下室 4 柱）
+    resolveEffectivePlayerMovement({
       isRolling: false,
       allowFreeFall: true,
     });
@@ -3560,7 +3793,33 @@ export function createWastelandCombatSimulation(options = {}) {
       !buildingSystem.isEastExitGateUnlocked() &&
       horizontalDistanceSquared(player.position, eastGate.interactPoint) <= 3.6 * 3.6;
 
-    if (travSnap.isClimbing) {
+    const basementLadderPrompt = basementRatBossSystem.findNearestLadderPrompt(
+      player.position,
+      soulsMvpDirector.isBasementHatchUnlocked()
+    );
+    const mvpInteractPrompt = soulsMvpDirector.isSoulsMvpMode
+      ? soulsMvpDirector.findNearestInteractable(player.position)
+      : null;
+
+    if (basementLadderPrompt) {
+      activeInteractionPrompt = {
+        kind: basementLadderPrompt.kind,
+        id: basementLadderPrompt.id,
+        promptText: basementLadderPrompt.promptText,
+        disabled: Boolean(basementLadderPrompt.disabled),
+        rarityColorHex: basementLadderPrompt.rarityColorHex,
+        progress: 0,
+      };
+    } else if (mvpInteractPrompt) {
+      activeInteractionPrompt = {
+        kind: mvpInteractPrompt.kind,
+        id: mvpInteractPrompt.id,
+        promptText: mvpInteractPrompt.promptText,
+        disabled: Boolean(mvpInteractPrompt.disabled),
+        rarityColorHex: mvpInteractPrompt.rarityColorHex,
+        progress: 0,
+      };
+    } else if (travSnap.isClimbing) {
       activeInteractionPrompt = {
         kind: 'ladder_climbing',
         id: travSnap.activeLadderId || 'ladder',
@@ -3751,6 +4010,25 @@ export function createWastelandCombatSimulation(options = {}) {
     updatePatrollingVillageNpcs(safeDelta);
     syncClinicNpcLabelsIfNeeded();
     updateEnemies(safeDelta);
+    soulsMvpDirector.step(safeDelta);
+    basementRatBossSystem.step(safeDelta, player, ({ damage, sourceName }) => {
+      if (!isPlayerAlive() || player.actionState === PLAYER_ACTION_STATES.ROLL || player.postHitInvulnerabilitySeconds > 0) {
+        return;
+      }
+      const guardScale = input.guardHeld ? 0.45 : 1.0;
+      const finalDamage = Math.max(1, Math.round((damage - soulsMvpDirector.getBonusDefense()) * guardScale));
+      player.health = Math.max(0, player.health - finalDamage);
+      player.postHitInvulnerabilitySeconds = 0.45;
+      emit('playerDamaged', {
+        damageAmount: finalDamage,
+        remainingHealth: player.health,
+        sourceName,
+        position: { ...player.position },
+      });
+      if (player.health <= 0) {
+        openDeathDecisionModal();
+      }
+    });
     updateExplorationAndBossZone();
   }
 
@@ -3799,6 +4077,22 @@ export function createWastelandCombatSimulation(options = {}) {
   }
 
   function getActiveObjectiveWaypoint() {
+    if (soulsMvpDirector.isSoulsMvpMode) {
+      const mvpObj = soulsMvpDirector.getCurrentObjective();
+      if (mvpObj?.logicalPosition) {
+        const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
+        const dx = mvpObj.logicalPosition.x - playerLogical.x;
+        const dz = mvpObj.logicalPosition.z - playerLogical.z;
+        return {
+          stageId: mvpObj.stageId,
+          label: mvpObj.label,
+          title: mvpObj.title,
+          logicalPosition: mvpObj.logicalPosition,
+          distanceMeters: Number(Math.hypot(dx, dz).toFixed(1)),
+          bearingRadians: Math.atan2(dx, dz),
+        };
+      }
+    }
     const wp = prologueDirector.getActiveObjectiveWaypoint();
     if (!wp || !wp.logicalPosition) return null;
     const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
@@ -3814,6 +4108,20 @@ export function createWastelandCombatSimulation(options = {}) {
   }
 
   function getActiveBossStatus() {
+    const ratBoss = basementRatBossSystem.getBossRef();
+    if (ratBoss && ratBoss.isEncounterActive && ratBoss.moveState !== BOSS_MOVE_IDS.DEAD) {
+      return {
+        id: ratBoss.id,
+        displayName: ratBoss.phase === 2 ? `${ratBoss.displayName} · 狂暴二阶段` : ratBoss.displayName,
+        health: ratBoss.health,
+        maxHealth: ratBoss.maxHealth,
+        poise: Math.round(ratBoss.poise),
+        maxPoise: ratBoss.maxPoise,
+        phase: ratBoss.phase,
+        moveState: ratBoss.moveState,
+        activeLockPoint: basementRatBossSystem.getActiveBossLockPoint(),
+      };
+    }
     if (!activeBossZone || !activeBossZone.isEncounterActive) {
       return null;
     }
@@ -4148,6 +4456,19 @@ export function createWastelandCombatSimulation(options = {}) {
     getCurrentRegionTitle: () => currentRegionTitle,
     getLoadedChunkHandles: () => Array.from(chunkEntitiesByKey.values()),
     getPlayerLogicalPosition: () => worldStreaming.renderToLogicalPosition(player.position),
+    soulsMvpDirector,
+    basementRatBossSystem,
+    getSoulsMvpSnapshot: () => soulsMvpDirector.getSnapshot(),
+    getBasementBossSnapshot: () => basementRatBossSystem.getSnapshot(),
+    enterB01Basement: () => {
+      const res = basementRatBossSystem.enterBasement(player.position, player);
+      emit('basementEntered', { position: { ...player.position }, facingYawRadians: player.facingYawRadians });
+      return res;
+    },
+    exitB01Basement: (useReturnShaft = true) => basementRatBossSystem.exitBasement(player.position, useReturnShaft),
+    useSalineFlask: () => soulsMvpDirector.tryUseSalineFlask(player),
+    switchHumanWeaponSlot: (slotIndex) => soulsMvpDirector.switchWeaponSlot(slotIndex),
+    cycleBossLockPoint: () => basementRatBossSystem.cycleBossLockPoint(),
   };
 }
 

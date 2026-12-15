@@ -204,7 +204,7 @@ test('TC-SP-12 林烈石碑解锁东门后提示立即消失且学习进度封�
 test('TC-SP-02/08/09/10/11 源码契约回归：手机摇杆/按键、光学隐藏奖卡、全池化特效与张远去特警模型', () => {
   const html = fs.readFileSync(path.join(PROJECT_ROOT, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(PROJECT_ROOT, 'style.css'), 'utf8');
-  const mainJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(PROJECT_ROOT, 'src/core/PlayerInputBootstrap.js'), 'utf8');
   const rendererJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/WastelandSceneRenderer.js'), 'utf8');
   const loaderJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/SharedVillageAssetLoader.js'), 'utf8');
   const poiJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/ExteriorWorldPoiBuilder.js'), 'utf8');
@@ -214,7 +214,7 @@ test('TC-SP-02/08/09/10/11 源码契约回归：手机摇杆/按键、光学隐�
   assert.ok(html.includes('id="btn-touch-attack-light"'));
   assert.ok(html.includes('id="btn-touch-roll"'));
   assert.ok(mainJs.includes('createFloatingJoystickListener'));
-  assert.ok(mainJs.includes("version: '0.3.0.0'"));
+  assert.ok(mainJs.includes("'0.3.1.0'"));
 
   // SP-09 开镜态强制隐藏 .loot-toast
   assert.ok(css.includes('#game-root.optics-active .loot-toast'), 'optics-active 必须隐藏 .loot-toast');

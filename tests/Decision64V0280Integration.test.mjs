@@ -259,7 +259,7 @@ test('TC-V0280-04 钢骨村 14 村民三层对话（含刘婶）+ B02 试刀靶�
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.3.0.0'), 'startGame.bat 必须标明 v0.3.0.0');
+  assert.ok(batStr.includes('v0.3.1.0'), 'startGame.bat 必须标明 v0.3.1.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 
@@ -318,7 +318,7 @@ test('TC-V0280-06 极速热修回归：SP-29 白河水体浮出/弹坑有效 + S
   // 3) SP-31：竖屏扫键 DOM/CSS/JS 绑定 + 桌面控制提示 + webglcontextrestored 转发
   const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
-  const mainJs = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(projectRoot, 'src/core/PlayerInputBootstrap.js'), 'utf8');
   const rendererJs = fs.readFileSync(path.join(projectRoot, 'src/render/WastelandSceneRenderer.js'), 'utf8');
   assert.ok(html.includes('id="btn-touch-scan"'), 'SP-31 index.html 必须包含竖屏扫键 #btn-touch-scan');
   assert.ok(html.includes('X 扫描') && html.includes('F5/F9'), 'SP-31 桌面控制提示须含 X 扫描 与 F5/F9');
@@ -339,7 +339,7 @@ test('TC-V0281-01 Round 2 原生无垫片回归：零 Proxy/fetcher/waterPos/com
   const fxSrc = fs.readFileSync(path.join(projectRoot, 'src/render/FtV0330EffectsSubsystem.js'), 'utf8');
   const patchSrc = fs.readFileSync(path.join(projectRoot, 'src/render/BaiheShallowWaterAndCraterPatch.js'), 'utf8');
   const hostSrc = fs.readFileSync(path.join(projectRoot, 'src/editor/FeiTuEditorHost.ft-editor.dev.js'), 'utf8');
-  const mainSrc = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8');
+  const mainSrc = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(projectRoot, 'src/core/PlayerInputBootstrap.js'), 'utf8');
 
   assert.equal(fxSrc.includes('postRendererProxy') || fxSrc.includes('new Proxy('), false, '必须彻底拆除 postRendererProxy 本地垫片');
   assert.equal(fxSrc.includes('fetcher ='), false, '必须彻底拆除 loadLutForPreset 本地 fetcher 绕过');
@@ -347,7 +347,7 @@ test('TC-V0281-01 Round 2 原生无垫片回归：零 Proxy/fetcher/waterPos/com
   assert.ok(patchSrc.includes('adapter.stampCrater('), '必须直调原生 adapter.stampCrater()');
   assert.equal(hostSrc.includes('globalThis.__ftEditor.commandBridge ='), false, '必须彻底拆除 commandBridge 本地补丁');
   assert.ok(
-    mainSrc.includes("import('./editor/FeiTuEditorHost.ft-editor.dev.js')"),
+    (mainSrc.includes("import('./editor/FeiTuEditorHost.ft-editor.dev.js')") || mainSrc.includes("import('../editor/FeiTuEditorHost.ft-editor.dev.js')")),
     'main.js 须直写原生动态 import，无需字符串拼接绕过 ReleaseBundleAuditor'
   );
 

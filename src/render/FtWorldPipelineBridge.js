@@ -275,6 +275,23 @@ export function buildTriangleMeshFromAabbBoxes(boxes) {
  */
 export function attachIgnScreenDoorDitherToMaterial(material, initialOpacity = 1.0) {
   if (!material || typeof material !== 'object') return null;
+  if (material.userData?.ftPbrManaged && material.userData?.ftPbrUniforms?.uFtDitherOpacity) {
+    // FT_PBR 单入口着色器已内置 0 纹理槽 IGN uFtDitherOpacity，严禁重复叠挂 StandardMaterialDitherInjector 致 GLSL 重定义
+    const uOpacity = material.userData.ftPbrUniforms.uFtDitherOpacity;
+    uOpacity.value = Math.max(0, Math.min(1, Number(initialOpacity ?? 1)));
+    const handle = {
+      injected: true,
+      mode: SCREEN_DOOR_DITHER_MODES.IGN,
+      setOpacity(nextOpacity) {
+        uOpacity.value = Math.max(0, Math.min(1, Number(nextOpacity ?? 1)));
+      },
+      getOpacity() {
+        return uOpacity.value;
+      },
+    };
+    material.userData.ftIgnDither = handle;
+    return handle;
+  }
   if (material.userData?.ftIgnDither?.injected) {
     return material.userData.ftIgnDither;
   }

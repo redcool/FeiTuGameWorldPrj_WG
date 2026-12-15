@@ -183,7 +183,7 @@ export async function bootstrapFeiTuEditorDevHost({
       isDev: true,
       autoMount: true,
       initialDrawerOpen: false,
-      statisticsTitle: 'FT Statistics · GW v0.3.0.0',
+      statisticsTitle: 'FT Statistics · GW v0.3.1.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
@@ -204,26 +204,13 @@ export async function bootstrapFeiTuEditorDevHost({
       document.body.classList.add('ft-devtools-active');
     }
     if (sceneRenderer?.renderer && devTools?.statisticsOverlay?.bindRenderer) {
-      // ThreePostProcessComposer 末段全屏 Blit 会将 renderer.info.render 置为 1 DC / 2 Tris，
-      // 此处用只读代理透传真实全场景 drawCalls/triangles（同时将此现象如实上报中台引擎）
-      const metricsAwareRenderer = {
-        get domElement() {
-          return sceneRenderer.renderer.domElement;
-        },
-        info: {
-          get render() {
-            const m = sceneRenderer.getRenderMetrics?.();
-            return {
-              calls: m?.drawCalls ?? sceneRenderer.renderer.info?.render?.calls ?? 0,
-              triangles: m?.triangles ?? sceneRenderer.renderer.info?.render?.triangles ?? 0,
-            };
-          },
-          get memory() {
-            return sceneRenderer.renderer.info?.memory || { geometries: 0, textures: 0 };
-          },
-        },
-      };
-      devTools.statisticsOverlay.bindRenderer(metricsAwareRenderer, sceneRenderer.scene, {
+      // v0.3.1.0（决策 #73）：已拆除 Phase M5 本地渲染器代理垫片，直连 FTEngine v0.5.5.0 原生
+      // postProcessComposer / getPostProcessDiagnostics 透传真实 sceneDrawCalls/sceneTriangles
+      const postComposer = sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.postComposer || null;
+      devTools.statisticsOverlay.bindRenderer(sceneRenderer.renderer, sceneRenderer.scene, {
+        postProcessComposer: postComposer,
+        getPostProcessDiagnostics: () =>
+          sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.postComposer?.getDiagnostics?.() || null,
         getTextureSlots: () => {
           const pbrSlots = ftPbrAndAnim?.pbrAdapter?.maxTextureSlotsUsed || 0;
           const pipeSlots = sceneRenderer.ftWorldPipelineBridge?.getDiagnostics?.()?.activeTextureUnits || 0;

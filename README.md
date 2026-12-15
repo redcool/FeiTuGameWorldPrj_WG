@@ -2,9 +2,16 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.3.0.0`
-- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.2.0`（`@ft/common/*`）+ `FTEngine v0.5.3.0`（`@ft/engine/*`）——已彻底软归档退役 `vendor/FTEngine` 与 `vendor/FTCommonTools`（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规）
+- **当前版本**：`v0.3.1.0`
+- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.3.0`（`@ft/common/*`）+ `FTEngine v0.5.5.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
+
+## 核心特性（v0.3.1.0）
+
+- **决策 #73（钢骨村 10 分钟真 MVP 魂系箱庭 + `FTEngine v0.5.5.0` / `FTCommonTools v0.1.3.0` 全装实测 + 1024 面 v3 3 NPC & 真 3D 巨鼠 Boss）**：
+  - **钢骨村 10 分钟真 MVP 魂系箱庭闭环（`GD-GW-SOULS-MVP-072`）**：东村口 `(84,0,26)` 苏醒直面锁死东门 `(92.5,26)` → 10 秒立住唯一目标「找村口大门钥匙（在周村长处）」→ 暖光笼灯单线绕行 `B05`（废铁撬棍 `12/22` + 盐水止血瓶 `[R]`）→ `B04`（旧皮护腕 `+2 DEF` + 碎纸 #1 + 伏击变异鼠 #1）→ `B02`（改造弹簧钢砍刀 `18/34` + `SHORTCUT_EAST_GATE` 单向捷径门）→ `B03`（伏击变异鼠 #2 + 磨刀石 `+10%` Boss 伤害 + 碎纸 #2）→ `B01`（1024 面 v3 周村长 27 字极简交代）→ 下 **`20m × 20m × 5.8m` 宽阔地下室**（4 根 `1.1m` 承重柱 + 天窗冷光束 + 3 盏暖灯）搏杀真 3D 28 骨 **地下室变异巨鼠 Boss（`HP 420 / P2 210 / 5 招 / 撞柱昏迷 / Tab 切胸头锁点`）** → 取 `prop_east_gate_key` 经单向捷径 20 秒返东门开启大门，远眺废土与东北 **719 基地/机甲地平线剪影**；前期严格锁死纯人类单兵装备（`M` 键提示「机甲须前往 719 基地获取」）。
+  - **拆除 Phase M5 临时垫片 + 拆分 `src/main.js`（`228L`）**：彻底移除 `FtPbrAndAnimIntegration.js` 的 `ftAnimPrevCacheKey` 补丁（直用 `FTEngine v0.5.5.0` `FtPbrMaterialAdapter.js` 原生保键）与 `FeiTuEditorHost.ft-editor.dev.js` 的 `metricsAwareRenderer` 代理（直连 `FtStatisticsOverlay` 原生 `postProcessComposer` / `getPostProcessDiagnostics`）；提取 `src/core/PlayerInputBootstrap.js` 并将旧 `UnityStatsProfilerPanel.js` 归档至开发态 `*.ft-editor.dev.js` 严格通过 `ReleaseDevAndDocsAuditor`（`editor/ === 0 B`、`docs/ === 0 B`、`*.md === 0 B`）。
+  - **全量实装 `PlayerInputComponent` 6 层无冲突栈 + `LayeredActionCombatComponent`（`0ms` 轻攻转蓄力）+ 1024 面 v3 3 NPC & 真 3D 变异鼠**：接入 `UI_MODAL > RPG_TACTICAL_BATTLE > OPTICS_SCOPE > MECH_PILOT > CAMERA_DRAG_OVERLAY > ON_FOOT_COMBAT`（右键拖视角与格挡/C 键零冲突、触屏零 GC `injectVirtualAxis/Button`）；周村长/苏禾/季墨热切 1024 面零破面 v3 GLB（完整保留原生 1024px 面部与服饰贴图并运行于多原语 GPU VAT + `FT_PBR`）；伏击鼠 #1/#2 与巨鼠 Boss 接入 28 骨 5 动作 GPU `AnimTexture`（`--no-commercial` 零 404 程序化回退）。
 
 ## 核心特性（v0.3.0.0）
 

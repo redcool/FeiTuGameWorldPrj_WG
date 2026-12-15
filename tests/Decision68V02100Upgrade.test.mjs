@@ -47,7 +47,7 @@ test('TC-V02100-01 三层零拷贝直引 FTEngine v0.5.3.0 + 拆除旧游戏侧�
   assert.ok(fs.existsSync(path.join(upstreamEngineRoot, 'editor/RenderDebugInspectorPanel.js')));
 
   // 验证 v0.2.9.0 游戏侧手写垫片已拆除并零拷贝直连引擎原生模块
-  const statsSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/ui/UnityStatsProfilerPanel.js'), 'utf8');
+  const statsSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/editor/UnityStatsProfilerPanel.ft-editor.dev.js'), 'utf8');
   assert.ok(
     statsSrc.includes('@ft/engine/profiler/GpuTimerQueryRing.js'),
     'UnityStatsProfilerPanel 必须零拷贝直连 @ft/engine/profiler/GpuTimerQueryRing.js'
@@ -81,7 +81,7 @@ test('TC-V02100-01 三层零拷贝直引 FTEngine v0.5.3.0 + 拆除旧游戏侧�
   const kissFiles = [
     'src/config/assetSlotManifest.js',
     'src/render/SyntySceneKitMount.js',
-    'src/ui/UnityStatsProfilerPanel.js',
+    'src/editor/UnityStatsProfilerPanel.ft-editor.dev.js',
     'src/editor/FeiTuPlaytestDock.ft-editor.dev.js',
     'src/render/SharedVillageAssetLoader.js',
     'src/main.js',
@@ -223,10 +223,10 @@ test('TC-V02100-04 v0.2.10.0 封版一致性 + startGame.bat 纯 CRLF 无 BOM + 
   const batBuf = fs.readFileSync(path.join(PROJECT_ROOT, 'startGame.bat'));
   const batStr = batBuf.toString('utf8');
 
-  assert.ok(mainSrc.includes("version: '0.3.0.0'"));
-  assert.ok(htmlSrc.includes('(v0.3.0.0)'));
-  assert.ok(readmeSrc.includes('v0.3.0.0') && readmeSrc.includes('FTEngine v0.5.3.0'));
-  assert.ok(batStr.includes('v0.3.0.0'));
+  assert.ok(mainSrc.includes("'0.3.1.0'"));
+  assert.ok(htmlSrc.includes('(v0.3.1.0)'));
+  assert.ok(readmeSrc.includes('v0.3.1.0') && readmeSrc.includes('FTEngine v0.5.3.0'));
+  assert.ok(batStr.includes('v0.3.1.0'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须纯 CRLF');
 

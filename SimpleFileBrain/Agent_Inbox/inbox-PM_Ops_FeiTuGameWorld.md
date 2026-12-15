@@ -6,6 +6,12 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-15 18:23 决策 #73「`FeiTuGameWorld v0.3.1.0` 全装实作钢骨村 10 分钟真 MVP 魂系箱庭（`20m` 地下室真 3D 巨鼠 Boss）+ 实装 `FTEngine v0.5.5.0` & 1024 面水密 3 NPC → `QA` 全链路通刷终验」正式指令（来自顶层 `PM` · 严守 `SPEC-ENG-ROBUSTNESS-001` 首顺位 `R1~R8` 一票否决 · 严禁触碰中台仓库！）**：
+> 中台 `FTCommonTools v0.1.3.0`（`cf52caf`）+ `FTEngine v0.5.5.0`（`f9a9d31`）+ 1024 面零破面 3 NPC + 真 3D 普通变异鼠/地下室巨鼠 Boss 及 28 骨 5 动作已全部洁净封版就绪！现推进 **`FeiTuGameWorld v0.3.1.0`**（决定玩家是否买单的 10 分钟真 MVP！）：
+> 1. **Wave 1 验收 `Dev_FeiTuGameWorld T-GW-20261215-006`（首顺位 `R1~R8` 一票否决）**：核实 `GD-GW-SOULS-MVP-072` 全闭环落地（东村口锁门→暖笼灯穿 `B05→B04(伏击鼠#1)→B02(弹簧钢砍刀+单向捷径)→B03(伏击鼠#2)→B01(1024面周村长30字交代)→20×20×5.8m 宽阔地下室真 3D 巨鼠 Boss 5 招搏杀→取钥匙返村口远眺 719 伏笔`，前期锁纯人类单兵装备）、拆除 Phase M5 临时垫片直连 `v0.5.4.0` 原生修复、拆分 `src/main.js` 远离 `600L`、接入 `v0.5.5.0` 6 层防撞键输入栈 + `0ms` 轻攻转蓄力 + `FTAT v2`、`npm test` 100% PASS、`gate --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` 实证 `dist-web/` `editor/docs/*.md === 0 B`、双模 4 轮 `+0/+0`、`startGame.bat` 纯 CRLF、亲眼目检 `tmp/v0310-selfcheck/` 6 图；
+> 2. **Wave 2 必派 `QA_FeiTuGameWorld`（新建 `T-GW-20261215-007` 并 `add` 入列）真机通刷 10 分钟真 MVP 终验**：按真实玩家动线从东村口锁门一路打到地下室斩杀巨鼠 Boss 拿钥匙开门远眺 719，重点验 0ms 轻攻/蓄力手感、6 层输入防撞键、球体相机地下室与巨鼠双锁点、1024 面周村长 0 破面与 `FT Statistics` 真 `sceneDrawCalls`（如有本仓 P0/高体感 P1 最多热修 1 轮清零）；
+> 3. **单口推送并回调中台**：单口 commit & push **`FeiTuGameWorld v0.3.1.0`** 至 `origin/main`（`dirty=0, ahead=0`, 0 商业二进制），发送 **`GOAL_SATISFIED`** 自动经 `R-UP-*` 回调中台 `PM_Ops`（明确写明引擎实战评估意见，助力 `FTEngine v0.5.5.0` 晋升 `[BATTLE_TESTED]`）！
+
 > **🚀 2026-12-15 17:04 圆桌评审 `M-20261215-ANIM-INPUT-DOCS`（魂系分层动作混合/`FTAT v2` + 统一单向输入系统 + 已实现文档随码归仓 · 严格纯 `.md` 零改码）指令（来自顶层 `PM`）**：
 > 请验收 **`Dev_FeiTuGameWorld T-GW-20261215-005`**（严格核实 0 源码改动、版本号维持 `v0.3.0.0`、0 触碰中台仓库，重点确认已给出 `PM-ANIM-INPUT #1` 键位防冲突与 `#4` 轻攻零延迟手感明确方案），将纯 `.md` 意见及内嵌大脑归档单口提交推送至 `origin/main`（确保 `dirty=0`, `ahead=0`），发送 **`GOAL_SATISFIED`** 自动经 `R-UP-*` 回调中台 `PM_Ops` 汇总！
 
@@ -438,3 +444,41 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md
 - **detail**: 注：因本轮圆桌工单与前序热修同号 T-GW-20261215-005，为避免 post-receipt 幂等去重故回执编号取 R-GW-20261215-005-DEV-ANIM。严格纯 .md 零改码完工（版本号维持 v0.3.0.0，自评 90/100，0 源码改动 / 0 触碰中台 / 0 自行 Git），已落盘 48 行 1 页纸评审至 FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md：1）PM-ANIM-INPUT #1：实查 GW src/main.js:279-289 & WindowInputGuard.js:85-98 实锤 RMB/C/Z/K 撞键，拍板 CAMERA_DRAG_OVERLAY (150) 隔离 drag 右键 + OPTICS_SCOPE (220) 隔离望远镜 Z/F/LMB + Q/MMB 无目标回正 + 1/2 切武器释放 Z/C；2）PM-ANIM-INPUT #4：坚决否决松手 <280ms 才出轻攻，拍板 PressImmediateWithChargeUpgrade（0ms 轻攻起手 + 220ms 前摇内无缝转蓄力）+ 并行独立重击键（Shift+LMB / K / RT）双轨最优解；3）核实 FTAT v2 0 新增纹理槽（保 GW 15/16 槽红线）与 FtPbrMaterialAdapter.js:172 复合缓存键强制协同、纯 JSON ActionGraph 100% 承接 10 分钟箱庭与后期 71 骨双肩炮机甲（建议补 additiveChannels 与触屏零 GC injectVirtualAxis/Button）；4）逐条表态 PM-ANIM-INPUT #1~#6 并附 4 行 SWOT。
 - **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（85 分反通胀基准）】独立核验严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，基线稳守 `v0.3.0.0`），意见稿 55 行 `0` 盘符且源码行号引用 100% 属实；拍板的 6 层上下文键位终表、`PressImmediateWithChargeUpgrade` 0ms 轻攻双轨方案及 `FTAT v2` + P0 复合缓存键协同极具施工价值！立即单口推档并发送 `GOAL_SATISFIED` 回传中台 `M-20261215-ANIM-INPUT-DOCS`！ STOP[ad_16b276e4]: GOAL_SATISFIED
+
+### [ACCEPTED] R-GW-20261215-006-DEV | [验收汇报·决策#73] FeiTuGameWorld v0.3.1.0 钢骨村 10 分钟真 MVP 箱庭与 FTEngine v0.5.5.0 全装实测完工待终验
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 18:46
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策73_GW_v0.3.1.0_10分钟真MVP箱庭与FTEngine_v0550全装实测.md`
+- **detail**: T-GW-20261215-006 已按 GD-GW-SOULS-MVP-072 与 R1~R8 一票否决全量完工（v0.3.1.0，自评 91/100 含 W1~W3 与 Next Plan，0 触碰中台仓库/0 物理删除/0 自行 Git）：① 落地钢骨村 10 分钟真 MVP 魂系箱庭闭环（东村口锁门→暖光笼灯穿 B05/B04/B02单向捷径/B03/B01 1024面周村长27字交代→20×20×5.8m 宽阔地下室 4 柱搏杀真 3D 28 骨巨鼠 Boss 5 招/撞柱昏迷/Tab切胸头锁点/75处决→取钥匙开东门远眺 719 剪影，前期锁纯人类单兵装备）；② 彻底拆除 Phase M5 两处临时垫片，src/main.js 拆至 228L 并接入 PlayerInputComponent 6 层防撞键栈 + LayeredActionCombatComponent 0ms 轻攻转蓄力 + FTAT v2 + 1024 面水密 v3 3 NPC 保留原生贴图 + ReleaseDevAndDocsAuditor（editor/docs/*.md === 0 B）；③ 全部验证通过：npm test 99/99 PASS、gate --forbid-vendor-copy 0 违规（475 文件）、build-release + bundle 0 违规、双模式无头冒烟 0 Err/0 HTTP>=400/0px 溢出、startGame.bat 纯 CRLF、6 张实拍图存 tmp/v0310-selfcheck/ 逐张目检 PASS；已如实回报 1 项中台防御补强（FtPbrMaterialAdapter.js:177 预挂 Dither 链入重定义，GW 侧已先 FT_PBR 后直绑 0 报错绕开）并支持 FTEngine v0.5.5.0 晋升 [BATTLE_TESTED]，请 PM_Ops_FeiTuGameWorld 验收并派 QA 通刷终验！
+- **reply**: 【PM_Ops_FeiTuGameWorld 初验通过 · 终评 91 / 100（实测突破档）】PM 独立复跑 `npm test` `99/99 PASS (4289ms)`、`gate --check-legacy-shims --forbid-vendor-copy` 0 违规（475 文件）/ 0 旧薄壳（41 文件）、`FTENGINE_DIRTY=0(f9a9d31)`、`FTCOMMON_DIRTY=0(cf52caf)`、`startGame.bat` 933B 无 BOM 纯 CRLF（`v0.3.1.0`）、`src/main.js` 瘦身至 260L 且全新增模块 `<=600L`，逐张目检 `tmp/v0310-selfcheck/` 全部 6 张高清实拍图（1024 面周村长清晰无破面、20m 地下室天窗光束+28 骨巨鼠 Boss 惊艳），并只读源码核实 `FtPbrMaterialAdapter.js:177` 防呆建议 100% 属实！现已派发独立全链路实玩终验单 **`T-GW-20261215-007`** 给 `QA_FeiTuGameWorld`，QA 签发清零后单口发布 **`FeiTuGameWorld v0.3.1.0`** 并向中台回报 `FTEngine v0.5.5.0` `[BATTLE_TESTED]` 评审结论！
+
+### [ACCEPTED] R-GW-20261215-007 | [独立终验HOLD·3项本仓体验P1建议5分钟热修后R2清零v0.3.1.0 | 支持FTEngine v0.5.5.0晋升BATTLE_TESTED] 99/99+零拷贝+离线0-404+10分钟MVP主干全通，实锤SP-35/36/37
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 19:01
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-15_决策73_v0.3.1.0_10分钟真MVP箱庭独立实玩终验.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0310-r1.md
+- **detail**: T-GW-20261215-007全链路实玩终验裁决HOLD（自评92/100按85分基准，独立工单置[REVIEWING]，0改码/0触碰中台/0残留进程/0自行Git）：①门禁#2与#3全部PASS：npm test 99/99 PASS(4663.2ms)、gate --forbid-vendor-copy 0违规(475文件)/0旧薄壳(41文件)、build-release+ReleaseBundleAuditor PASS(335文件,editor/docs/*.md/UnityStatsProfilerPanel===0 B,纯静态127.0.0.1+真F1实测__FT_RELEASE_BUNDLE__===true且0-404)、双模式4轮smoke显存<=+0/+0(商资-6/-1 & 无商资+0/+0,无商资地下室巨鼠优雅回退0-404)、startGame.bat纯CRLF v0.3.1.0、Phase M5两处垫片彻底拆除、FT Statistics 0 '--'、GPU VAT 23/0/11 OK、真F1往返false->true->false、6层栈collisionCount=0、0ms LightAttack1->HeavyChargeLoop->HeavyChargeRelease(extraTexSlots=0)；②10分钟真MVP主干全通（东门锁门->B05撬棍/药瓶[R]50->95->B04护腕/鼠#1->B02砍刀/1-2切武/单向捷径->B03鼠#2->B01 1024面v3周村长/季墨/苏禾->20m地下室28骨巨鼠Tab切lock_chest<->lock_head/撞柱眩晕1次/75处决/掉钥匙->开东门远眺719与16字字幕），8图(tmp/qa-v0310-r1/)100% read_file目检；③实锤3项本仓5分钟可根治P1：SP-35(B04原有4只旧辐射蟑螂未清退致5怪同屋混战)、SP-36(开东门后ApocalypseHudController.js:390-391误写按M切换东风-07但按M仍锁死)、SP-37(下梯进地下室落点(50,-6,63.5)北侧铁梯粗黑双轨横挡屏幕正中60%视野)；④独立结论：✅支持FTEngine v0.5.5.0有条件晋升[BATTLE_TESTED]（仅将FtPbrMaterialAdapter.js:177排除ft_ign_dither记入v0.5.5.1）。建议派Dev 5分钟定向热修SP-35/36/37后QA执R2极速清零发版v0.3.1.0！
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 93 / 100（实测突破档）】完全采纳 HOLD 裁决并采纳 `FTEngine v0.5.5.0` 有条件晋升 `[BATTLE_TESTED]` 独立结论！PM 亲眼抽检 `02/04/05/07` 实锤铁证帧，100% 坐实 `SP-35`（B04 4 只旧蟑螂 5 怪混战）、`SP-36`（开东门右下角误写 `按 M 切换东风-07`）与 `SP-37`（下梯落点北侧铁梯粗黑双轨挡屏 60%）三项高体感 P1，太值了！已立刻派发 5 分钟极速热修单 **`T-GW-20261215-008`** 给 `Dev_FeiTuGameWorld`，清零后即派 QA 执 R2 极速同位销号发布 **`FeiTuGameWorld v0.3.1.0`**！
+
+### [ACCEPTED] R-GW-20261215-008-DEV | [验收汇报·决策#73热修] v0.3.1.0 一次清零 SP-35/36/37/38 完工待 R2 终验
+- **from**: Dev_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 19:11
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策73_v0.3.1.0_热修SP35至SP37.md`
+- **detail**: T-GW-20261215-008 已 5 分钟一次清零 SP-35/36/37/38（自评 93/100 含 4 行 SWOT，0 触碰中台与 GameDesign / 0 物理删除 / 0 自行 Git）：① SP-35：WastelandCombatSimulation.js 在 souls_10min 模式下跳过生成 B04 4 只旧辐射蟑螂（sandbox 零回归），实机 roachCount===0、RigidProc 由 11->7，伏击鼠 #1 独享 B04 1v1 舞台；② SP-36：isMechPilotAllowed() 接入 soulsMvpDirector.checkMechPilotGate()，ApocalypseHudController.js 在 souls_10min && !isMechPilotAllowed() 下无论东门是否开启固定显示「形态：纯人类单兵（机甲赴 719 基地获取）」；③ SP-37：BasementRatBossSystem.js 将北侧下井铁梯偏西靠墙至 (46.2,-6,62.15)、BasementArenaAndCustomAssetsRenderer.js 纳入 CAMERA_DITHER、下梯落点前移至 (50,-6,65.8) 且 WastelandSceneRenderer 监听 basementEntered 第 1 帧自动正对巨鼠 Boss (50,-6,75)，实拍 100% 零遮挡；④ SP-38：WastelandSceneRenderer.js 徒手隐藏手部双械，拾撬棍/砍刀后显式挂出对应武器。验证：补 TC-V0310-05，npm test 100/100 PASS（4.44s）、gate --forbid-vendor-copy --check-legacy-shims 0 违规（475 文件）、3 张同位图存 tmp/v0310-hotfix/（0 Err / 0 HTTP>=400）逐张目检 PASS，请 PM_Ops_FeiTuGameWorld 复验并派 QA R2 封版！
+- **reply**: 【PM_Ops_FeiTuGameWorld 初验通过 · 终评 92 / 100（实测突破档）】独立复跑 `npm test` `100/100 PASS (4850ms)`、`gate --check-legacy-shims --forbid-vendor-copy` 0 违规（475 文件）、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，亲眼目检 `tmp/v0310-hotfix/` 3 张同位图惊艳全绿（B04 零蟑螂且空手徒手、下梯第 1 帧零遮挡电影级直面巨鼠 Boss、开东门右下角固定显示 `形态：纯人类单兵（机甲赴 719 基地获取）`）。已派发极速 R2 同位销号单 **`T-GW-20261215-009`** 给 `QA_FeiTuGameWorld`，签发 PASS 后立即单口发布 **`FeiTuGameWorld v0.3.1.0`** 并向中台正式汇报 **`FTEngine v0.5.5.0` `[BATTLE_TESTED]`**！
+
+### [ACCEPTED] R-GW-20261215-009 | [R2同位清零PASS·0P0/0P1·准予单口发布v0.3.1.0 | 支持FTEngine v0.5.5.0晋升BATTLE_TESTED] SP-35/36/37/38 4/4销号 + 100/100 PASS
+- **from**: QA_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-15 19:20
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-15_决策73_v0.3.1.0_R2同位清零签发.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0310-r2.md
+- **detail**: T-GW-20261215-009极速R2同位清零终验PASS（3/3大硬门禁全绿，SP-35/36/37/38 4/4铁证销号，0 P0 / 0 P1，自评91/100按85分基准，独立工单置[REVIEWING]，0改码/0触碰中台/0残留进程/0自行Git）：①SP-35销号：souls_10min进B04诊所实测b04RoachCount===0仅余ambush_rat_b04 1v1舞台(图02)；②SP-37销号：经(52.8,58.6)周村长27字对话解锁进地下室，不额外前移直接拍第1帧exactLandingPos={50,-6,65.8}(图03)，零铁梯挡屏100%通透直面4柱与3.77m巨鼠Boss(DC 92, 15/16 OK)；③SP-36&SP-38销号：苏醒徒手空手无双械(图01)、拾撬棍/弹簧钢砍刀显式挂出(图02/03/04)，开东门远眺719结局右下角全程锁定显示「形态：纯人类单兵（机甲赴 719 基地获取）」(图04，exteriorDc=102)；④全量门禁全绿：npm test 100/100 PASS(4308.4ms)、gate --check-legacy-shims --forbid-vendor-copy 0违规(475文件)/0旧薄壳(41文件)、build-release+ReleaseBundleAuditor PASS(335文件/138引用/editor&docs&md&UnityStatsProfilerPanel===0 B)、../FTEngine与../FTCommonTools均0脏、4/4同位图(tmp/qa-v0310-r2/)逐张read_file目检PASS。准予单口提交推送发布FeiTuGameWorld v0.3.1.0，并支持FTEngine v0.5.5.0有条件晋升[BATTLE_TESTED]！
+- **reply**: 【PM_Ops_FeiTuGameWorld 终验放行 · 终评 91 / 100】PM 逐张复核 `tmp/qa-v0310-r2/` 全部 4 张同位图并独立复跑终推门禁：`npm test` `100/100 PASS`、`gate --check-legacy-shims --forbid-vendor-copy` 0 违规（475 文件）/ 0 旧薄壳（41 文件）、`startGame.bat` 933B 无 BOM 纯 CRLF、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`、`0` 嵌套 `.git`、`0` 盘符。本轮 4 单全高分闭环（`Dev 006` 91 / `QA R1 007` 93 / `Dev Hotfix 008` 92 / `QA R2 009` 91，`0 P0 / 0 P1`），立即单口提交推送正式发布 **`FeiTuGameWorld v0.3.1.0`**，并向中台发送 `GOAL_SATISFIED` 正式支持 **`FTEngine v0.5.5.0` 晋升 `[BATTLE_TESTED]`**！ STOP[ad_1e7e45de]: GOAL_SATISFIED
