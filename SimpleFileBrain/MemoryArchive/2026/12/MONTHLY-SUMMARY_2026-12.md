@@ -1,6 +1,6 @@
 # 月记忆摘要 — 2026-12（项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖周次**：`W1`、`W2`（累计 108 份不可变原档） · **压缩策略**：重大/关键事件留 3~5 条详记，其余常规事务压缩为 1 句话 + 溯源路径；可随时重跑原子覆盖
+> **覆盖周次**：`W1`、`W2`、`W3`（累计 174 份不可变原档） · **压缩策略**：重大/关键事件留 3~5 条详记，其余常规事务压缩为 1 句话 + 溯源路径；可随时重跑原子覆盖
 > **本月基线**：决策 决策#30 / 决策#29 / 决策#33 / 决策#34 / 决策#38 / 决策#39 / 决策#2 / 决策#44 / 决策#53 / 决策#54 / 决策#55 / 决策#57 · 版本 v0.2.0.0 / v0.1.2.0 / v0.0.6.0 / v0.0.1.14 / v0.0.1.2 / v0.0.1.3 / v0.0.1.0 / v0.0.2.0 / v0.0.3.0 / v0.0.3.2 / v0.0.4.0 / v0.0.5.0
 
 ## 1. `[PINNED]` 本月核心决策与不可遗忘基线（衰变 = 0）
@@ -52,13 +52,13 @@
 - `2026-12-11` `Dev_FeiTuGameWorld` `T-GW-20261211-005` 独立工单：T-GW-20261211-005 [v0.2.5.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-11` `Dev_FeiTuGameWorld` `T-GW-20261211-001` 独立工单：T-GW-20261211-001 [v0.2.5.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
 - `2026-12-11` `Dev_FeiTuGameWorld` `T-GW-20261211-003` 独立工单 · T-GW-20261211-003 [v0.2.5.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-006` 工单：FeiTuGameWorld v0.2.1.0 自玩挑毛病第 1 轮（全动线真机实玩 + 12~20 帧连续截屏 8 维找茬） [v0.2.1.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-008` 工单：决策 #33 自玩挑毛病第 2 轮复测清零——`FeiTuGameWorld v0.2.1.1` 同位帧销号与 8 维无盲区终验 [v0.2.1.…（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-005` 工单：决策 #29/#30——`FeiTuGameWorld v0.2.1.0` 九项实机硬门禁与连续截屏终验 [v0.2.1.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-09` `Designer_FeiTuGameWorld` `T-GW-20261209-004` 独立工单 · T-GW-20261209-004 [v0.2.2.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-09` `Designer_FeiTuGameWorld` `T-GW-20261209-009` 独立工单 · T-GW-20261209-009 [v0.2.4.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-09` `Dev_FeiTuGameWorld` `T-GW-20261209-002` 工单：决策 #34 自玩定向热修——`FeiTuGameWorld v0.2.2.0` 清零 `SP-19 ~ SP-21`（3 项高体感 P1）并顺…（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
-- `2026-12-09` `Dev_FeiTuGameWorld` `T-GW-20261209-005` 独立工单 · T-GW-20261209-005 [v0.2.3.0]（详见 `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`）
+- `2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉、光…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
+- `2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
+- `2026-12-08` `Dev_FeiTuGameWorld` `T-GW-20261208-001` 工单：决策 #29 Phase 2——`FeiTuGameWorld v0.2.1.0` 九项实机体验根治（魂系零眩晕滚轮防穿墙相…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
+- `2026-12-08` `Dev_FeiTuGameWorld` `T-GW-20261208-007` 工单：决策 #33 自玩挑毛病第 1 轮派修——`FeiTuGameWorld v0.2.1.1` 清零全部 2 项 P0 与 1…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
+- `2026-12-08` `Dev_FeiTuGameWorld` `T-GW-20261208-009` 工单：FeiTuGameWorld v0.2.2.0 MVP 迭代（同步 FTEngine v0.0.1.9 + 接入 4 件新烟…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
+- `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-002` 工单：决策 #30——`FeiTuGameWorld` 首轮「连续截屏全维度体验体检」（场景/角色/UI/特效/玩法/剧情） [v0…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
+- `2026-12-08` `QA_FeiTuGameWorld` `T-GW-20261208-006` 工单：FeiTuGameWorld v0.2.1.0 自玩挑毛病第 1 轮（全动线真机实玩 + 12~20 帧连续截屏 8 维找茬）…（详见 `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`）
 
 ## 4. 本月未清零技术债（W）汇总
 - **W（不足）**：...（`2026/12/W2/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
@@ -77,6 +77,7 @@
 ## 5. 本月周摘要索引
 - **`2026-12_W1`**（2026-12-07 ~ 2026-12-07 · 6 份原档 · 5 席活跃）：`2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 - **`2026-12_W2`**（2026-12-08 ~ 2026-12-14 · 102 份原档 · 9 席活跃）：`2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
+- **`2026-12_W3`**（2026-12-08 ~ 2026-12-15 · 66 份原档 · 7 席活跃）：`2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
 
 ---
 

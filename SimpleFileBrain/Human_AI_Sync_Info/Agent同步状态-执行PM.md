@@ -205,3 +205,7 @@
   1. **验收 `T-GW-20261214-013`（`Dev_FeiTuGameWorld` · `91/100`）**：严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，版本稳守 `v0.2.10.0`）；PM 亲自核实 `FtWorldPipelineBridge.js:820` 实锤 `seg.transform?.position` 围栏 BLAS 错读隐患；`圆桌意见-魂系摄影机002-GW研发.md`（60 行）全面赞同 `DESIGN-ENG-WORLD-CAMERA-002 v1.0` 及 `PM #1~#4`，并给齐 `B01~B05` 门洞柱子实查、25 件 Synty 套件 `6/19` 分层、PC 默认 `drag + Alt` 切 `pointer_lock`、`[Q]`/中键锁敌与 `[Tab]` 切靶不抢滚轮及未来机甲 Boss `lockPoints[]` 契约。
   2. **验收 `T-GW-20261214-014`（`QA_FeiTuGameWorld` · `90/100`）**：严格纯 `.md` 零改码；`圆桌意见-魂系摄影机002-GW测试.md`（50 行）以 `EnemyCombatTable.csv` 与 `B01~B05` 真实几何核定全项参数，补强 `390×844` 竖屏安全框下沿 `Y>=-0.55` 与死亡滞留屏蔽遮挡抢占，输出 8 条量化可执行用例 `TC-CAM-01~08` 及 `CameraPoseSnapshot` 11 个零 GC 标量遥测字段。
   3. **单口推档回传**：完成纯 `.md` 红线核验后单口 `git commit & push origin main`，更新中台同步档并发送 `GOAL_SATISFIED` 回传中台 `M-20261214-CAMERA-002`！
+
+- **2026-12-15 13:06 | `ad_6c2ceee6` 圆桌评审 `M-20261215-ARCH3`（纯 `.md` 零改码）验收与推档回传：`Dev 20261215-001 (90分)` → `GOAL_SATISFIED`**：
+  1. **验收 `T-GW-20261215-001`（`Dev_FeiTuGameWorld` · `90/100`）**：严格纯 `.md` 零改码（`CODE_DIRTY=0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`，版本稳守 `v0.2.10.0`）；PM 顺手清理意见稿中 5 处盘符绝对链接改为相对路径确保 `0 盘符` 合规；`圆桌意见-FTEngine3.0总案-GW研发.md`（64 行）全力赞同 `DESIGN-ENG-ARCH-3.0 v1.0`、`CAMERA-002 v2.0` 及 `PM-ARCH3 #1~#6`，精准实查 123 处 `vendor/` 零拷贝清单（含易漏的 `tools/anim-blend-editor.html`）、`FT_PBR` 4 大真机暗坑与 5 条 `FT Statistics` 指令、50/71/刚体三类角色 GPU `AnimTexture` 契约及机甲 `pivotHeight=2.25m` 校准。
+  2. **单口推档回传**：完成纯 `.md` + `0 盘符` 红线核验后单口 `git commit & push origin main`，更新中台同步档并发送 `GOAL_SATISFIED` 回传中台 `M-20261215-ARCH3`！
