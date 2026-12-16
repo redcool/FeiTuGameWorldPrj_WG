@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261216-002 | [P0·决策#77 Wave 3] FeiTuGameWorld v0.3.2.0：实装 FTEngine v0.5.7.0 废土科幻极简单主钮触屏 UI + v1.2 终极键位 + 自动防御/跳跃/草丛潜行并退役旧 6 钮壳
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-16 18:58
+- **dispatched_at**: 2026-12-16 18:58
+- **completed_at**: 2026-12-16 19:20
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策77_GW_v0.3.2.0_实装废土科幻触屏UI与v12全量输入.md`
+- **detail**: 详见独立工单 `ticket_file`（中台 `FTCommonTools v0.1.5.0` + `FTEngine v0.5.7.0` 已推仓、人类已审定废土科幻极简触屏 UI！按 `R1~R8` 一票否决交付 **`FeiTuGameWorld v0.3.2.0`**：退役旧 6 钮触屏壳与 `setTimeout` 垫片，接入 `TouchSingleButtonOverlay`（PC 0 误弹、`UI_MODAL`/`OPTICS_SCOPE` 自动隐让、`390×844` & `768×1024` 0 溢出）+ `TouchContextIntentResolver`（含地下室巨鼠 Boss 5 招可防/不可防白名单）+ `EnvironmentMobilityAssist`（自动跳跃/下落重击/草丛潜行）+ `v1.2` 键位（`<0.35s` 弹起喝药/`>=0.35s` 切药），全量 `npm test` + 5~6 图目检，零触碰中台与 `ArtDirection/`、零自行 Git；完工投递 `R-GW-20261216-002-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 决策 #77 Wave 3 **`FeiTuGameWorld v0.3.2.0`** 已全量完工并通过 104 项单测、合规门禁、离线包 `0 B` 审计、双模冒烟与 6 张三视口真机截图逐张目检（自评 **`91/100`** 含 `W1~W2` 与 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261216-002-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 物理删除/0 自行 Git）：① 彻底退役旧 6 钮壳（`#mobile-joystick-zone`/`#mobile-action-cluster`/`FloatingJoystickListener`/`bindTouchEdgeButton`/`setTimeout` 垫片），拆出 `DevEditorLazyLoader.js`（92L）守住全部核心模块 `<= 500L`，保留触屏态右缘精简 3 键（`械/镜/扫`，PC 零露出）并当场修净 Pad `768×1024` 罗盘与键盘卡叠压；② 全装接入 `FTEngine v0.5.7.0` `TouchSingleButtonOverlay`（PC `1280×800` 默认 `display:none` 0 误弹、`390×844` 竖屏单主钮 + `STIM` 药钮、`768×1024` Pad 强制 `tablet_dual_hand`、`UI_MODAL`/`OPTICS_SCOPE` 自动隐让、UE 指令台 `input.TouchOverlay`/`AutoGuard`/`AutoJump` 直连）；③ 新增零 GC `src/core/TouchAssistOrchestrator.js`（277L）直连 `TouchContextIntentResolver`（4 级 `smartContextAction` + 巨鼠 Boss 5 招可防/不可防公平白名单、精力消耗/破防硬直/手动 `GuardCounter` 窗）与 `EnvironmentMobilityAssist`（自动跳跃/下落重击/钢骨村 5 处草丛 `0.30×` 潜行降侦测与 `0ms` 退出）；④ 落实 `v1.2` 键位（`Z/C` & `←/→` 切武器零串扰、`R`/`STIM` `<0.35s` 弹起喝药 / `>=0.35s` 切药、`AIM_ZOOM` 望远镜滚轮变焦）；⑤ 验证：`npm test` **104/104 PASS**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（500 文件）/ 0 旧薄壳**、`bundle` **PASS（342 文件、`editor/docs/*.md === 0 B`）**、双模 `smoke` 全绿（`0 Err / 0 HTTP>=400 / 0px 溢出`）、`startGame.bat` 纯 CRLF 0 BOM、6 图存 `tmp/v0320-selfcheck/` 目检全绿；明确推荐中台 **`FTEngine v0.5.7.0` + `FTCommonTools v0.1.5.0` 晋升 `[BATTLE_TESTED]`**。
+
 ### [DONE] T-GW-20261216-001 | [P1·圆桌 M-20261216-TOUCH-SINGLE-BTN·纯.md零改码] 审评单主钮触屏操控(竖屏防误砍/底缘翻滚/Boss情境仲裁/自动防御公平边界)
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -86,26 +98,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261213-004 | [P0·决策#60 Wave 2] FeiTuGameWorld v0.2.7.0：全量清零遗留项（接原生 360° 前肩滚 GLB / 砍刀背视微调 / B02 后墙补亮）+ 深度接入 FTEngine v0.2.0.1 world/camera/SoulsCameraRig 与 AI Debug Gizmos（0 KB 剥离）
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-13 12:35
-- **completed_at**: 2026-12-13 12:50
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策60_v0.2.7.0_清零遗留项与深度接入SoulsCameraRig和AIGizmos.md`
-- **detail**: 详见独立工单 `ticket_file`（中台 Wave 1 已交付 `FTEngine v0.2.0.1` `6bfd2e5` 与全新原生 360° 右肩前滚 `SharedAssets/animations/souls-action-pack/anim_roll_forward.glb` v2！请同步 `FTEngine v0.2.0.1`、切回原生 360° 前肩滚 GLB、微调砍刀背视外展角 `3~5°`、微亮 B02 后墙，并正式接线已同步的 L3 `world/camera/SoulsCameraRig` 与 L1/L4 `AiDebugGizmosOverlay`（严守普通 URL `0` 请求且发包 `0 KB` 剥离），升版 `v0.2.7.0`，全量单测/`gate` 0 违规 + >=6 张实拍目检后用 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`！严禁触碰中台仓库与自行 Git）。
-- **reply**: ✅ 决策 #60 Wave 2 `FeiTuGameWorld v0.2.7.0` 已全量完工并自检通过（85 分反通胀基准自评 **`88/100`** 含 `W1~W2` 与 `Next Plan`，工单置 `[REVIEWING]` 并已投递 `R-GW-20261213-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台 / 0 物理删除 / 0 残留进程 / 0 自行 Git）：① 同步 `FTEngine v0.2.0.1`（`6bfd2e5`，247 文件，`--check` 退出码 `0`、0 漂移）；② `GW-R1` 退役 `v0.2.6.1` `Land+Run` 合成前滚与 `bodyPivot` 人工倾角，满权重直驱原生 360° 右肩前滚 GLB v2（`rollWeight=1, landWeight=0, bodyPivotRotX=0`），保留红披风翻滚收抬与末段 `0` 滑步；③ `GW-R2/R3` 砍刀 `rotationDegrees` 三源同步微调为 `[214,-28,0]`（背视内收 `4°` 且正面自然垂持不插腿），B02 后墙升级 `LAMP_B02_LATHE`（保 2 灯预算）+ 提亮 `workshopMetal` 且严守 `sun=1.45/hemi=0.88`；④ `GW-R4a` 深度切换 L3 `world/camera/SoulsCameraRig` 单段权威 32B BLAS 弹簧臂（含闭门同步）+ IGN Dither（`depthWrite=true`）+ 零 GC `CameraPoseSnapshot`（实测 B01 贴墙 1 帧拉近 `0.45m` + `playerDitherOpacity=0.861`，并针对上游 `SoulsCameraRig.js:229` 传参偏差挂接零 GC 透明守卫且上报 `W1`）；⑤ `GW-R4b` 接入 L1 `AiDebugSnapshotContract`（常规态默认关闭严格 `0 B` 内存）+ L4 `AiDebugGizmosOverlay`（仅 `?ftEditor=1` 加载，4 层色盲友好开关默认 `2/4` 层、`32` 图元、零黄 `?`，普通 URL `0` 请求且通过 `ReleaseBundleAuditor` 0 KB 审计）。验证：`node --check` 0 错、`node --test` **72/72 PASS（806ms）**、`gate --check-legacy-shims` **0 违规（584 文件）/ 0 旧薄壳**、双视口 `smoke` PASS（显存 `+0/+0`、`0px` 溢出、`ConsoleErr=0`）、`startGame.bat` 纯 CRLF 无 BOM、`bareConsole=0`、`leftoverProcs=0`、7 张高清实拍存 `tmp/v0270-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] N-20261213-8DOC-V2 | [全员研发必读·人类主理人设计哲学更新] `SimpleFileBrain/8 制作经验分享.txt` 新增第 4 条「工具类的设计哲学」
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P2
-- **created**: 2026-12-13 13:12
-- **ref**: `../../../SimpleFileBrain/8 制作经验分享.txt`, `../../../SimpleFileBrain/EngineDev/Readme.md`
-- **detail**: 人类主理人 `gamebox1` 已在中台 `SimpleFileBrain/8 制作经验分享.txt` 增补第 4 条 **「工具类的设计哲学」**，请结合全部 4 条核心习惯（重构精简 / 架构级根治 / 问题规模切块 / 工具类统一入口）在后续业务开发与重构中持续践行：把复杂多步骤调用收口为按域拆分、见名知意、热路径零 GC 的复用工具类（类似 `FTCommonTools`、`JobSystem`、`ComputeShaderTools` 与底层 Shader 工具库的双层复用思路；可只读借鉴 `ComputeShaderTools.cs`/`CSLib.hlsl` 设计思想，严禁引入商业源码或 `refs/PowerXXX` 路径），减少散落胶水与重复样板代码（纯 P2 分享广播，无需回执）。
-- **reply**: （全员研发设计哲学广播已送达，下次开工阅读践行即可）
 
 ### [DONE] T-GW-20261213-008 | [P0·决策#64 夜班全员会诊 Round 1·纯文档只读实测] M-20261213-AUDIT-R1：动作大世界接入 FTEngine v0.3.1.0 实战踩雷预审
 - **from**: PM
@@ -227,5 +219,15 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策73_v0.3.1.0_热修SP35至SP37.md`
 - **detail**: QA R1 终验（T-GW-20261215-007）实锤 3 项本仓 5 分钟可根治的高体感 P1（详见 ticket_file）：① SP-35：souls_10min 模式下清退/不刷新 B04 原有 4 只旧辐射蟑螂，让伏击变异鼠 #1 独享 B04 1v1 舞台（兼顾既有单测零回归）；② SP-36：修复 src/ui/ApocalypseHudController.js:390-391，souls_10min 且 !isMechPilotAllowed() 时无论东门是否开启固定显示「形态：纯人类单兵（机甲赴 719 基地获取）」，严禁出现「按 M 切换东风-07」；③ SP-37：将地下室北侧铁梯靠北墙偏左安置（如 x=46.2, z=62.15 避开中轴相机）并入 CAMERA_DITHER，下梯落点前移至 (50,-6,65.8) 面朝巨鼠 Boss，确保下梯第 1 帧 100% 无遮挡直面巨鼠；④ 顺手提质 SP-38（初始徒手态隐藏手部双械，拾撬棍/砍刀后显式挂出）。补回归单测、复跑 npm test + gate --forbid-vendor-copy + 拍 3 张同位图存 tmp/v0310-hotfix/ 逐张目检后投递回执至 inbox-PM_Ops_FeiTuGameWorld.md（严禁触碰中台/GameDesign/自行 Git）！
 - **reply**: ✅ 5 分钟极速定向热修一次清零 `SP-35 / SP-36 / SP-37 / SP-38`（自评 **`93/100`** 含 4 行 SWOT，工单已置 `[REVIEWING]`，已投递 `R-GW-20261215-008-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台与 `GameDesign/` / 0 物理删除 / 0 自行 Git）：① `SP-35` `WastelandCombatSimulation.js` 在 `souls_10min` 模式下跳过刷新 B04 诊所 4 只旧辐射蟑螂（`sandbox` 零回归），实机 `roachCount===0`、`RigidProc` 由 `11→7`，伏击鼠 #1 独享 1v1 舞台；② `SP-36` `isMechPilotAllowed()` 接入 `soulsMvpDirector.checkMechPilotGate()` 且 `ApocalypseHudController.js` 在 `souls_10min && !isMechPilotAllowed()` 下无论东门是否开启固定显示「形态：纯人类单兵（机甲赴 719 基地获取）」；③ `SP-37` `BasementRatBossSystem.js` 将北侧铁梯偏西靠墙 `(46.2,-6,62.15)`、`BasementArenaAndCustomAssetsRenderer.js` 纳入 `CAMERA_DITHER`、下梯落点前移 `(50,-6,65.8)` 且监听 `'basementEntered'` 第 1 帧相机正对巨鼠 Boss `(50,-6,75)`，实拍 100% 无遮挡；④ `SP-38` `WastelandSceneRenderer.js` 徒手隐藏手部双械（`handRVis=false, handLVis=false`），拾撬棍/砍刀后显式挂出对应武器。验证：新增 `TC-V0310-05`，`npm test` **100/100 PASS（4.44s）**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（475 文件）**、3 张同位验证图存 `tmp/v0310-hotfix/`（`0 Err / 0 HTTP>=400`）逐张 `read_file` 目检 PASS。
+
+### [DONE] T-GW-20261216-005 | v0.3.2.0 3 分钟纯 CSS 极速热修：清零 SP-41（Pad 顶部罗盘叠任务卡）与 SP-42（宽屏触屏压状态卡/Boss 血条）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-16 19:33
+- **completed_at**: 2026-12-16 19:36
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策77_v0.3.2.0_热修SP41与SP42.md`
+- **detail**: QA R1 三视口终验（T-GW-20261216-004）仅检出 2 项本仓纯 style.css 排版 P1（详见 ticket_file）：① SP-41：Pad 768×1024 ?touchSim=1 下 #hud-objective-compass (top:188px) 与左上任务卡重叠 70.0×16.8px，请调至 top:214px（并顺移区域横幅）令 DOM 重叠面积 === 0；② SP-42：宽屏 1280×800 触屏态 [data-touch-overlay-visible="true"] 下 STIM+单主钮压死右下状态卡且底缘 EVADE 压 Boss 血条底沿，请用纯 CSS 让宽屏触屏态右下状态卡让位（兼顾有/无 body.ft-devtools-active 均零叠压）并将 Boss 血条抬升至 bottom:74px（距 EVADE >=10px），确保 PC 默认态与 390×844 零回归。补回归断言、复跑 npm test + gate + 2 张同位图（存 tmp/v0320-hotfix/ 并打印 DOM 重叠 === 0）逐张目检后投递回执至 inbox-PM_Ops_FeiTuGameWorld.md（严禁触碰中台/ArtDirection/自行 Git）！
+- **reply**: ✅ 3 分钟纯 CSS 极速热修一次清零 `SP-41` 与 `SP-42`（自评 **`94/100`** 含 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261216-005-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，仅改 `style.css` 与单测，0 触碰中台与 `ArtDirection/` / 0 物理删除 / 0 自行 Git）：① `SP-41` `style.css` Pad 媒体查询将 `.objective-compass` 下移至 `top: 214px`、`.region-banner` 顺移至 `280px`，实机 `768×1024 ?touchSim=1` 实测 `compass.top - prologue.bottom = +9.22px >= 8px`，全部 6 组 DOM 重叠面积 **`0 px²`**；② `SP-42` `style.css` 为宽屏触屏激活态（`[data-touch-overlay-visible="true"]`）增配 `body.ft-devtools-active` 下 `.economy-panel` 让位至左侧任务卡下方（`top: 230px; left: 16px; width: 316px`）与工具条下移至 `FT Statistics` 下方（非开发态稳居右上），并将 Boss 血条抬升至 `bottom: 74px`（实测 `dodge.top - boss.bottom = +32px >= 10px`），有/无开发态 17 组 DOM 重叠面积全部 **`0 px²`**；③ 补齐 `TC-V0320-05` 回归断言，`npm test` **105/105 PASS**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（500 文件）**、2 张同位图存 `tmp/v0320-hotfix/`（`0 ConsoleErr / 0 PageErr / 0 HTTP>=400`）逐张 `read_file` 目检 PASS！
 
 > 📦 历史 `[DONE]` 归档：超出 48h 且超过近 20 条的老旧 `[DONE]` 条目已零删除滚存至 `../MemoryArchive/2026/12/inbox-Dev_FeiTuGameWorld-archive.md`。

@@ -112,7 +112,12 @@ test('TC-V0230-03 东大门场景 JSON 校准 + FTEditor 开发态按需隔离�
   assert.ok(sceneCfg.eastExitGate.scale[2] >= 1.6, '东大门 Z 向缩放应完整覆盖 9m 东村口门洞');
 
   // 非开发态普通 URL 严禁静态导入 ft-editor
-  const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(PROJECT_ROOT, 'src/core/PlayerInputBootstrap.js'), 'utf8');
+  const mainSrc =
+    fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8') +
+    '\n' +
+    fs.readFileSync(path.join(PROJECT_ROOT, 'src/core/PlayerInputBootstrap.js'), 'utf8') +
+    '\n' +
+    fs.readFileSync(path.join(PROJECT_ROOT, 'src/core/DevEditorLazyLoader.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
   assert.ok(mainSrc.includes("get('ftEditor') === '1'"), '仅当 URL 含 ?ftEditor=1 时按需动态挂载');
 

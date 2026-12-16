@@ -157,12 +157,9 @@ export function createWindowInputGuard() {
   }
 
   function readLocalDirectionalAxes() {
-    const localRight =
-      (heldKeyCodes.has('KeyD') || heldKeyCodes.has('ArrowRight') ? 1 : 0) -
-      (heldKeyCodes.has('KeyA') || heldKeyCodes.has('ArrowLeft') ? 1 : 0);
-    const localForward =
-      (heldKeyCodes.has('KeyW') || heldKeyCodes.has('ArrowUp') ? 1 : 0) -
-      (heldKeyCodes.has('KeyS') || heldKeyCodes.has('ArrowDown') ? 1 : 0);
+    // v0.3.2.0（DESIGN-ENG-INPUT-SYSTEM-001 v1.2）：方向键 ←/→/↑/↓ 划归武器与道具切换，WASD 专职四向移动零串扰
+    const localRight = (heldKeyCodes.has('KeyD') ? 1 : 0) - (heldKeyCodes.has('KeyA') ? 1 : 0);
+    const localForward = (heldKeyCodes.has('KeyW') ? 1 : 0) - (heldKeyCodes.has('KeyS') ? 1 : 0);
     return { localRight, localForward };
   }
 

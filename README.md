@@ -2,9 +2,16 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.3.1.0`
-- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.3.0`（`@ft/common/*`）+ `FTEngine v0.5.5.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
+- **当前版本**：`v0.3.2.0`
+- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.5.0`（`@ft/common/*`）+ `FTEngine v0.5.7.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
+
+## 核心特性（v0.3.2.0）
+
+- **决策 #77 Wave 3（`FTEngine v0.5.7.0` + `FTCommonTools v0.1.5.0` 废土科幻极简单主钮触屏 UI + `v1.2` 终极键位 + 自动防御/跳跃/草丛潜行全装落地）**：
+  - **退役旧 6 钮触屏壳与 `setTimeout` 垫片**：彻底移除 `FloatingJoystickListener`、`#mobile-joystick-zone`、`#mobile-action-cluster`、`bindTouchEdgeButton` 与 `setTimeout(..., 32)` 补丁，全面切换至 `FTEngine v0.5.7.0` `TouchSingleButtonOverlay`（PC `1280×800` 默认严格隐藏 0 误弹、`UI_MODAL`/`OPTICS_SCOPE` 自动隐让并清零锁存、`390×844` 竖屏单主钮 + 斜切 `STIM` 药钮 0px 溢出、`768×1024` Pad 强制 `tablet_dual_hand` 左摇杆 + 右单主钮 0px 溢出）。
+  - **情境仲裁 + 巨鼠 Boss 5 招自动防御公平白名单（`TouchContextIntentResolver`）**：新增 `src/core/TouchAssistOrchestrator.js` 零 GC 喂入钢骨村与地下室只读快照，落地 4 级 `smartContextAction`（处决 > 战斗防误触门梯 > 非战斗交互穿透 > 普攻）与主钮动态 SVG 图标联动；地下室巨鼠 Boss `DOUBLE_CLAW_SWIPE` / 正面 `TAIL_SWEEP_270` 及伏击鼠允许静止 `autoGuardOnIdle` 自动格挡（扣精力、0 精力破防硬直、`0ms` 玩家主动覆写、保留手动 `GuardCounter`），而 `RED_EYE_LUNGE` / `LEAP_GROUND_SLAM` / `P2_ROAR_TRIPLE_CHARGE` 严格标定 `unblockable: true` 必须翻滚/跳跃/引撞水泥柱。
+  - **全平台自动跳跃/下落重击/草丛潜行（`EnvironmentMobilityAssist`）+ `v1.2` 终极键位**：接入 `autoJumpOnLedge`（低矮跳台自动起跳与滞空下落重击，绝不赠送无敌帧/摔伤免疫）与 `autoCrouchStealth`（钢骨村与村外废土草丛自动俯身降敌人侦测半径至 `0.30×`，攻击/翻滚/冲刺/发现 `0ms` 退出）；落实 `Z/C` & `←/→` 切武器、`R` / `STIM` 药钮 `<0.35s` 弹起喝药 / `>=0.35s` 长按切药、`AIM_ZOOM` 望远镜滚轮变焦与 UE 指令台 `input.TouchOverlay` / `input.AutoGuard` / `input.AutoJump` 直连。
 
 ## 核心特性（v0.3.1.0）
 

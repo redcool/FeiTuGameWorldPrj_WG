@@ -47,114 +47,51 @@ export const HUMAN_WEAPON_SPECS = Object.freeze({
 
 export const SOULS_MVP_PICKUPS = Object.freeze([
   Object.freeze({
-    id: 'mvp_b05_crowbar',
-    code: 'M-01',
-    buildingId: 'B05',
-    kind: 'weapon',
-    weaponId: 'wep_scrap_crowbar',
-    displayName: '废铁撬棍',
-    position: Object.freeze({ x: 74.6, y: 0.0, z: 24.4 }),
-    interactRadiusMeters: 2.5,
-    toastTitle: '拾取主武器（B05 哨塔）',
-    toastMessage: '获得「废铁撬棍」（轻攻 12 / 重攻 22）· [1] 随时切换。',
+    id: 'mvp_b05_crowbar', code: 'M-01', buildingId: 'B05', kind: 'weapon', weaponId: 'wep_scrap_crowbar',
+    displayName: '废铁撬棍', position: Object.freeze({ x: 74.6, y: 0.0, z: 24.4 }), interactRadiusMeters: 2.5,
+    toastTitle: '拾取主武器（B05 哨塔）', toastMessage: '获得「废铁撬棍」（轻攻 12 / 重攻 22）· [1] 随时切换。',
   }),
   Object.freeze({
-    id: 'mvp_b05_flask',
-    code: 'M-02',
-    buildingId: 'B05',
-    kind: 'flask',
-    flaskCount: 1,
-    displayName: '盐水止血瓶 ×1',
-    position: Object.freeze({ x: 78.4, y: 0.0, z: 28.8 }),
-    interactRadiusMeters: 2.5,
-    toastTitle: '获得补给（B05 哨塔）',
-    toastMessage: '拾取「盐水止血瓶」×1（按 [R] 回复 45 HP）。',
+    id: 'mvp_b05_flask', code: 'M-02', buildingId: 'B05', kind: 'flask', flaskCount: 1,
+    displayName: '盐水止血瓶 ×1', position: Object.freeze({ x: 78.4, y: 0.0, z: 28.8 }), interactRadiusMeters: 2.5,
+    toastTitle: '获得补给（B05 哨塔）', toastMessage: '拾取「盐水止血瓶」×1（按 [R] 回复 45 HP）。',
   }),
   Object.freeze({
-    id: 'mvp_b04_bracer',
-    code: 'M-03',
-    buildingId: 'B04',
-    kind: 'armor',
-    defenseBonus: 2,
-    displayName: '旧皮护腕（+2 防御）',
-    position: Object.freeze({ x: 30.0, y: 0.8, z: 30.8 }),
-    interactRadiusMeters: 2.6,
-    toastTitle: '穿戴防具（B04 诊所）',
-    toastMessage: '装备「旧皮护腕」（DEF +2，减轻变异鼠撕咬伤害）。',
+    id: 'mvp_b04_bracer', code: 'M-03', buildingId: 'B04', kind: 'armor', defenseBonus: 2,
+    displayName: '旧皮护腕（+2 防御）', position: Object.freeze({ x: 30.0, y: 0.8, z: 30.8 }), interactRadiusMeters: 2.6,
+    toastTitle: '穿戴防具（B04 诊所）', toastMessage: '装备「旧皮护腕」（DEF +2，减轻变异鼠撕咬伤害）。',
   }),
   Object.freeze({
-    id: 'mvp_b04_herbs',
-    code: 'M-04',
-    buildingId: 'B04',
-    kind: 'flask',
-    flaskCount: 2,
-    displayName: '止血草药 ×2',
-    position: Object.freeze({ x: 28.2, y: 0.0, z: 25.5 }),
-    interactRadiusMeters: 2.5,
-    toastTitle: '补充药瓶（B04 诊所）',
-    toastMessage: '补充「盐水止血瓶」×2（按 [R] 回复 45 HP）。',
+    id: 'mvp_b04_herbs', code: 'M-04', buildingId: 'B04', kind: 'flask', flaskCount: 2,
+    displayName: '止血草药 ×2', position: Object.freeze({ x: 28.2, y: 0.0, z: 25.5 }), interactRadiusMeters: 2.5,
+    toastTitle: '补充药瓶（B04 诊所）', toastMessage: '补充「盐水止血瓶」×2（按 [R] 回复 45 HP）。',
   }),
   Object.freeze({
-    id: 'mvp_b04_note1',
-    code: 'M-09',
-    buildingId: 'B04',
-    kind: 'note',
-    displayName: '染血碎纸 #1',
-    position: Object.freeze({ x: 34.8, y: 0.8, z: 31.6 }),
-    interactRadiusMeters: 2.6,
+    id: 'mvp_b04_note1', code: 'M-09', buildingId: 'B04', kind: 'note',
+    displayName: '染血碎纸 #1', position: Object.freeze({ x: 34.8, y: 0.8, z: 31.6 }), interactRadiusMeters: 2.6,
     noteText: '东门钥匙在周村长那。别走大路，铁网封死了。',
-    toastTitle: '碎纸残页 #1',
-    toastMessage: '「东门钥匙在周村长那。别走大路，铁网封死了。」',
+    toastTitle: '碎纸残页 #1', toastMessage: '「东门钥匙在周村长那。别走大路，铁网封死了。」',
   }),
   Object.freeze({
-    id: 'mvp_b02_machete',
-    code: 'M-05',
-    buildingId: 'B02',
-    kind: 'weapon',
-    weaponId: 'wep_spring_steel_machete',
-    displayName: '改造半熔弹簧钢砍刀',
-    position: Object.freeze({ x: 23.0, y: 0.9, z: 54.5 }),
-    interactRadiusMeters: 2.8,
-    toastTitle: '获得强力主武器（B02 修械棚）',
-    toastMessage: '装备「改造半熔弹簧钢砍刀」（轻攻 18 / 重攻 34 / 削韧 +40%）！',
+    id: 'mvp_b02_machete', code: 'M-05', buildingId: 'B02', kind: 'weapon', weaponId: 'wep_spring_steel_machete',
+    displayName: '改造半熔弹簧钢砍刀', position: Object.freeze({ x: 23.0, y: 0.9, z: 54.5 }), interactRadiusMeters: 2.8,
+    toastTitle: '获得强力主武器（B02 修械棚）', toastMessage: '装备「改造半熔弹簧钢砍刀」（轻攻 18 / 重攻 34 / 削韧 +40%）！',
   }),
   Object.freeze({
-    id: 'mvp_b02_roof_stash',
-    code: 'M-06',
-    buildingId: 'B02',
-    kind: 'stash',
-    flaskCount: 1,
-    alloyReward: 15,
-    displayName: '高架应急药包（+1 瓶 / +15 合金）',
-    position: Object.freeze({ x: 20.9, y: 1.35, z: 54.5 }),
-    interactRadiusMeters: 2.6,
-    toastTitle: '跳台探索奖励（B02）',
-    toastMessage: '拾取止血瓶 ×1 与高熵合金 ×15！',
+    id: 'mvp_b02_roof_stash', code: 'M-06', buildingId: 'B02', kind: 'stash', flaskCount: 1, alloyReward: 15,
+    displayName: '高架应急药包（+1 瓶 / +15 合金）', position: Object.freeze({ x: 20.9, y: 1.35, z: 54.5 }), interactRadiusMeters: 2.6,
+    toastTitle: '跳台探索奖励（B02）', toastMessage: '拾取止血瓶 ×1 与高熵合金 ×15！',
   }),
   Object.freeze({
-    id: 'mvp_b03_whetstone',
-    code: 'M-08',
-    buildingId: 'B03',
-    kind: 'whetstone',
-    alloyReward: 20,
-    bossDamageBonus: 0.1,
-    displayName: '军用磨刀石（对 Boss 伤害 +10%）',
-    position: Object.freeze({ x: 74.0, y: 0.0, z: 53.5 }),
-    interactRadiusMeters: 2.6,
-    toastTitle: '武器开刃（B03 零件仓库）',
-    toastMessage: '拾取磨刀石与合金 ×20，对地下室巨鼠 Boss 伤害提升 10%！',
+    id: 'mvp_b03_whetstone', code: 'M-08', buildingId: 'B03', kind: 'whetstone', alloyReward: 20, bossDamageBonus: 0.1,
+    displayName: '军用磨刀石（对 Boss 伤害 +10%）', position: Object.freeze({ x: 74.0, y: 0.0, z: 53.5 }), interactRadiusMeters: 2.6,
+    toastTitle: '武器开刃（B03 零件仓库）', toastMessage: '拾取磨刀石与合金 ×20，对地下室巨鼠 Boss 伤害提升 10%！',
   }),
   Object.freeze({
-    id: 'mvp_b03_note2',
-    code: 'M-09b',
-    buildingId: 'B03',
-    kind: 'note',
-    displayName: '染血碎纸 #2',
-    position: Object.freeze({ x: 67.2, y: 0.5, z: 55.2 }),
-    interactRadiusMeters: 2.6,
+    id: 'mvp_b03_note2', code: 'M-09b', buildingId: 'B03', kind: 'note',
+    displayName: '染血碎纸 #2', position: Object.freeze({ x: 67.2, y: 0.5, z: 55.2 }), interactRadiusMeters: 2.6,
     noteText: '地窖里那东西越长越大，村长没法下去拿钥匙。',
-    toastTitle: '碎纸残页 #2',
-    toastMessage: '「地窖里那东西越长越大，村长没法下去拿钥匙。」',
+    toastTitle: '碎纸残页 #2', toastMessage: '「地窖里那东西越长越大，村长没法下去拿钥匙。」',
   }),
 ]);
 
@@ -178,6 +115,11 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
   const unlockedWeaponIds = new Set(isSoulsMvpMode ? ['wep_bare_hands'] : ['wep_scrap_crowbar', 'wep_spring_steel_machete']);
 
   let activeWeaponId = isSoulsMvpMode ? 'wep_bare_hands' : 'wep_spring_steel_machete';
+  const consumableSlots = Object.freeze([
+    Object.freeze({ id: 'saline_flask', displayName: '盐水止血瓶' }),
+    Object.freeze({ id: 'whetstone_oil', displayName: '废土磨刀膏' }),
+  ]);
+  let activeConsumableIndex = 0;
   let flaskCount = isSoulsMvpMode ? 1 : 2;
   const maxFlaskCount = 4;
   let flaskCooldownSeconds = 0;
@@ -205,6 +147,33 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
       return { switched: true, weapon: getActiveWeaponSpec() };
     }
     return { switched: false, weapon: getActiveWeaponSpec() };
+  }
+
+  function cycleHumanWeapon(direction = 1) {
+    const ordered = Array.from(unlockedWeaponIds);
+    if (ordered.length <= 1) {
+      return { switched: false, weapon: getActiveWeaponSpec() };
+    }
+    const curIdx = Math.max(0, ordered.indexOf(activeWeaponId));
+    const step = direction < 0 ? -1 : 1;
+    activeWeaponId = ordered[(curIdx + step + ordered.length) % ordered.length];
+    return { switched: true, weapon: getActiveWeaponSpec() };
+  }
+
+  function getActiveConsumableSlot() {
+    return consumableSlots[activeConsumableIndex] || consumableSlots[0];
+  }
+
+  function cycleActiveConsumable(direction = 1) {
+    const step = direction < 0 ? -1 : 1;
+    activeConsumableIndex = (activeConsumableIndex + step + consumableSlots.length) % consumableSlots.length;
+    const activeSlot = getActiveConsumableSlot();
+    return {
+      cycled: true,
+      slot: activeSlot,
+      toastTitle: '切换快捷道具',
+      toastMessage: `当前快捷栏：${activeSlot.displayName}（轻按 [R] 使用 · 长按 ≥0.35s 切换）`,
+    };
   }
 
   function step(deltaSeconds) {
@@ -448,6 +417,7 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
     return {
       isSoulsMvpMode,
       activeWeapon: getActiveWeaponSpec(),
+      activeConsumable: getActiveConsumableSlot(),
       unlockedWeaponIds: Array.from(unlockedWeaponIds),
       flaskCount,
       maxFlaskCount,
@@ -475,6 +445,9 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
     step,
     getActiveWeaponSpec,
     switchWeaponSlot,
+    cycleHumanWeapon,
+    getActiveConsumableSlot,
+    cycleActiveConsumable,
     tryUseSalineFlask,
     findNearestInteractable,
     tryInteract,

@@ -171,11 +171,13 @@ export async function bootstrapFeiTuEditorDevHost({
   simulation,
   sceneRenderer,
   configs,
+  playerInput = null,
+  touchOverlay = null,
   autoOpen = true,
   mode = 'workbench',
 } = {}) {
-  // v0.3.0.0（决策 #70 Phase M5）：非发布态默认常驻挂载 FTEngine v0.5.3.0 原生 mountFtDevToolsDefault
-  // （极简顶角 FTEditor 胶囊 + SceneGraph/FT_PBR 抽屉 + FT Statistics 真采真报面板 + UE 20 指令台；--release 物理 0 B 剥离）
+  // v0.3.2.0（决策 #77）：非发布态默认常驻挂载 FTEngine v0.5.7.0 原生 mountFtDevToolsDefault
+  // （极简顶角 FTEditor 胶囊 + SceneGraph/FT_PBR 抽屉 + FT Statistics 真采真报面板 + UE 23 指令台含 input.TouchOverlay/AutoGuard/AutoJump；--release 物理 0 B 剥离）
   if (mode === 'playtest-dock' || mode === 'dev-resident') {
     let fullWorkbenchHandle = null;
     const ftPbrAndAnim = sceneRenderer?.ftPbrAndAnim || null;
@@ -183,7 +185,7 @@ export async function bootstrapFeiTuEditorDevHost({
       isDev: true,
       autoMount: true,
       initialDrawerOpen: false,
-      statisticsTitle: 'FT Statistics · GW v0.3.1.0',
+      statisticsTitle: 'FT Statistics · GW v0.3.2.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
@@ -199,6 +201,10 @@ export async function bootstrapFeiTuEditorDevHost({
         ditherOpacity: 1.0,
         interiorFloor: 0.26,
       },
+    });
+    devTools?.consoleRouter?.bindTargets?.({
+      inputController: playerInput,
+      touchOverlay,
     });
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.add('ft-devtools-active');

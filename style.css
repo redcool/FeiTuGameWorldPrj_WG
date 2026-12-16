@@ -99,6 +99,18 @@ body,
     bottom: 16px;
     right: 16px;
   }
+  /* SP-42：宽屏开发态 + 触屏浮层激活时，状态卡自动让位至左侧任务卡下方（避开右上 FT Statistics 与右下 STIM/单主钮），工具条顺移至 FT Statistics 下方 */
+  body.ft-devtools-active #game-root[data-touch-overlay-visible="true"] .economy-panel {
+    top: 230px;
+    left: 16px;
+    right: auto;
+    bottom: auto;
+    width: 316px;
+  }
+  body.ft-devtools-active #game-root[data-touch-overlay-visible="true"] .mobile-utility-strip {
+    top: 376px;
+    right: 16px;
+  }
 }
 
 .vital-row {
@@ -748,133 +760,52 @@ body,
   cursor: default;
 }
 
-/* SP-02：手机端浮动虚拟摇杆与右下工业触控动作簇（桌面细指针默认隐藏，<=720px 或粗指针显示） */
-.mobile-joystick-zone,
-.mobile-action-cluster {
+/* v0.3.2.0（决策 #77）：旧 6 钮触屏壳与虚拟摇杆样式已退役；触屏右缘精简工具条仅在 TouchSingleButtonOverlay 可见时显现，PC 零误弹 */
+.mobile-utility-strip {
+  display: none;
+  position: fixed;
+  z-index: 26;
+  top: calc(204px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  user-select: none;
+}
+
+#game-root[data-touch-overlay-visible="true"] .mobile-utility-strip {
+  display: flex;
+}
+
+#game-root[data-touch-overlay-visible="true"] .weapon-panel {
   display: none;
 }
 
-.mobile-joystick-zone {
-  position: fixed;
-  z-index: 28;
-  touch-action: none;
-  user-select: none;
-  pointer-events: auto;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobile-joystick-base {
-  width: 108px;
-  height: 108px;
-  border-radius: 50%;
-  border: 2px solid rgba(216, 162, 74, 0.55);
-  background: rgba(16, 18, 20, 0.54);
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobile-joystick-zone.is-active .mobile-joystick-base {
-  border-color: rgba(240, 190, 91, 0.92);
-  background: rgba(22, 24, 28, 0.72);
-}
-
-.mobile-joystick-knob {
+.mobile-util-btn {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #4b4338, #2a2621);
-  border: 2px solid #d8a24a;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
-  transform: translate(0px, 0px);
-  pointer-events: none;
-}
-
-.mobile-action-cluster {
-  position: fixed;
-  z-index: 28;
-  width: 174px;
-  height: 168px;
-  pointer-events: none;
-  user-select: none;
-}
-
-.touch-action-btn {
-  position: absolute;
   pointer-events: auto;
   touch-action: manipulation;
-  border-radius: 50%;
-  background: rgba(20, 22, 25, 0.86);
-  border: 2px solid #8a7b66;
-  color: #f3ead6;
+  background: rgba(15, 19, 24, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e6ecef;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  font-size: 10px;
+  gap: 2px;
+  font-size: 9px;
   font-weight: 800;
+  letter-spacing: 0.4px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
-.touch-action-btn:active {
+.mobile-util-btn:active {
   transform: scale(0.93);
-  background: rgba(56, 48, 38, 0.95);
-}
-
-.touch-action-btn.size-lg {
-  width: 60px;
-  height: 60px;
-  right: 0;
-  bottom: 0;
-  border-color: #d8a24a;
-  color: #ffe39b;
-}
-
-.touch-action-btn.size-md.roll {
-  width: 52px;
-  height: 52px;
-  right: 70px;
-  bottom: 4px;
-  border-color: #63b5a4;
-  color: #b7f5e8;
-}
-
-.touch-action-btn.size-md.heavy {
-  width: 48px;
-  height: 48px;
-  right: 8px;
-  bottom: 70px;
-  border-color: #c75146;
-  color: #ffd0c9;
-}
-
-.touch-action-btn.size-sm {
-  width: 44px;
-  height: 44px;
-}
-
-#btn-touch-lock {
-  right: 68px;
-  bottom: 66px;
-}
-
-#btn-touch-optics {
-  right: 122px;
-  bottom: 52px;
-  border-color: #5ef0cc;
-  color: #b5f8e7;
-}
-
-#btn-touch-scan {
-  right: 68px;
-  bottom: 118px;
-  border-color: #38bdf8;
-  color: #bae6fd;
+  border-color: #f59e0b;
+  color: #fde68a;
 }
 
 .boss-panel {
@@ -883,6 +814,11 @@ body,
   transform: translateX(-50%);
   width: min(540px, calc(100vw - 24px));
   padding: 10px 16px 14px;
+}
+
+/* SP-42：触屏浮层激活态抬升 Boss 血条至 bottom: 74px，与底缘 EVADE 翻滚轨保持 >= 10px 净间距零重叠 */
+#game-root[data-touch-overlay-visible="true"] .boss-panel {
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
 .boss-title {
@@ -916,8 +852,7 @@ body,
 #game-root.optics-active .narrative-subtitle,
 #game-root.optics-active .loot-toast,
 #game-root.optics-active .scavenge-prompt,
-#game-root.optics-active .mobile-joystick-zone,
-#game-root.optics-active .mobile-action-cluster {
+#game-root.optics-active .mobile-utility-strip {
   opacity: 0 !important;
   pointer-events: none !important;
 }
@@ -1066,14 +1001,16 @@ body,
     width: 256px;
   }
 
+  /* SP-41：Pad 竖屏（768x1024）顶部 180° 罗盘下移至 214px，确保低于左上任务卡底沿 >= 8px，区域横幅顺移至 280px */
   .region-banner {
-    top: calc(96px + env(safe-area-inset-top, 0px));
+    top: calc(280px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 32px);
-    padding: 7px 18px;
+    padding: 6px 18px;
   }
 
   .objective-compass {
-    top: calc(136px + env(safe-area-inset-top, 0px));
+    top: calc(214px + env(safe-area-inset-top, 0px));
+    width: min(380px, calc(100vw - 32px));
     max-width: calc(100vw - 32px);
   }
 
@@ -1082,7 +1019,11 @@ body,
   }
 
   .narrative-subtitle {
-    top: calc(172px + env(safe-area-inset-top, 0px));
+    top: calc(320px + env(safe-area-inset-top, 0px));
+  }
+
+  #game-root[data-touch-overlay-visible="true"] .boss-panel {
+    width: min(390px, calc(100vw - 340px));
   }
 }
 
@@ -1257,7 +1198,7 @@ body,
   }
 
   .scavenge-prompt {
-    bottom: calc(166px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(184px + env(safe-area-inset-bottom, 0px));
     min-height: 44px;
     padding: 8px 14px;
     font-size: 12px;
@@ -1267,18 +1208,14 @@ body,
     justify-content: center;
   }
 
-  .mobile-joystick-zone {
-    display: flex;
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-    left: calc(14px + env(safe-area-inset-left, 0px));
-    width: 132px;
-    height: 132px;
+  .mobile-utility-strip {
+    top: calc(206px + env(safe-area-inset-top, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
   }
 
-  .mobile-action-cluster {
-    display: block;
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-    right: calc(14px + env(safe-area-inset-right, 0px));
+  #game-root[data-touch-overlay-visible="true"] .boss-panel {
+    bottom: calc(184px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 24px);
   }
 
   /* 竖屏 390x844 拉开望远镜读数框与底部变焦控制栏间距，根治 QA U-01 按钮重压文字 */

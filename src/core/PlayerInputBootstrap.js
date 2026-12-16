@@ -1,11 +1,10 @@
-// PlayerInputBootstrap.js — 《废土中的正义》v0.3.1.0 统一单向输入与魂系四层动作接入编排器（<= 320L）。
-// 架构职责：
-//   1. 直连 FTEngine v0.5.5.0 PlayerInputComponent（6 层无冲突输入栈：UI_MODAL > RPG_TACTICAL_BATTLE > OPTICS_SCOPE > MECH_PILOT > CAMERA_DRAG_OVERLAY > ON_FOOT_COMBAT）；
-//   2. 严格单向喂给 LayeredActionCombatComponent（0ms 轻攻即发转蓄力 PressImmediateWithChargeUpgrade、防御/防反与 FTAT v2 0 新增纹理槽）；
-//   3. 触屏浮动摇杆与动作按钮零 GC 注入 injectVirtualAxis('Move', x, y) / injectVirtualButton，并兼容既有 inputGuard / inputManager 探针契约；
-//   4. 承载严格受 window.__FT_RELEASE_BUNDLE__ 守卫的开发态 FTEditor 按需加载与单口 F1 防双翻（SP-32 / SP-33）。
+// PlayerInputBootstrap.js — 《废土中的正义》v0.3.2.0 统一单向输入、废土科幻单主钮触屏 UI 与 v1.2 终极键位编排器（<= 410L）。
+// 架构职责（决策 #77 Wave 3）：
+//   1. 彻底退役旧 6 钮触屏壳、旧虚拟摇杆监听与定时释放垫片，直连 FTEngine v0.5.7.0 TouchSingleButtonOverlay；
+//   2. 严格单向数据流：PlayerInputComponent（7 层无冲突输入栈）-> TouchContextIntentResolver + EnvironmentMobilityAssist + LayeredActionCombatComponent；
+//   3. 落实 v1.2 键位：Z/C & ←/→ 切武器、R / 药钮短按 <0.35s 弹起喝药 / 长按 >=0.35s 切药、AIM_ZOOM 滚轮缩放；
+//   4. 通过 DevEditorLazyLoader 挂载开发态 FTEditor（透传 inputController/touchOverlay 至 UE 指令台）。
 
-import { createFloatingJoystickListener } from '@ft/common/floating-joystick/FloatingJoystickListener.js';
 import {
   INPUT_DEVICE_CHANGED_EVENT,
   INPUT_DEVICE_TYPES,
@@ -16,7 +15,10 @@ import {
   createLayeredActionCombatComponent,
   createSoulsMeleeMoveSetProfile,
 } from '@ft/engine/animation/index.js';
+import { createTouchSingleButtonOverlay } from '@ft/engine/ui/TouchSingleButtonOverlay.js';
 import { createWindowInputGuard } from './WindowInputGuard.js';
+import { createTouchAssistOrchestrator } from './TouchAssistOrchestrator.js';
+import { createDevEditorLazyLoader } from './DevEditorLazyLoader.js';
 
 export function createPlayerInputBootstrap({
   windowObj = typeof window !== 'undefined' ? window : null,
@@ -35,6 +37,11 @@ export function createPlayerInputBootstrap({
   const inputGuard = createWindowInputGuard();
   if (windowObj) inputGuard.bindWindowFocusGuards(windowObj, documentObj);
 
+  const bootUrlParams = windowObj
+    ? (() => { try { return new URLSearchParams(windowObj.location?.search || ''); } catch { return null; } })()
+    : null;
+  const initialTouchSimulated = Boolean(bootUrlParams?.get('touchSim') === '1');
+
   const engineEventBus = sceneRenderer?.ftWorldPipelineBridge?.pipeline?.eventBus || null;
   const inputManager = createInputManager({
     eventBus: engineEventBus,
@@ -43,25 +50,70 @@ export function createPlayerInputBootstrap({
     slotId: 'player_0',
   });
 
-  // 接入 FTEngine v0.5.5.0 6 层无冲突单向 PlayerInputComponent（PC 拖拽模式自动激活 CAMERA_DRAG_OVERLAY 隔离右键视角）
+  // 接入 FTEngine v0.5.7.0 7 层无冲突单向 PlayerInputComponent（PC 默认隐藏触屏浮层，0 误弹）
   const playerInput = createPlayerInputComponent({
     pointerLockMode: false,
     autoAttach: false,
+    touchSimulated: initialTouchSimulated,
+    viewportWidth: windowObj?.innerWidth || 1280,
+    viewportHeight: windowObj?.innerHeight || 800,
   });
   if (windowObj) {
     playerInput.attach(windowObj, canvasElement || windowObj);
   }
   const stackValidation = playerInput.validateCurrentStack();
 
-  // 接入 FTEngine v0.5.5.0 魂系四层动作混合组件（严格单向只读消费 PlayerInputComponent InputSnapshot）
+  // 接入 FTEngine v0.5.7.0 魂系四层动作混合 + 情境仲裁 + 环境辅助（零 GC）
   const layeredCombat = createLayeredActionCombatComponent({
-    profile: createSoulsMeleeMoveSetProfile({ id: 'gw_linchuan_souls_v0310' }),
+    profile: createSoulsMeleeMoveSetProfile({ id: 'gw_linchuan_souls_v0320' }),
     inputSnapshotProvider: () => playerInput.getSnapshot(),
   });
   sceneRenderer?.ftPbrAndAnim?.registerLayeredCombatController?.(layeredCombat);
+  const touchAssist = createTouchAssistOrchestrator();
+
+  let holdTargetFireActive = false;
+  let pendingPassThroughInteract = false;
+  const pendingVirtualReleases = [];
+
+  function queueVirtualPulse(actionId) {
+    playerInput.injectVirtualButton(actionId, true, 1);
+    pendingVirtualReleases.push(actionId);
+  }
+
+  // 接入 FTEngine v0.5.7.0 废土科幻极简单主钮触屏 UI（PC 1280x800 默认隐藏；UI_MODAL/OPTICS_SCOPE 自动隐让）
+  const touchOverlay = createTouchSingleButtonOverlay({
+    inputComponent: playerInput,
+    documentObj,
+    windowObj,
+    container: rootElement || documentObj?.body || null,
+    viewportWidth: windowObj?.innerWidth || 1280,
+    viewportHeight: windowObj?.innerHeight || 800,
+    touchSimulated: initialTouchSimulated,
+    showPotionSlot: true,
+    onCameraTakeover(dx, dy) {
+      const optics = simulation.getOpticsSnapshot();
+      const sens = optics.isActive ? optics.lookSensitivityScale || 1 : 1;
+      sceneRenderer.adjustCameraOrbit(dx * 0.006 * sens, dy * 0.004 * sens);
+    },
+    onWorldTap() {
+      audioController?.unlock?.();
+      if (simulation.getOpticsSnapshot().isActive) {
+        inputGuard.edgePressQueue.opticsSpotPressed = true;
+      } else {
+        inputGuard.edgePressQueue.toggleLockPressed = true;
+      }
+    },
+    onHoldTargetFire(_x, _y, active) {
+      holdTargetFireActive = Boolean(active);
+    },
+    onWorldPassThroughPick() {
+      pendingPassThroughInteract = true;
+    },
+  });
+  touchOverlay.mount();
 
   let latestDevicePromptState = {
-    device: inputManager.getActiveDevice(),
+    device: initialTouchSimulated ? INPUT_DEVICE_TYPES.TOUCH : inputManager.getActiveDevice(),
     prompts: inputManager.getActivePrompts(),
   };
   if (engineEventBus && typeof engineEventBus.on === 'function') {
@@ -70,70 +122,56 @@ export function createPlayerInputBootstrap({
       if (rootElement) rootElement.dataset.inputDevice = payload.device;
     });
   }
-  if (rootElement) rootElement.dataset.inputDevice = latestDevicePromptState.device;
+  if (rootElement) {
+    rootElement.dataset.inputDevice = latestDevicePromptState.device;
+    rootElement.dataset.touchOverlayVisible = String(Boolean(touchOverlay.getState().visible));
+  }
 
-  // 浮动虚拟摇杆（零 GC 注入 PlayerInputComponent.injectVirtualAxis('Move', x, y)）
-  const mobileJoystickZone = documentObj?.getElementById?.('mobile-joystick-zone') || null;
-  const mobileJoystickKnob = documentObj?.getElementById?.('mobile-joystick-knob') || null;
-  const floatingJoystick = mobileJoystickZone
-    ? createFloatingJoystickListener({
-        element: mobileJoystickZone,
-        maximumRadiusPixels: 44,
-        deadZonePixels: 6,
-        onInteractionStart() {
+  // 真机触屏首次触碰唤醒单主钮浮层；PC 鼠标/键盘绝不触发
+  if (windowObj) {
+    windowObj.addEventListener(
+      'pointerdown',
+      (ev) => {
+        if (ev?.pointerType === 'touch') {
           audioController?.unlock?.();
-        },
-        onChange(state) {
-          mobileJoystickZone.classList.toggle('is-active', Boolean(state.active));
-          const sx = state.active ? state.horizontal || 0 : 0;
-          const sy = state.active ? -(state.vertical || 0) : 0;
-          inputManager.setTouchVirtualStick(sx, sy);
-          playerInput.injectVirtualAxis('Move', sx, sy);
-          if (mobileJoystickKnob) {
-            const ox = Number(state.knobOffsetX || 0).toFixed(1);
-            const oy = Number(state.knobOffsetY || 0).toFixed(1);
-            mobileJoystickKnob.style.transform = `translate(${ox}px, ${oy}px)`;
+          inputManager.setActiveDevice(INPUT_DEVICE_TYPES.TOUCH, 'real_touch_wake');
+          if (!touchOverlay.getState().visible && !touchOverlay.getState().hiddenByContext) {
+            touchOverlay.setTouchSimulated(true);
           }
-        },
-      })
-    : null;
+        }
+      },
+      { passive: true }
+    );
+  }
 
   const extraEdgePresses = {
-    useFlaskPressed: false,
     weaponSlotIndex: 0,
+    weaponCycleDelta: 0,
     cycleLockPointPressed: false,
   };
 
-  function bindTouchEdgeButton(buttonId, queueField, virtualActionId = null) {
-    const buttonEl = documentObj?.getElementById?.(buttonId);
-    if (!buttonEl) return;
-    buttonEl.addEventListener('pointerdown', (event) => {
+  // 移动端顶缘精简工具条（切武器 / 望远镜 / 探测扫描，仅触屏可见，零 setTimeout 垫片）
+  function bindUtilityButton(buttonId, handler) {
+    const el = documentObj?.getElementById?.(buttonId);
+    if (!el) return;
+    el.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       event.stopPropagation();
       audioController?.unlock?.();
-      if (event.pointerType === 'touch') {
-        inputManager.setActiveDevice(INPUT_DEVICE_TYPES.TOUCH, 'touch_button');
-      }
-      buttonEl.blur?.();
-      if (queueField === 'useFlaskPressed') {
-        extraEdgePresses.useFlaskPressed = true;
-      } else {
-        inputGuard.edgePressQueue[queueField] = true;
-      }
-      if (virtualActionId) playerInput.injectVirtualButton(virtualActionId, true, 1);
-    });
-    buttonEl.addEventListener('pointerup', () => {
-      if (virtualActionId) playerInput.injectVirtualButton(virtualActionId, false, 0);
+      el.blur?.();
+      handler();
     });
   }
-
-  bindTouchEdgeButton('btn-touch-attack-light', 'lightAttackPressed', 'PrimaryAttack');
-  bindTouchEdgeButton('btn-touch-attack-heavy', 'heavyAttackPressed', 'HeavyAttack');
-  bindTouchEdgeButton('btn-touch-roll', 'rollPressed', 'DodgeOrSprint');
-  bindTouchEdgeButton('btn-touch-lock', 'toggleLockPressed', 'LockOnOrRecenter');
-  bindTouchEdgeButton('btn-touch-optics', 'opticsTogglePressed');
-  bindTouchEdgeButton('btn-touch-scan', 'boxScanPressed');
-  bindTouchEdgeButton('btn-touch-flask', 'useFlaskPressed', 'UseItem');
+  bindUtilityButton('btn-util-weapon-next', () => {
+    extraEdgePresses.weaponCycleDelta = 1;
+    queueVirtualPulse('WeaponCycleRight');
+  });
+  bindUtilityButton('btn-util-optics', () => {
+    inputGuard.edgePressQueue.opticsTogglePressed = true;
+  });
+  bindUtilityButton('btn-util-scan', () => {
+    inputGuard.edgePressQueue.boxScanPressed = true;
+  });
 
   const scavengePromptButton = documentObj?.getElementById?.('hud-scavenge-prompt');
   if (scavengePromptButton) {
@@ -144,8 +182,7 @@ export function createPlayerInputBootstrap({
       audioController?.unlock?.();
       scavengePromptButton.blur?.();
       inputGuard.edgePressQueue.interactPressed = true;
-      playerInput.injectVirtualButton('Interact', true, 1);
-      setTimeout(() => playerInput.injectVirtualButton('Interact', false, 0), 32);
+      queueVirtualPulse('Interact');
     });
   }
 
@@ -178,7 +215,6 @@ export function createPlayerInputBootstrap({
       } else {
         if (code === 'Digit1') extraEdgePresses.weaponSlotIndex = 1;
         if (code === 'Digit2') extraEdgePresses.weaponSlotIndex = 2;
-        if (code === 'KeyR') extraEdgePresses.useFlaskPressed = true;
         if (code === 'Tab') extraEdgePresses.cycleLockPointPressed = true;
       }
 
@@ -214,25 +250,22 @@ export function createPlayerInputBootstrap({
       'wheel',
       (event) => {
         event.preventDefault();
-        if (simulation.getOpticsSnapshot().isActive) return;
+        if (simulation.getOpticsSnapshot().isActive) {
+          // v1.2 AIM_ZOOM：望远镜开镜态滚轮平滑切换倍率
+          inputGuard.edgePressQueue.opticsZoomPressed = true;
+          return;
+        }
         sceneRenderer.zoomCameraByDelta(event.deltaY * 0.006);
       },
       { passive: false }
     );
     canvasElement.addEventListener('pointerdown', (event) => {
       audioController?.unlock?.();
-      if (event.pointerType === 'touch') {
-        inputManager.setActiveDevice(INPUT_DEVICE_TYPES.TOUCH, 'touch_orbit');
-        inputGuard.isOrbitDragging = true;
-        previousPointerX = event.clientX;
-        previousPointerY = event.clientY;
-        return;
-      }
+      if (event.pointerType === 'touch') return;
       if (event.button === 0) {
         if (simulation.getOpticsSnapshot().isActive) {
           inputGuard.edgePressQueue.opticsSpotPressed = true;
         } else {
-          // 0ms 轻攻即发：不等待长按判定，立即触发起手并在按住超阈时由 LayeredActionCombatComponent 丝滑转重击
           inputGuard.edgePressQueue.lightAttackPressed = true;
         }
       } else if (event.button === 1) {
@@ -248,7 +281,7 @@ export function createPlayerInputBootstrap({
 
   if (windowObj) {
     windowObj.addEventListener('pointermove', (event) => {
-      if (!inputGuard.isOrbitDragging) return;
+      if (!inputGuard.isOrbitDragging || event.pointerType === 'touch') return;
       const deltaX = event.clientX - previousPointerX;
       const deltaY = event.clientY - previousPointerY;
       previousPointerX = event.clientX;
@@ -270,13 +303,6 @@ export function createPlayerInputBootstrap({
         localForward = inputSnap.move.y;
       }
     }
-    if (localRight === 0 && localForward === 0 && floatingJoystick) {
-      const joy = floatingJoystick.getState();
-      if (joy.active && joy.magnitude > 0.01) {
-        localRight = joy.horizontal;
-        localForward = -joy.vertical;
-      }
-    }
     if (localRight === 0 && localForward === 0) {
       return { moveWorldX: 0, moveWorldZ: 0, localForward: 0 };
     }
@@ -293,29 +319,91 @@ export function createPlayerInputBootstrap({
   }
 
   let prevChargeUpgraded = false;
+  let prevWeaponLeft = false;
+  let prevWeaponRight = false;
+  let prevVirtualDodgeRoll = false;
+  let prevVirtualPrimaryTouch = false;
+
   function stepFrameInput(deltaSeconds, nowMilliseconds) {
-    // 同步 6 层上下文栈激活状态（零同键冲突）
-    playerInput.setContextActive('UI_MODAL', Boolean(simulation.getDeathDecisionState()?.isOpen));
-    playerInput.setContextActive('OPTICS_SCOPE', Boolean(simulation.getOpticsSnapshot()?.isActive));
+    const deathOpen = Boolean(simulation.getDeathDecisionState()?.isOpen);
+    const opticsActive = Boolean(simulation.getOpticsSnapshot()?.isActive);
+    playerInput.setContextActive('UI_MODAL', deathOpen);
+    playerInput.setContextActive('OPTICS_SCOPE', opticsActive);
+    playerInput.setContextActive('AIM_ZOOM', opticsActive);
     playerInput.setContextActive('MECH_PILOT', Boolean(simulation.player?.isPilotingMech));
 
+    // 先步进触屏浮层再采样 InputSnapshot，保证同帧零延迟与 UI_MODAL/OPTICS_SCOPE 自动隐让
+    const overlayState = touchOverlay.update(deltaSeconds);
+    if (rootElement) {
+      rootElement.dataset.touchOverlayVisible = String(Boolean(overlayState.visible));
+    }
+
     const inputSnap = playerInput.step(deltaSeconds);
+
+    // 零 setTimeout 释放单帧脉冲虚拟键
+    while (pendingVirtualReleases.length > 0) {
+      playerInput.injectVirtualButton(pendingVirtualReleases.pop(), false, 0);
+    }
+
     layeredCombat.setAirborne(Boolean((simulation.player?.position?.y || 0) > 0.12 && (simulation.player?.verticalVelocity || 0) !== 0));
     const combatOut = layeredCombat.stepWithInput(inputSnap, deltaSeconds);
+
+    const { resolverOut, mobilityOut } = touchAssist.evaluateFrame({
+      inputSnapshot: inputSnap,
+      simulation,
+      combatOut,
+      holdTargetFire: holdTargetFireActive,
+      dtSeconds: deltaSeconds,
+    });
+    touchOverlay.setContextHint(resolverOut.contextHint);
 
     const directional = readDirectionalWorldInput(inputSnap);
     const edgePresses = inputGuard.consumeFrameEdgePresses();
 
-    // 若按住轻攻超过蓄力阈值（PressImmediateWithChargeUpgrade），在升级帧顺带向模拟层派发重击增量
     const chargeUpgradedNow = Boolean(inputSnap.primaryAttack?.chargeUpgraded);
     const chargeUpgradeEdge = chargeUpgradedNow && !prevChargeUpgraded;
     prevChargeUpgraded = chargeUpgradedNow;
 
-    const useFlaskPressed = extraEdgePresses.useFlaskPressed;
+    // v1.2 武器轮换（Z/C、←/→、手柄十字左右；OPTICS_SCOPE 激活时 Z 已被高优上下文消费，零冲突）
+    const wLeftNow = Boolean(inputSnap.actions.WeaponCycleLeft);
+    const wRightNow = Boolean(inputSnap.actions.WeaponCycleRight);
+    let weaponCycleDelta = extraEdgePresses.weaponCycleDelta;
+    if (!weaponCycleDelta && wLeftNow && !prevWeaponLeft) weaponCycleDelta = -1;
+    if (!weaponCycleDelta && wRightNow && !prevWeaponRight) weaponCycleDelta = 1;
+    prevWeaponLeft = wLeftNow;
+    prevWeaponRight = wRightNow;
+
+    const dodgeRollNow = Boolean(inputSnap.actions.DodgeRoll);
+    const virtualDodgeRollEdge = dodgeRollNow && !prevVirtualDodgeRoll;
+    prevVirtualDodgeRoll = dodgeRollNow;
+
+    // 触屏单主钮点击路由：由 TouchContextIntentResolver 4 级优先级统一裁决处决/战斗防误触/交互/普攻
+    const isTouchDev = inputSnap.activeDevice === 'touch';
+    const touchPrimaryNow = isTouchDev && Boolean(inputSnap.actions.PrimaryAttack);
+    const touchPrimaryEdge = touchPrimaryNow && !prevVirtualPrimaryTouch;
+    prevVirtualPrimaryTouch = touchPrimaryNow;
+
+    let smartLightAttack = false;
+    let smartHeavyAttack = false;
+    let smartInteract = pendingPassThroughInteract && resolverOut.allowPassThroughInteract;
+    pendingPassThroughInteract = false;
+
+    if (touchPrimaryEdge || (isTouchDev && resolverOut.triggered)) {
+      if (resolverOut.intent === 'execute') smartHeavyAttack = true;
+      else if (resolverOut.intent === 'interact') smartInteract = true;
+      else if (
+        resolverOut.intent === 'primary_attack' ||
+        resolverOut.intent === 'ranged_fire' ||
+        resolverOut.intent === 'dual_wield_followup'
+      ) {
+        smartLightAttack = true;
+      }
+    }
+
     const weaponSlotIndex = extraEdgePresses.weaponSlotIndex;
     const cycleLockPointPressed = extraEdgePresses.cycleLockPointPressed;
-    extraEdgePresses.useFlaskPressed = false;
     extraEdgePresses.weaponSlotIndex = 0;
+    extraEdgePresses.weaponCycleDelta = 0;
     extraEdgePresses.cycleLockPointPressed = false;
 
     if (edgePresses.boxScanPressed) onBoxScan();
@@ -327,97 +415,48 @@ export function createPlayerInputBootstrap({
       sprintHeld: inputGuard.isSprintHeld(nowMilliseconds) || Boolean(inputSnap.sprintActive),
       fastSlideHeld: inputGuard.isFastSlideHeld(),
       guardHeld: Boolean(combatOut.guardActive || inputGuard.heldKeyCodes.has('KeyL')),
-      rollPressed: edgePresses.rollPressed || Boolean(inputSnap.dodgeRollTriggered),
+      autoGuardActive: Boolean(resolverOut.autoGuardActive),
+      guardCounterWindowActive: Boolean(resolverOut.guardCounterWindowActive),
+      onAutoGuardBlocked: (info) => touchAssist.notifyAutoGuardBlockImpact(info),
+      autoJumpTriggered: Boolean(mobilityOut.autoJumpTriggered),
+      autoPlungeHeavyAttack: Boolean(mobilityOut.autoPlungeHeavyAttack),
+      stealthCrouching: Boolean(mobilityOut.stealthCrouching),
+      stealthVisibilityMultiplier: Number(mobilityOut.visibilityMultiplier ?? 1.0),
+      rollPressed: edgePresses.rollPressed || Boolean(inputSnap.dodgeRollTriggered) || virtualDodgeRollEdge,
       jumpPressed: edgePresses.jumpPressed,
-      lightAttackPressed: edgePresses.lightAttackPressed,
-      heavyAttackPressed: edgePresses.heavyAttackPressed || chargeUpgradeEdge,
-      interactPressed: edgePresses.interactPressed,
+      lightAttackPressed: edgePresses.lightAttackPressed || smartLightAttack,
+      heavyAttackPressed: edgePresses.heavyAttackPressed || chargeUpgradeEdge || smartHeavyAttack,
+      interactPressed: edgePresses.interactPressed || smartInteract,
       toggleMechPressed: edgePresses.toggleMechPressed,
       toggleLockPressed: edgePresses.toggleLockPressed,
       opticsTogglePressed: edgePresses.opticsTogglePressed,
       opticsZoomPressed: edgePresses.opticsZoomPressed,
       opticsSpotPressed: edgePresses.opticsSpotPressed,
       opticsForwardDir: sceneRenderer.getCameraForwardDirection(),
-      useFlaskPressed,
+      // v1.2 UseItemOrCycle：<0.35s 弹起喝药 / >=0.35s 长按切药
+      useFlaskPressed: Boolean(inputSnap.useItemTriggered),
+      cycleConsumablePressed: Boolean(inputSnap.itemCycleNextTriggered),
       weaponSlotIndex,
+      weaponCycleDelta,
       cycleLockPointPressed,
     };
   }
 
-  // 严格受 window.__FT_RELEASE_BUNDLE__ 守卫的开发态 FTEditor 按需加载器（SP-32 单口 F1 + SP-33 离线包 0-404）
-  const isReleaseBundle =
-    Boolean(windowObj?.__FT_RELEASE_BUNDLE__ === true) ||
-    Boolean(documentObj?.querySelector?.('script[type="importmap"]')?.textContent?.includes('./_ft_engine/'));
-  const isLocalDevHost =
-    !isReleaseBundle &&
-    Boolean(windowObj) &&
-    ['127.0.0.1', 'localhost', '::1'].includes(String(windowObj.location?.hostname || '').toLowerCase());
-  const bootUrlParams = windowObj
-    ? (() => { try { return new URLSearchParams(windowObj.location?.search || ''); } catch { return null; } })()
-    : null;
-  const isNarrowMobileViewport = Boolean(windowObj && windowObj.innerWidth <= 860);
-  const hasExplicitEditorUrlFlag = Boolean(bootUrlParams && (bootUrlParams.get('ftEditor') === '1' || bootUrlParams.get('editor') === '1'));
-  const hasNoEditorFlag = Boolean(
-    (bootUrlParams && ['editor', 'ftEditor'].some((k) => bootUrlParams.get(k) === '0')) ||
-      bootUrlParams?.get('clean') === '1' ||
-      bootUrlParams?.get('noEditor') === '1'
-  );
-  const hasNoStatsFlag = Boolean(bootUrlParams && (bootUrlParams.get('stats') === '0' || bootUrlParams.get('clean') === '1'));
+  const devEditorLoader = createDevEditorLazyLoader({
+    windowObj,
+    documentObj,
+    bootUrlParams,
+    simulation,
+    sceneRenderer,
+    playerInput,
+    touchOverlay,
+    getDeclarativeConfigs,
+    waitForDeclarativeConfigs,
+  });
 
-  let devEditorHandle = null;
-  let devEditorLoadingPromise = null;
-  async function ensureDevEditorMounted(autoOpen = true, mode = 'workbench') {
-    if (windowObj?.__FT_RELEASE_BUNDLE__ === true || !isLocalDevHost) return null;
-    if (devEditorHandle) {
-      if (mode === 'workbench' && (devEditorHandle.mode === 'playtest-dock' || devEditorHandle.mode === 'dev-resident')) {
-        await devEditorHandle.mountFullWorkbench?.();
-        return devEditorHandle;
-      }
-      if (autoOpen) await devEditorHandle.mountNow();
-      return devEditorHandle;
-    }
-    if (!devEditorLoadingPromise) {
-      devEditorLoadingPromise = (async () => {
-        if (windowObj?.__FT_RELEASE_BUNDLE__ === true) return null;
-        const configs = getDeclarativeConfigs() || (await waitForDeclarativeConfigs());
-        const mod = await import('../editor/FeiTuEditorHost.ft-editor.dev.js');
-        devEditorHandle = await mod.bootstrapFeiTuEditorDevHost({
-          simulation,
-          sceneRenderer,
-          configs,
-          autoOpen,
-          mode,
-        });
-        if (hasNoStatsFlag && devEditorHandle?.statisticsOverlay?.setVisible) {
-          devEditorHandle.statisticsOverlay.setVisible(false);
-        }
-        return devEditorHandle;
-      })().catch(() => {
-        devEditorLoadingPromise = null;
-        return null;
-      });
-    }
-    return devEditorLoadingPromise;
-  }
-
-  if (isLocalDevHost && windowObj) {
-    const animEditorBtn = documentObj?.getElementById?.('btn-open-anim-editor');
-    if (animEditorBtn) {
-      animEditorBtn.addEventListener('click', () => {
-        windowObj.open(['.', 'tools', 'anim-blend-editor.html'].join('/'), '_blank', 'noopener');
-      });
-    }
-    if (hasExplicitEditorUrlFlag) {
-      ensureDevEditorMounted(true, 'workbench');
-    } else if (!isNarrowMobileViewport && !hasNoEditorFlag) {
-      ensureDevEditorMounted(true, 'dev-resident');
-    }
-    windowObj.addEventListener('keydown', (event) => {
-      if (event.key === 'F1') {
-        event.preventDefault();
-        if (!devEditorHandle) ensureDevEditorMounted(true, 'dev-resident');
-      }
-    });
+  function setViewportSize(width, height) {
+    playerInput.setViewportSize(width, height);
+    touchOverlay.setViewportSize(width, height);
   }
 
   return {
@@ -425,15 +464,19 @@ export function createPlayerInputBootstrap({
     inputManager,
     playerInput,
     layeredCombat,
-    floatingJoystick,
+    touchOverlay,
+    touchAssist,
+    setViewportSize,
     stepFrameInput,
-    getDevEditorHandle: () => devEditorHandle,
+    getDevEditorHandle: () => devEditorLoader.getDevEditorHandle(),
     getInputDevicePrompt: () => ({
       ...latestDevicePromptState,
       diagnostics: inputManager.getDiagnostics(),
       inputStackTelemetry: playerInput.getTelemetry(),
       stackValidation,
       layeredCombatTelemetry: layeredCombat.getTelemetry(),
+      touchOverlayState: { ...touchOverlay.getState() },
+      assistDiagnostics: touchAssist.getDiagnostics(),
     }),
   };
 }

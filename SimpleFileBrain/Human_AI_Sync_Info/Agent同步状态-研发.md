@@ -13,9 +13,9 @@
 
 > 遵循 `H:\aiworks\openGamePrj\SimpleFileBrain\Readme.txt` 约定：人类写 `*.txt`，Agent 写 `*.md`。  
 > 关联仓库：
-> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.3.1.0`** 决策 #73 + `T-GW-20261215-008` 热修 `SP-35~38` 已封版；刚完成圆桌 `M-20261216-TOUCH-SINGLE-BTN` 纯 `.md` 零改码评审 `T-GW-20261216-001` 并落盘 `SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md` 待 `PM_Ops_FeiTuGameWorld` 验收汇总）
+> - **OpenGame + Three.js / WebGPU 新主线（`main` 分支）**：`H:\aiworks\openGamePrj\FeiTuGameWorld`（独立新仓库 `https://github.com/redcool/FeiTuGameWorldPrj_WG.git`，当前 **`v0.3.2.0`** 决策 #77 Wave 3 + `T-GW-20261216-005` 纯 CSS 热修 `SP-41/SP-42` 已全部完工送验：退役旧 6 钮触屏壳与 `setTimeout` 垫片，零拷贝直连 `FTEngine v0.5.7.0` + `FTCommonTools v0.1.5.0` 全装落地废土科幻极简 `TouchSingleButtonOverlay`、`TouchContextIntentResolver`（含地下室巨鼠 Boss 5 招可防/不可防白名单）、`EnvironmentMobilityAssist`（自动跳跃/下落重击/草丛潜行）与 `v1.2` 终极键位，三视口 DOM 重叠面积实测全 **`0 px²`**，105/105 单测 + 双模冒烟 + 同位实拍目检全绿，待 `PM_Ops_FeiTuGameWorld` 终验与统一提交）
 > - **Unity 标杆归档版（已归档只读，标签 `v0.0.6.0-unity`）**：`D:\Works\FeiTuGameWorld`（远程 `https://github.com/redcool/FeiTuGameWorldPrj.git`，仅作历史对照，日常开发已全面转入 `FeiTuGameWorldPrj_WG`）
-> - **公共开源底座（三层零拷贝唯一真源）**：`FTCommonTools v0.1.3.0`（`cf52caf`，`@ft/common/*`）+ `FTEngine v0.5.5.0`（`f9a9d31`，`@ft/engine/*`）——三层零拷贝直引，`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/docs/*.md === 0 B`
+> - **公共开源底座（三层零拷贝唯一真源）**：`FTCommonTools v0.1.5.0`（`c75101d`，`@ft/common/*`）+ `FTEngine v0.5.7.0`（`7f7c61f`，`@ft/engine/*`）——三层零拷贝直引，`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/docs/*.md === 0 B`（实战零垫片全绿，已建议晋升 `[BATTLE_TESTED]`）
 
 ## 1. 已知跨 Agent 公共基座信息（已确认与同步）
 

@@ -322,7 +322,7 @@ test('TC-V0310-04 1024 面 v3 3 NPC 热切保留原生贴图 + KISS <= 600L + Re
         projectId: 'feitu-game-world',
         productName: '废土中的正义',
         appIdentifier: 'com.feitu.gameworld',
-        version: '0.3.1.0',
+        version: '0.3.2.0',
         semverVersion: '0.3.1',
         commercialMode: 'procedural-only',
         webRoot: '.',

@@ -171,8 +171,9 @@ export function createBasementRatBossSystem() {
     boss.animClip = chosen === BOSS_MOVE_IDS.TAIL_SWEEP_270 ? 'rat_tail_sweep' : chosen === BOSS_MOVE_IDS.LEAP_GROUND_SLAM ? 'rat_roar_charge' : 'rat_bite_lunge';
   }
 
-  function stepAmbushRats(dt, player, onHitPlayer) {
+  function stepAmbushRats(dt, player, onHitPlayer, visibilityMultiplier = 1.0) {
     const inBasement = isPositionInBasement(player.position);
+    const visScale = Math.max(0.2, Math.min(1.0, Number(visibilityMultiplier || 1.0)));
     for (const rat of ambushRats) {
       if (rat.hitFlashSeconds > 0) rat.hitFlashSeconds = Math.max(0, rat.hitFlashSeconds - dt);
       if (rat.health <= 0 || rat.state === 'dead') { rat.state = 'dead'; rat.animClip = 'rat_idle'; continue; }
@@ -180,7 +181,8 @@ export function createBasementRatBossSystem() {
       const dx = player.position.x - rat.position.x;
       const dz = player.position.z - rat.position.z;
       const dist = Math.hypot(dx, dz);
-      if (rat.state === 'patrol' && dist > rat.aggroRadius) {
+      const effectiveAggroRadius = rat.aggroRadius * visScale;
+      if (rat.state === 'patrol' && dist > effectiveAggroRadius) {
         rat.position.z += rat.patrolDir * 1.6 * dt;
         if (rat.position.z >= rat.patrolMaxZ) rat.patrolDir = -1;
         if (rat.position.z <= rat.patrolMinZ) rat.patrolDir = 1;
@@ -188,7 +190,7 @@ export function createBasementRatBossSystem() {
         rat.animClip = 'rat_run';
         continue;
       }
-      if (dist <= rat.aggroRadius && (rat.state === 'idle' || rat.state === 'patrol')) rat.state = 'chase';
+      if (dist <= effectiveAggroRadius && (rat.state === 'idle' || rat.state === 'patrol')) rat.state = 'chase';
       if (rat.state === 'chase') {
         if (dist > 14.0) { rat.state = rat.id === 'ambush_rat_b03' ? 'patrol' : 'idle'; rat.animClip = 'rat_idle'; continue; }
         rat.facingYawRadians = Math.atan2(dx, dz);
@@ -335,10 +337,10 @@ export function createBasementRatBossSystem() {
     return hits;
   }
 
-  function step(dt, player, onHitPlayer) {
+  function step(dt, player, onHitPlayer, options = {}) {
     playerInBasement = isPositionInBasement(player.position);
     if (playerInBasement) constrainPositionToBasement(player.position, 0.45);
-    stepAmbushRats(dt, player, onHitPlayer);
+    stepAmbushRats(dt, player, onHitPlayer, options.visibilityMultiplier ?? 1.0);
     stepBoss(dt, player, onHitPlayer);
   }
 

@@ -66,6 +66,7 @@ import {
   ZHOU_CHIEF_MINIMAL_DIALOGUE,
   createSteelboneSoulsMvpDirector,
 } from './SteelboneSoulsMvpDirector.js';
+import { classifyBossMoveGuardability } from '../core/TouchAssistOrchestrator.js';
 import {
   BASEMENT_ARENA_BOUNDS,
   BOSS_MOVE_IDS,
@@ -333,6 +334,10 @@ export function createWastelandCombatSimulation(options = {}) {
     isFastSlidingLadder: false,
     isSprinting: false,
     sprintExhausted: false,
+    isStealthCrouching: false,
+    autoGuardActive: false,
+    guardCounterBonusNextAttack: false,
+    plungeStrikeDeliveredInJump: false,
     inputBuffer: null,
   };
 
@@ -1149,6 +1154,7 @@ export function createWastelandCombatSimulation(options = {}) {
       player.facingYawRadians = Math.atan2(moveWorldX / len, moveWorldZ / len);
     }
     player.isSprinting = false;
+    player.plungeStrikeDeliveredInJump = false;
     emit('playerJump', { position: { ...player.position } });
     return true;
   }
@@ -2886,11 +2892,23 @@ export function createWastelandCombatSimulation(options = {}) {
       return;
     }
 
+    player.isStealthCrouching = Boolean(input.stealthCrouching);
+    player.autoGuardActive = Boolean(input.autoGuardActive);
     if (input.toggleMechPressed) {
       toggleMechPilotMode();
     }
     if (input.toggleLockPressed) {
       toggleTargetLockOn();
+    }
+    if (input.cycleConsumablePressed) {
+      const cyc = soulsMvpDirector.cycleActiveConsumable(1);
+      if (cyc?.toastMessage) {
+        emit('mvpToast', {
+          title: cyc.toastTitle || '切换快捷道具',
+          message: cyc.toastMessage,
+          tone: 'info',
+        });
+      }
     }
     if (input.useFlaskPressed) {
       const flaskRes = soulsMvpDirector.tryUseSalineFlask(player);
@@ -2899,6 +2917,16 @@ export function createWastelandCombatSimulation(options = {}) {
           title: flaskRes.toastTitle || '盐水止血瓶',
           message: flaskRes.toastMessage,
           tone: flaskRes.used ? 'safe' : 'warning',
+        });
+      }
+    }
+    if (input.weaponCycleDelta === -1 || input.weaponCycleDelta === 1) {
+      const sw = soulsMvpDirector.cycleHumanWeapon(input.weaponCycleDelta);
+      if (sw.switched) {
+        emit('mvpToast', {
+          title: '切换武器',
+          message: `已装备「${sw.weapon.displayName}」（轻 ${sw.weapon.lightDamage} / 重 ${sw.weapon.heavyDamage}）`,
+          tone: 'info',
         });
       }
     }
@@ -2934,9 +2962,48 @@ export function createWastelandCombatSimulation(options = {}) {
           remainingSeconds: DEFAULT_SOULS_CONTROLLER_CONFIG.inputBufferSeconds,
         };
       }
-    } else if (input.jumpPressed && !opticsSpotter.getSnapshot().isActive) {
+    } else if ((input.jumpPressed || input.autoJumpTriggered) && !opticsSpotter.getSnapshot().isActive) {
       triggerPlayerJump(moveWorldX, moveWorldZ);
+    } else if (
+      input.autoPlungeHeavyAttack &&
+      !player.plungeStrikeDeliveredInJump &&
+      (player.actionState === PLAYER_ACTION_STATES.JUMP || player.actionState === PLAYER_ACTION_STATES.FALL)
+    ) {
+      player.plungeStrikeDeliveredInJump = true;
+      const wepSpec = soulsMvpDirector.getActiveWeaponSpec();
+      const plungeDamage = Math.round((wepSpec?.heavyDamage || player.baseAttackPower) * 1.35);
+      const bossHits = basementRatBossSystem.applyPlayerAttack({
+        playerPos: player.position,
+        attackPower: plungeDamage,
+        staggerPower: 34,
+        isHeavy: true,
+        bossDamageBonusRatio: soulsMvpDirector.getBossDamageBonusRatio(),
+        onBossDefeated: () => {
+          soulsMvpDirector.grantEastGateKey();
+          emit('mvpToast', {
+            title: '击败地下室变异巨鼠！',
+            message: '获得「村口大门钥匙」· 沿东侧铁梯返回地面开启东大门！',
+            tone: 'rare',
+          });
+        },
+      });
+      for (const enemy of activeEnemies.values()) {
+        if (enemy.state === ENEMY_COMBAT_STATES.DEAD) continue;
+        if (Math.hypot(enemy.position.x - player.position.x, enemy.position.z - player.position.z) <= 3.2) {
+          applyDamageToEnemy(enemy, plungeDamage, { isHeavyAttack: true, isPlungeAttack: true });
+        }
+      }
+      if (bossHits.length > 0) {
+        emit('weaponSwing', {
+          isHeavyAttack: true,
+          isPlungeAttack: true,
+          comboStep: 0,
+          position: { ...player.position },
+          facingYawRadians: player.facingYawRadians,
+        });
+      }
     } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_HEAVY)) {
+      if (input.guardCounterWindowActive) player.guardCounterBonusNextAttack = true;
       if (!triggerPlayerAttack(true)) {
         player.inputBuffer = {
           type: 'attackHeavy',
@@ -2944,6 +3011,7 @@ export function createWastelandCombatSimulation(options = {}) {
         };
       }
     } else if (hasActionBit(unifiedCommand, ACTION_BITS.ATTACK_LIGHT)) {
+      if (input.guardCounterWindowActive) player.guardCounterBonusNextAttack = true;
       if (!triggerPlayerAttack(false)) {
         player.inputBuffer = {
           type: 'attackLight',
@@ -3299,8 +3367,9 @@ export function createWastelandCombatSimulation(options = {}) {
     }
   }
 
-  function updateEnemies(deltaSeconds) {
+  function updateEnemies(deltaSeconds, visibilityMultiplier = 1.0) {
     const alivePlayer = isPlayerAlive();
+    const effectiveVisibility = Math.max(0.2, Math.min(1.0, Number(visibilityMultiplier || 1.0)));
     const playerLogical = worldStreaming.renderToLogicalPosition(player.position);
     // Stage R3B：每帧推进双池攻击令牌过期回收与受击后冷却，并更新多感官纯枚举感知状态机
     combatTokenCoordinator.update(deltaSeconds);
@@ -3531,7 +3600,7 @@ export function createWastelandCombatSimulation(options = {}) {
 
         case ENEMY_COMBAT_STATES.PATROL: {
           combatTokenCoordinator.releaseToken(enemy.spawnId);
-          if (alivePlayer && canReachVertically && distanceToPlayer <= enemy.detectionRadiusMeters) {
+          if (alivePlayer && canReachVertically && distanceToPlayer <= enemy.detectionRadiusMeters * effectiveVisibility) {
             enemy.state = ENEMY_COMBAT_STATES.CHASE;
             enemy.stateElapsedSeconds = 0;
             break;
@@ -3567,7 +3636,7 @@ export function createWastelandCombatSimulation(options = {}) {
         default:
           // Idle
           combatTokenCoordinator.releaseToken(enemy.spawnId);
-          if (alivePlayer && canReachVertically && distanceToPlayer <= enemy.detectionRadiusMeters) {
+          if (alivePlayer && canReachVertically && distanceToPlayer <= enemy.detectionRadiusMeters * effectiveVisibility) {
             enemy.state = ENEMY_COMBAT_STATES.CHASE;
             enemy.stateElapsedSeconds = 0;
           } else if (enemy.stateElapsedSeconds >= 2.2) {
@@ -4009,26 +4078,62 @@ export function createWastelandCombatSimulation(options = {}) {
     separateVillageNpcsSmoothly();
     updatePatrollingVillageNpcs(safeDelta);
     syncClinicNpcLabelsIfNeeded();
-    updateEnemies(safeDelta);
+    const stealthVis = input.stealthVisibilityMultiplier ?? 1.0;
+    updateEnemies(safeDelta, stealthVis);
     soulsMvpDirector.step(safeDelta);
-    basementRatBossSystem.step(safeDelta, player, ({ damage, sourceName }) => {
-      if (!isPlayerAlive() || player.actionState === PLAYER_ACTION_STATES.ROLL || player.postHitInvulnerabilitySeconds > 0) {
-        return;
-      }
-      const guardScale = input.guardHeld ? 0.45 : 1.0;
-      const finalDamage = Math.max(1, Math.round((damage - soulsMvpDirector.getBonusDefense()) * guardScale));
-      player.health = Math.max(0, player.health - finalDamage);
-      player.postHitInvulnerabilitySeconds = 0.45;
-      emit('playerDamaged', {
-        damageAmount: finalDamage,
-        remainingHealth: player.health,
-        sourceName,
-        position: { ...player.position },
-      });
-      if (player.health <= 0) {
-        openDeathDecisionModal();
-      }
-    });
+    basementRatBossSystem.step(
+      safeDelta,
+      player,
+      ({ damage, sourceName, moveId }) => {
+        if (!isPlayerAlive() || player.actionState === PLAYER_ACTION_STATES.ROLL || player.postHitInvulnerabilitySeconds > 0) {
+          return;
+        }
+        const guardability = classifyBossMoveGuardability(moveId);
+        const canAutoGuard = Boolean(input.autoGuardActive) && !guardability.unblockable;
+        const canManualGuard = Boolean(input.guardHeld) && !guardability.unblockable;
+        let guardScale = 1.0;
+        let guardBreak = false;
+        if (canAutoGuard || canManualGuard) {
+          const staminaCost = Math.max(12, Math.round(damage * 0.85));
+          player.energy = Math.max(0, player.energy - staminaCost);
+          player.energyRegenDelaySeconds = 0.75;
+          if (player.energy <= 0) {
+            guardBreak = true;
+            guardScale = 1.0;
+            player.actionState = PLAYER_ACTION_STATES.STAGGER;
+            player.actionElapsedSeconds = 0;
+            player.actionDurationSeconds = 0.52;
+          } else {
+            guardScale = canAutoGuard ? 0.25 : 0.45;
+          }
+          if (canAutoGuard) {
+            input.onAutoGuardBlocked?.({
+              staminaAfter: player.energy,
+              guardBreak,
+              moveId,
+              sourceName,
+            });
+          }
+        }
+        const finalDamage = Math.max(1, Math.round((damage - soulsMvpDirector.getBonusDefense()) * guardScale));
+        player.health = Math.max(0, player.health - finalDamage);
+        player.postHitInvulnerabilitySeconds = 0.45;
+        emit('playerDamaged', {
+          damageAmount: finalDamage,
+          remainingHealth: player.health,
+          sourceName,
+          moveId,
+          autoGuarded: canAutoGuard && !guardBreak,
+          guardBreak,
+          unblockable: guardability.unblockable,
+          position: { ...player.position },
+        });
+        if (player.health <= 0) {
+          openDeathDecisionModal();
+        }
+      },
+      { visibilityMultiplier: stealthVis }
+    );
     updateExplorationAndBossZone();
   }
 
@@ -4468,6 +4573,8 @@ export function createWastelandCombatSimulation(options = {}) {
     exitB01Basement: (useReturnShaft = true) => basementRatBossSystem.exitBasement(player.position, useReturnShaft),
     useSalineFlask: () => soulsMvpDirector.tryUseSalineFlask(player),
     switchHumanWeaponSlot: (slotIndex) => soulsMvpDirector.switchWeaponSlot(slotIndex),
+    cycleHumanWeapon: (direction = 1) => soulsMvpDirector.cycleHumanWeapon(direction),
+    cycleActiveConsumable: (direction = 1) => soulsMvpDirector.cycleActiveConsumable(direction),
     cycleBossLockPoint: () => basementRatBossSystem.cycleBossLockPoint(),
   };
 }

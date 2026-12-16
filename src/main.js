@@ -1,4 +1,4 @@
-// main.js — 《废土中的正义》v0.3.1.0 OpenGame + Three.js 轻魂大世界主组合编排器（<= 220L）。
+// main.js — 《废土中的正义》v0.3.2.0 OpenGame + Three.js 轻魂大世界主组合编排器（<= 270L）。
 
 import { StructuredLogger } from '@ft/common/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '@ft/common/responsive-viewport/ViewportListener.js';
@@ -10,7 +10,7 @@ import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 
-const APP_VERSION = '0.3.1.0';
+const APP_VERSION = '0.3.2.0';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const canvasElement = document.getElementById('gl-canvas');
@@ -86,6 +86,8 @@ simulation.on('mvpToast', ({ title, message, tone }) => {
   });
 });
 
+let inputBootstrap = null;
+
 // 视口自适应监听（expand 铺满模式 + 视野补偿，避免竖屏或 SteamDeck 1280x800 画面拉伸）
 createViewportListener({
   element: rootElement,
@@ -101,6 +103,7 @@ createViewportListener({
       layout.pixelRatio,
       layout.suggestedVerticalFieldOfView || 54
     );
+    inputBootstrap?.setViewportSize?.(window.innerWidth || layout.canvasWidth, window.innerHeight || layout.canvasHeight);
   },
 });
 
@@ -117,8 +120,8 @@ const configsReadyPromise = loadDeclarativeWorldConfigs()
   })
   .catch(() => null);
 
-// 统一单向输入（FTEngine v0.5.5.0 PlayerInputComponent 6 层栈 + LayeredActionCombatComponent）与开发态按需 FTEditor
-const inputBootstrap = createPlayerInputBootstrap({
+// 统一单向输入（FTEngine v0.5.7.0 PlayerInputComponent 7 层栈 + TouchSingleButtonOverlay + LayeredActionCombatComponent）与开发态按需 FTEditor
+inputBootstrap = createPlayerInputBootstrap({
   windowObj: window,
   documentObj: document,
   canvasElement,
@@ -187,8 +190,9 @@ window.__FEITU_DEBUG__ = {
   inputManager: inputBootstrap.inputManager,
   playerInput: inputBootstrap.playerInput,
   layeredCombat: inputBootstrap.layeredCombat,
+  touchOverlay: inputBootstrap.touchOverlay,
+  touchAssist: inputBootstrap.touchAssist,
   systemsBridge,
-  floatingJoystick: inputBootstrap.floatingJoystick,
   logger,
   saveGameSlot: (slotId, label) => systemsBridge.saveGameSlot(slotId, label),
   loadGameSlot: (slotId) => systemsBridge.loadGameSlot(slotId),
@@ -211,6 +215,8 @@ window.__FEITU_DEBUG__ = {
       basementBoss: simulation.getBasementBossSnapshot?.() || null,
       layeredCombat: inputBootstrap.layeredCombat.getTelemetry(),
       inputStack: inputBootstrap.playerInput.getTelemetry(),
+      touchOverlay: { ...inputBootstrap.touchOverlay.getState() },
+      assistDiagnostics: inputBootstrap.touchAssist.getDiagnostics(),
       v0280Systems: systemsBridge.getDiagnostics(),
       audioDiagnostics: audioController.getDiagnostics(),
       sharedAssetsSummary: sceneRenderer.sharedVillageAssets?.getSummary?.() || null,
