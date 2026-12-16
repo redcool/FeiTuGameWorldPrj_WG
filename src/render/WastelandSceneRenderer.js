@@ -722,27 +722,23 @@ export class WastelandSceneRenderer {
   }
 
   createSharedMaterials() {
-    // SP-43：为 0,0 钢骨村及村外荒原地面挂载真实 512×512 无缝 4-Splat 焦土/砂砾/龟裂泥 PBR 贴图（Albedo + Bump + 世界坐标宏调变，仅 ~1.3MB VRAM）
+    // SP-43 + v0.4.0.1 精修 #3：为 0,0 钢骨村及村外地表挂载日晒干爽沙灰褐/焦岩碎砾 512×512 PBR 贴图（去暗红泥涡纹，整体提亮 +15%）
     this.groundTextureSet = createWastelandGroundTextureSet(THREE, this.targetAnisotropy);
     const soilLight = attachWorldSpaceGroundSplatShader(
       new THREE.MeshStandardMaterial({
-        color: 0xd4c8b6,
+        color: 0xe6e3dc,
         map: this.groundTextureSet.albedoMap || null,
-        bumpMap: this.groundTextureSet.bumpMap || null,
-        bumpScale: 0.08,
-        roughness: 0.92,
-        metalness: 0.04,
+        roughness: 0.93,
+        metalness: 0.03,
       }),
       'light'
     );
     const soilDark = attachWorldSpaceGroundSplatShader(
       new THREE.MeshStandardMaterial({
-        color: 0xbcae9c,
+        color: 0xd4d0c8,
         map: this.groundTextureSet.albedoMap || null,
-        bumpMap: this.groundTextureSet.bumpMap || null,
-        bumpScale: 0.08,
         roughness: 0.94,
-        metalness: 0.04,
+        metalness: 0.03,
       }),
       'dark'
     );

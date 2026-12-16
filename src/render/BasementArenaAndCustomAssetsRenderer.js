@@ -18,6 +18,10 @@ import {
 } from '../sim/SteelboneSoulsMvpDirector.js';
 import { createNpcGpuVatInstance } from './NpcGpuVatFactory.js';
 import { optimizeGltfSceneTextures } from './TextureVramBudgetHelper.js';
+import {
+  attachWorldSpaceGrateUvShader,
+  createBasementDrainageGrateTexture,
+} from './WastelandGroundTextureFactory.js';
 
 const RAT_GLB_URLS = Object.freeze({
   enemy_mutant_rat_scout: './shared-assets/glb/custom-3d/enemy_mutant_rat_scout.glb',
@@ -86,24 +90,17 @@ export function createBasementArenaAndCustomAssetsRenderer({
   basementGroup.visible = false; // 地上/地下互斥剔除：初始在地面，地下室 0 DrawCall！
   rootGroup.add(basementGroup);
 
-  // SP-45：提亮地下室混凝土/钢箍/工字梁/排水格栅反照率 + 地下室专属冷暖半球反射光（avgLuma 稳落 0.26~0.31 电影质感区间）
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x4f5864, roughness: 0.84, metalness: 0.06 });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.78, metalness: 0.08 });
-  const grateMat = new THREE.MeshStandardMaterial({ color: 0x586370, roughness: 0.36, metalness: 0.62 });
+  const grateTex = createBasementDrainageGrateTexture(THREE, sharedVillageAssets?.targetAnisotropy || 8);
+  const grateMat = attachWorldSpaceGrateUvShader(new THREE.MeshStandardMaterial({ color: 0x353a40, map: grateTex || null, roughness: 0.7, metalness: 0.4 }));
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x677280, roughness: 0.48, metalness: 0.56 });
   const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xf6c27a, emissive: 0xf5a642, emissiveIntensity: 2.2 });
-  const basementHemiLight = new THREE.HemisphereLight(0x8cb4db, 0x665240, 0.96);
-  basementGroup.add(basementHemiLight);
-
+  const basementHemiLight = new THREE.HemisphereLight(0x8cb4db, 0x665240, 0.96); basementGroup.add(basementHemiLight);
   const { minX, maxX, minZ, maxZ, floorY: fy, heightMeters: h, widthMeters: w, depthMeters: d } = BASEMENT_ARENA_BOUNDS;
-  const cx = (minX + maxX) * 0.5;
-  const cz = (minZ + maxZ) * 0.5;
-  const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const dummy = new THREE.Object3D();
-
-  // 1. 地下室壳体（1-DC 合并 4 墙 + 1 地板 + 1 顶板）与 1-DC 承重柱/钢箍/工字梁
-  const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), floorMat);
-  floorMesh.position.set(cx, fy - 0.2, cz);
+  const cx = (minX + maxX) * 0.5; const cz = (minZ + maxZ) * 0.5;
+  const unitBox = new THREE.BoxGeometry(1, 1, 1); const dummy = new THREE.Object3D();
+  const floorMesh = new THREE.Mesh(unitBox, floorMat); floorMesh.scale.set(w, 0.4, d); floorMesh.position.set(cx, fy - 0.2, cz);
   floorMesh.receiveShadow = true;
   basementGroup.add(floorMesh);
 
@@ -217,8 +214,8 @@ export function createBasementArenaAndCustomAssetsRenderer({
 
   const shortcutPivot = new THREE.Group();
   shortcutPivot.position.set(SOULS_MVP_SHORTCUT_DOOR_POS.x - 1.1, 0, SOULS_MVP_SHORTCUT_DOOR_POS.z);
-  const shortcutGateMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 0.16), ironMat); shortcutGateMesh.position.set(1.1, 1.25, 0);
-  const shortcutBolt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.24), lampGlowMat); shortcutBolt.position.set(1.8, 1.15, 0.1);
+  const shortcutGateMesh = new THREE.Mesh(unitBox, ironMat); shortcutGateMesh.scale.set(2.2, 2.5, 0.16); shortcutGateMesh.position.set(1.1, 1.25, 0);
+  const shortcutBolt = new THREE.Mesh(unitBox, lampGlowMat); shortcutBolt.scale.set(0.55, 0.14, 0.24); shortcutBolt.position.set(1.8, 1.15, 0.1);
   shortcutPivot.add(shortcutGateMesh, shortcutBolt); rootGroup.add(shortcutPivot);
 
   const pickupGeo = new THREE.OctahedronGeometry(0.22, 0);
@@ -253,16 +250,13 @@ export function createBasementArenaAndCustomAssetsRenderer({
   );
   lockRing.visible = false; rootGroup.add(lockRing);
 
-  const bossEyeMat = new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xff2424, emissiveIntensity: 3.4, roughness: 0.15, toneMapped: false });
-  const bossEyeHaloMat = new THREE.MeshBasicMaterial({ color: 0xff2e24, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false });
-  const bossEyeGeo = new THREE.SphereGeometry(0.068, 10, 10);
-  const bossEyeHaloGeo = new THREE.SphereGeometry(0.102, 10, 10);
+  // v0.4.0.1 精修 #1：锐利掠食者猩红凶目（r=0.056m 水平狭目，精准贴合巨鼠眼窝 (±0.145,1.22,1.60)，告别大红球；常态 #E52222 2.2 / 红招 #FF4A18 3.2）
+  const bossEyeMat = new THREE.MeshStandardMaterial({ color: 0xe52222, emissive: 0xe52222, emissiveIntensity: 2.2, roughness: 0.22 });
+  const bossEyeGeo = new THREE.SphereGeometry(0.056, 10, 8);
   const bossEyeGroup = new THREE.Group(); bossEyeGroup.name = 'BossCrimsonEyesAnchor';
-  const eyeL = new THREE.Mesh(bossEyeGeo, bossEyeMat); eyeL.position.set(0.16, 1.32, 1.56);
-  const eyeR = new THREE.Mesh(bossEyeGeo, bossEyeMat); eyeR.position.set(-0.16, 1.32, 1.56);
-  const haloL = new THREE.Mesh(bossEyeHaloGeo, bossEyeHaloMat); haloL.position.copy(eyeL.position);
-  const haloR = new THREE.Mesh(bossEyeHaloGeo, bossEyeHaloMat); haloR.position.copy(eyeR.position);
-  bossEyeGroup.add(eyeL, eyeR, haloL, haloR); basementGroup.add(bossEyeGroup);
+  const eyeL = new THREE.Mesh(bossEyeGeo, bossEyeMat); eyeL.position.set(0.145, 1.22, 1.60); eyeL.rotation.y = 0.24; eyeL.scale.set(1.18, 0.68, 0.82);
+  const eyeR = new THREE.Mesh(bossEyeGeo, bossEyeMat); eyeR.position.set(-0.145, 1.22, 1.60); eyeR.rotation.y = -0.24; eyeR.scale.set(1.18, 0.68, 0.82);
+  bossEyeGroup.add(eyeL, eyeR); basementGroup.add(bossEyeGroup);
   let upgradedWallLampGeo = null;
   function upgradeWallLampsFromSharedAssets(assets) {
     const grp = assets?.formaScenes?.get?.('formaCageLamp');
@@ -427,14 +421,12 @@ export function createBasementArenaAndCustomAssetsRenderer({
           b.moveState === BOSS_MOVE_IDS.P2_ROAR_TRIPLE_CHARGE ||
           b.moveState === BOSS_MOVE_IDS.LEAP_GROUND_SLAM;
         const isP2 = b.phase >= 2;
-        bossEyeMat.color.setHex(isP2 ? 0xff6a1a : 0xff2424);
-        bossEyeMat.emissive.setHex(isRedWindup ? 0xff2e14 : isP2 ? 0xff6a1a : 0xff2424);
-        bossEyeMat.emissiveIntensity = isRedWindup ? 5.6 : 3.4;
-        bossEyeHaloMat.color.setHex(isRedWindup ? 0xff2e14 : isP2 ? 0xff6a1a : 0xff2424);
-        bossEyeHaloMat.opacity = isRedWindup ? 0.56 : 0.34;
-        const eyeScale = isRedWindup ? 1.24 + Math.sin(pulseTime * 16) * 0.1 : 1.0;
-        eyeL.scale.setScalar(eyeScale); eyeR.scale.setScalar(eyeScale);
-        haloL.scale.setScalar(eyeScale * 1.15); haloR.scale.setScalar(eyeScale * 1.15);
+        bossEyeMat.color.setHex(isRedWindup ? 0xff4a18 : isP2 ? 0xf24a1c : 0xe52222);
+        bossEyeMat.emissive.setHex(isRedWindup ? 0xff4a18 : isP2 ? 0xf24a1c : 0xe52222);
+        bossEyeMat.emissiveIntensity = isRedWindup ? 3.2 : 2.2;
+        const eyePulse = isRedWindup ? 1.08 + Math.sin(pulseTime * 16) * 0.06 : 1.0;
+        eyeL.scale.set(1.18 * eyePulse, 0.68 * eyePulse, 0.82 * eyePulse);
+        eyeR.scale.set(1.18 * eyePulse, 0.68 * eyePulse, 0.82 * eyePulse);
 
         // 地面战术危险环（暗琥珀可防 vs 焦熔红不可防）
         const isAmberMove = b.moveState === BOSS_MOVE_IDS.DOUBLE_CLAW_SWIPE || b.moveState === BOSS_MOVE_IDS.TAIL_SWEEP_270;
@@ -480,7 +472,8 @@ export function createBasementArenaAndCustomAssetsRenderer({
     moteGeo.dispose(); moteMat.dispose(); wallLampGeo.dispose();
     dangerRingGeo.dispose(); dangerRingMat.dispose();
     pickupGeo.dispose(); pickupWeaponMat.dispose(); pickupSupplyMat.dispose();
-    bossEyeGeo.dispose(); bossEyeMat.dispose(); bossEyeHaloGeo.dispose(); bossEyeHaloMat.dispose();
+    bossEyeGeo.dispose(); bossEyeMat.dispose();
+    if (grateTex) grateTex.dispose();
     if (upgradedWallLampGeo) upgradedWallLampGeo.dispose();
     concreteMat.dispose(); floorMat.dispose(); grateMat.dispose();
     ironMat.dispose(); ladderDitherMat.dispose(); lampGlowMat.dispose(); horizonSilMat.dispose();
@@ -491,7 +484,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
     getDiagnostics: () => ({
       customRatsLoaded, ratGpuVatCount, hasProceduralBloodSlab: false, hasAdditiveBlending: false,
       basementLadderDrawCalls: 1, basementArenaMeters: [w, h, d],
-      bossEyeRadius: 0.068, bossRedWindupEmissive: 5.6,
+      bossEyeRadius: 0.056, bossRedWindupEmissive: 3.2, grateRoughness: 0.7, grateHasTexture: Boolean(grateTex),
     }),
   };
 }

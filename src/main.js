@@ -10,7 +10,7 @@ import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 
-const APP_VERSION = '0.4.0.0';
+const APP_VERSION = '0.4.0.1';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const canvasElement = document.getElementById('gl-canvas');

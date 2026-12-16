@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-004 | [P0·决策#81 终极美学点睛] FeiTuGameWorld v0.4.0.1：巨鼠猩红凶目精修 / 地下室铁格栅防过曝 / 室外沙砾提亮去红泥 + 外墙 0-DC 混凝土风化
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 01:05
+- **dispatched_at**: 2026-12-17 01:05
+- **completed_at**: 2026-12-17 01:20
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_GW_v0.4.0.1_三处轻3A画面细节终极点睛.md`
+- **detail**: 详见独立工单 `ticket_file`（顶层 `PM` 亲眼目检 `tmp/qa-v0400-r2/` 全 7 图后定点精修最后 3 处视觉瑕疵，严格 **0 新增 DC**、不破 `110/110` 与 `DC/VRAM` 红线：① 巨鼠 `BossCrimsonEyesAnchor` 红眼发光球从大红球缩为锐利掠食者眼点 `r=0.045~0.06m` 贴合眼窝；② 地下室十字排水铁格栅提 `roughness 0.66~0.74` 暗铁色 `#353A40` + 细密格栅纹理彻底消除纯白高光跑道；③ 室外地表去暗红泥涡纹改日晒废土沙灰褐砾石+更细密 UV，并给 `B01~B05` 共享外墙挂 `0-DC` 风化混凝土 Canvas 纹理消除近景纯灰墙板；升版 `v0.4.0.1` + 3 图自检 + 全门禁全绿，零触碰中台/零自行 Git；完工投递 `R-GW-20261217-004-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ **`FeiTuGameWorld v0.4.0.1`** 决策 #81 三处轻 3A 美学点睛已全量完工并经 3 轮同位实拍逐张 `read_file` 校准目检 PASS（自评 **`95/100`** 含 `W1~W2` 与 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261217-004-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库 / 0 物理删除 / 0 自行 Git）：① **精修 #1 巨鼠锐利掠食者猩红凶目**：删 `0.21m` 旧球晕（`-2 DC / -1 Geo`），眼点缩至 `r=0.056m` 水平狭目（`scale 1.18×0.68×0.82`）紧嵌真实眼窝 `(±0.145, 1.22, 1.60)`，常态 `#E52222 (2.2)` / 红招 `#FF4A18 (3.2)`；② **精修 #2 地下室暗哑铸铁排水格栅**：`#353A40`、`roughness 0.70`、`metalness 0.40` + `256²` 世界 UV 铁格栅纹理（0 新增 DC），实拍 `grateOverexposedPct = 0.00%` 彻底消除刺眼纯白跑道，全屏 `avgLuma = 0.2673~0.2773`、`sidesLuma = 0.2278~0.2330`；③ **精修 #3 室外日晒沙砾去红泥 + `0-DC` 风化混凝土外墙**：地表切中性微冷沙灰砾石 + `repeat(34, 34)` 去暗红泥涡纹，`B01~B05`（含前景 B05 Forma 哨塔）共享 `256²` 三向世界 UV 混凝土模板拼缝/拉杆孔锈痕/墙脚沙渍梯度（0 新增 DC）；④ **全门禁与实拍**：广场 **`DC 54 / VRAM 59.3 MB`**、地下室 **`DC 32 / VRAM 63.8 MB`**、`npm test` **110/110 PASS**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（551 文件 / 0 旧薄壳）**、`build-release` + `bundle` **PASS（354 文件 / `0 B` 编辑器与文档）**、`startGame.bat` 纯 CRLF 0 BOM、`FT Statistics · GW v0.4.0.1`、3 图存 `tmp/v0401-selfcheck/` `0/0/0` 报错全绿。
+
 ### [DONE] T-GW-20261216-009 | [P0·决策#81 轻3A拂晓冲刺 Wave 2 压轴] FeiTuGameWorld v0.4.0.0：林川+Batch2换装 / UE5相机运动动画四件套 / 轻3A残阳去灰盒与地下室电影级重塑 / 打击感六件套 / 全端60+ FPS
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -110,19 +122,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261213-011 | [P0·决策#64 极速热修] v0.2.8.0 一次清零 SP-29(白河浅滩水体浮出可见+油桶弹坑实装)与 SP-30/31(返村DC修剪+竖屏扫键)
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-13 23:18
-- **completed_at**: 2026-12-13 23:31
-- **run_id**: `ad_fe67b69b`
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策64_v0.2.8.0_极速热修SP29白河浅滩水体弹坑与SP30_31.md`
-- **ref**: `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0280-r1.md`
-- **detail**: 详见独立工单 `ticket_file`（QA 14 帧实拍确认 9/10 探雷全绿，仅 `MINE-02` 实锤 1 项高体感 P1 `SP-29` 及 2 项 P2 `SP-30/31`）。请在 `FeiTuGameWorld/` 业务代码内 5 分钟定向热修（严禁触碰 `../FTEngine/`、`../FTCommonTools/` 与 `vendor/FTEngine/`）：① `SP-29` 修正 `FtV0330EffectsSubsystem.js:151-176` `waterOptions` 字段为 `width:86, depth:28, waterLevelMeters:0.06, bounds:{width:86,depth:28,centerX:0,centerZ:-4,y:0.06}` + 酸绿水色，并按需在 `(2,1)` 挂载局部可变形地形网格使引爆 `barrel_2_1_a` 返回 `applied===true, updatedVertices>0` 且实拍肉眼可见水面/波纹/凹陷弹坑（钢骨村仍 0 VRAM 休眠）；② `SP-30` 在 `teleportPlayerToLogicalPosition`/`loadGameSlot` 强制按 `loadRadiusChunks=1` 修剪远端块令返村 DC 立刻回落 `<=125`；③ `SP-31` 竖屏增紧凑 `扫` 键（`>=44×44px` 零溢出）+ 桌面提示补 `X 扫描 · F5/F9 存读档` + `webglcontextrestored` 转发 `postComposer.onContextRestored()`；补 `TC-V0280-06` 单测与 `tmp/v0280-hotfix/` 3 张实拍目检后投递 `R-GW-20261213-011`！
-- **reply**: ✅ 已定向热修清零 `SP-29/30/31` 并发布 `v0.2.8.0`（91 分，详报见 `ticket_file`）。
 
 ### [DONE] T-GW-20261214-001 | [P0·决策#64 夜班 Round 2 Step C] FeiTuGameWorld v0.2.8.1：同步 FTEngine v0.3.4.0 + FTCommonTools v0.0.1.42 + 拆除本地 r170 视口/后效/水体垫片原生验真
 - **from**: PM

@@ -22,6 +22,10 @@ import {
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
 import { groundObjectToFloorY } from '@ft/engine/animation/character-controller/index.js';
 import { mergeStaticObjectsToSingleGeometry } from './TextureVramBudgetHelper.js';
+import {
+  attachWorldSpaceWallConcreteShader,
+  createWeatheredConcreteWallTexture,
+} from './WastelandGroundTextureFactory.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -1569,31 +1573,12 @@ export function buildSteelboneVillageVisuals({
   lampBulbInstanced.receiveShadow = false;
 
   const lampConeGeo = trackGeo(new THREE.ConeGeometry(0.95, 1.5, 12, 1, true));
-  const createLampHaloGradientTexture = () => {
-    if (typeof document === 'undefined') return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = 4;
-    canvas.height = 32;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    const grad = ctx.createLinearGradient(0, 0, 0, 32);
-    grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
-    grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.38)');
-    grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 4, 32);
-    const tex = trackTex(new THREE.CanvasTexture(canvas));
-    tex.needsUpdate = true;
-    return tex;
-  };
-  const lampConeAlphaTex = createLampHaloGradientTexture();
-  // PM_Ops 裁决 #3：严禁 THREE.AdditiveBlending，室内吊灯光锥改用 NormalBlending 柔和透明暖晕
+  // PM_Ops 裁决 #3 + v0.4.0.1 显存零反弹：室内吊灯光锥改用零纹理 NormalBlending 柔光（省 1 张 CanvasTexture 给外墙风化混凝土）
   const lampConeMat = trackMat(
     new THREE.MeshBasicMaterial({
       color: 0xffd296,
       transparent: true,
-      opacity: 0.14,
-      map: lampConeAlphaTex || undefined,
+      opacity: 0.11,
       blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -1908,9 +1893,17 @@ export function buildSteelboneVillageVisuals({
     }
   }
 
-  const commitSuperBatch = (entries, matOptions, castShadow) => {
+  // v0.4.0.1 精修 #3：为钢骨村 B01~B05 共享哑光墙体超级合批挂 0-DC 复用风化混凝土纹理 + 三向世界 UV 与墙脚污渍梯度
+  const weatheredConcreteWallTex = createWeatheredConcreteWallTexture(
+    THREE,
+    sharedVillageAssets?.targetAnisotropy || 8
+  );
+  if (weatheredConcreteWallTex) trackTex(weatheredConcreteWallTex);
+
+  const commitSuperBatch = (entries, matOptions, castShadow, useWallConcreteShader = false) => {
     if (entries.length === 0) return;
     const superMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xffffff, ...matOptions }));
+    if (useWallConcreteShader) attachWorldSpaceWallConcreteShader(superMat);
     const inst = new THREE.InstancedMesh(unitBoxGeometry, superMat, entries.length);
     inst.name = castShadow ? 'SteelboneStaticMatteSuperBatch_1DC' : 'SteelboneStaticMetalSuperBatch_1DC';
     inst.castShadow = castShadow;
@@ -1932,8 +1925,13 @@ export function buildSteelboneVillageVisuals({
     staticInstancedInstanceCount += entries.length;
   };
 
-  commitSuperBatch(matteItems, { roughness: 0.88, metalness: 0.06 }, true);
-  commitSuperBatch(metalItems, { roughness: 0.62, metalness: 0.38 }, false);
+  commitSuperBatch(
+    matteItems,
+    { map: weatheredConcreteWallTex || null, roughness: 0.89, metalness: 0.05 },
+    true,
+    Boolean(weatheredConcreteWallTex)
+  );
+  commitSuperBatch(metalItems, { roughness: 0.62, metalness: 0.38 }, false, false);
 
   for (const [, bucket] of specialBuckets) {
     const instancedMesh = new THREE.InstancedMesh(unitBoxGeometry, bucket.material, bucket.items.length);
@@ -1968,12 +1966,19 @@ export function buildSteelboneVillageVisuals({
   }
   if (staticFormaStaging.length > 0 && sharedVillageAssets?.sharedFormaBakedMaterial) {
     const mergedFormaGeo = mergeStaticObjectsToSingleGeometry(THREE, staticFormaStaging, {
-      includeUv: false,
+      includeUv: Boolean(weatheredConcreteWallTex),
       includeColor: true,
     });
     if (mergedFormaGeo) {
       trackGeo(mergedFormaGeo);
-      const mergedFormaMesh = new THREE.Mesh(mergedFormaGeo, sharedVillageAssets.sharedFormaBakedMaterial);
+      let formaMat = sharedVillageAssets.sharedFormaBakedMaterial;
+      if (weatheredConcreteWallTex) {
+        formaMat = trackMat(sharedVillageAssets.sharedFormaBakedMaterial.clone());
+        formaMat.map = weatheredConcreteWallTex;
+        formaMat.needsUpdate = true;
+        attachWorldSpaceWallConcreteShader(formaMat);
+      }
+      const mergedFormaMesh = new THREE.Mesh(mergedFormaGeo, formaMat);
       mergedFormaMesh.name = 'SteelboneStaticFormaProps_1DC';
       mergedFormaMesh.castShadow = false;
       mergedFormaMesh.receiveShadow = true;

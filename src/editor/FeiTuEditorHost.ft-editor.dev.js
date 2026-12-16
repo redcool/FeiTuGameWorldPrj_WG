@@ -187,7 +187,7 @@ export async function bootstrapFeiTuEditorDevHost({
       isDev: true,
       autoMount: true,
       initialDrawerOpen: false,
-      statisticsTitle: 'FT Statistics · GW v0.4.0.0',
+      statisticsTitle: 'FT Statistics · GW v0.4.0.1',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,

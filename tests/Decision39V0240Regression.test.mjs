@@ -136,7 +136,7 @@ test('TC-V0240-03 扩充正典村民生态（含 v0.2.10.0 刘婶）：常驻11�
     }
   }
 
-  // v0.4.0.0（决策 #81 支柱一）：冯老伯已改为东村口晴日守望位 (60.5, 38.5) 站哨微含胸，不再长距离往返巡逻
+  // v0.4.0.1（决策 #81 支柱一）：冯老伯已改为东村口晴日守望位 (60.5, 38.5) 站哨微含胸，不再长距离往返巡逻
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
   const feng = sim.activeVillageNpcs.get('npc_feng_hunter');
   assert.ok(feng);
@@ -230,5 +230,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("'0.4.0.0'"), 'src/main.js 版本号必须更新至 0.4.0.0');
+  assert.ok(mainSrc.includes("'0.4.0.1'"), 'src/main.js 版本号必须更新至 0.4.0.0');
 });
