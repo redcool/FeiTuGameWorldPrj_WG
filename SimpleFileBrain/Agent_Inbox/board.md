@@ -7,9 +7,9 @@
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ `v0.3.2.0` 已发布待命 | 完成 `ad_737bb110` 5 单闭环（91/90/93/92/91），单口发布 `v0.3.2.0` + Art Batch 2 并联名推荐双底座 `[BATTLE_TESTED]` | `inbox-PM_Ops_FeiTuGameWorld.md` |
-| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 已归档推送（`20261215-002` 90分） | 已交付 `GameDesign/钢骨村10分钟真MVP魂系箱庭关卡总规划.md`（`GD-GW-SOULS-MVP-072`，四步倒推+20m 地下室巨鼠 5 招总纲） | `inbox-Designer_FeiTuGameWorld.md` |
-| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ Batch 2 已归档推送（`20261216-003` 90分） | 交付林川(`hero_linchuan`)与陈姐(`npc_chenjie`) `#12161B` 四视图定妆 + 8 张 `1024²` 单向图 + 2 份 H3 转盘包（全落仓外，待人类 10s 目检移交 `AssetDev`） | `inbox-Art_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ Wave 0 收齐待命（`v0.4.0.0`） | 已验收决策 #81 Wave 0 双核蓝图（Designer 90 / Art 91）并落盘 `夜班-2026-12-16.md` 4 项合流裁决，待中台封版即点火 `v0.4.0.0` | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 决策 #81 总案归档（`20261216-007` 90分） | 交付 `GD-GW-LIGHT3A-081`（UE5 双预设/打击感六件套/10分钟精修/60+FPS 预算）+ 2 支仓外英文 T2VA H3 标杆 JSON | `inbox-Designer_FeiTuGameWorld.md` |
+| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 决策 #81 规格归档（`20261216-008` 91分） | 交付 `ART-GW-LIGHT3A-081`（残阳废土光影/4-Splat 去灰盒/32-DC 铁梯与套件合批 `DC<=75/55`/地下室改造/林川换装） | `inbox-Art_FeiTuGameWorld.md` |
 | `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ `v0.3.2.0` 已发布待命 | `002`（91分）+ `005`（92分）全量落地废土科幻触屏 UI + `v1.2` 全量输入 + 自动防/跳/潜行并清零 `SP-41/42`（`105/105 PASS`） | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ R2 清零签发待命（`20261216-006` 91分） | R1（93分）实锤 `SP-41/42` → R2（91分）5 组 DOM 0 重叠+3/3 图销号放行 `v0.3.2.0` 并确认双底座 `[BATTLE_TESTED]` | `inbox-QA_FeiTuGameWorld.md` |
 
@@ -17,8 +17,6 @@
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| `T-GW-20261215-003` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #70 Phase M5（**`v0.3.0.0`**）：软归档退役 `vendor/` 切三层零拷贝 + 实战磨练 `FTEngine v0.5.3.0`（94/94 PASS、`gate` 0 违规、实锤 3 项中台引擎缺陷） |
-| `T-GW-20261215-004` | `[DONE]`（**92分 ✅ R1 实锤 2 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #70 Phase M5 R1 独立实机终验：核心架构/渲染/VAT/4 轮 `+0/+0`/商资 `390×844` 全绿，穿透盲区实锤 `SP-32`(F1 双触发)与 `SP-33`(离线包 404) |
 | `T-GW-20261215-005` | `[DONE]`（**90分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.3.0.0` 极速热修：一次清零 `SP-32`（去重 `F1` 监听）与 `SP-33`（离线包注入 `__FT_RELEASE_BUNDLE__` 零 404）+ `95/95 PASS` |
 | `T-GW-20261215-006` | `[DONE]`（**90分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.3.0.0` 极速 R2 同位复测清零签发：真键盘 `F1` 往返 + 离线包纯静态本地服 `0` 404 + `95/95` & `gate` 全绿，`0 P0 / 0 P1` 准予单口发布 |
 | `T-GW-20261215-005 (圆桌)` | `[DONE]`（**90分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 圆桌 **`M-20261215-ANIM-INPUT-DOCS`（纯 `.md` 零改码）**：拍板 6 层无撞键上下文、`0ms` 轻攻双轨、`FTAT v2` 0 新增纹理槽与 P0 复合缓存键协同 |
@@ -32,5 +30,7 @@
 | `T-GW-20261216-004` | `[DONE]`（**93分 ✅ R1 实锤 2 CSS P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #77 R1 三视口终验：门禁 #2/#3 全绿且 100% 支持中台双底座 `[BATTLE_TESTED]`，DOM 像素级实锤 `SP-41/42` 纯 CSS 叠压 |
 | `T-GW-20261216-005` | `[DONE]`（**92分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.3.2.0` 3 分钟纯 CSS 极速热修：一次清零 `SP-41`(Pad 罗盘 `top:214px`) 与 `SP-42`(宽屏触屏让位+Boss 血条 `bottom:74px`)，`105/105 PASS` |
 | `T-GW-20261216-006` | `[DONE]`（**91分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.3.2.0` 极速 R2 同位 3 图清零签发：`SP-41/42` 2/2 铁证销号（DOM 重叠 `=== 0 px²`）+ `105/105` & 离线包 PASS，放行发布 + 双底座 `[BATTLE_TESTED]` |
+| `T-GW-20261216-007` | `[DONE]`（**90分 ✅ Wave 0 归档**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #81 Wave 0（纯 `.md`）：`GD-GW-LIGHT3A-081` 轻 3A 手感打击感/UE5 双预设/60+FPS 精修总案（114L）+ 2 支仓外 H3 标杆 JSON |
+| `T-GW-20261216-008` | `[DONE]`（**91分 ✅ Wave 0 归档**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #81 Wave 0（纯 `.md`）：`ART-GW-LIGHT3A-081` 残阳废土光影/4-Splat 去灰盒/DC 砍半(`<=75/55`)/20m 地下室电影级改造与林川换装规格（118L） |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。

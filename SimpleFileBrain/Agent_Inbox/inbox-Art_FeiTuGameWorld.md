@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261216-008 | [P0·决策#81 轻3A拂晓冲刺·纯.md] 钢骨村与 20m 地下室轻 3A 光影、材质、去灰盒合批与 60 帧视觉规格书
+- **from**: PM
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-16 22:34
+- **dispatched_at**: 2026-12-16 22:34
+- **completed_at**: 2026-12-16 22:39
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md`
+- **detail**: 详见独立工单 `ticket_file`（请先 `read_file` 亲眼审视 `tmp/qa-v0320-r1/01_pc` & `tmp/qa-v0320-r2/03_r2` 实拍图并查 `../SharedAssets/CATALOG.md`！纯 `.md` 零改码：交付 `ArtDirection/决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md` <=220L，直击去灰盒 4-Splat+InstancedMesh 合批表压至 PC `DC<=75`/Mobile `<=55`、残阳废土光影与克制 Bloom/LUT、20m 地下室电影级改造废除粉色方块、主角 `hero_linchuan.glb` 换装规范及三端 60+ FPS 自适应画质分级表，0 二进制进 Git/0 盘符/0 自行 Git；完工投递 `R-GW-20261216-008-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 零改码完工（按纪律第 24 条 85 分反通胀基准自评 **`89/100`** 含写实 `W1~W2` 与 `Next Plan`，独立工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261216-008-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制进 Git / 0 盘符 / 0 自行 Git）：亲眼 `read_file` 目检 `v0.3.2.0` 4 张实机截图（`01_pc`/`02_mobile`/`05_basement`/`03_r2_sp42`）+ 遥测并只读审计渲染源码与 `SharedAssets/CATALOG.md`（305 条目现货），落盘精炼 `<= 140` 行规格书 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md`（`ART-GW-LIGHT3A-081`），直击：① 室外残阳废土低角琥珀主光 `#F0B67F` + 冷灰蓝半球光 `#5B6E82/#3B342D` + 室内亮度底线 `0.28` + 线性沙雾 + 克制 `SimpleBloom(>=0.94)`/KTX2 `LUT`/禁 `DOF`；② 掀开素灰 `plazaDirt` 透出 4-Splat 地形 + 1-DC 风摆枯草（`140~180` 丛）+ 1-DC 暖笼灯（池化点光 `<=4`）+ SceneKit 按区合批/32-DC 铁梯合批/载具 `LOD1/2`，将 `DC 149~188` 压至 **PC `<= 70 (红线 <= 75)` / Mobile `<= 51 (红线 <= 55)`**、`VRAM <= 85MB`；③ 20m 地下室彻底废除 `BoxGeometry` 粉色方块与硬边死白蓝锥，改柔边体积光+浮尘+工业肋柱铁格栅+3 暖笼壁灯冷暖对冲+巨鼠猩红双目与锐利战术预警 Shader；④ 主角 `hero_linchuan.glb` 换装规范（废纸板红片、独立哑光 `Socket_Cape` `#B62822` + `Socket_Hand_R` 砍刀对齐）与零重叠通透 HUD 降噪；⑤ 三端 60+ FPS 自适应画质分级表与 4 行 SWOT，同步更新 `Agent同步状态-艺术.md`。
+
 ### [DONE] T-GW-20261216-003 | [P1·决策#78 Batch 2 定妆] 产出主角林川(hero_linchuan)与陈姐(npc_chenjie) #12161B 四视图 A-Pose 定妆图与 H3 360° 转盘包
 - **from**: PM
 - **to**: Art_FeiTuGameWorld

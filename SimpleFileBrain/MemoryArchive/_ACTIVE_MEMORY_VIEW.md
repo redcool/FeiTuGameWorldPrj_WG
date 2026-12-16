@@ -19,12 +19,14 @@
 - [PINNED] **2026-12-13 21:57 · `ad_edb3280a` 决策 #64 夜班全员会诊 Round 1（`M-20261213-AUDIT-R1` · 纯 `.md` 零改码）验收闭环：`Dev 008 (92分 实测突破档)` → 单口推档并发送 `GOAL_SATISFIED`**：（`2026/12/W3/agents/执行PM/执行PM_2026-12-16.md`）
 - [PINNED] **2026-12-13 23:42 · `ad_fe67b69b` 决策 #64 Round 1 Step C 终验闭环：`T-GW-20261213-012`（`QA_FeiTuGameWorld` R2 `90分` 清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.8.0` 并回传 8 条 Round 2 引擎反馈**：（`2026/12/W3/agents/执行PM/执行PM_2026-12-16.md`）
 - [PINNED] **2026-12-14 00:25 · `ad_588a8d78` 决策 #64 Round 2 Step C 终验闭环：`T-GW-20261214-002`（`QA_FeiTuGameWorld` `90分` 原生签发 `0 P0 / 0 P1 / 0 P2` ✅）→ 单口发布 `FeiTuGameWorld v0.2.8.1` 并回报 Round…（`2026/12/W3/agents/执行PM/执行PM_2026-12-16.md`）
+- [PINNED] `19:45:12` [FeiTuGameWorld·停机] 驱动 ad_737bb110 结束 GOAL_SATISFIED：决策#77 Wave 3 + 决策#78 Batch 2 圆满收官：已单口提交推送 FeiTuGameWorld v0.3.2.0 (commit 3ebab77, dirty=0, ahead=0, 0 商业二进制)！五单全高分…（`2026/12/W3/flow_logs/流程日志-2026-12-16.md`）
 - [PINNED] 记忆继承状态：**✅ 已于 2026-12-08 无损继承原中台全部历史同步档；现已完成 `v0.2.10.0` 决策 #68 Wave 2 三席协同闭环发布**（`2026/12/W3/agents/_Shared/_Shared_board_2026-12-15.md`）
 - [PINNED] **`v0.2.6.0`（2026-12-12 工单 `T-GW-20261212-005` 决策 #57 Phase J-1：`sync-ft-engine v2` 升级接入 `FTEngine v0.1.9.1` + 31 旧路径清零 + Phase I/3D SDF + Stage R3B AI + `__ftProfiler` v2 `[REVIE…（`2026/12/W3/agents/研发/研发_2026-12-15.md`）
-- [PINNED] **`v0.2.8.2`（2026-12-14 工单 `T-GW-20261214-004` 决策 #64 Round 3 Step C 终验封版：轻量同步 `FTEngine v0.3.5.0` `14c9503` 收官版零回归确认 `[REVIEWING]`，自评 `91/100`，实战新缺陷 `0 P0 / 0 P1 / 0 P2`，已通过 `--n…（`2026/12/W3/agents/研发/研发_2026-12-15.md`）
 
 ### 未清零技术债（W · 零衰减跟踪）
 - **W（不足）**：（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策78_Batch2_林川与陈姐定妆与H3转盘包.md`）
+- **W（不足）**：① `hero_linchuan.glb` 与 `npc_chenjie.glb` 尚待中台今晚出终模，`Socket_Cape`/`Socket_Hand_R` 需实模接入后微调 ±2cm；② `SyntySceneKitMount` 按区块合并静态几何后，若未来需编辑器单件拖动须在 `?editor=1` 保留未合批分支。（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md`）
+- **W（不足）**：① UE5 双预设与主角 Foot IK 依赖中台 `FTEngine v0.5.8.0/v0.5.9.0` 同步封版，若动画四件套延后则需先落相机与 CMC 双预设；② 主角 `hero_linchuan.glb` 依赖 `AssetDev` 今晚交付热替换，未到位前需保留无报错兜底。（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A手感打击感与60帧体验精修总案.md`）
 - **W（不足）**：（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策77_GW_v0.3.2.0_实装废土科幻触屏UI与v12全量输入.md`）
 - **W（不足）**：`>=42px / >=720px/s` 翻滚防误触门限与 `390×844` 单手拇指弧线尚未经实体手机玻璃实测校准，需在接入期留参数化可调。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_圆桌M-20261216-TOUCH-SINGLE-BTN_GW研发评审意见.md`）
 - **W（核验短板）**：主钮本体起手快划翻滚双门限（`>=42px & >=720px/s`）尚属纸面推演，后续实装期须预留参数化调试并做真机玻璃手感实测。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_圆桌M-20261216-TOUCH-SINGLE-BTN_GW研发评审意见.md`）
@@ -32,14 +34,14 @@
 - **W（核验短板）**：实机脚本中环境辅助仅步进 1 帧，靠单测 `TC-V0320-03` + 源码交叉验证补足（已诚实记录）。（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-16_决策77_v0.3.2.0_三视口触屏与v12输入独立终验.md`）
 - **W（不足）**：R2 专注 CSS 排版销号与零回归快验，未重复 R1 已验证通过的 10 分钟完整战斗长流程（风险已由纯 CSS 改动边界与 R1 覆盖受控）。（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-16_决策77_v0.3.2.0_R2同位清零签发.md`）
 - **W（诚实短板与边界）**：① 核心高潮资产（`enemy_giant_mutant_rat_boss` 13 段动作、`enemy_mutant_rat_stalker` 与 `bldg_b01_basement_arena_20x20` 地下室）需待 `Art` 定妆与中台 `AssetDev` 走 `SOP-ART-3D-001` 产出，`Dev` 首波需先用精确米制…（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-15_决策72_钢骨村10分钟真MVP魂系箱庭关卡总规划.md`）
-- **W（核验短板）**：`src/main.js` 已达 594L（距 600L 红线仅余 6 行），下一轮决策 #72 施工前需优先把输入/调试引导抽成独立子模块。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策70_v0.3.0.0_热修SP32与SP33.md`）
-- **W（核验短板）**：PM 目检图 03 实证 Dev 自报的 `W2`（B04 诊所旧辐射蟑螂在 `souls_10min` 模式下与伏击变异鼠 #1 挤在一起，视觉略杂）；另见图 05 村外场景 DC `223` 及右下角状态文案 `按 M 切换东风-07`、以及 `W1`（地下室 4 柱尚未入 32B BLAS）均已纳入 QA 终验重点评估项。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策73_GW_v0.3.1.0_10分钟真MVP箱庭与FTEngine_v0550全装实测.md`）
 
 ## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-16` 保留多数细节）
-### 2026-12-16（`T-0` · 12 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-16.md`）
-- **活跃角色**：`测试`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
+### 2026-12-16（`T-0` · 15 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-16.md`）
+- **活跃角色**：`测试`、`策划`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Designer_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#73/决策#68/决策#72/决策#70/决策#30/决策#29 · 版本 v0.3.1.0/v0.5.5.0/v0.2.10.0/v0.4.3.0/v0.3.0.0/v0.5.3.0 · 实测 100/100 PASS/94/94 PASS/95/95 PASS/99/99 PASS
 - **`Art_FeiTuGameWorld`** `T-GW-20261216-003` 工单：决策 #78 Batch 2 NPC 定妆包（GW 互补 2 人）— 主角林川（`hero_linchuan`）与陈姐（`npc_chenjie`）`#12161B` 四视图 A-Pose 定妆图与 H3 360° 转盘包（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策78_Batch2_林川与陈姐定妆与H3转盘包.md`）
+- **`Art_FeiTuGameWorld`** `T-GW-20261216-008` 工单：决策 #81 轻 3A 拂晓冲刺 — 钢骨村与 20m 地下室轻 3A 光影、材质、场景布景与 60 帧合批视觉规格书（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md`）
+- **`Designer_FeiTuGameWorld`** `T-GW-20261216-007` 工单：决策 #81 轻 3A 拂晓冲刺 — 钢骨村 10 分钟 MVP 手感打击感、演出与 60 帧体验精修策划总案（含 H3 标杆分镜提示词）（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A手感打击感与60帧体验精修总案.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261216-002` 工单：决策 #77 Wave 3 — `FeiTuGameWorld v0.3.2.0`：实装 `FTEngine v0.5.7.0` 废土科幻极简单主钮触屏 UI + `v1.2` 终极键位 + 自动防御/跳跃/草丛潜行并退役旧 6 钮…（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策77_GW_v0.3.2.0_实装废土科幻触屏UI与v12全量输入.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261216-005` 工单：`T-GW-20261216-005` — `FeiTuGameWorld v0.3.2.0` 3 分钟纯 CSS 极速热修：一次清零 `SP-41`（Pad 顶部罗盘叠任务卡）与 `SP-42`（宽屏触屏态压状态卡/Boss 血条）（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策77_v0.3.2.0_热修SP41与SP42.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261216-001` 工单：圆桌 `M-20261216-TOUCH-SINGLE-BTN`（纯 `.md` 零改码）— `Dev_FeiTuGameWorld` 审评单主钮触屏操控与魂系战斗手感（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_圆桌M-20261216-TOUCH-SINGLE-BTN_GW研发评审意见.md`）
@@ -91,12 +93,12 @@
 - **2026-12-09（`T-7`）**：Designer_FeiTuGameWorld:T-GW-20261209-004；Designer_FeiTuGameWorld:T-GW-20261209-004；Designer_FeiTuGameWorld:T-GW-20261209-009 · `[PINNED]` 7 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-09.md` | 原档索引 `2026/12/W2/MANIFEST.md`
 
 ## [3] 历史周摘要索引与要点（`weekly_summary/`）
-- **`2026-12_W3`**（2026-12-08~2026-12-16 · 89 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
+- **`2026-12_W3`**（2026-12-08~2026-12-16 · 92 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
 - **`2026-12_W2`**（2026-12-08~2026-12-14 · 102 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 - **`2026-12_W1`**（2026-12-07~2026-12-07 · 6 份原档 · 5 席）：5 席同步归档 → `2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 
 ## [4] 历史月摘要索引与要点（`MONTHLY-SUMMARY`）
-- **`2026-12`**（3 周 · 197 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
+- **`2026-12`**（3 周 · 200 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
 
 ---
 

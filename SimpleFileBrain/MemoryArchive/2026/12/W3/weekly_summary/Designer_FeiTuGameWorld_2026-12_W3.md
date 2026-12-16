@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Designer_FeiTuGameWorld`（2026-12_W3 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-15（共 5 天 · 6 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.3.0.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
+> **覆盖日期**：2026-12-08 ~ 2026-12-16（共 6 天 · 7 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.3.0.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` MVP 持续完善路线与下一版迭代拆单清单（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP持续完善规划与迭代拆单清单.md`）
@@ -9,6 +9,7 @@
 - `2026-12-10` `T-GW-20261210-001` 独立工单 · T-GW-20261210-001（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-10_圆桌评审M-20261210-001_GW视角PhaseF渲染与交互玩法意见.md`）
 - `2026-12-13` `T-GW-20261213-006` 工单 `T-GW-20261213-006`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-13_决策63_钢骨村与村外正式见玩家级打磨与引擎实战探雷策划案.md`）
 - `2026-12-15` `T-GW-20261215-002` 工单：`T-GW-20261215-002` — 决策 #72 `FeiTuGameWorld` 差异化定调 + 「钢骨村 10 分钟真 MVP 魂系箱庭关卡」总规划（先场景→动线→建筑功能→最后美术）（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-15_决策72_钢骨村10分钟真MVP魂系箱庭关卡总规划.md`）
+- `2026-12-16` `T-GW-20261216-007` 工单：决策 #81 轻 3A 拂晓冲刺 — 钢骨村 10 分钟 MVP 手感打击感、演出与 60 帧体验精修策划总案（含 H3 标杆分镜提示词）（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A手感打击感与60帧体验精修总案.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] 人类 `gamebox1` 实机对比试玩了 `FeiTuGamePrj_rpg` 与 `FeiTuGameWorld` 后，拍板决策 #39：

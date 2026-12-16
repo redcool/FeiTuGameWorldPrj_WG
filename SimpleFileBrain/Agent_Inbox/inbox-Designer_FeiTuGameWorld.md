@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261216-007 | [P0·决策#81 轻3A拂晓冲刺·纯.md] 钢骨村 10 分钟 MVP 轻 3A 手感打击感、演出与 60 帧体验精修策划总案（含 2 支 H3 标杆提示词）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-16 22:34
+- **dispatched_at**: 2026-12-16 22:34
+- **completed_at**: 2026-12-16 22:35
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A手感打击感与60帧体验精修总案.md`
+- **reply**: ✅ 已完工并置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `89/100`，附写实 `W`），落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/决策81_钢骨村轻3A手感打击感与60帧体验精修总案.md`（`GD-GW-LIGHT3A-081`，115 行 `<=220L`）与 2 支仓外 MiniMax H3 T2VA 英文标杆 JSON（`../SharedAssets/art-concepts/FeiTuGameWorld/light3a_h3_benchmark/shot01_steelbone_dusk_combat_h3.json`、`shot02_basement_giant_rat_boss_h3.json`）：完整覆盖 UE5 双预设（默认 `souls_weighty` ↔ `tactical_lyra` `0ms` 热切 + `feel.Preset` + 持久化）与 5 态 `CameraMode` + 25cm 台阶/主角专属 Foot IK、彻底废除粉色长方片改四层战术危险环+巨鼠红目暴闪+打击感六件套（含 `0ms` 冷铁 / `45ms` 轻 / `75ms` 重处决顿帧与 8 类 WebAudio Cue）、10 分钟零冷场心流精修、PC/Pad/Mobile 全端 `>=60 FPS`（`DC<=75/65/55`）五步减负与 DRS 滞回策略。自检 H3 语法 2/2 PASS、0 违禁旧称/0 串人/0 盘符/0 业务改码/0 二进制进 Git/0 触碰中台/0 自行 Git、官方零拷贝单测 `105/105 PASS`，已同步 `Agent同步状态-策划.md` 并投递 `R-GW-20261216-007-DES` 至 `inbox-PM_Ops_FeiTuGameWorld.md`。Next Plan：待验收后立交 `Dev` 冲刺 `v0.4.0.0`。
+
 ### [DONE] T-GW-20261215-002 | [P0·决策#72·纯.md] 差异化定调 + 「钢骨村 10 分钟真 MVP 魂系箱庭关卡」总规划（先场景→动线→建筑功能→最后美术）
 - **from**: PM
 - **to**: Designer_FeiTuGameWorld
