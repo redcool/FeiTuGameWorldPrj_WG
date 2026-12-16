@@ -2,9 +2,18 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.3.2.0`
-- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.5.0`（`@ft/common/*`）+ `FTEngine v0.5.7.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
+- **当前版本**：`v0.4.0.0`
+- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.5.2`（`@ft/common/*`）+ `FTEngine v0.5.9.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `docs/ === 0 B` & `*.md === 0 B` & `FeelTuningInspectorPanel === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
+
+## 核心特性（v0.4.0.0）
+
+- **决策 #81 轻 3A 拂晓冲刺（林川 + Batch 2 换装 / UE5 相机运动动画四件套 / 残阳去灰盒与地下室电影级重塑 / 打击感六件套 / 全端 60+ FPS）**：
+  - **支柱一（林川 + Batch 2 换装 & `assets.deps.json` 零拷贝依赖清单）**：主角热切换为 `hero_linchuan.glb`（主体 + 1024 面精细脸部 + 50 骨蒙皮哑光暗红披风 `Socket_Cape` 彻底淘汰红纸条）与 `weapon_linchuan_machete.glb` 半熔砍刀；陈姐/罗拓/冯老伯（移至东村口晴日守望位 `(60.5,0,38.5)` 微含胸、停长巡逻）全量接入 Batch 2 精细模型，保留 `--no-commercial` 零 404 程序化回退。
+  - **支柱二（`FTEngine v0.5.9.0` UE5 相机+运动+主角动画四件套）**：新增 `src/core/Ue5FeelOrchestrator.js`，默认 **`souls_weighty`**（沉稳厚重）且支持 `0ms` 实时热切 **`tactical_lyra`**（跟手战术）并持久化至 `SaveSystem`；接入 5 态 `CameraMode`（`exploration / sprint / lock_on / basement_boss / interior_tight`）、25cm 台阶抗抖、倾身/转身与**主角专属 Two-Bone Foot IK**（群怪严格 `0` CPU IK 全走 GPU `FTAT v2`）；开发态 `FTEditor` 挂载 `FeelTuningInspectorPanel`（`--release` 物理 `0 B` 剥离）。
+  - **支柱三（残阳废土去灰盒 + 20m 地下室电影级重塑）**：暖琥珀 22° 残阳主光 + 冷灰蓝半球/轮廓光 + `42~175m` 暖尘线性雾（望远镜放宽至 `95~320m`）+ `wasteland_dusk_battle` LUT + 克制 `SimpleBloom(threshold=0.96)`；移除广场灰饼与土路灰盒露出 4-Splat 地表，新增 1-DC 风动枯草簇与 1-DC 暖笼灯；地下室彻底删粉色方块与死白锥，换装 1-DC 实例化铁梯（`CAMERA_DITHER`）、工业承重柱钢箍/工字梁/排水格栅、柔边非加色天窗体积光 + 72 颗粒浮尘、巨鼠发光红目与 1-DC 战术危险环（全局零 `THREE.AdditiveBlending`）。
+  - **支柱四（打击感六件套 + 8 类 WebAudio 音效 + B05 提前拿刀）**：B05 提前拎起未淬火半熔砍刀（`14/24` 冷钢白刀光），B02 旧车床 `[E]` 淬刃升级（`18/34` + 削韧 `+40%` + 熔铁橙重劈刀光）；落地 `0/45/75/180ms` 顿帧梯度、`CameraImpulse`、单 `AudioContext <= 1` 下 8 类程序化音效与熏黑半透 HUD（零 `backdrop-filter`、零重叠）。
+  - **支柱五（全端 60+ FPS 与 DC 硬达标）**：地上/地下互斥剔除、`SyntySceneKitMount` 静态分块合批（`1 DC/块`）、车辆 `.lod1.glb`、`1024/512` 阴影图、池化 `PointLight <= 4/3/2` 与滞回 DRS（`15f < 56 FPS` 降 / `60f >= 60 FPS` 升）。
 
 ## 核心特性（v0.3.2.0）
 

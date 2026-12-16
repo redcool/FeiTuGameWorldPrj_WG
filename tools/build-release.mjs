@@ -40,7 +40,7 @@ const shellConfig = {
   productName: '废土中的正义',
   appIdentifier: 'com.feitu.gameworld',
   version: pkg.version,
-  semverVersion: '0.3.2',
+  semverVersion: '0.4.0',
   commercialMode,
   webRoot: '.',
   entryHtml: 'index.html',

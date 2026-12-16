@@ -1,8 +1,9 @@
 :root {
   --ft-bg-base: #1b1d1f;
-  --ft-bg-panel-top: rgba(28, 27, 25, 0.94);
-  --ft-bg-panel-bottom: rgba(16, 17, 19, 0.94);
-  --ft-border-steel: #7d705c;
+  /* v0.4.0.0 轻3A克制半透熏黑底（严格零 backdrop-filter，保 60+ FPS 与零重叠布局） */
+  --ft-bg-panel-top: rgba(18, 22, 27, 0.78);
+  --ft-bg-panel-bottom: rgba(12, 15, 19, 0.82);
+  --ft-border-steel: rgba(206, 178, 126, 0.48);
   --ft-text-primary: #f4efe3;
   --ft-text-secondary: #cfc8ba;
   --ft-text-muted: #a6a095;
@@ -214,9 +215,9 @@ body,
   color: var(--ft-text-primary);
 }
 
-/* 顶部中央区域横幅（v0.2.4.0：退让至 180° 军用罗盘下方，零遮挡） */
+/* 顶部中央区域横幅（SP-46：桌面端下移至 84px，与 #hud-objective-compass 底沿留 6px 净距，PC/Pad/Mobile 三视口重叠面积 === 0 px²） */
 .region-banner {
-  top: calc(70px + env(safe-area-inset-top, 0px));
+  top: calc(84px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   max-width: min(440px, calc(100vw - 700px));
@@ -468,9 +469,9 @@ body,
   font-size: 10px;
 }
 
-/* 顶部非阻塞叙事/事件字幕条（SP-09：高对比深底清晰文字，消除手机端淡出白雾底感） */
+/* 顶部非阻塞叙事/事件字幕条（SP-09 & SP-46：桌面端顺移至 128px 与 .region-banner 留 6px 净距零叠压） */
 .narrative-subtitle {
-  top: calc(100px + env(safe-area-inset-top, 0px));
+  top: calc(128px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   max-width: min(560px, calc(100vw - 32px));

@@ -136,19 +136,14 @@ test('TC-V0240-03 扩充正典村民生态（含 v0.2.10.0 刘婶）：常驻11�
     }
   }
 
-  // 冯老伯安全巡逻校验（全程 z∈[38.5, 45.5]，零干扰陈姐 z≈35.5 护送路线）
+  // v0.4.0.0（决策 #81 支柱一）：冯老伯已改为东村口晴日守望位 (60.5, 38.5) 站哨微含胸，不再长距离往返巡逻
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
   const feng = sim.activeVillageNpcs.get('npc_feng_hunter');
   assert.ok(feng);
-  let minZ = feng.position.z;
-  let maxZ = feng.position.z;
-  for (let i = 0; i < 240; i += 1) {
+  for (let i = 0; i < 60; i += 1) {
     sim.step(0.05, {});
-    minZ = Math.min(minZ, feng.position.z);
-    maxZ = Math.max(maxZ, feng.position.z);
   }
-  assert.ok(maxZ - minZ >= 5.0, `冯老伯应在 12 秒内沿巡逻道移动 >=5m，实测 ${(maxZ - minZ).toFixed(2)}m`);
-  assert.ok(minZ >= 38.4 && maxZ <= 45.6, `冯老伯巡逻必须严守 z∈[38.5, 45.5]，实测 [${minZ.toFixed(2)}, ${maxZ.toFixed(2)}]`);
+  assert.ok(Math.abs(feng.position.x - 60.5) <= 0.5 && Math.abs(feng.position.z - 38.5) <= 0.5, '冯老伯应稳守东村口晴日守望位 (60.5, 38.5)');
 
   // 张远入驻 B04 诊所后自动清退诊所室内辐射蟑螂
   const hasClinicRoachBefore = Array.from(sim.activeEnemies.values()).some(
@@ -235,5 +230,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("'0.3.2.0'"), 'src/main.js 版本号必须更新至 0.3.2.0');
+  assert.ok(mainSrc.includes("'0.4.0.0'"), 'src/main.js 版本号必须更新至 0.4.0.0');
 });

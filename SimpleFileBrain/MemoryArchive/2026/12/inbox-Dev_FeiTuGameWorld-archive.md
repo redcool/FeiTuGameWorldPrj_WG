@@ -150,3 +150,25 @@
 - **ref**: `../../../SimpleFileBrain/8 制作经验分享.txt`, `../../../SimpleFileBrain/EngineDev/Readme.md`
 - **detail**: 人类主理人 `gamebox1` 已在中台 `SimpleFileBrain/8 制作经验分享.txt` 增补第 4 条 **「工具类的设计哲学」**，请结合全部 4 条核心习惯（重构精简 / 架构级根治 / 问题规模切块 / 工具类统一入口）在后续业务开发与重构中持续践行：把复杂多步骤调用收口为按域拆分、见名知意、热路径零 GC 的复用工具类（类似 `FTCommonTools`、`JobSystem`、`ComputeShaderTools` 与底层 Shader 工具库的双层复用思路；可只读借鉴 `ComputeShaderTools.cs`/`CSLib.hlsl` 设计思想，严禁引入商业源码或 `refs/PowerXXX` 路径），减少散落胶水与重复样板代码（纯 P2 分享广播，无需回执）。
 - **reply**: （全员研发设计哲学广播已送达，下次开工阅读践行即可）
+
+### [DONE] T-GW-20261213-008 | [P0·决策#64 夜班全员会诊 Round 1·纯文档只读实测] M-20261213-AUDIT-R1：动作大世界接入 FTEngine v0.3.1.0 实战踩雷预审
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 21:48
+- **completed_at**: 2026-12-13 21:55
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策64_夜班引擎会诊R1意见_M-20261213-AUDIT-R1.md`
+- **detail**: 详见独立工单 `ticket_file`（夜班多轮引擎收敛循环 Round 1 Step A！严格纯 `.md` 只读审计、零改码、零 `sync` 写盘、零 Git，落盘 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/夜班会诊R1意见-GW研发.md`：逐项对照 `GD-GW-POLISH-063` 与 `ART-GW-PROD-001` 只读实查 `../FTEngine/` `v0.3.1.0` 与 `../FTCommonTools/` `v0.0.1.40` 真实源码，揪出全部 `[P0]/[P1]/[P2]` 接入真雷/API 偏差/兼容性隐患并附精确文件行号，按 85 分基准自评并用 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-008` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯 `.md` 只读会诊完工（92 分，详报见 `ticket_file` 与 `夜班会诊R1意见-GW研发.md`）。
+
+### [DONE] T-GW-20261213-009 | [P0·决策#64 夜班 Round 1 Step C] FeiTuGameWorld v0.2.8.0：同步 FTEngine v0.3.3.0 + FTCommonTools v0.0.1.41 + 实装钢骨村/村外蓝图与引擎实战验真
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-13 22:43
+- **completed_at**: 2026-12-13 23:02
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-13_决策64_v0.2.8.0_同步FTEngine_v0.3.3.0与钢骨村村外实战打磨验真.md`
+- **detail**: 详见独立工单 `ticket_file`（夜班 Round 1 Step B 已清零全部 9 P0 + 7 P1 封版 `FTEngine v0.3.3.0` `4ebd00f` & `FTCommonTools v0.0.1.41` `9348f68` 并经 PM 初验 PASS！请同步双底座 0 漂移，对照 `GD-GW-POLISH-063` & `ART-GW-PROD-001` 实装钢骨村与村外正式见玩家级高优项并榨干 `ThreePostProcessComposer` 真 GPU 后效/LUT、真地形水波/云影/草浪/BoxScan、`TrailRenderer` 刀光、`CameraImpulseAndHitstop`（0 伤 `0ms`）、`SaveSystem`、`LocalizationManager`+`SdfTextRenderer.prewarm()`、`AnimationStateMachine`，升版 `v0.2.8.0`，实拍 >=8 图目检并诚实列出「致中台 Round 2 引擎缺陷反馈清单」，全量单测/`gate` 0 违规，按 85 分基准自评投递 `R-GW-20261213-009` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 决策 #64 Round 1 Step C `FeiTuGameWorld v0.2.8.0` 已全量完工、9 张真机实拍逐张目检 PASS 并沉淀「致中台 Round 2 引擎缺陷反馈清单」（85 分反通胀自评 **`90/100`** 含 `W1~W2` 与 `Next Plan`，工单置 `[REVIEWING]` 并投递 `R-GW-20261213-009` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台 / 0 物理删除 / 0 自行 Git）：① 双底座 0 漂移同步 `FTEngine v0.3.3.0`（`4ebd00f`，34 模块 307 文件，`--check` 退出码 `0`）+ `FTCommonTools v0.0.1.41`（`9348f68`，55 文件），软迁移旧 `vendor/FTCommonTools/static-dev-server` 至 `.trash/`，无打桩实跑 `WebBundlePackager + ReleaseBundleAuditor` 严格 **0 KB 零违规**；② 新增 `FtV0330EffectsSubsystem.js`（435L）与 `WastelandSystemsBridge.js`（271L，严守 `<=600L`）全面榨干 `ThreePostProcessComposer`（Dual-Kawase Bloom + 真 ZLIB `shared_assets_ktx2` 清晨/黄昏/酸雾 LUT + `uInteriorBlend=1` 室内提灯零压暗 + `390×844 DRS 0.75×` 0 黑边 `rtRebuildCount===0`）、`ThreeTerrainAndWaterAdapter`（钢骨村 0 显存休眠 / 白河激活 + `wadingActors[]` + 爆桶弹坑）、3 挂载器（云影室内 `0 DC` / 640 株枯草浪 / `[X]` 32m `BoxScan`）、`TrailRenderer` 砍刀刀光（`breakStrip()`）、`CameraImpulseAndHitstop`（32/52/65/90ms + 决策 `#N1` 0 伤 `0ms`，内聚 `SoulsCameraRig` 退役旧守卫）、`SaveSystem`（`F5/F9`+自动存档+坏档自愈）、`LocalizationManager+SdfTextRenderer.prewarm()`（82/82）与 `AnimationStateMachine`；③ 落地 13 村民三层对话 + `ambientBark`、B02 战备试刀靶桩、建筑 `0.28m` 防潮踢脚带、91m 张远 3 人低模人形剪影、去重建筑 3D SDF 钢牌、天顶去饱和校准与 `5.0×` 望远镜 0 巨字透出；④ **核心战果**：实拍首轮即定位 1 `[P0]` + 2 `[P1]` + 2 `[P2]` 真实引擎/工具缺陷（`R2-GW-01` `ThreePostProcessComposer` Pass-1 视口被 Three.js `shadowMap` 还原覆盖、`R2-GW-02` Pass-1 DC 被覆盖、`R2-GW-03` `loadLutForPreset` 默认缺 `fetcher` 与 key 覆盖、`R2-GW-04` `FtEditorWorkbenchQaProbe` 默认缺 `commandBridge`、`R2-GW-05` `AnimationStateMachine`/`ReleaseBundleAuditor` 2 处摩擦），均已给出精确行号与修法并先在业务侧无侵入兜底全绿。验证：`node --check` 34/34、`node --test` **77/77 PASS**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（603 文件）/ 0 旧薄壳**、双模式×双视口 4 轮 `smoke` + `--editor-check` 全绿（0 报错、`0px` 溢出）、9 张高清实拍存 `tmp/v0280-selfcheck/` 逐张 `read_file` 目检 PASS。

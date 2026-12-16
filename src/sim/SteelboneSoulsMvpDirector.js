@@ -33,23 +33,36 @@ export const HUMAN_WEAPON_SPECS = Object.freeze({
     weightKg: 1.8,
     hasTrail: false,
   }),
+  wep_spring_steel_machete_untempered: Object.freeze({
+    id: 'wep_spring_steel_machete',
+    slot: 2,
+    displayName: '半熔弹簧钢砍刀（未淬刃）',
+    lightDamage: 14,
+    heavyDamage: 24,
+    staggerMultiplier: 1.15,
+    weightKg: 2.4,
+    hasTrail: true,
+    isTempered: false,
+  }),
   wep_spring_steel_machete: Object.freeze({
     id: 'wep_spring_steel_machete',
     slot: 2,
-    displayName: '改造半熔弹簧钢砍刀',
+    displayName: '改造半熔弹簧钢砍刀（淬刃）',
     lightDamage: 18,
     heavyDamage: 34,
     staggerMultiplier: 1.4,
     weightKg: 2.4,
     hasTrail: true,
+    isTempered: true,
   }),
 });
 
 export const SOULS_MVP_PICKUPS = Object.freeze([
   Object.freeze({
-    id: 'mvp_b05_crowbar', code: 'M-01', buildingId: 'B05', kind: 'weapon', weaponId: 'wep_scrap_crowbar',
-    displayName: '废铁撬棍', position: Object.freeze({ x: 74.6, y: 0.0, z: 24.4 }), interactRadiusMeters: 2.5,
-    toastTitle: '拾取主武器（B05 哨塔）', toastMessage: '获得「废铁撬棍」（轻攻 12 / 重攻 22）· [1] 随时切换。',
+    id: 'mvp_b05_crowbar', code: 'M-01', buildingId: 'B05', kind: 'weapon', weaponId: 'wep_spring_steel_machete',
+    alsoUnlockWeaponId: 'wep_scrap_crowbar', isUntemperedMachete: true,
+    displayName: '半熔弹簧钢砍刀（未淬刃）', position: Object.freeze({ x: 74.6, y: 0.0, z: 24.4 }), interactRadiusMeters: 2.5,
+    toastTitle: '拾取主武器（B05 哨塔）', toastMessage: '拎起「半熔砍刀（未淬刃）」（轻 14 / 重 24）· 赴 B02 车床可淬刃升级！',
   }),
   Object.freeze({
     id: 'mvp_b05_flask', code: 'M-02', buildingId: 'B05', kind: 'flask', flaskCount: 1,
@@ -74,8 +87,9 @@ export const SOULS_MVP_PICKUPS = Object.freeze([
   }),
   Object.freeze({
     id: 'mvp_b02_machete', code: 'M-05', buildingId: 'B02', kind: 'weapon', weaponId: 'wep_spring_steel_machete',
-    displayName: '改造半熔弹簧钢砍刀', position: Object.freeze({ x: 23.0, y: 0.9, z: 54.5 }), interactRadiusMeters: 2.8,
-    toastTitle: '获得强力主武器（B02 修械棚）', toastMessage: '装备「改造半熔弹簧钢砍刀」（轻攻 18 / 重攻 34 / 削韧 +40%）！',
+    isLatheTemperUpgrade: true,
+    displayName: 'B02 旧车床 · 半熔砍刀淬刃升级', position: Object.freeze({ x: 23.0, y: 0.9, z: 54.5 }), interactRadiusMeters: 2.8,
+    toastTitle: '车床淬刃升级（B02 修械棚）', toastMessage: '半熔砍刀完成淬刃！（轻 18 / 重 34 / 削韧 +40% / 解锁熔铁橙重劈刀光）',
   }),
   Object.freeze({
     id: 'mvp_b02_roof_stash', code: 'M-06', buildingId: 'B02', kind: 'stash', flaskCount: 1, alloyReward: 15,
@@ -115,6 +129,7 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
   const unlockedWeaponIds = new Set(isSoulsMvpMode ? ['wep_bare_hands'] : ['wep_scrap_crowbar', 'wep_spring_steel_machete']);
 
   let activeWeaponId = isSoulsMvpMode ? 'wep_bare_hands' : 'wep_spring_steel_machete';
+  let macheteTempered = !isSoulsMvpMode;
   const consumableSlots = Object.freeze([
     Object.freeze({ id: 'saline_flask', displayName: '盐水止血瓶' }),
     Object.freeze({ id: 'whetstone_oil', displayName: '废土磨刀膏' }),
@@ -134,6 +149,9 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
   let mechDebugUnlocked = false;
 
   function getActiveWeaponSpec() {
+    if (activeWeaponId === 'wep_spring_steel_machete' && !macheteTempered) {
+      return HUMAN_WEAPON_SPECS.wep_spring_steel_machete_untempered;
+    }
     return HUMAN_WEAPON_SPECS[activeWeaponId] || HUMAN_WEAPON_SPECS.wep_bare_hands;
   }
 
@@ -306,7 +324,12 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
       collectedPickupIds.add(p.id);
       if (p.kind === 'weapon' && p.weaponId) {
         unlockedWeaponIds.add(p.weaponId);
+        if (p.alsoUnlockWeaponId) unlockedWeaponIds.add(p.alsoUnlockWeaponId);
         activeWeaponId = p.weaponId;
+        if (p.isLatheTemperUpgrade) {
+          macheteTempered = true;
+          callbacks.onLatheTemperUpgrade?.({ position: p.position, weapon: getActiveWeaponSpec() });
+        }
       } else if (p.kind === 'flask') {
         flaskCount = Math.min(maxFlaskCount, flaskCount + (p.flaskCount || 1));
       } else if (p.kind === 'armor') {
@@ -397,10 +420,10 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
         label: 'B05 哨塔',
       };
     }
-    if (!unlockedWeaponIds.has('wep_spring_steel_machete')) {
+    if (!macheteTempered) {
       return {
         stageId: 'b02_machete',
-        title: '找村口大门钥匙（在周村长处）· 穿 B04 赴 B02 修械棚',
+        title: '找村口大门钥匙（在周村长处）· 穿 B04 赴 B02 车床淬刃',
         logicalPosition: { x: 23.0, y: 0.9, z: 54.5 },
         label: 'B02 修械棚',
       };
@@ -417,6 +440,7 @@ export function createSteelboneSoulsMvpDirector({ mvpMode = 'sandbox' } = {}) {
     return {
       isSoulsMvpMode,
       activeWeapon: getActiveWeaponSpec(),
+      macheteTempered,
       activeConsumable: getActiveConsumableSlot(),
       unlockedWeaponIds: Array.from(unlockedWeaponIds),
       flaskCount,

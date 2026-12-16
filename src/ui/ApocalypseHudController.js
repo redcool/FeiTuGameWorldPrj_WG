@@ -166,6 +166,22 @@ export class ApocalypseHudController {
       this.debugDrawerButton.textContent = isHidden ? '调试 ▾' : '调试 ▴';
     });
 
+    bindHudClick(document.getElementById('btn-toggle-feel-preset'), () => {
+      const btn = document.getElementById('btn-toggle-feel-preset');
+      const res = this.sceneRenderer?.ue5Feel?.togglePreset?.();
+      if (btn && res?.presetId) {
+        btn.textContent = res.presetId === 'tactical_lyra' ? '手感: 跟手' : '手感: 沉稳';
+      }
+      if (res?.presetId) {
+        this.showNarrativeSubtitle(
+          'UE5 移动手感',
+          res.presetId === 'tactical_lyra'
+            ? '已切换至【跟手战术 (tactical_lyra)】0ms 实时生效'
+            : '已切换至【沉稳厚重 (souls_weighty)】0ms 实时生效',
+          'info'
+        );
+      }
+    });
     bindHudClick(document.getElementById('btn-toggle-optics'), () => {
       this.audioController.unlock();
       this.simulation.toggleOpticsMode();

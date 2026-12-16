@@ -218,6 +218,7 @@ export function createWastelandSystemsBridge({
   storageMode = 'auto',
   storageAdapter = null,
   namespace = 'feitu_gw_v0280',
+  onFeelPresetRestored = null,
 } = {}) {
   // 1. 多槽安全存档（storageMode:'auto' + 3 手动槽 + autosave + Schema 1->2 迁移）
   const saveSystem = createSaveSystem({
@@ -299,6 +300,7 @@ export function createWastelandSystemsBridge({
       alloyBalance: simulation.player.highEntropyAlloyBalance,
       weaponBladeHoned: Boolean(simulation.heroProfile?.weaponBladeHoned),
       weaponEnhancementLevel: Number(simulation.heroProfile?.weaponEnhancementLevel || (simulation.heroProfile?.weaponBladeHoned ? 1 : 0)),
+      feelPreset: simulation.heroProfile?.feelPreset || 'souls_weighty',
       worldFlags: { ...(simulation.worldSave?.flags || {}) },
       openedContainerIds: [...(simulation.worldSave?.openedContainerIds || [])],
       unlockedDoorIds: [...(simulation.worldSave?.unlockedDoorIds || [])],
@@ -309,6 +311,10 @@ export function createWastelandSystemsBridge({
 
   function applyLoadedPayloadToSimulation(payload) {
     if (!simulation || !payload || typeof payload !== 'object') return false;
+    if (payload.feelPreset && simulation.heroProfile) {
+      simulation.heroProfile.feelPreset = payload.feelPreset;
+      onFeelPresetRestored?.(payload.feelPreset);
+    }
     if (typeof simulation.restoreFromSavePayload === 'function') {
       return simulation.restoreFromSavePayload(payload);
     }

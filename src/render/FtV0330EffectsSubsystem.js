@@ -38,10 +38,8 @@ export function resolveAtmosphereStageForLogicalPos(logicalX, logicalZ) {
   if (x >= 180 && z >= 95) {
     return STAGE_ATMOSPHERE_IDS.BAIHE_ACID_MIST;
   }
-  if (x > 96 || x < 6 || z > 100 || z < 4) {
-    return STAGE_ATMOSPHERE_IDS.WASTELAND_DUSK;
-  }
-  return STAGE_ATMOSPHERE_IDS.STEELBONE_MORNING;
+  // v0.4.0.0（轻3A残阳废土）：钢骨村与村外废墟统一默认残阳余晖 LUT 基调（wasteland_dusk_battle）
+  return STAGE_ATMOSPHERE_IDS.WASTELAND_DUSK;
 }
 
 /**
@@ -59,13 +57,13 @@ export function createFtV0330EffectsSubsystem({
 } = {}) {
   const eventBus = pipeline?.eventBus || null;
   let disposed = false;
-  let currentStageId = STAGE_ATMOSPHERE_IDS.STEELBONE_MORNING;
+  let currentStageId = STAGE_ATMOSPHERE_IDS.WASTELAND_DUSK;
   let isCommercialAvailable = Boolean(commercialAssetsEnabled);
   let lastBoxScanAtSec = -99;
   let elapsedSec = 0;
 
   // 1. 原生真 GPU ThreePostProcessComposer（v0.3.4.0 已内置 r170 bindOffscreenSubrect、原生 sceneDrawCalls 采集、默认 fetch 与自动 webglcontextrestored 监听，零本地 Proxy 垫片）
-  // v0.2.9.0（决策 #67 模块 B）：PC 端 RT 上限升至 2560×1440 物理像素包络，移动端维持 1280×960 控显存，彻底消除 HiDPI 远景糊块
+  // v0.4.0.0：PC 端 RT 上限 2560×1440，移动端 1280×960；残阳 LUT 强度 0.56（暖琥珀高光 + 灰青阴影，不发死灰）
   const rtMaxWidth = isMobileTier ? 1280 : 2560;
   const rtMaxHeight = isMobileTier ? 960 : 1440;
   const postComposer = createThreePostProcessComposer({
@@ -82,7 +80,7 @@ export function createFtV0330EffectsSubsystem({
     deviceProfile: { isMobile: Boolean(isMobileTier) },
     aaEnabled: true,
     enabled: Boolean(THREE && renderer),
-    lutIntensity: 0.82,
+    lutIntensity: 0.56,
   });
   postComposer.setViewportSize(viewportWidth, viewportHeight);
 
@@ -120,41 +118,8 @@ export function createFtV0330EffectsSubsystem({
       })
     : null;
 
-  const grassCountScale = isMobileTier ? 0.55 : 1.0;
-  const foliageMounters = THREE
-    ? [
-        mountFoliageWindToThree({
-          THREE,
-          scene,
-          enabled: true,
-          instanceCount: Math.round(300 * grassCountScale),
-          areaSize: [42, 12],
-          position: [50, 0, 102],
-          bladeWidth: 0.2,
-          bladeHeight: 0.62,
-          windDir: [0.85, 0.52],
-          windStrength: 0.55,
-          baseColor: 0x4d4535,
-          tipColor: 0x8c7e52,
-          seed: 20261213,
-        }),
-        mountFoliageWindToThree({
-          THREE,
-          scene,
-          enabled: true,
-          instanceCount: Math.round(340 * grassCountScale),
-          areaSize: [46, 14],
-          position: [136, 0, 14],
-          bladeWidth: 0.22,
-          bladeHeight: 0.68,
-          windDir: [0.85, 0.52],
-          windStrength: 0.62,
-          baseColor: 0x4d4535,
-          tipColor: 0x8c7e52,
-          seed: 20261214,
-        }),
-      ]
-    : [];
+  // v0.4.0.0：全村风动枯草统一由 Light3aEnvironmentAndCullingHelper 1-DC InstancedMesh 托管，此处释放旧双片 640 实例草丛，节省 2 DC 与片元开销
+  const foliageMounters = [];
 
   const boxScanMounter = THREE
     ? mountBoxScanToThree({
@@ -249,15 +214,22 @@ export function createFtV0330EffectsSubsystem({
     return true;
   }
 
-  function beginBladeSwing(isHeavyAttack = false) {
+  // v0.4.0.0（打击感六件套）：三阶刀光（未淬火冷钢白 / 淬刃重劈熔铁橙 / 破韧处决白金），严格 NormalBlending 禁 Additive
+  function beginBladeSwing(isHeavyAttack = false, { tempered = true, execute = false } = {}) {
     if (disposed) return;
     bladeTrail.breakStrip();
-    if (isHeavyAttack) {
-      bladeTrail.setColors('#FFF3D6', '#EA580C');
+    if (execute) {
+      bladeTrail.setColors('#FFF3C4', '#F59E0B');
+      bladeTrail.setEmissiveGain(1.52);
+    } else if (isHeavyAttack && tempered) {
+      bladeTrail.setColors('#FFF3D6', '#FF7A28');
       bladeTrail.setEmissiveGain(1.48);
+    } else if (isHeavyAttack) {
+      bladeTrail.setColors('#E6EDF2', '#C98A54');
+      bladeTrail.setEmissiveGain(1.36);
     } else {
-      bladeTrail.setColors('#E6EDF2', '#C96D2E');
-      bladeTrail.setEmissiveGain(1.32);
+      bladeTrail.setColors('#DCE6EE', tempered ? '#E2985A' : '#8FA3B3');
+      bladeTrail.setEmissiveGain(1.26);
     }
     trailSamplingActive = true;
   }
@@ -274,12 +246,34 @@ export function createFtV0330EffectsSubsystem({
     }
   }
 
+  // GD-GW-LIGHT3A-081 §2.2 顿帧梯度：0 伤/弹刀 0ms、轻击 45ms(0.08)、重击/破韧/处决 75ms(0.05)、Boss 击杀慢镜头 180ms(0.22)
   function triggerCombatHitstop(kind, opts = {}) {
     if (disposed) return { triggered: false, appliedMs: 0, reason: 'disposed' };
     if (kind === 'ZERO_DAMAGE_DEFLECT' || opts.isZeroDamageDeflect) {
-      return hitstopController.trigger('ZERO_DAMAGE_DEFLECT', { isZeroDamageDeflect: true, priority: 0 });
+      return hitstopController.trigger('ZERO_DAMAGE_DEFLECT', {
+        isZeroDamageDeflect: true,
+        durationMs: 0,
+        priority: 0,
+      });
     }
-    return hitstopController.trigger(kind, opts);
+    const presetDurations = {
+      LIGHT_HIT: { durationMs: 45, timeScale: 0.08, priority: 1 },
+      HEAVY_HIT: { durationMs: 75, timeScale: 0.05, priority: 2 },
+      POISE_BREAK: { durationMs: 75, timeScale: 0.05, priority: 3 },
+      RIPOSTE: { durationMs: 75, timeScale: 0.05, priority: 3 },
+      FINISHER: { durationMs: 180, timeScale: 0.22, priority: 4 },
+      BOSS_KILL_SLOWMO: { durationMs: 180, timeScale: 0.22, priority: 4 },
+    };
+    const preset = presetDurations[kind] || null;
+    const mergedOpts = preset
+      ? {
+          durationMs: preset.durationMs,
+          frozenTimeScale: preset.timeScale,
+          priority: preset.priority,
+          ...opts,
+        }
+      : opts;
+    return hitstopController.trigger(kind, mergedOpts);
   }
 
   function addCombatImpulse(spec) {

@@ -438,11 +438,17 @@ export function buildExteriorChunkPois({
     }
   }
 
-  function syncTravelerParty(elapsedSeconds, worldSave) {
+  function syncTravelerParty(elapsedSeconds, worldSave, options = {}) {
     if (!travelerPartyGroup) return;
     const arrived = Boolean(worldSave?.flags?.FLAG_ZHANGYUAN_ARRIVED);
-    travelerPartyGroup.visible = !arrived;
-    if (!arrived) {
+    const opticsActive = Boolean(options.opticsActive);
+    const isSoulsMvpMode = Boolean(options.isSoulsMvpMode);
+    const lp = options.playerLogicalPos || null;
+    const nearEastRuins = lp ? Math.hypot((lp.x || 0) - 168, (lp.z || 0) - 38) <= 55 : false;
+    // v0.4.0.0（60 FPS DC 瘦身）：远景张远三人剪影在常规村内近景隐藏（省 23 DC），仅开望远镜或接近废墟公路时显示
+    const shouldShow = !arrived && !isSoulsMvpMode && (opticsActive || nearEastRuins);
+    travelerPartyGroup.visible = shouldShow;
+    if (shouldShow) {
       for (const fig of travelerFigures) {
         const stride = Math.sin(elapsedSeconds * 3.2 + fig.phase);
         fig.group.position.y = Math.abs(stride) * 0.08;

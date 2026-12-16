@@ -6,11 +6,79 @@
 //   4. 零显存泄漏：所有克隆实例共享模板 Geometry 与单一共享 Material，chunk 卸载及全量 dispose 严格回收（4 轮 +0/+0）。
 
 import { createAssetManager } from '@ft/engine/core/AssetManager.js';
+import { downsampleTextureIfOversized } from './TextureVramBudgetHelper.js';
 import {
   SCENE_KIT_ATLAS_CONFIG,
   getAssetSlotSpec,
   listSceneKitSlotIds,
 } from '../config/assetSlotManifest.js';
+
+/** 将区块内同共享图集材质的静态 SceneKit 网格合并为单 1 DC BufferGeometry（零第三方依赖，立降 35~50 DC）。 */
+function mergeStaticSceneKitMeshes(THREE, rootContainer) {
+  rootContainer.updateMatrixWorld(true);
+  const sources = [];
+  let totalVerts = 0;
+  rootContainer.traverse((node) => {
+    if (!node.isMesh || !node.geometry) return;
+    const g = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry;
+    const pos = g.getAttribute('position');
+    if (!pos || pos.count === 0) {
+      if (g !== node.geometry) g.dispose();
+      return;
+    }
+    sources.push({
+      geo: g,
+      shouldDispose: g !== node.geometry,
+      pos,
+      norm: g.getAttribute('normal'),
+      uv: g.getAttribute('uv'),
+      matrixWorld: node.matrixWorld,
+    });
+    totalVerts += pos.count;
+  });
+  if (totalVerts === 0) return null;
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const tmpV = new THREE.Vector3();
+  const tmpN = new THREE.Vector3();
+  const normalMat = new THREE.Matrix3();
+  let cursor = 0;
+
+  for (let s = 0; s < sources.length; s += 1) {
+    const item = sources[s];
+    normalMat.getNormalMatrix(item.matrixWorld);
+    const count = item.pos.count;
+    for (let i = 0; i < count; i += 1) {
+      tmpV.fromBufferAttribute(item.pos, i).applyMatrix4(item.matrixWorld);
+      positions[cursor * 3 + 0] = tmpV.x;
+      positions[cursor * 3 + 1] = tmpV.y;
+      positions[cursor * 3 + 2] = tmpV.z;
+      if (item.norm) {
+        tmpN.fromBufferAttribute(item.norm, i).applyMatrix3(normalMat).normalize();
+        normals[cursor * 3 + 0] = tmpN.x;
+        normals[cursor * 3 + 1] = tmpN.y;
+        normals[cursor * 3 + 2] = tmpN.z;
+      } else {
+        normals[cursor * 3 + 1] = 1;
+      }
+      if (item.uv) {
+        uvs[cursor * 2 + 0] = item.uv.getX(i);
+        uvs[cursor * 2 + 1] = item.uv.getY(i);
+      }
+      cursor += 1;
+    }
+    if (item.shouldDispose) item.geo.dispose();
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  merged.computeBoundingSphere();
+  return merged;
+}
 
 /**
  * 钢骨村 (0,0) 与村外 4 区块（1,0 / 2,0 / 2,1 / -1,0）逻辑 slot_id 摆位清单（覆盖全部 25 件场景套件）。
@@ -151,6 +219,7 @@ export function createSyntySceneKitMount({
           textureLoader.load(
             atlasUrl,
             (tex) => {
+              downsampleTextureIfOversized(tex, 512);
               tex.flipY = SCENE_KIT_ATLAS_CONFIG.flipY;
               tex.colorSpace = THREE.SRGBColorSpace;
               tex.anisotropy = Math.max(
@@ -198,7 +267,7 @@ export function createSyntySceneKitMount({
                             const origMats = Array.isArray(node.material) ? node.material : [node.material];
                             for (const m of origMats) m?.dispose?.();
                             node.material = sharedAtlasMaterial;
-                            node.castShadow = true;
+                            node.castShadow = false;
                             node.receiveShadow = true;
                           }
                         });
@@ -236,6 +305,7 @@ export function createSyntySceneKitMount({
 
     const kitGroup = new THREE.Group();
     kitGroup.name = `synty_scene_kit_${chunkKey}`;
+    const stagingGroup = new THREE.Group();
     let commercialCount = 0;
     const fallbackItems = [];
 
@@ -250,10 +320,25 @@ export function createSyntySceneKitMount({
         cloned.position.set(item.pos[0], item.pos[1] || 0, item.pos[2]);
         cloned.rotation.y = item.rotY || 0;
         cloned.scale.multiplyScalar(s);
-        kitGroup.add(cloned);
+        stagingGroup.add(cloned);
         commercialCount += 1;
       } else {
         fallbackItems.push({ item, spec, scale: s });
+      }
+    }
+
+    // 决策 #81 支柱五：将同区块共享单图集的静态 SceneKit 合并为 1 DC Mesh（严格零动态门/箱/屋顶）
+    let mergedCommercialMesh = null;
+    if (commercialCount > 0 && sharedAtlasMaterial) {
+      const mergedGeo = mergeStaticSceneKitMeshes(THREE, stagingGroup);
+      if (mergedGeo) {
+        mergedCommercialMesh = new THREE.Mesh(mergedGeo, sharedAtlasMaterial);
+        mergedCommercialMesh.name = `synty_scene_kit_merged_${chunkKey}_1DC`;
+        mergedCommercialMesh.castShadow = false;
+        mergedCommercialMesh.receiveShadow = true;
+        kitGroup.add(mergedCommercialMesh);
+      } else {
+        kitGroup.add(stagingGroup);
       }
     }
 
@@ -301,6 +386,7 @@ export function createSyntySceneKitMount({
       chunkKey,
       chunkGroup,
       kitGroup,
+      mergedCommercialMesh,
       fallbackInstancedMesh,
       commercialCount,
       fallbackCount: fallbackItems.length,
@@ -313,6 +399,7 @@ export function createSyntySceneKitMount({
     const existing = mountedChunkGroups.get(chunkKey);
     if (!existing) return;
     existing.chunkGroup?.remove?.(existing.kitGroup);
+    existing.mergedCommercialMesh?.geometry?.dispose?.();
     existing.fallbackInstancedMesh?.dispose?.();
     mountedChunkGroups.delete(chunkKey);
   }

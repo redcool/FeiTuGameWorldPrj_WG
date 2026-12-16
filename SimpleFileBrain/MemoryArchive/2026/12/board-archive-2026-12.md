@@ -68,3 +68,7 @@
 | `T-GW-20261215-002` | `[DONE]`（**90分 ✅ 已归档推送**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #72（纯 `.md`）：`GD-GW-SOULS-MVP-072` 钢骨村 10 分钟真 MVP 魂系箱庭四步关卡总规划（0 盘符 / 0 旧称 / 20m 地下室巨鼠 5 招总纲） |
 | `T-GW-20261215-003` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #70 Phase M5（**`v0.3.0.0`**）：软归档退役 `vendor/` 切三层零拷贝 + 实战磨练 `FTEngine v0.5.3.0`（94/94 PASS、`gate` 0 违规、实锤 3 项中台引擎缺陷） |
 | `T-GW-20261215-004` | `[DONE]`（**92分 ✅ R1 实锤 2 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #70 Phase M5 R1 独立实机终验：核心架构/渲染/VAT/4 轮 `+0/+0`/商资 `390×844` 全绿，穿透盲区实锤 `SP-32`(F1 双触发)与 `SP-33`(离线包 404) |
+| `T-GW-20261215-005` | `[DONE]`（**90分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.3.0.0` 极速热修：一次清零 `SP-32`（去重 `F1` 监听）与 `SP-33`（离线包注入 `__FT_RELEASE_BUNDLE__` 零 404）+ `95/95 PASS` |
+| `T-GW-20261215-006` | `[DONE]`（**90分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.3.0.0` 极速 R2 同位复测清零签发：真键盘 `F1` 往返 + 离线包纯静态本地服 `0` 404 + `95/95` & `gate` 全绿，`0 P0 / 0 P1` 准予单口发布 |
+| `T-GW-20261215-005 (圆桌)` | `[DONE]`（**90分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 圆桌 **`M-20261215-ANIM-INPUT-DOCS`（纯 `.md` 零改码）**：拍板 6 层无撞键上下文、`0ms` 轻攻双轨、`FTAT v2` 0 新增纹理槽与 P0 复合缓存键协同 |
+| `T-GW-20261215-006 (决策#73)` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #73（**`v0.3.1.0`**）：钢骨村 10 分钟真 MVP 箱庭（20m 地下室真 3D 巨鼠 Boss + 1024 面 v3 3 NPC）+ `FTEngine v0.5.5.0` 全装拆垫片（`99/99 PASS`） |

@@ -11,7 +11,8 @@ export const ASSET_STAGE_STATUS = Object.freeze({
 });
 
 export const SCENE_KIT_ATLAS_CONFIG = Object.freeze({
-  pcUrl: './shared-assets/textures/synty-scene-kit/wasteland_scene_kit_atlas_2048.webp',
+  // SP-44：统一采用 1024 压缩图集（5.3MB 替代 2048 21.3MB），净省 16MB GPU 显存且保持 8x AF 清晰度
+  pcUrl: './shared-assets/textures/synty-scene-kit/wasteland_scene_kit_atlas_1024.webp',
   mobileUrl: './shared-assets/textures/synty-scene-kit/wasteland_scene_kit_atlas_1024.webp',
   flipY: false,
   colorSpace: 'srgb',
@@ -122,7 +123,7 @@ export const SYNTY_SCENE_KIT_SLOTS = Object.freeze({
     slotId: 'prop_wrecked_van_01',
     category: 'industrial',
     stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE,
-    url: './shared-assets/glb/synty-scene-kit/SM_Prop_Car_Wrecked_Van_01.glb',
+    url: './shared-assets/glb/synty-scene-kit/SM_Prop_Car_Wrecked_Van_01.lod1.glb',
     dimensionsMeters: Object.freeze({ x: 2.55, y: 1.81, z: 4.21 }),
     fallbackColorHex: 0x6a5c52,
   }),
@@ -130,7 +131,7 @@ export const SYNTY_SCENE_KIT_SLOTS = Object.freeze({
     slotId: 'prop_wrecked_bus_01',
     category: 'industrial',
     stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE,
-    url: './shared-assets/glb/synty-scene-kit/SM_Prop_Car_Wrecked_Bus_01.glb',
+    url: './shared-assets/glb/synty-scene-kit/SM_Prop_Car_Wrecked_Bus_01.lod1.glb',
     dimensionsMeters: Object.freeze({ x: 4.38, y: 3.63, z: 10.67 }),
     fallbackColorHex: 0x7c6848,
   }),
@@ -237,18 +238,51 @@ export const SYNTY_SCENE_KIT_SLOTS = Object.freeze({
 });
 
 /**
- * 正典核心人物槽位注册表（100% 对齐《06-钢骨村核心NPC正典人物志》）。
+ * 正典核心人物与主武器槽位注册表（100% 对齐《06-钢骨村核心NPC正典人物志》+ 决策 #81 Batch 2 换装）。
  */
 export const CANONICAL_CHARACTER_SLOTS = Object.freeze({
-  hero_linchuan: Object.freeze({ slotId: 'hero_linchuan', displayName: '林川', stageStatus: ASSET_STAGE_STATUS.CUSTOM_PILOT_PLANNED }),
-  npc_zhou_village_chief: Object.freeze({ slotId: 'npc_zhou_village_chief', displayName: '周村长', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
-  npc_jimo_archivist: Object.freeze({ slotId: 'npc_jimo_archivist', displayName: '季墨', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
-  npc_suhe_engraver: Object.freeze({ slotId: 'npc_suhe_engraver', displayName: '苏禾', stageStatus: ASSET_STAGE_STATUS.CUSTOM_PILOT_PLANNED }),
-  npc_chenjie: Object.freeze({ slotId: 'npc_chenjie', displayName: '陈姐', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
-  npc_feng_hunter: Object.freeze({ slotId: 'npc_feng_hunter', displayName: '冯老伯', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
+  hero_linchuan: Object.freeze({
+    slotId: 'hero_linchuan', displayName: '林川', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/hero_linchuan.glb', targetHeightMeters: 1.76,
+  }),
+  weapon_linchuan_machete: Object.freeze({
+    slotId: 'weapon_linchuan_machete', displayName: '半熔弹簧钢砍刀', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/weapon_linchuan_machete.glb',
+  }),
+  npc_zhou_village_chief: Object.freeze({
+    slotId: 'npc_zhou_village_chief', displayName: '周村长', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/npc_zhou_village_chief.glb', targetHeightMeters: 1.74,
+  }),
+  npc_jimo_archivist: Object.freeze({
+    slotId: 'npc_jimo_archivist', displayName: '季墨', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/npc_jimo_archivist.glb', targetHeightMeters: 1.72,
+  }),
+  npc_suhe_engraver: Object.freeze({
+    slotId: 'npc_suhe_engraver', displayName: '苏禾', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/npc_suhe_engraver.glb', targetHeightMeters: 1.66,
+  }),
+  npc_chenjie: Object.freeze({
+    slotId: 'npc_chenjie', displayName: '陈姐', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/npc_chenjie.glb', targetHeightMeters: 1.65,
+  }),
+  npc_feng_hunter: Object.freeze({
+    slotId: 'npc_feng_hunter', displayName: '冯老伯', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/npc_feng_hunter.glb', targetHeightMeters: 1.70,
+  }),
   npc_liushen: Object.freeze({ slotId: 'npc_liushen', displayName: '刘婶', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
-  npc_luotuo: Object.freeze({ slotId: 'npc_luotuo', displayName: '罗拓', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
+  npc_luotuo: Object.freeze({
+    slotId: 'npc_luotuo', displayName: '罗拓', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/custom-3d/npc_luotuo.glb', targetHeightMeters: 1.77,
+  }),
   npc_wanglei: Object.freeze({ slotId: 'npc_wanglei', displayName: '王磊', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
+  env_dry_grass_tuft: Object.freeze({
+    slotId: 'env_dry_grass_tuft', displayName: '荒原枯草丛', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/forma/wasteland_dry_grass_tuft.glb',
+  }),
+  prop_cage_lamp: Object.freeze({
+    slotId: 'prop_cage_lamp', displayName: '钢骨村暖笼灯', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
+    url: './shared-assets/glb/forma/steelbone_cage_lamp.glb',
+  }),
 });
 
 export function getAssetSlotSpec(slotId) {

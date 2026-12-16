@@ -11,6 +11,10 @@ import {
 import { sanitizeAnimationClipForSkeleton } from '@ft/engine/animation/character-camera-rig/HumanoidAnimationClipPlayer.js';
 import { trimAnimationClipTimeWindow } from '../core/AnimationClipTrimUtils.js';
 import { computeBoneSocketOffsetMatrices } from './ThreeMultiClipBlendAdapter.js';
+import {
+  downsampleTextureIfOversized,
+  optimizeGltfSceneTextures,
+} from './TextureVramBudgetHelper.js';
 
 // SharedAssets 魂系 13 组零膝扭动作库（0.00° 膝盖轴扭，覆盖待机/步跑/轻重斩/翻滚/爬梯/下落/落地/受击/死亡）
 export const SOULS_ACTION_PACK_CLIP_SPECS = Object.freeze([
@@ -55,9 +59,10 @@ export const SYNTY_CHARACTER_URLS = Object.freeze({
   enemyBoss: './assets/models/synty/enemy_boss.glb',
 });
 
-// 与 SharedAssets/animations/souls-action-pack/ 骨架 100% 原生一致的 50 骨 LOD0 角色网格（零膝扭、无现代 POLICE 警服）
+// 与 SharedAssets/animations/souls-action-pack/ 骨架 100% 原生一致的 50 骨角色网格（v0.4.0.0 决策 #81：主角热切真 3D hero_linchuan.glb 彻底去光头占位）
 export const SHARED_SOULS_CHARACTER_URLS = Object.freeze({
-  heroLinChuan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
+  heroLinChuan: './shared-assets/glb/custom-3d/hero_linchuan.glb',
+  heroMachete: './shared-assets/glb/custom-3d/weapon_linchuan_machete.glb',
   enemyHunter: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.glb',
 });
 
@@ -95,6 +100,11 @@ export class SyntyAssetCatalogLoader {
     this.enemyHunterBoneSocketOffsetMatrices = null;
     this.enemyBossBoneSocketOffsetMatrices = null;
     this.heroSkinnedGeometry = null;
+    this.heroSkinnedPrimitives = [];
+    this.heroCapeGeometry = null;
+    this.heroCapeMaterial = null;
+    this.heroMacheteGeometry = null;
+    this.heroMacheteMaterial = null;
     this.enemyHunterSkinnedGeometry = null;
     this.enemyBossSkinnedGeometry = null;
 
@@ -125,7 +135,16 @@ export class SyntyAssetCatalogLoader {
     }
 
     try {
-      this.sharedAtlasTexture = await this.loadTextureAsync(SYNTY_ATLAS_URL);
+      // SP-44：Synty 风格化色块图集下采样至 512×512（1.33MB 替代 4096 PNG 85.3MB，视觉无损且直省 84MB VRAM！）
+      const atlasCandidateUrl = hasSharedAssets
+        ? './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp'
+        : SYNTY_ATLAS_URL;
+      try {
+        this.sharedAtlasTexture = await this.loadTextureAsync(atlasCandidateUrl);
+      } catch (_err) {
+        this.sharedAtlasTexture = await this.loadTextureAsync(SYNTY_ATLAS_URL);
+      }
+      downsampleTextureIfOversized(this.sharedAtlasTexture, 512);
       // glTF UV 原点在左上，贴回外部图集必须关闭 flipY，并开启各向异性过滤消除远景斜角糊块
       this.sharedAtlasTexture.flipY = false;
       this.sharedAtlasTexture.colorSpace = THREE.SRGBColorSpace;
@@ -153,12 +172,27 @@ export class SyntyAssetCatalogLoader {
         ? SHARED_SOULS_CHARACTER_URLS.enemyHunter
         : SYNTY_CHARACTER_URLS.enemyHunter;
 
-      const [sharedHeroGltf, sharedHunterGltf, bossGltf, soulsPackClips] = await Promise.all([
+      const [sharedHeroGltf, sharedMacheteGltf, sharedHunterGltf, bossGltf, soulsPackClips] = await Promise.all([
         this.loadGltfOptional(heroUrl),
+        hasSharedAssets ? this.loadGltfOptional(SHARED_SOULS_CHARACTER_URLS.heroMachete) : Promise.resolve(null),
         this.loadGltfOptional(hunterUrl),
         this.loadGltfOptional(SYNTY_CHARACTER_URLS.enemyBoss),
         hasSharedAssets ? this.loadSoulsActionPackClips() : Promise.resolve([]),
       ]);
+
+      if (sharedMacheteGltf?.scene) {
+        optimizeGltfSceneTextures(sharedMacheteGltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true });
+        const macheteMesh = extractFirstMeshByPredicate(sharedMacheteGltf.scene, (m) => m.isMesh && m.geometry);
+        if (macheteMesh) {
+          this.heroMacheteGeometry = macheteMesh.geometry;
+          const mat = Array.isArray(macheteMesh.material) ? macheteMesh.material[0] : macheteMesh.material;
+          if (mat) {
+            if (mat.map) mat.map.anisotropy = this.targetAnisotropy;
+            mat.side = THREE.DoubleSide;
+            this.heroMacheteMaterial = mat;
+          }
+        }
+      }
 
       const heroGltf =
         sharedHeroGltf ||
@@ -173,9 +207,64 @@ export class SyntyAssetCatalogLoader {
       const usingSharedHeroSkeleton = Boolean(sharedHeroGltf && hasSharedAssets);
 
       if (heroGltf) {
-        const heroSkinnedMesh = extractFirstMeshByPredicate(heroGltf.scene, (mesh) => mesh.isSkinnedMesh);
+        // SP-44：释放 Mat_Socket_Cape 冗余 1024² 纯色贴图与冗余副贴图，保留清晰 512px 面部与躯干主贴图
+        optimizeGltfSceneTextures(heroGltf.scene, { maxDim: 512, stripCapeMap: true, stripSecondaryPbrMaps: true });
+        const heroSkinnedMeshes = [];
+        let capeNodeMesh = null;
+        heroGltf.scene.traverse((child) => {
+          if (child.isSkinnedMesh && child.geometry) {
+            heroSkinnedMeshes.push(child);
+          } else if (child.isMesh && child.geometry && /cape/i.test(String(child.name || ''))) {
+            capeNodeMesh = child;
+          }
+        });
+        const heroSkinnedMesh = heroSkinnedMeshes[0] || null;
         if (heroSkinnedMesh) {
           heroGltf.scene.updateMatrixWorld(true);
+          this.hasBuiltInHeroCape = false;
+          this.heroSkinnedPrimitives = heroSkinnedMeshes.map((sm) => {
+            const rawMat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+            const isCapeMesh = /cape/i.test(String(sm.name || '')) || /cape/i.test(String(rawMat?.name || ''));
+            if (isCapeMesh) this.hasBuiltInHeroCape = true;
+            if (rawMat) {
+              if (!isCapeMesh && !rawMat.map && this.sharedAtlasTexture) {
+                rawMat.map = this.sharedAtlasTexture;
+              }
+              if (rawMat.map) rawMat.map.anisotropy = this.targetAnisotropy;
+              rawMat.side = THREE.DoubleSide;
+              if (isCapeMesh) {
+                rawMat.color?.setHex?.(0xb62822);
+                rawMat.roughness = 0.85;
+                rawMat.metalness = 0.0;
+                rawMat.emissive?.setHex?.(0x000000);
+                rawMat.emissiveIntensity = 0;
+              } else {
+                rawMat.roughness = Math.max(0.78, Number(rawMat.roughness ?? 0.84));
+                rawMat.metalness = Math.min(0.08, Number(rawMat.metalness ?? 0.03));
+              }
+              rawMat.depthWrite = true;
+              rawMat.transparent = false;
+              rawMat.needsUpdate = true;
+            }
+            return {
+              name: sm.name || '',
+              isCapeMesh,
+              isBuiltInCape: isCapeMesh,
+              geometry: sm.geometry,
+              material: rawMat || this.sharedApocalypseMaterial,
+            };
+          });
+          if (capeNodeMesh) {
+            this.heroCapeGeometry = capeNodeMesh.geometry;
+            const cm = Array.isArray(capeNodeMesh.material) ? capeNodeMesh.material[0] : capeNodeMesh.material;
+            this.heroCapeMaterial = cm ? cm.clone() : new THREE.MeshStandardMaterial({ color: 0xb62822 });
+            this.heroCapeMaterial.color.setHex(0xb62822);
+            this.heroCapeMaterial.roughness = 0.85;
+            this.heroCapeMaterial.metalness = 0.0;
+            this.heroCapeMaterial.emissive?.setHex?.(0x000000);
+            this.heroCapeMaterial.emissiveIntensity = 0;
+            this.heroCapeMaterial.side = THREE.DoubleSide;
+          }
           const mergedClipsByName = new Map();
           for (const legacyClip of heroGltf.animations || []) {
             mergedClipsByName.set(legacyClip.name, legacyClip);

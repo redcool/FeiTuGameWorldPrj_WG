@@ -2259,6 +2259,9 @@ export function createWastelandCombatSimulation(options = {}) {
         onShortcutUnlocked: () => {
           emit('doorStateChanged', { action: 'unlock_shortcut', openingId: 'SHORTCUT_EAST_GATE' });
         },
+        onLatheTemperUpgrade: ({ position, weapon }) => {
+          emit('latheTemperUpgrade', { position, weapon });
+        },
       });
       if (mvpHit.triggered || mvpHit.reason === 'locked_from_other_side') {
         return mvpHit;
@@ -4105,6 +4108,7 @@ export function createWastelandCombatSimulation(options = {}) {
             player.actionDurationSeconds = 0.52;
           } else {
             guardScale = canAutoGuard ? 0.25 : 0.45;
+            emit('playerGuardClang', { position: { ...player.position }, moveId, sourceName, auto: canAutoGuard });
           }
           if (canAutoGuard) {
             input.onAutoGuardBlocked?.({
@@ -4132,7 +4136,11 @@ export function createWastelandCombatSimulation(options = {}) {
           openDeathDecisionModal();
         }
       },
-      { visibilityMultiplier: stealthVis }
+      {
+        visibilityMultiplier: stealthVis,
+        onBossPillarCrash: (payload) => emit('bossPillarCrashed', payload),
+        onBossRoar: (payload) => emit('bossRoar', payload),
+      }
     );
     updateExplorationAndBossZone();
   }

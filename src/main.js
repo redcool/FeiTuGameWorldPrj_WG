@@ -1,4 +1,4 @@
-// main.js — 《废土中的正义》v0.3.2.0 OpenGame + Three.js 轻魂大世界主组合编排器（<= 270L）。
+// main.js — 《废土中的正义》v0.4.0.0 OpenGame + Three.js 轻3A魂系大世界主组合编排器（<= 280L）。
 
 import { StructuredLogger } from '@ft/common/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '@ft/common/responsive-viewport/ViewportListener.js';
@@ -10,7 +10,7 @@ import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 
-const APP_VERSION = '0.3.2.0';
+const APP_VERSION = '0.4.0.0';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const canvasElement = document.getElementById('gl-canvas');
@@ -35,12 +35,13 @@ audioController.bindSimulationEvents(simulation);
 const sceneRenderer = new WastelandSceneRenderer(canvasElement, simulation);
 const hudController = new ApocalypseHudController(simulation, audioController, sceneRenderer);
 
-// 挂载 FTEngine SaveSystem / LocalizationManager+SDF预热 / AnimationStateMachine
+// 挂载 FTEngine SaveSystem / LocalizationManager+SDF预热 / AnimationStateMachine（含 UE5 手感预设持久化回填）
 const systemsBridge = createWastelandSystemsBridge({
   simulation,
   sdfTextRenderer: sceneRenderer.ftWorldPipelineBridge?.sdfTextRenderer || null,
   eventBus: sceneRenderer.ftWorldPipelineBridge?.pipeline?.eventBus || null,
   storageMode: 'auto',
+  onFeelPresetRestored: (presetId) => sceneRenderer.ue5Feel?.setPreset?.(presetId),
 });
 
 function triggerWastelandBoxScan() {
@@ -152,11 +153,14 @@ function animationLoop(nowMilliseconds) {
 
   const audioAtmo = simulation.getAtmosphereSnapshot();
   const storyRunSnap = simulation.getStoryRunnerSnapshot();
+  const playerHorizSpeed = Math.hypot(simulation.player.velocity?.x || 0, simulation.player.velocity?.z || 0);
   audioController.update(deltaSeconds, {
     listenerPosition: simulation.player.position,
     listenerYawRadians: simulation.player.facingYawRadians,
     activeBuildingId: audioAtmo?.activeBuildingId || null,
     playerY: simulation.player.position?.y || 0,
+    playerSpeedMetersPerSec: playerHorizSpeed,
+    isGrounded: simulation.player.actionState !== 'JUMP' && simulation.player.actionState !== 'FALL',
     isDialogueActive: Boolean(storyRunSnap?.isRunning || simulation.getActiveNpcDialogue?.()?.isOpen),
   });
 
@@ -206,11 +210,15 @@ window.__FEITU_DEBUG__ = {
   getInputDevicePrompt: () => inputBootstrap.getInputDevicePrompt(),
   setDrsScale: (scale) => sceneRenderer.setDrsScale(scale),
   setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
+  setFeelPreset: (presetId) => sceneRenderer.ue5Feel?.setPreset?.(presetId) || null,
+  toggleFeelPreset: () => sceneRenderer.ue5Feel?.togglePreset?.() || null,
   getStateSummary() {
     const devEditorHandle = inputBootstrap.getDevEditorHandle();
     return {
       version: APP_VERSION,
       mvpMode,
+      ue5Feel: sceneRenderer.ue5Feel?.getDiagnostics?.() || null,
+      light3aEnv: sceneRenderer.light3aEnv?.getDiagnostics?.() || null,
       soulsMvp: simulation.getSoulsMvpSnapshot?.() || null,
       basementBoss: simulation.getBasementBossSnapshot?.() || null,
       layeredCombat: inputBootstrap.layeredCombat.getTelemetry(),

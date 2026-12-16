@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mountFtEditorIfDev } from '@ft/engine/editor/mountFtEditorIfDev.js';
 import { mountFtDevToolsDefault } from '@ft/engine/editor/mountFtDevToolsDefault.js';
+import { createFeelTuningInspectorPanel } from '@ft/engine/editor/FeelTuningInspectorPanel.js';
 import {
   EDITOR_LAYOUT_PRESETS,
   computeLayoutMetrics,
@@ -181,11 +182,12 @@ export async function bootstrapFeiTuEditorDevHost({
   if (mode === 'playtest-dock' || mode === 'dev-resident') {
     let fullWorkbenchHandle = null;
     const ftPbrAndAnim = sceneRenderer?.ftPbrAndAnim || null;
+    const ue5Feel = sceneRenderer?.ue5Feel || null;
     const devTools = mountFtDevToolsDefault({
       isDev: true,
       autoMount: true,
       initialDrawerOpen: false,
-      statisticsTitle: 'FT Statistics · GW v0.3.2.0',
+      statisticsTitle: 'FT Statistics · GW v0.4.0.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
@@ -199,13 +201,35 @@ export async function bootstrapFeiTuEditorDevHost({
         detailNormalStrength: 0.14,
         sssStrength: 0.0,
         ditherOpacity: 1.0,
-        interiorFloor: 0.26,
+        interiorFloor: 0.28,
       },
     });
     devTools?.consoleRouter?.bindTargets?.({
       inputController: playerInput,
       touchOverlay,
+      feelPresetStore: ue5Feel?.presetStore || null,
+      locomotionKernel: ue5Feel?.locomotionKernel || null,
+      proceduralFeelSolver: ue5Feel?.proceduralFeelSolver || null,
+      cameraRig: sceneRenderer?.soulsCameraRig || null,
     });
+    // v0.4.0.0（支柱二）：开发态可选挂载 UE5 手感调参面板（严格位于 dev-only 宿主内，--release 物理 0 B 剥离）
+    const feelInspectorPanel = ue5Feel
+      ? createFeelTuningInspectorPanel({
+          presetStore: ue5Feel.presetStore,
+          locomotionKernel: ue5Feel.locomotionKernel,
+          proceduralFeelSolver: ue5Feel.proceduralFeelSolver,
+          cameraRig: sceneRenderer?.soulsCameraRig || null,
+          initialPresetId: ue5Feel.getActivePresetId(),
+          initialOpen: false,
+          onPresetApplied: (preset) => {
+            if (preset?.id) ue5Feel.setPreset(preset.id);
+          },
+        })
+      : null;
+    if (feelInspectorPanel && typeof document !== 'undefined' && document.body) {
+      feelInspectorPanel.mount(document.body);
+      feelInspectorPanel.setVisible?.(false);
+    }
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.add('ft-devtools-active');
     }
@@ -245,6 +269,7 @@ export async function bootstrapFeiTuEditorDevHost({
       isDev: true,
       mode: 'dev-resident',
       devTools,
+      feelInspectorPanel,
       statisticsOverlay: devTools.statisticsOverlay,
       consoleRouter: devTools.consoleRouter,
       sampleStatistics: (dtMs) => devTools.statisticsOverlay?.sampleAndUpdate?.(dtMs),
@@ -253,12 +278,14 @@ export async function bootstrapFeiTuEditorDevHost({
       getDockDiagnostics: () => ({
         mounted: devTools.mounted,
         drawerOpen: devTools.drawerOpen,
+        feelInspectorMounted: Boolean(feelInspectorPanel),
         pbrDiagnostics: ftPbrAndAnim?.pbrAdapter?.getDiagnostics?.() || null,
         animStats: ftPbrAndAnim?.getAnimStats?.() || null,
         renderDebug: devTools.renderInspector?.getState?.() || null,
       }),
       mountNow: async () => {
         devTools.setDrawerOpen(true);
+        feelInspectorPanel?.setVisible?.(true);
         return devTools;
       },
       mountFullWorkbench: async () => {
@@ -279,12 +306,15 @@ export async function bootstrapFeiTuEditorDevHost({
         if (fullWorkbenchHandle?.getWorkbench?.()?.isVisible?.()) {
           return fullWorkbenchHandle.toggle();
         }
-        return devTools.toggle();
+        const nextOpen = devTools.toggle();
+        feelInspectorPanel?.setVisible?.(Boolean(nextOpen));
+        return nextOpen;
       },
       dispose: () => {
         if (typeof document !== 'undefined' && document.body) {
           document.body.classList.remove('ft-devtools-active');
         }
+        feelInspectorPanel?.dispose?.();
         devTools.dispose();
         fullWorkbenchHandle?.dispose?.();
       },

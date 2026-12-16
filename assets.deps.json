@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "projectId": "FeiTuGameWorld",
+  "version": "0.4.0.0",
+  "sharedAssetsRoot": "../SharedAssets",
+  "commercialFallbackPolicy": "no-commercial-zero-404",
+  "heroAndWeapons": [
+    "glb/custom-3d/hero_linchuan.glb",
+    "glb/custom-3d/weapon_linchuan_machete.glb"
+  ],
+  "canonicalNpcs": [
+    "glb/custom-3d/npc_zhou_village_chief.glb",
+    "glb/custom-3d/npc_jimo_archivist.glb",
+    "glb/custom-3d/npc_suhe_engraver.glb",
+    "glb/custom-3d/npc_chenjie.glb",
+    "glb/custom-3d/npc_luotuo.glb",
+    "glb/custom-3d/npc_feng_hunter.glb"
+  ],
+  "enemiesAndBosses": [
+    "glb/custom-3d/enemy_mutant_rat_scout.glb",
+    "glb/custom-3d/boss_giant_mutant_rat.glb",
+    "animations/mutant-rat/anim_rat_idle.glb",
+    "animations/mutant-rat/anim_rat_run.glb",
+    "animations/mutant-rat/anim_rat_bite_lunge.glb",
+    "animations/mutant-rat/anim_rat_tail_sweep.glb",
+    "animations/mutant-rat/anim_rat_roar_charge.glb"
+  ],
+  "environmentAndProps": [
+    "glb/forma/wasteland_dry_grass_tuft.glb",
+    "glb/forma/steelbone_cage_lamp.glb",
+    "glb/synty-scene-kit/SM_Prop_Car_Wrecked_Bus_01.lod1.glb",
+    "glb/synty-scene-kit/SM_Prop_Car_Wrecked_Van_01.lod1.glb",
+    "textures-ktx2/luts/lut_wasteland_dusk_battle_256x16.ktx2",
+    "textures-ktx2/luts/lut_steelbone_morning_256x16.ktx2",
+    "textures-ktx2/terrain/wasteland_steelbone/terrain-splat-manifest.json"
+  ]
+}

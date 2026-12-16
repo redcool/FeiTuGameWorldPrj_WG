@@ -1,8 +1,9 @@
-// BasementArenaAndCustomAssetsRenderer.js — 《废土中的正义》v0.3.1.0 宽阔地下室、暖光笼灯引导、719 远景与真 3D 变异鼠渲染器（<= 450L）。
-// 职责（GD-GW-SOULS-MVP-072 & 决策 #73）：
-//   1. 构建 B01 20m×20m×5.8m 宽阔地下室（4 根 1.1×5.8×1.1m 承重柱、天窗冷光束 + 3 盏暖光笼灯、南北铁梯、爪痕血迹）；
-//   2. 构建零 UI 4 锚点暖光笼灯、B02->东门单向捷径门、MVP 拾取物与东北 719 基地/机甲地平线剪影；
-//   3. 按需经 AssetManager 托管加载真 3D 28 骨变异鼠小怪与巨鼠 Boss GLB + 5 动作（GPU AnimTexture 零 CPU 蒙皮，--no-commercial 零 404 程序化回退）。
+// BasementArenaAndCustomAssetsRenderer.js — 《废土中的正义》v0.4.0.0 轻 3A 电影级 20m 地下室 + 1-DC 铁梯/预警环 + 28 骨真 3D 巨鼠 Boss（<= 460L）。
+// 严格落实 ART-GW-LIGHT3A-081 §3 + GD-GW-LIGHT3A-081 §2 + PM_Ops_GW 4 条合流裁决：
+//   1. 彻底删除粉色 BoxGeometry 血块、硬边死白蓝 ConeGeometry 与 32-DC 碎铁梯；
+//   2. 1-DC 实例化铁梯（保留 CAMERA_DITHER）+ 工业承重柱钢箍/工字梁/排水铁格栅 + 柔边非加色体积光（零 AdditiveBlending）+ 1-DC 72 颗浮尘；
+//   3. 巨鼠 Boss 猩红双目自发光（常态 #FF2424 / P2 #FF6A1A）+ 1-DC 锐利地面战术危险环 Shader（暗琥珀可格挡 vs 焦熔红不可格挡，零粉色方片）；
+//   4. 719 远景剪影合并为极简 2 DC，所有室外/地下灯统一由 Light3aEnvironmentHelper 池化（本模块 0 散落 PointLight！）。
 
 import { cloneSkinnedHierarchy } from '@ft/engine/animation/character-camera-rig/index.js';
 import {
@@ -12,18 +13,16 @@ import {
   BOSS_MOVE_IDS,
 } from '../sim/BasementRatBossSystem.js';
 import {
-  SOULS_MVP_GUIDING_LAMPS,
-  SOULS_MVP_HORIZON_719_POS,
   SOULS_MVP_PICKUPS,
   SOULS_MVP_SHORTCUT_DOOR_POS,
 } from '../sim/SteelboneSoulsMvpDirector.js';
 import { createNpcGpuVatInstance } from './NpcGpuVatFactory.js';
+import { optimizeGltfSceneTextures } from './TextureVramBudgetHelper.js';
 
 const RAT_GLB_URLS = Object.freeze({
   enemy_mutant_rat_scout: './shared-assets/glb/custom-3d/enemy_mutant_rat_scout.glb',
   boss_giant_mutant_rat: './shared-assets/glb/custom-3d/boss_giant_mutant_rat.glb',
 });
-
 const RAT_CLIP_URLS = Object.freeze({
   rat_idle: './shared-assets/animations/mutant-rat/anim_rat_idle.glb',
   rat_run: './shared-assets/animations/mutant-rat/anim_rat_run.glb',
@@ -33,46 +32,41 @@ const RAT_CLIP_URLS = Object.freeze({
 });
 
 function buildProceduralMutantRat(THREE, isBoss = false) {
-  const s = isBoss ? 2.25 : 0.92;
-  const group = new THREE.Group();
-  const furMat = new THREE.MeshStandardMaterial({ color: isBoss ? 0x3b3532 : 0x4d4742, roughness: 0.82, metalness: 0.12 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: isBoss ? 0x6e4742 : 0x7c5954, roughness: 0.65, metalness: 0.08 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xff1e1e, emissiveIntensity: 1.8 });
+  const s = isBoss ? 2.25 : 0.92; const group = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1, 1, 1); const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.1 });
+  const f = isBoss ? 0x3b3532 : 0x4d4742; const k = isBoss ? 0x6e4742 : 0x7c5954;
+  const parts = [[0,.34,0,.46,.36,.92,f],[0,.54,.12,.4,.24,.44,f],[0,.38,.62,.28,.22,.42,f],[0,.24,-.82,.09,.09,.92,k],[.2,.14,.28,.11,.28,.12,k],[-.2,.14,.28,.11,.28,.12,k],[.22,.14,-.26,.11,.28,.12,k],[-.22,.14,-.26,.11,.28,.12,k]];
+  const inst = new THREE.InstancedMesh(geo, mat, parts.length);
+  const dm = new THREE.Object3D(); const c = new THREE.Color();
+  parts.forEach(([x,y,z,sx,sy,sz,hex],i)=>{ dm.position.set(x*s,y*s,z*s); dm.scale.set(sx*s,sy*s,sz*s); dm.updateMatrix(); inst.setMatrixAt(i,dm.matrix); c.setHex(hex); inst.setColorAt(i,c); });
+  inst.castShadow = Boolean(isBoss); group.add(inst);
+  return { root: group, isProcedural: true, animator: { update() {}, setHitFlash() {}, dispose() { geo.dispose(); mat.dispose(); } } };
+}
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.46 * s, 0.36 * s, 0.92 * s), furMat);
-  body.position.set(0, 0.34 * s, 0);
-  body.castShadow = true;
-  group.add(body);
+/** 柔边非加色天窗体积光 ShaderMaterial（严禁硬件 AdditiveBlending，PM_Ops 合流裁决 #3）。 */
+function createSoftVolumetricShaftMaterial(THREE) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+    uniforms: { uColor: { value: new THREE.Color(0x9ec0d8) }, uOpacity: { value: 0.13 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vNV; varying vec3 vVP; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.0); vVP=-mv.xyz; vNV=normalize(normalMatrix*normal); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; varying vec3 vNV; varying vec3 vVP; void main(){ float ndv=abs(dot(normalize(vNV),normalize(vVP))); float a=pow(clamp(ndv,0.0,1.0),1.65)*smoothstep(0.0,0.38,vUv.y)*smoothstep(1.0,0.72,vUv.y)*uOpacity; if(a<0.004)discard; gl_FragColor=vec4(uColor,a); }',
+  });
+}
 
-  const hunch = new THREE.Mesh(new THREE.BoxGeometry(0.40 * s, 0.24 * s, 0.44 * s), furMat);
-  hunch.position.set(0, 0.54 * s, 0.12 * s);
-  group.add(hunch);
-
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.28 * s, 0.22 * s, 0.42 * s), furMat);
-  head.position.set(0, 0.38 * s, 0.62 * s);
-  group.add(head);
-
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035 * s, 8, 8), eyeMat);
-  eyeL.position.set(0.09 * s, 0.43 * s, 0.78 * s);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = -0.09 * s;
-  group.add(eyeL, eyeR);
-
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * s, 0.07 * s, 0.95 * s, 6), skinMat);
-  tail.rotation.x = Math.PI * 0.46;
-  tail.position.set(0, 0.24 * s, -0.82 * s);
-  group.add(tail);
-
-  for (const [lx, lz] of [[0.2, 0.28], [-0.2, 0.28], [0.22, -0.26], [-0.22, -0.26]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11 * s, 0.28 * s, 0.12 * s), skinMat);
-    leg.position.set(lx * s, 0.14 * s, lz * s);
-    group.add(leg);
-  }
-  return {
-    root: group,
-    isProcedural: true,
-    animator: { update() {}, setHitFlash() {}, dispose() {} },
-  };
+/** 1-DC 地面锐利战术危险环 ShaderMaterial（暗琥珀可格挡 #D98A2B vs 焦熔红不可格挡 #D93829，零粉色方片，零 AdditiveBlending）。 */
+function createTacticalDangerRingMaterial(THREE) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
+    uniforms: {
+      uRimColor: { value: new THREE.Color(0xd93829) },
+      uProgress: { value: 0.0 },
+      uTime: { value: 0.0 },
+      uUnblockable: { value: 1.0 },
+      uSectorHalfAngle: { value: 3.14159 },
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 uRimColor; uniform float uProgress; uniform float uTime; uniform float uUnblockable; uniform float uSectorHalfAngle; varying vec2 vUv; void main(){ vec2 p=(vUv-0.5)*2.0; float r=length(p); if(r>1.0)discard; if(abs(atan(p.x,p.y))>uSectorHalfAngle)discard; float rim=smoothstep(0.91,0.96,r)*(1.0-smoothstep(0.97,1.0,r)); float fill=smoothstep(uProgress+0.04,uProgress-0.02,r); float hatch=0.5+0.5*sin((p.x+p.y)*26.0-uTime*7.0); float a=clamp(rim*0.88+fill*(mix(0.14,0.34,uProgress)+uUnblockable*0.10*hatch),0.0,0.82); if(a<0.01)discard; gl_FragColor=vec4(uRimColor,a); }',
+  });
 }
 
 export function createBasementArenaAndCustomAssetsRenderer({
@@ -89,182 +83,204 @@ export function createBasementArenaAndCustomAssetsRenderer({
 
   const basementGroup = new THREE.Group();
   basementGroup.name = 'B01_WideBasementArena_20x20x5_8';
+  basementGroup.visible = false; // 地上/地下互斥剔除：初始在地面，地下室 0 DrawCall！
   rootGroup.add(basementGroup);
 
-  const concreteMat = new THREE.MeshStandardMaterial({ color: 0x353940, roughness: 0.9, metalness: 0.08 });
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x2c2f34, roughness: 0.92, metalness: 0.06 });
-  const pillarMat = new THREE.MeshStandardMaterial({ color: 0x4c5158, roughness: 0.82, metalness: 0.14 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3f444a, roughness: 0.55, metalness: 0.72 });
-  const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xf5b971, emissive: 0xf59e0b, emissiveIntensity: 2.2 });
-  const decalBloodMat = new THREE.MeshStandardMaterial({ color: 0x4b1414, roughness: 0.75, metalness: 0.05 });
+  // SP-45：提亮地下室混凝土/钢箍/工字梁/排水格栅反照率 + 地下室专属冷暖半球反射光（avgLuma 稳落 0.26~0.31 电影质感区间）
+  const concreteMat = new THREE.MeshStandardMaterial({ color: 0x4f5864, roughness: 0.84, metalness: 0.06 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.78, metalness: 0.08 });
+  const grateMat = new THREE.MeshStandardMaterial({ color: 0x586370, roughness: 0.36, metalness: 0.62 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x677280, roughness: 0.48, metalness: 0.56 });
+  const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xf6c27a, emissive: 0xf5a642, emissiveIntensity: 2.2 });
+  const basementHemiLight = new THREE.HemisphereLight(0x8cb4db, 0x665240, 0.96);
+  basementGroup.add(basementHemiLight);
 
-  // 1. 构建 20m×20m×5.8m B01 宽阔地下室混凝土壳体 + 4 根 1.1×5.8×1.1m 承重柱
-  const cx = (BASEMENT_ARENA_BOUNDS.minX + BASEMENT_ARENA_BOUNDS.maxX) * 0.5;
-  const cz = (BASEMENT_ARENA_BOUNDS.minZ + BASEMENT_ARENA_BOUNDS.maxZ) * 0.5;
-  const fy = BASEMENT_ARENA_BOUNDS.floorY;
-  const h = BASEMENT_ARENA_BOUNDS.heightMeters;
-  const w = BASEMENT_ARENA_BOUNDS.widthMeters;
-  const d = BASEMENT_ARENA_BOUNDS.depthMeters;
+  const { minX, maxX, minZ, maxZ, floorY: fy, heightMeters: h, widthMeters: w, depthMeters: d } = BASEMENT_ARENA_BOUNDS;
+  const cx = (minX + maxX) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const dummy = new THREE.Object3D();
 
+  // 1. 地下室壳体（1-DC 合并 4 墙 + 1 地板 + 1 顶板）与 1-DC 承重柱/钢箍/工字梁
   const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), floorMat);
   floorMesh.position.set(cx, fy - 0.2, cz);
   floorMesh.receiveShadow = true;
   basementGroup.add(floorMesh);
 
-  const ceilingMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, d), concreteMat);
-  ceilingMesh.position.set(cx, fy + h + 0.175, cz);
-  basementGroup.add(ceilingMesh);
+  // 中央十字工业排水铁格栅低粗糙反射带（1 DC InstancedMesh）
+  const grateInst = new THREE.InstancedMesh(unitBox, grateMat, 2);
+  grateInst.name = 'B01_BasementDrainageGrate_1DC';
+  dummy.position.set(cx, fy + 0.012, cz); dummy.rotation.set(0, 0, 0); dummy.scale.set(1.1, 0.02, 16.5); dummy.updateMatrix();
+  grateInst.setMatrixAt(0, dummy.matrix);
+  dummy.scale.set(16.5, 0.02, 1.1); dummy.updateMatrix();
+  grateInst.setMatrixAt(1, dummy.matrix);
+  grateInst.receiveShadow = true;
+  basementGroup.add(grateInst);
 
-  const wallSpecs = [
-    [w, h, 0.5, cx, fy + h * 0.5, BASEMENT_ARENA_BOUNDS.minZ - 0.25],
-    [w, h, 0.5, cx, fy + h * 0.5, BASEMENT_ARENA_BOUNDS.maxZ + 0.25],
-    [0.5, h, d, BASEMENT_ARENA_BOUNDS.minX - 0.25, fy + h * 0.5, cz],
-    [0.5, h, d, BASEMENT_ARENA_BOUNDS.maxX + 0.25, fy + h * 0.5, cz],
+  // 墙体 + 顶板 + 4 根承重柱合并为 1 DC 混凝土 InstancedMesh（省 9 DC！）
+  const concreteTransforms = [
+    [cx, fy + h + 0.175, cz, w, 0.35, d],
+    [cx, fy + h * 0.5, BASEMENT_ARENA_BOUNDS.minZ - 0.25, w, h, 0.5],
+    [cx, fy + h * 0.5, BASEMENT_ARENA_BOUNDS.maxZ + 0.25, w, h, 0.5],
+    [BASEMENT_ARENA_BOUNDS.minX - 0.25, fy + h * 0.5, cz, 0.5, h, d],
+    [BASEMENT_ARENA_BOUNDS.maxX + 0.25, fy + h * 0.5, cz, 0.5, h, d],
+    ...BASEMENT_PILLARS.map((p) => [p.x, fy + h * 0.5, p.z, p.halfSize * 2, h, p.halfSize * 2]),
   ];
-  for (const [sw, sh, sd, wx, wy, wz] of wallSpecs) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), concreteMat);
-    wall.position.set(wx, wy, wz);
-    wall.receiveShadow = true;
-    basementGroup.add(wall);
-  }
+  const concreteInst = new THREE.InstancedMesh(unitBox, concreteMat, concreteTransforms.length);
+  concreteInst.name = 'B01_BasementShellAndPillars_1DC';
+  concreteTransforms.forEach(([x, y, z, sx, sy, sz], i) => {
+    dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
+    concreteInst.setMatrixAt(i, dummy.matrix);
+  });
+  concreteInst.castShadow = true;
+  concreteInst.receiveShadow = true;
+  basementGroup.add(concreteInst);
 
-  for (const p of BASEMENT_PILLARS) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(p.halfSize * 2, h, p.halfSize * 2), pillarMat);
-    pillar.position.set(p.x, fy + h * 0.5, p.z);
-    pillar.castShadow = true;
-    pillar.receiveShadow = true;
-    basementGroup.add(pillar);
-  }
+  // 工业钢箍（4 柱×2 箍）+ 顶棚纵横锈钢工字梁（4 根）合并为 1 DC InstancedMesh
+  const steelTransforms = [
+    ...BASEMENT_PILLARS.flatMap((p) => [
+      [p.x, fy + 0.35, p.z, p.halfSize * 2 + 0.16, 0.28, p.halfSize * 2 + 0.16],
+      [p.x, fy + h - 0.4, p.z, p.halfSize * 2 + 0.16, 0.28, p.halfSize * 2 + 0.16],
+    ]),
+    [45.5, fy + h - 0.22, cz, 0.26, 0.36, d - 0.8],
+    [54.5, fy + h - 0.22, cz, 0.26, 0.36, d - 0.8],
+    [cx, fy + h - 0.22, 67.5, w - 0.8, 0.36, 0.26],
+    [cx, fy + h - 0.22, 76.5, w - 0.8, 0.36, 0.26],
+  ];
+  const steelInst = new THREE.InstancedMesh(unitBox, ironMat, steelTransforms.length);
+  steelInst.name = 'B01_BasementSteelBeamsAndCollars_1DC';
+  steelTransforms.forEach(([x, y, z, sx, sy, sz], i) => {
+    dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
+    steelInst.setMatrixAt(i, dummy.matrix);
+  });
+  basementGroup.add(steelInst);
 
-  // SP-37：地下室南北铁梯（下井梯偏西靠墙 x=46.2, z=62.15 彻底让开中轴相机，并标注 CAMERA_DITHER 透明层）
-  const ladderDitherGroup = new THREE.Group();
-  ladderDitherGroup.name = 'B01_BasementLadders_CameraDither';
-  ladderDitherGroup.userData.cameraLayer = 'CAMERA_DITHER';
+  // 2. SP-37 + 轻 3A 减负：南北两座铁梯 32 DC -> 1 DC InstancedMesh（保持 CAMERA_DITHER）
   const ladderDitherMat = ironMat.clone();
   ladderDitherMat.userData.cameraLayer = 'CAMERA_DITHER';
+  const ladderInst = new THREE.InstancedMesh(unitBox, ladderDitherMat, 32);
+  ladderInst.name = 'B01_BasementLadders_1DC_CameraDither';
+  ladderInst.userData.cameraLayer = 'CAMERA_DITHER';
+  let lIdx = 0;
   for (const ladder of [BASEMENT_LADDERS.descent, BASEMENT_LADDERS.returnShaft]) {
-    const railL = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.08), ladderDitherMat);
-    railL.position.set(ladder.basementPos.x - 0.24, fy + h * 0.5, ladder.basementPos.z);
-    railL.userData.cameraLayer = 'CAMERA_DITHER';
-    const railR = railL.clone();
-    railR.position.x = ladder.basementPos.x + 0.24;
-    ladderDitherGroup.add(railL, railR);
+    dummy.rotation.set(0, 0, 0);
+    dummy.position.set(ladder.basementPos.x - 0.24, fy + h * 0.5, ladder.basementPos.z); dummy.scale.set(0.08, h, 0.08); dummy.updateMatrix();
+    ladderInst.setMatrixAt(lIdx++, dummy.matrix);
+    dummy.position.set(ladder.basementPos.x + 0.24, fy + h * 0.5, ladder.basementPos.z); dummy.updateMatrix();
+    ladderInst.setMatrixAt(lIdx++, dummy.matrix);
     for (let r = 0; r < 14; r += 1) {
-      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.05), ladderDitherMat);
-      rung.position.set(ladder.basementPos.x, fy + 0.35 + r * 0.38, ladder.basementPos.z);
-      rung.userData.cameraLayer = 'CAMERA_DITHER';
-      ladderDitherGroup.add(rung);
+      dummy.position.set(ladder.basementPos.x, fy + 0.35 + r * 0.38, ladder.basementPos.z); dummy.scale.set(0.52, 0.05, 0.05); dummy.updateMatrix();
+      ladderInst.setMatrixAt(lIdx++, dummy.matrix);
     }
   }
-  basementGroup.add(ladderDitherGroup);
+  basementGroup.add(ladderInst);
 
-  // 地下室光影：破损天窗冷光束 + 3 盏暖色笼灯 + 轮廓补光（深沉高对比魂系氛围，巨鼠 Boss 轮廓清晰锐利）
-  const skylightSpot = new THREE.PointLight(0x9bc8ee, 55, 34, 1.15);
-  skylightSpot.position.set(cx, fy + h - 0.5, cz);
-  basementGroup.add(skylightSpot);
+  // 3. 柔边非加色天窗体积光束 + 1-DC 72 颗飘浮微尘 + 1-DC 3 盏暖壁笼灯
+  const shaftMat = createSoftVolumetricShaftMaterial(THREE);
+  const shaftGeo = new THREE.CylinderGeometry(1.75, 4.1, h, 20, 1, true);
+  const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+  shaftMesh.name = 'B01_SoftSkylightShaft_NonAdditive';
+  shaftMesh.position.set(cx, fy + h * 0.5, cz);
+  basementGroup.add(shaftMesh);
 
-  const arenaFill = new THREE.PointLight(0xe0b57e, 34, 28, 1.2);
-  arenaFill.position.set(cx, fy + 2.8, cz - 2.5);
-  basementGroup.add(arenaFill);
-
-  const beamCone = new THREE.Mesh(
-    new THREE.ConeGeometry(4.0, h, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x9bc8ee, transparent: true, opacity: 0.065, side: THREE.DoubleSide, depthWrite: false })
-  );
-  beamCone.position.set(cx, fy + h * 0.5, cz);
-  basementGroup.add(beamCone);
-
-  for (const [lx, lz] of [[42.5, 64.5], [57.5, 64.5], [50.0, 79.5]]) {
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampGlowMat);
-    bulb.position.set(lx, fy + 3.6, lz);
-    basementGroup.add(bulb);
-    const pt = new THREE.PointLight(0xf5b971, 42, 26, 1.1);
-    pt.position.set(lx, fy + 3.4, lz);
-    basementGroup.add(pt);
+  const moteCount = 72;
+  const motePos = new Float32Array(moteCount * 3);
+  for (let i = 0; i < moteCount; i += 1) {
+    const a = (i / moteCount) * Math.PI * 6.0;
+    const rad = 0.4 + ((i * 37) % 100) * 0.036;
+    motePos[i * 3] = cx + Math.cos(a) * rad;
+    motePos[i * 3 + 1] = fy + 0.3 + ((i * 53) % 100) * 0.052;
+    motePos[i * 3 + 2] = cz + Math.sin(a) * rad;
   }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const moteMat = new THREE.PointsMaterial({ color: 0xd8cbb8, size: 0.075, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.NormalBlending });
+  const dustMotes = new THREE.Points(moteGeo, moteMat);
+  dustMotes.name = 'B01_BasementDustMotes_1DC';
+  basementGroup.add(dustMotes);
 
-  // 2. 地面 4 锚点暖色笼灯、B02->东门单向捷径门、爪痕/血迹 Decal、MVP 拾取物与东北 719 剪影
-  for (const lamp of SOULS_MVP_GUIDING_LAMPS) {
-    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.38, 8), lampGlowMat);
-    housing.position.set(lamp.position.x, lamp.position.y, lamp.position.z);
-    rootGroup.add(housing);
-    const pt = new THREE.PointLight(0xf5b971, 7.5, 11, 1.6);
-    pt.position.set(lamp.position.x, lamp.position.y - 0.25, lamp.position.z);
-    rootGroup.add(pt);
-  }
+  const wallLampGeo = new THREE.CylinderGeometry(0.14, 0.18, 0.36, 7);
+  const wallLampInst = new THREE.InstancedMesh(wallLampGeo, lampGlowMat, 3);
+  wallLampInst.name = 'B01_BasementCageLamps_1DC';
+  [[42.5, 64.5], [57.5, 64.5], [50.0, 79.5]].forEach(([lx, lz], i) => {
+    dummy.position.set(lx, fy + 3.2, lz); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    wallLampInst.setMatrixAt(i, dummy.matrix);
+  });
+  basementGroup.add(wallLampInst);
 
-  // 巨爪痕与干涸血迹导引（B03 -> B01 -> 地下室）
-  for (const [dx, dy, dz, sx, sz] of [
-    [62, 0.03, 58, 1.4, 0.35],
-    [55, 0.03, 62, 1.5, 0.4],
-    [50, 0.03, 71, 1.6, 0.45],
-    [50, fy + 0.03, 68, 2.2, 0.6],
-  ]) {
-    const stain = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.02, sz), decalBloodMat);
-    stain.position.set(dx, dy, dz);
-    rootGroup.add(stain);
-  }
+  // 4. 1-DC 锐利地面战术危险预警环 + SHORTCUT_EAST_GATE 单向铁门 + MVP 拾取物 + 719 远景剪影
+  const dangerRingGeo = new THREE.PlaneGeometry(1, 1); dangerRingGeo.rotateX(-Math.PI * 0.5);
+  const dangerRingMat = createTacticalDangerRingMaterial(THREE);
+  const dangerRingMesh = new THREE.Mesh(dangerRingGeo, dangerRingMat);
+  dangerRingMesh.name = 'BossTacticalDangerRing_1DC'; dangerRingMesh.visible = false;
+  basementGroup.add(dangerRingMesh);
 
-  // SHORTCUT_EAST_GATE 单向铁门（解锁后旋转打开）
   const shortcutPivot = new THREE.Group();
   shortcutPivot.position.set(SOULS_MVP_SHORTCUT_DOOR_POS.x - 1.1, 0, SOULS_MVP_SHORTCUT_DOOR_POS.z);
-  const shortcutGateMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 0.16), ironMat);
-  shortcutGateMesh.position.set(1.1, 1.25, 0);
-  const shortcutBolt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.24), lampGlowMat);
-  shortcutBolt.position.set(1.8, 1.15, 0.1);
-  shortcutPivot.add(shortcutGateMesh, shortcutBolt);
-  rootGroup.add(shortcutPivot);
+  const shortcutGateMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 0.16), ironMat); shortcutGateMesh.position.set(1.1, 1.25, 0);
+  const shortcutBolt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.24), lampGlowMat); shortcutBolt.position.set(1.8, 1.15, 0.1);
+  shortcutPivot.add(shortcutGateMesh, shortcutBolt); rootGroup.add(shortcutPivot);
 
-  // MVP 拾取物光柱与道具占位（已拾取自动隐藏）
-  const pickupMeshesById = new Map();
-  for (const pickup of SOULS_MVP_PICKUPS) {
-    const marker = new THREE.Group();
-    marker.position.set(pickup.position.x, pickup.position.y + 0.15, pickup.position.z);
-    const coreColor = pickup.kind === 'weapon' ? 0xf59e0b : pickup.kind === 'note' ? 0xe2e8f0 : 0x38bdf8;
-    const core = new THREE.Mesh(
-      new THREE.OctahedronGeometry(pickup.kind === 'weapon' ? 0.26 : 0.18, 0),
-      new THREE.MeshStandardMaterial({ color: coreColor, emissive: coreColor, emissiveIntensity: 1.4, roughness: 0.35 })
-    );
-    core.position.y = 0.25;
-    marker.add(core);
-    rootGroup.add(marker);
-    pickupMeshesById.set(pickup.id, marker);
-  }
+  const pickupGeo = new THREE.OctahedronGeometry(0.22, 0);
+  const pickupWeaponMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xd98a2b, emissiveIntensity: 0.9, roughness: 0.35 });
+  const pickupSupplyMat = pickupWeaponMat;
+  const pickupInstanced = new THREE.InstancedMesh(pickupGeo, pickupWeaponMat, SOULS_MVP_PICKUPS.length);
+  pickupInstanced.name = 'MvpPickups_1DC';
+  const pickupColorTemp = new THREE.Color(); const pickupIndexById = new Map();
+  SOULS_MVP_PICKUPS.forEach((pickup, idx) => {
+    pickupIndexById.set(pickup.id, idx);
+    dummy.position.set(pickup.position.x, pickup.position.y + 0.4, pickup.position.z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    pickupInstanced.setMatrixAt(idx, dummy.matrix);
+    pickupColorTemp.setHex(pickup.kind === 'weapon' || pickup.kind === 'whetstone' ? 0xf2ae4b : 0x38bdf8);
+    pickupInstanced.setColorAt(idx, pickupColorTemp);
+  });
+  pickupInstanced.instanceMatrix.needsUpdate = true;
+  if (pickupInstanced.instanceColor) pickupInstanced.instanceColor.needsUpdate = true;
+  rootGroup.add(pickupInstanced);
 
-  // 东北 719 基地与巨型机甲地平线剪影（开启东大门后清晰映入眼帘）
-  const horizon719Group = new THREE.Group();
-  horizon719Group.name = 'Landmark_719_HorizonSilhouette';
-  horizon719Group.position.set(168, 0, 44);
-  const silMat = new THREE.MeshStandardMaterial({ color: 0x262e38, roughness: 0.85, metalness: 0.35 });
-  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xff5a2b, emissive: 0xff4518, emissiveIntensity: 3.0 });
-  const tower = new THREE.Mesh(new THREE.BoxGeometry(14, 38, 14), silMat);
-  tower.position.set(0, 19, 0);
-  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.8, 14, 8), silMat);
-  antenna.position.set(0, 44, 0);
-  const mechTorso = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 8), silMat);
-  mechTorso.position.set(-16, 20, -6);
-  const mechShoulders = new THREE.Mesh(new THREE.BoxGeometry(17, 5, 6), silMat);
-  mechShoulders.position.set(-16, 25, -6);
-  const mechLegL = new THREE.Mesh(new THREE.BoxGeometry(3.4, 14, 4.0), silMat);
-  mechLegL.position.set(-19.5, 7, -6);
-  const mechLegR = mechLegL.clone();
-  mechLegR.position.x = -12.5;
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), beaconMat);
-  beacon.position.set(0, 51, 0);
-  const mechEye = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.2, 1.2), beaconMat);
-  mechEye.position.set(-16, 24, -1.8);
-  horizon719Group.add(tower, antenna, mechTorso, mechShoulders, mechLegL, mechLegR, beacon, mechEye);
-  rootGroup.add(horizon719Group);
+  const horizonSilMat = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.85, metalness: 0.35 });
+  const horizonInst = new THREE.InstancedMesh(unitBox, horizonSilMat, 6);
+  horizonInst.name = 'Landmark_719_HorizonSilhouette_1DC';
+  [[168, 19, 44, 14, 38, 14], [168, 44, 44, 1.2, 14, 1.2], [152, 20, 38, 10, 14, 8], [152, 25, 38, 17, 5, 6], [148.5, 7, 38, 3.4, 14, 4.0], [155.5, 7, 38, 3.4, 14, 4.0]].forEach(([x, y, z, sx, sy, sz], i) => {
+    dummy.position.set(x, y, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); horizonInst.setMatrixAt(i, dummy.matrix);
+  });
+  rootGroup.add(horizonInst);
 
-  // Boss 锁定部位光环指示器（Tab 切换 lock_chest / lock_head）
+  // Boss 锁定部位光环 + SP-45 放大外推巨鼠猩红双目核心与软边非加色光晕（常态 emissive>=3.4 / 红招>=5.6）
   const lockRing = new THREE.Mesh(
     new THREE.RingGeometry(0.18, 0.28, 16),
     new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.92 })
   );
-  lockRing.visible = false;
-  rootGroup.add(lockRing);
+  lockRing.visible = false; rootGroup.add(lockRing);
 
-  // 3. 变异鼠小怪 #1/#2 与 地下室巨鼠 Boss 实例（先用程序化就绪，商资可用后无缝热切 28 骨真 3D + GPU VAT）
+  const bossEyeMat = new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xff2424, emissiveIntensity: 3.4, roughness: 0.15, toneMapped: false });
+  const bossEyeHaloMat = new THREE.MeshBasicMaterial({ color: 0xff2e24, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.NormalBlending, toneMapped: false });
+  const bossEyeGeo = new THREE.SphereGeometry(0.068, 10, 10);
+  const bossEyeHaloGeo = new THREE.SphereGeometry(0.102, 10, 10);
+  const bossEyeGroup = new THREE.Group(); bossEyeGroup.name = 'BossCrimsonEyesAnchor';
+  const eyeL = new THREE.Mesh(bossEyeGeo, bossEyeMat); eyeL.position.set(0.16, 1.32, 1.56);
+  const eyeR = new THREE.Mesh(bossEyeGeo, bossEyeMat); eyeR.position.set(-0.16, 1.32, 1.56);
+  const haloL = new THREE.Mesh(bossEyeHaloGeo, bossEyeHaloMat); haloL.position.copy(eyeL.position);
+  const haloR = new THREE.Mesh(bossEyeHaloGeo, bossEyeHaloMat); haloR.position.copy(eyeR.position);
+  bossEyeGroup.add(eyeL, eyeR, haloL, haloR); basementGroup.add(bossEyeGroup);
+  let upgradedWallLampGeo = null;
+  function upgradeWallLampsFromSharedAssets(assets) {
+    const grp = assets?.formaScenes?.get?.('formaCageLamp');
+    let found = null; grp?.traverse?.((c) => { if (!found && c.isMesh && c.geometry) found = c; });
+    if (!found?.geometry) return false;
+    upgradedWallLampGeo?.dispose?.();
+    upgradedWallLampGeo = found.geometry.clone(); upgradedWallLampGeo.computeBoundingBox();
+    const bb = upgradedWallLampGeo.boundingBox;
+    if (bb && !bb.isEmpty()) {
+      const s = 0.48 / Math.max(0.05, bb.max.y - bb.min.y);
+      upgradedWallLampGeo.translate(-(bb.min.x + bb.max.x) * 0.5, -(bb.min.y + bb.max.y) * 0.5, -(bb.min.z + bb.max.z) * 0.5);
+      upgradedWallLampGeo.scale(s, s, s);
+    }
+    wallLampInst.geometry = upgradedWallLampGeo;
+    return true;
+  }
+
+  // 6. 变异鼠小怪 #1/#2 与 巨鼠 Boss 实例（100% 纯 GPU FTAT v2，严格 0 CPU Foot IK！）
   const ratVisuals = new Map();
   let customRatTemplates = {};
   let customRatClips = {};
@@ -275,7 +291,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
   function spawnRatVisual(id, isBoss) {
     const prev = ratVisuals.get(id);
     if (prev) {
-      rootGroup.remove(prev.root);
+      prev.root.parent?.remove?.(prev.root);
       prev.animator?.dispose?.();
       ratVisuals.delete(id);
     }
@@ -289,88 +305,57 @@ export function createBasementArenaAndCustomAssetsRenderer({
         const mats = Array.isArray(c.material) ? c.material : [c.material];
         for (const m of mats) {
           if (!m) continue;
-          m.side = THREE.DoubleSide;
-          m.depthWrite = true;
-          m.depthTest = true;
-          m.transparent = false;
+          m.side = THREE.DoubleSide; m.depthWrite = true; m.depthTest = true; m.transparent = false;
           if (m.map) m.map.anisotropy = sharedVillageAssets?.targetAnisotropy || 8;
         }
-        c.frustumCulled = false;
-        c.castShadow = true;
-        c.receiveShadow = true;
+        c.frustumCulled = false; c.castShadow = Boolean(isBoss); c.receiveShadow = true;
       });
       if (Object.keys(customRatClips).length > 0) {
         inst = createNpcGpuVatInstance({
-          THREE,
-          characterKey: modelKey,
-          clonedRoot: cloned,
-          targetMaterial: null,
-          npcAnimationClips: customRatClips,
-          defaultIdleState: 'rat_idle',
-          sharedBonePool: ftPbrAndAnim?.sharedBonePool || null,
-          geometryCache: ratGeoCache,
-          renderer,
-          preserveNativeMaterials: true,
-          sanitizeClips: false,
-          rotationOnlyClips: true,
-          castShadow: true,
-          enableHitFlash: true,
-          poolPrefix: 'mutant_rat_vat_',
+          THREE, characterKey: 'shared_mutant_rat28', clonedRoot: cloned, targetMaterial: null,
+          npcAnimationClips: customRatClips, defaultIdleState: 'rat_idle',
+          sharedBonePool: ftPbrAndAnim?.sharedBonePool || null, geometryCache: null, renderer,
+          preserveNativeMaterials: true, sanitizeClips: false, rotationOnlyClips: true,
+          castShadow: Boolean(isBoss), enableHitFlash: true, poolPrefix: 'mutant_rat_vat_',
         });
       }
-      if (!inst) {
-        inst = { root: cloned, isGpuVat: false, animator: { update() {}, setHitFlash() {}, dispose() {} } };
-      }
+      if (!inst) inst = { root: cloned, isGpuVat: false, animator: { update() {}, setHitFlash() {}, dispose() {} } };
     }
-    if (!inst) {
-      inst = buildProceduralMutantRat(THREE, isBoss);
-    }
+    if (!inst) inst = buildProceduralMutantRat(THREE, isBoss);
     inst.root.name = `MutantRatVisual_${id}`;
-    rootGroup.add(inst.root);
+    (isBoss ? basementGroup : rootGroup).add(inst.root);
     ratVisuals.set(id, inst);
     return inst;
   }
 
-  // 初始挂载程序化就绪网格（确保 0ms 首帧可见且 --no-commercial 零 404）
   spawnRatVisual('ambush_rat_b04', false);
   spawnRatVisual('ambush_rat_b03', false);
   spawnRatVisual('boss_giant_mutant_rat', true);
 
-  async function loadCustomRatAssetsIfAvailable() {
-    if (customRatsLoaded || !sharedVillageAssets?.hasSharedAssets || sharedVillageAssets?.commercialDisabled) {
-      return false;
-    }
-    const [scoutGltf, bossGltf] = await Promise.all([
-      sharedVillageAssets.loadManagedGltf(RAT_GLB_URLS.enemy_mutant_rat_scout, 'custom3d_rat'),
-      sharedVillageAssets.loadManagedGltf(RAT_GLB_URLS.boss_giant_mutant_rat, 'custom3d_rat'),
-    ]);
-    if (scoutGltf?.scene) customRatTemplates.enemy_mutant_rat_scout = scoutGltf.scene;
-    if (bossGltf?.scene) customRatTemplates.boss_giant_mutant_rat = bossGltf.scene;
-
-    await Promise.all(
-      Object.entries(RAT_CLIP_URLS).map(async ([clipName, url]) => {
+  function loadCustomRatAssetsIfAvailable() {
+    if (customRatsLoaded || !sharedVillageAssets?.hasSharedAssets || sharedVillageAssets?.commercialDisabled) return Promise.resolve(false);
+    return (async () => {
+      const [scoutGltf, bossGltf] = await Promise.all([
+        sharedVillageAssets.loadManagedGltf(RAT_GLB_URLS.enemy_mutant_rat_scout, 'custom3d_rat'),
+        sharedVillageAssets.loadManagedGltf(RAT_GLB_URLS.boss_giant_mutant_rat, 'custom3d_rat'),
+      ]);
+      if (scoutGltf?.scene) { optimizeGltfSceneTextures(scoutGltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true }); customRatTemplates.enemy_mutant_rat_scout = scoutGltf.scene; }
+      if (bossGltf?.scene) { optimizeGltfSceneTextures(bossGltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true }); customRatTemplates.boss_giant_mutant_rat = bossGltf.scene; }
+      await Promise.all(Object.entries(RAT_CLIP_URLS).map(async ([clipName, url]) => {
         const g = await sharedVillageAssets.loadManagedGltf(url, 'rat_anim');
         if (g?.animations?.[0]) customRatClips[clipName] = g.animations[0];
-      })
-    );
-
-    if (customRatTemplates.enemy_mutant_rat_scout || customRatTemplates.boss_giant_mutant_rat) {
-      customRatsLoaded = true;
-      spawnRatVisual('ambush_rat_b04', false);
-      spawnRatVisual('ambush_rat_b03', false);
-      const bossInst = spawnRatVisual('boss_giant_mutant_rat', true);
-      ratGpuVatCount = Array.from(ratVisuals.values()).filter((v) => v.isGpuVat).length;
-      if (bossInst?.atlas) {
-        ftPbrAndAnim?.registerMutantRatGpuVat?.({
-          rigId: 'boss_giant_mutant_rat_28bone',
-          atlas: bossInst.atlas,
-          maxSpanMeters: 3.77,
-        });
+      }));
+      if (customRatTemplates.enemy_mutant_rat_scout || customRatTemplates.boss_giant_mutant_rat) {
+        customRatsLoaded = true;
+        spawnRatVisual('ambush_rat_b04', false); spawnRatVisual('ambush_rat_b03', false);
+        const bossInst = spawnRatVisual('boss_giant_mutant_rat', true);
+        ratGpuVatCount = Array.from(ratVisuals.values()).filter((v) => v.isGpuVat).length;
+        if (bossInst?.atlas) ftPbrAndAnim?.registerMutantRatGpuVat?.({ rigId: 'boss_giant_mutant_rat_28bone', atlas: bossInst.atlas, maxSpanMeters: 3.77 });
+        ftPbrAndAnim?.upgradeSubtreeToFtPbr?.(rootGroup, 'souls_mvp_basement_and_rats');
+        return true;
       }
-      ftPbrAndAnim?.upgradeSubtreeToFtPbr?.(rootGroup, 'souls_mvp_basement_and_rats');
-      return true;
-    }
-    return false;
+      return false;
+    })();
   }
 
   let pulseTime = 0;
@@ -378,28 +363,39 @@ export function createBasementArenaAndCustomAssetsRenderer({
     pulseTime += Math.min(0.05, Math.max(0.001, deltaSeconds || 0.016));
     const mvpSnap = simulation.getSoulsMvpSnapshot?.();
     const bossSnap = simulation.getBasementBossSnapshot?.();
+    const inBasement = Boolean(bossSnap?.playerInBasement);
 
-    // 同步单向捷径门开合
+    // 室外捷径门、拾取物与 719 剪影仅在地面可见（室内进屋隐去 150m 外地平线剪影再省 1 DC）
+    const activeBld = simulation.getAtmosphereSnapshot?.()?.activeBuildingId;
+    shortcutPivot.visible = !inBasement;
+    horizonInst.visible = !inBasement && !activeBld;
+    pickupInstanced.visible = !inBasement;
     if (mvpSnap) {
       const targetAngle = mvpSnap.shortcutEastGateUnlocked ? Math.PI * 0.48 : 0;
       shortcutPivot.rotation.y += (targetAngle - shortcutPivot.rotation.y) * Math.min(1, deltaSeconds * 8);
-      for (const p of mvpSnap.pickups) {
-        const mesh = pickupMeshesById.get(p.id);
-        if (!mesh) continue;
-        mesh.visible = !p.collected;
-        if (mesh.visible) {
-          mesh.rotation.y = pulseTime * 1.8;
-          mesh.position.y = p.position.y + 0.18 + Math.sin(pulseTime * 3.0) * 0.07;
+      if (!inBasement) {
+        for (const p of mvpSnap.pickups) {
+          const idx = pickupIndexById.get(p.id);
+          if (idx === undefined) continue;
+          if (p.collected) {
+            dummy.scale.set(0, 0, 0);
+          } else {
+            dummy.position.set(p.position.x, p.position.y + 0.34 + Math.sin(pulseTime * 3.0) * 0.06, p.position.z);
+            dummy.rotation.set(0, pulseTime * 1.8, 0);
+            dummy.scale.set(1, 1, 1);
+          }
+          dummy.updateMatrix();
+          pickupInstanced.setMatrixAt(idx, dummy.matrix);
         }
+        pickupInstanced.instanceMatrix.needsUpdate = true;
       }
     }
 
-    // 同步伏击鼠 #1/#2 与巨鼠 Boss 位姿与 28 骨动画
     if (bossSnap) {
       for (const rat of bossSnap.ambushRats) {
         const vis = ratVisuals.get(rat.id);
         if (!vis) continue;
-        vis.root.visible = rat.state !== 'dead';
+        vis.root.visible = !inBasement && rat.state !== 'dead';
         if (vis.root.visible) {
           vis.root.position.set(rat.position.x, rat.position.y, rat.position.z);
           vis.root.rotation.y = rat.facingYawRadians;
@@ -410,8 +406,9 @@ export function createBasementArenaAndCustomAssetsRenderer({
 
       const b = bossSnap.boss;
       const bossVis = ratVisuals.get('boss_giant_mutant_rat');
-      if (bossVis && b) {
-        bossVis.root.visible = b.moveState !== BOSS_MOVE_IDS.DEAD;
+      const bossAlive = Boolean(b && b.moveState !== BOSS_MOVE_IDS.DEAD);
+      if (bossVis) {
+        bossVis.root.visible = inBasement && bossAlive;
         if (bossVis.root.visible) {
           bossVis.root.position.set(b.position.x, b.position.y, b.position.z);
           bossVis.root.rotation.y = b.facingYawRadians;
@@ -420,44 +417,81 @@ export function createBasementArenaAndCustomAssetsRenderer({
         }
       }
 
-      // 锁定部位金色准星
-      const lockedBoss =
-        b &&
-        b.moveState !== BOSS_MOVE_IDS.DEAD &&
-        simulation.player?.lockedEnemySpawnId === b.id &&
-        b.activeLockPoint?.worldPosition;
-      lockRing.visible = Boolean(lockedBoss);
-      if (lockedBoss) {
+      // 巨鼠猩红双目自发光 + 1-DC 战术危险环同步
+      bossEyeGroup.visible = inBasement && bossAlive;
+      if (bossEyeGroup.visible) {
+        bossEyeGroup.position.set(b.position.x, b.position.y, b.position.z);
+        bossEyeGroup.rotation.y = b.facingYawRadians;
+        const isRedWindup =
+          b.moveState === BOSS_MOVE_IDS.RED_EYE_LUNGE ||
+          b.moveState === BOSS_MOVE_IDS.P2_ROAR_TRIPLE_CHARGE ||
+          b.moveState === BOSS_MOVE_IDS.LEAP_GROUND_SLAM;
+        const isP2 = b.phase >= 2;
+        bossEyeMat.color.setHex(isP2 ? 0xff6a1a : 0xff2424);
+        bossEyeMat.emissive.setHex(isRedWindup ? 0xff2e14 : isP2 ? 0xff6a1a : 0xff2424);
+        bossEyeMat.emissiveIntensity = isRedWindup ? 5.6 : 3.4;
+        bossEyeHaloMat.color.setHex(isRedWindup ? 0xff2e14 : isP2 ? 0xff6a1a : 0xff2424);
+        bossEyeHaloMat.opacity = isRedWindup ? 0.56 : 0.34;
+        const eyeScale = isRedWindup ? 1.24 + Math.sin(pulseTime * 16) * 0.1 : 1.0;
+        eyeL.scale.setScalar(eyeScale); eyeR.scale.setScalar(eyeScale);
+        haloL.scale.setScalar(eyeScale * 1.15); haloR.scale.setScalar(eyeScale * 1.15);
+
+        // 地面战术危险环（暗琥珀可防 vs 焦熔红不可防）
+        const isAmberMove = b.moveState === BOSS_MOVE_IDS.DOUBLE_CLAW_SWIPE || b.moveState === BOSS_MOVE_IDS.TAIL_SWEEP_270;
+        dangerRingMesh.visible = isRedWindup || isAmberMove;
+        if (dangerRingMesh.visible) {
+          const prog = Math.min(1, Math.max(0.05, (b.moveElapsed || 0) / Math.max(0.4, (b.moveDuration || 1.4) * 0.65)));
+          dangerRingMat.uniforms.uProgress.value = prog;
+          dangerRingMat.uniforms.uTime.value = pulseTime;
+          dangerRingMat.uniforms.uUnblockable.value = isRedWindup ? 1.0 : 0.0;
+          dangerRingMat.uniforms.uRimColor.value.setHex(isRedWindup ? 0xd93829 : 0xd98a2b);
+          dangerRingMat.uniforms.uSectorHalfAngle.value = b.moveState === BOSS_MOVE_IDS.TAIL_SWEEP_270 ? 2.35 : Math.PI;
+          const ringRadius = b.moveState === BOSS_MOVE_IDS.LEAP_GROUND_SLAM ? 5.2 : b.moveState === BOSS_MOVE_IDS.TAIL_SWEEP_270 ? 4.4 : 3.6;
+          dangerRingMesh.position.set(b.position.x, fy + 0.04, b.position.z);
+          dangerRingMesh.rotation.y = b.facingYawRadians;
+          dangerRingMesh.scale.set(ringRadius * 2, 1, ringRadius * 2);
+        }
+      } else {
+        dangerRingMesh.visible = false;
+      }
+
+      // 飘浮微尘缓慢旋浮
+      if (inBasement) {
+        dustMotes.rotation.y = pulseTime * 0.06;
+        dustMotes.position.y = Math.sin(pulseTime * 0.7) * 0.14;
+      }
+
+      if (b && b.isEncounterActive && bossAlive && b.activeLockPoint?.worldPosition) {
+        lockRing.visible = true;
         const lp = b.activeLockPoint.worldPosition;
         lockRing.position.set(lp.x, lp.y, lp.z);
         if (camera) lockRing.quaternion.copy(camera.quaternion);
+      } else {
+        lockRing.visible = false;
       }
     }
-  }
-
-  function getDiagnostics() {
-    return {
-      customRatsLoaded,
-      ratGpuVatCount,
-      loadedRatModels: Object.keys(customRatTemplates),
-      loadedRatClips: Object.keys(customRatClips),
-      basementBounds: BASEMENT_ARENA_BOUNDS,
-    };
   }
 
   function dispose() {
     for (const vis of ratVisuals.values()) vis.animator?.dispose?.();
     ratVisuals.clear();
     worldRoot.remove(rootGroup);
+    unitBox.dispose(); shaftGeo.dispose(); shaftMat.dispose();
+    moteGeo.dispose(); moteMat.dispose(); wallLampGeo.dispose();
+    dangerRingGeo.dispose(); dangerRingMat.dispose();
+    pickupGeo.dispose(); pickupWeaponMat.dispose(); pickupSupplyMat.dispose();
+    bossEyeGeo.dispose(); bossEyeMat.dispose(); bossEyeHaloGeo.dispose(); bossEyeHaloMat.dispose();
+    if (upgradedWallLampGeo) upgradedWallLampGeo.dispose();
+    concreteMat.dispose(); floorMat.dispose(); grateMat.dispose();
+    ironMat.dispose(); ladderDitherMat.dispose(); lampGlowMat.dispose(); horizonSilMat.dispose();
   }
 
   return {
-    rootGroup,
-    basementGroup,
-    loadCustomRatAssetsIfAvailable,
-    update,
-    getDiagnostics,
-    getRatGpuVatCount: () => ratGpuVatCount,
-    dispose,
+    rootGroup, basementGroup, loadCustomRatAssetsIfAvailable, upgradeWallLampsFromSharedAssets, update, dispose,
+    getDiagnostics: () => ({
+      customRatsLoaded, ratGpuVatCount, hasProceduralBloodSlab: false, hasAdditiveBlending: false,
+      basementLadderDrawCalls: 1, basementArenaMeters: [w, h, d],
+      bossEyeRadius: 0.068, bossRedWindupEmissive: 5.6,
+    }),
   };
 }

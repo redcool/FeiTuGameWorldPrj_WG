@@ -156,10 +156,11 @@ export function createBasementRatBossSystem() {
     return getActiveBossLockPoint();
   }
 
-  function selectNextBossMove(distToPlayer) {
+  function selectNextBossMove(distToPlayer, options = {}) {
     if (boss.health <= boss.maxHealth * 0.5 && !boss.p2RoarTriggered) {
       boss.phase = 2; boss.p2RoarTriggered = true; boss.moveState = BOSS_MOVE_IDS.P2_ROAR_TRIPLE_CHARGE;
       boss.moveElapsed = 0; boss.moveDuration = 3.2; boss.hitDelivered = false; boss.animClip = 'rat_roar_charge';
+      options.onBossRoar?.({ position: { ...boss.position }, moveId: boss.moveState, phase: 2 });
       return;
     }
     const pattern = [BOSS_MOVE_IDS.RED_EYE_LUNGE, BOSS_MOVE_IDS.DOUBLE_CLAW_SWIPE, BOSS_MOVE_IDS.TAIL_SWEEP_270, BOSS_MOVE_IDS.LEAP_GROUND_SLAM];
@@ -169,6 +170,9 @@ export function createBasementRatBossSystem() {
     boss.moveState = chosen; boss.moveElapsed = 0; boss.hitDelivered = false; boss.secondHitDelivered = false;
     boss.moveDuration = chosen === BOSS_MOVE_IDS.RED_EYE_LUNGE ? 1.65 : chosen === BOSS_MOVE_IDS.TAIL_SWEEP_270 ? 1.55 : chosen === BOSS_MOVE_IDS.DOUBLE_CLAW_SWIPE ? 1.45 : 1.75;
     boss.animClip = chosen === BOSS_MOVE_IDS.TAIL_SWEEP_270 ? 'rat_tail_sweep' : chosen === BOSS_MOVE_IDS.LEAP_GROUND_SLAM ? 'rat_roar_charge' : 'rat_bite_lunge';
+    if (chosen === BOSS_MOVE_IDS.RED_EYE_LUNGE || chosen === BOSS_MOVE_IDS.LEAP_GROUND_SLAM) {
+      options.onBossRoar?.({ position: { ...boss.position }, moveId: chosen, phase: boss.phase });
+    }
   }
 
   function stepAmbushRats(dt, player, onHitPlayer, visibilityMultiplier = 1.0) {
@@ -217,7 +221,7 @@ export function createBasementRatBossSystem() {
     }
   }
 
-  function stepBoss(dt, player, onHitPlayer) {
+  function stepBoss(dt, player, onHitPlayer, options = {}) {
     if (boss.hitFlashSeconds > 0) boss.hitFlashSeconds = Math.max(0, boss.hitFlashSeconds - dt);
     if (boss.moveState === BOSS_MOVE_IDS.DEAD || boss.health <= 0) { boss.moveState = BOSS_MOVE_IDS.DEAD; boss.isEncounterActive = false; return; }
     if (!isPositionInBasement(player.position)) { boss.isEncounterActive = false; boss.animClip = 'rat_idle'; return; }
@@ -242,7 +246,7 @@ export function createBasementRatBossSystem() {
         constrainPositionToBasement(boss.position, 1.05);
         boss.animClip = 'rat_run';
       } else { boss.animClip = 'rat_idle'; }
-      if (boss.cooldownSeconds <= 0 && dist <= 11.5) selectNextBossMove(dist);
+      if (boss.cooldownSeconds <= 0 && dist <= 11.5) selectNextBossMove(dist, options);
       return;
     }
 
@@ -263,6 +267,10 @@ export function createBasementRatBossSystem() {
           boss.moveState = BOSS_MOVE_IDS.PILLAR_STUNNED;
           boss.moveElapsed = 0;
           boss.moveDuration = isP2 ? 2.2 : 1.8;
+          options.onBossPillarCrash?.({
+            position: { ...boss.position },
+            pillarCrashCount: boss.pillarCrashCount,
+          });
           return;
         }
         if (!boss.hitDelivered && dist <= 2.9) {
@@ -341,7 +349,7 @@ export function createBasementRatBossSystem() {
     playerInBasement = isPositionInBasement(player.position);
     if (playerInBasement) constrainPositionToBasement(player.position, 0.45);
     stepAmbushRats(dt, player, onHitPlayer, options.visibilityMultiplier ?? 1.0);
-    stepBoss(dt, player, onHitPlayer);
+    stepBoss(dt, player, onHitPlayer, options);
   }
 
   function getSnapshot() {

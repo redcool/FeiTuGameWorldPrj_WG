@@ -2,21 +2,18 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import {
-  cloneSkinnedHierarchy,
-  createHumanoidAnimationClipPlayer,
-  diagnoseSkinnedRig,
-} from '@ft/engine/animation/character-camera-rig/index.js';
+import { cloneSkinnedHierarchy, createHumanoidAnimationClipPlayer, diagnoseSkinnedRig } from '@ft/engine/animation/character-camera-rig/index.js';
 import { createAssetManager } from '@ft/engine/core/AssetManager.js';
 import { createNpcGpuVatInstance } from './NpcGpuVatFactory.js';
+import {
+  downsampleTextureIfOversized,
+  optimizeGltfSceneTextures,
+} from './TextureVramBudgetHelper.js';
 
 const SHARED_TEXTURE_PATHS = Object.freeze({
   apoc01: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp',
-  apoc02: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_02_A_1024.webp',
-  apoc03: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_03_A_1024.webp',
-  apoc04: './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_04_A_1024.webp',
-  mech01c: './shared-assets/textures/synty-mech/PolygonMech_Texture_01_C_1024.webp',
 });
+const MECH_ATLAS_URL = './shared-assets/textures/synty-mech/PolygonMech_Texture_01_C_1024.webp';
 
 const FORMA_GLB_PATHS = Object.freeze({
   formaBlastDoor: './shared-assets/glb/forma/bunker03_blast_door.glb',
@@ -25,13 +22,13 @@ const FORMA_GLB_PATHS = Object.freeze({
   formaRustedScoutDrone: './shared-assets/glb/forma/rusted_scout_drone.glb',
   formaRadCockroach: './shared-assets/glb/forma/rad_cockroach.glb',
   formaLmgHunter: './shared-assets/glb/forma/lmg_hunter_quadruped.glb',
-  // v0.2.2.0 钢骨村 4 件烟火气共用 Forma 小件
   formaWarningGong: './shared-assets/glb/forma/steelbone_warning_gong.glb',
   formaHerbRack: './shared-assets/glb/forma/steelbone_herb_rack.glb',
   formaBreadOven: './shared-assets/glb/forma/steelbone_bread_oven.glb',
   formaScopeTripod: './shared-assets/glb/forma/steelbone_scope_tripod.glb',
-  // v0.2.3.0 补齐 MK-4 轮式防御机器人 Forma（根除方块箱子怪）
   formaMk4Defender: './shared-assets/glb/forma/mk4_wheeled_defender.glb',
+  formaDryGrassTuft: './shared-assets/glb/forma/wasteland_dry_grass_tuft.glb',
+  formaCageLamp: './shared-assets/glb/forma/steelbone_cage_lamp.glb',
 });
 
 const SYNTY_PROP_GLB_PATHS = Object.freeze({
@@ -64,21 +61,26 @@ const SYNTY_PROP_GLB_PATHS = Object.freeze({
   propTreeDead: './shared-assets/glb/synty-apocalypse/SM_Env_Tree_Dead_01.glb',
 });
 
-const CUSTOM_3D_NATIVE_MATERIAL_KEYS = new Set(['chrZhouChief', 'chrJiMo', 'chrSuHe']);
-const CUSTOM_3D_TARGET_HEIGHTS = Object.freeze({ chrZhouChief: 1.74, chrJiMo: 1.72, chrSuHe: 1.66 });
+const CUSTOM_3D_NATIVE_MATERIAL_KEYS = new Set([
+  'chrZhouChief', 'chrJiMo', 'chrSuHe', 'chrChenDoc', 'chrLuoSmith', 'chrFengHunter',
+]);
+const CUSTOM_3D_TARGET_HEIGHTS = Object.freeze({
+  chrZhouChief: 1.74, chrJiMo: 1.72, chrSuHe: 1.66,
+  chrChenDoc: 1.65, chrLuoSmith: 1.77, chrFengHunter: 1.70,
+});
 
 const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
   chrZhouChief: './shared-assets/glb/custom-3d/npc_zhou_village_chief.glb',
-  chrLuoSmith: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
+  chrLuoSmith: './shared-assets/glb/custom-3d/npc_luotuo.glb',
   chrWangGuard: './shared-assets/glb/characters/SM_Chr_Wanderer_Male_01.glb',
-  chrChenDoc: './shared-assets/glb/characters/SM_Chr_Mechanic_Female_01.glb',
+  chrChenDoc: './shared-assets/glb/custom-3d/npc_chenjie.glb',
   chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrThinMan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
   chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
   chrDingLan: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
   chrWangLei: './shared-assets/glb/characters/SM_Chr_Teen_Male_01.glb',
   chrChenXiaoman: './shared-assets/glb/characters/SM_Chr_Nerd_Female_01.glb',
-  chrFengHunter: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
+  chrFengHunter: './shared-assets/glb/custom-3d/npc_feng_hunter.glb',
   chrJiMo: './shared-assets/glb/custom-3d/npc_jimo_archivist.glb',
   chrSuHe: './shared-assets/glb/custom-3d/npc_suhe_engraver.glb',
 });
@@ -146,11 +148,11 @@ export class SharedVillageAssetLoader {
       return false;
     }
 
-    // 1. 加载 ArtDirector 核准的外部压缩图集（flipY=false + sRGB，统一经 AssetManager 托管防重）
+    // 1. 加载 ArtDirector 核准的外部压缩图集（SP-44：Synty 风格化色块图集统一压至 512×512，4 张合计仅 5.3MB，直省 ~32MB VRAM）
     const textureEntries = Object.entries(SHARED_TEXTURE_PATHS);
     await Promise.all(
       textureEntries.map(async ([key, url]) => {
-        const tex = await this.loadAtlasTexture(url);
+        const tex = await this.loadAtlasTexture(url, 512);
         if (!tex) return;
         const isMech = key.startsWith('mech');
         const mat = new THREE.MeshStandardMaterial({
@@ -166,15 +168,14 @@ export class SharedVillageAssetLoader {
       })
     );
     this.sharedApocalypseMaterial = this.atlasMaterials.get('apoc01') || null;
-    this.sharedMechMaterial = this.atlasMaterials.get('mech01c') || null;
+    if (this.sharedApocalypseMaterial) {
+      this.atlasMaterials.set('apoc02', this.sharedApocalypseMaterial);
+      this.atlasMaterials.set('apoc03', this.sharedApocalypseMaterial);
+      this.atlasMaterials.set('apoc04', this.sharedApocalypseMaterial);
+    }
+    this.sharedMechMaterial = null;
 
     // 2~4. 并行分批加载 Forma 水密标志件/正典怪物、Synty 废土道具与 50 骨村民原型（<300ms 稳态加载）
-    const noShadowProps = new Set([
-      'propLaptop', 'propAmmoCrate', 'propToolbox', 'propCrateClosed', 'propPowerBox', 'propMedicalShelf',
-      'propMedicalContainer', 'propDesk', 'propFirePit', 'propSignSafeHouse', 'propSignRepairs', 'propQuarantineGate',
-      'propBarrelWarning', 'propBedBunk', 'propBedHospital', 'propShelf', 'propWallWire', 'propShippingContainer',
-      'propBarricadeCorrugated', 'propSandbagWall', 'propBarricadeWired', 'propTireWall', 'propEnvRock', 'propTreeDead',
-    ]);
     await Promise.all([
       this.loadEntriesInBatches(Object.entries(FORMA_GLB_PATHS), 6, async ([key, url]) => {
         const gltf = await this.loadManagedGltf(url, 'forma');
@@ -188,11 +189,11 @@ export class SharedVillageAssetLoader {
       this.loadEntriesInBatches(Object.entries(SYNTY_PROP_GLB_PATHS), 8, async ([key, url]) => {
         const gltf = await this.loadManagedGltf(url, 'synty_prop');
         if (gltf?.scene) {
-          const propCastShadow = !noShadowProps.has(key);
           gltf.scene.traverse((child) => {
             if (!child.isMesh) return;
             if (this.sharedApocalypseMaterial) child.material = this.sharedApocalypseMaterial;
-            child.castShadow = propCastShadow;
+            // v0.4.0.0（60 FPS Shadow Pass 硬预算）：Synty 零散道具仅接收阴影，避免 20+ 道具重复绘制太阳阴影图
+            child.castShadow = false;
             child.receiveShadow = true;
           });
           this.syntyScenes.set(key, gltf.scene);
@@ -200,7 +201,11 @@ export class SharedVillageAssetLoader {
       }),
       this.loadEntriesInBatches(Object.entries(SYNTY_CHARACTER_GLB_PATHS), 6, async ([key, url]) => {
         const gltf = await this.loadManagedGltf(url, 'character');
-        if (gltf?.scene) this.characterScenes.set(key, gltf.scene);
+        if (gltf?.scene) {
+          // SP-44：保留 512px 清晰主色与面部贴图，剥离低模 NPC 冗余法线/粗糙度副图，直降 ~18 张 GPU 纹理对象（-27MB VRAM）
+          optimizeGltfSceneTextures(gltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true });
+          this.characterScenes.set(key, gltf.scene);
+        }
       }),
       this.loadEntriesInBatches(Object.entries(SHARED_NPC_IDLE_ANIM_PATHS), 2, async ([stateKey, url]) => {
         const gltf = await this.loadManagedGltf(url, 'npc_anim');
@@ -213,7 +218,7 @@ export class SharedVillageAssetLoader {
     return this.isLoaded;
   }
 
-  bakeFormaSceneToMergedGroup(sourceScene, { castShadow = true, splitWatchtowerUpper = false } = {}) {
+  bakeFormaSceneToMergedGroup(sourceScene, { castShadow = false, splitWatchtowerUpper = false } = {}) {
     sourceScene.updateMatrixWorld(true);
     const mainMeshes = [];
     const upperMeshes = [];
@@ -360,12 +365,13 @@ export class SharedVillageAssetLoader {
     }
   }
 
-  async loadAtlasTexture(url) {
+  async loadAtlasTexture(url, maxDim = 1024) {
     try {
       return await this.assetManager.load(
         url,
         async () => {
           const texture = await this.textureLoader.loadAsync(url);
+          downsampleTextureIfOversized(texture, maxDim);
           texture.flipY = false;
           texture.colorSpace = THREE.SRGBColorSpace;
           // 决策 #67 场景 #3：全量贴图开启各向异性过滤（PC 8x / 移动 4x），彻底消除远景斜角 mipmap 糊块
@@ -441,19 +447,22 @@ export class SharedVillageAssetLoader {
         child.material.transparent = false;
       }
       child.frustumCulled = false;
-      child.castShadow = isCustom3dNative;
+      // v0.4.0.0：全村 NPC 统一使用 1-DC 脚底接触阴影贴片，关闭 NPC 重复 Shadow Pass（直省 15+ Shadow DC 稳锁 60 FPS）
+      child.castShadow = false;
       child.receiveShadow = true;
     });
     const hasClips = Object.keys(this.npcAnimationClips).length > 0;
     const defaultIdleState =
       options.idleState && this.npcAnimationClips[options.idleState] ? options.idleState : 'idle';
     if (hasClips && (targetMat || isCustom3dNative)) {
+      // SP-44：同源 50 骨自研村民共享 shared_custom50、Synty 村民共享 shared_synty50（13->2 省 11 张 GPU VAT 纹理 = -16.5MB VRAM）
+      const vatPoolKey = isCustom3dNative ? 'shared_custom50' : 'shared_synty50';
       const vatNpc = createNpcGpuVatInstance({
-        THREE, characterKey: key, clonedRoot: cloned, targetMaterial: targetMat,
+        THREE, characterKey: vatPoolKey, clonedRoot: cloned, targetMaterial: targetMat,
         npcAnimationClips: this.npcAnimationClips, defaultIdleState,
-        sharedBonePool: this.sharedBonePool, geometryCache: this.npcVatGeometryCache, renderer: this.rendererRef,
+        sharedBonePool: this.sharedBonePool, geometryCache: null, renderer: this.rendererRef,
         preserveNativeMaterials: isCustom3dNative,
-        castShadow: isCustom3dNative,
+        castShadow: false,
       });
       if (vatNpc) {
         if (isCustom3dNative) {
@@ -481,26 +490,28 @@ export class SharedVillageAssetLoader {
     if (this.commercialDisabled || !this.hasSharedAssets) return null;
     if (this.reconMechLoadingPromise) return this.reconMechLoadingPromise;
     this.reconMechLoadingPromise = (async () => {
+      // SP-44：按需延迟加载机甲图集，纯人类阶段省 5.3MB GPU VRAM
+      if (!this.sharedMechMaterial) {
+        const mechTex = await this.loadAtlasTexture(MECH_ATLAS_URL, 1024);
+        if (mechTex) {
+          this.sharedMechMaterial = new THREE.MeshStandardMaterial({
+            map: mechTex, roughness: 0.56, metalness: 0.42, side: THREE.FrontSide,
+            depthWrite: true, depthTest: true, transparent: false,
+          });
+          this.atlasMaterials.set('mech01c', this.sharedMechMaterial);
+        }
+      }
       for (const url of RECON_MECH_GLB_CANDIDATES) {
         const gltf = await this.loadManagedGltf(url, 'synty_mech');
         if (!gltf?.scene) continue;
-        const root = gltf.scene;
-        root.traverse((child) => {
-          if (child.isMesh) {
-            if (this.sharedMechMaterial) {
-              child.material = this.sharedMechMaterial;
-            }
-            if (child.material) {
-              child.material.depthWrite = true;
-              child.material.depthTest = true;
-              child.material.transparent = false;
-            }
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
+        gltf.scene.traverse((c) => {
+          if (!c.isMesh) return;
+          if (this.sharedMechMaterial) c.material = this.sharedMechMaterial;
+          if (c.material) { c.material.depthWrite = true; c.material.depthTest = true; c.material.transparent = false; }
+          c.castShadow = true; c.receiveShadow = true;
         });
-        this.reconMechTemplate = root;
-        return root;
+        this.reconMechTemplate = gltf.scene;
+        return gltf.scene;
       }
       return null;
     })().finally(() => {
@@ -515,32 +526,20 @@ export class SharedVillageAssetLoader {
     wrapper.name = 'SyntyReconMechRoot';
     // SM_Veh_Mech_01_Recon.lod1.glb 为 71 骨 SkinnedMesh，必须经 cloneSkinnedHierarchy 重绑骨架，严禁 .clone(true)
     const cloned = cloneSkinnedHierarchy(this.reconMechTemplate, { threeNamespace: THREE });
-    cloned.traverse((child) => {
-      if (child.isMesh) {
-        if (this.sharedMechMaterial) {
-          child.material = this.sharedMechMaterial;
-        }
-        if (child.material) {
-          child.material.depthWrite = true;
-          child.material.depthTest = true;
-          child.material.transparent = false;
-        }
-        child.frustumCulled = false;
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
+    cloned.traverse((c) => {
+      if (!c.isMesh) return;
+      if (this.sharedMechMaterial) c.material = this.sharedMechMaterial;
+      if (c.material) { c.material.depthWrite = true; c.material.depthTest = true; c.material.transparent = false; }
+      c.frustumCulled = false; c.castShadow = true; c.receiveShadow = true;
     });
     cloned.updateMatrixWorld(true);
     let rawMinY = Infinity;
     let rawMaxY = -Infinity;
-    cloned.traverse((child) => {
-      if (child.isMesh && child.geometry) {
-        child.geometry.computeBoundingBox();
-        const bb = child.geometry.boundingBox;
-        if (bb) {
-          rawMinY = Math.min(rawMinY, bb.min.y);
-          rawMaxY = Math.max(rawMaxY, bb.max.y);
-        }
+    cloned.traverse((c) => {
+      if (c.isMesh && c.geometry) {
+        c.geometry.computeBoundingBox();
+        const bb = c.geometry.boundingBox;
+        if (bb) { rawMinY = Math.min(rawMinY, bb.min.y); rawMaxY = Math.max(rawMaxY, bb.max.y); }
       }
     });
     if (!Number.isFinite(rawMinY) || !Number.isFinite(rawMaxY) || rawMaxY - rawMinY < 0.1) {

@@ -80,14 +80,14 @@ export const STEELBONE_PROBE_VOLUME_SPECS = Object.freeze([
       blendDistance: 1.4,
       importance: 10,
       boxProjection: true,
-      // Phase E 真室内基础可读亮度保护底线（配合 sun=1.45/hemi=0.88 绝不压黑室内）
-      interiorMinAmbientFloor: 0.26,
+      // v0.4.0.0（轻3A室内探针亮度保护底线 0.28，配合残阳 sun=1.45/hemi=0.72 绝不压黑室内）
+      interiorMinAmbientFloor: 0.28,
       analyticEnv: {
-        skyColor: [0.44, 0.41, 0.37],
-        horizonColor: [0.48, 0.44, 0.39],
-        groundColor: [0.28, 0.25, 0.22],
+        skyColor: [0.46, 0.41, 0.37],
+        horizonColor: [0.54, 0.46, 0.38],
+        groundColor: [0.28, 0.24, 0.21],
         accentDir: [0.15, 0.92, 0.35],
-        accentColor: [1.18, 0.84, 0.48],
+        accentColor: [1.22, 0.88, 0.52],
         accentPower: 6.0,
       },
     })
@@ -602,19 +602,20 @@ export function createFtWorldPipelineBridge({
     skyOptions: {
       scatterTier: isMobileTier ? 'mobile_single_step' : 'high_dual_sample',
       cloudNoiseResolution: activeCloudNoiseResolution,
-      atmosphereThickness: 0.76,
-      skyTint: [0.45, 0.50, 0.57],
-      groundColor: [0.45, 0.45, 0.43],
-      exposure: 0.95,
+      atmosphereThickness: 0.84,
+      // v0.4.0.0：残阳废土天空色温（暖琥珀余晖 + 冷灰蓝天顶 + 柔边云层）
+      skyTint: [0.56, 0.50, 0.45],
+      groundColor: [0.42, 0.37, 0.33],
+      exposure: 0.96,
       domeProjection: [0.042, 0.075],
       cloudScale: 0.34,
-      cloudSpeed: 0.032,
-      cloudDistribution: [0.30, 0.72],
-      cloudIntensity: 0.84,
+      cloudSpeed: 0.028,
+      cloudDistribution: [0.28, 0.72],
+      cloudIntensity: 0.86,
       cloudDisappearHeight: 0.03,
-      cloudMaxColor: [0.92, 0.91, 0.88],
-      cloudMinColor: [0.52, 0.56, 0.61],
-      silverLiningStrength: 0.22,
+      cloudMaxColor: [0.95, 0.84, 0.72],
+      cloudMinColor: [0.46, 0.46, 0.50],
+      silverLiningStrength: 0.26,
     },
     probeOptions: {
       pmremFaceSize: 64,
@@ -648,22 +649,24 @@ export function createFtWorldPipelineBridge({
       breathAmplitude: 0.035,
     },
     toneMapOptions: {
-      initialPreset: TONE_MAP_PRESETS.STEEL_VILLAGE_DAWN,
+      initialPreset: TONE_MAP_PRESETS.DUSK_COMBAT_RUST,
       lutEnabled: true,
       respectInteriorMinAmbientFloor: true,
     },
     aaOptions: {
       mode: AA_MODES.EDGE_LUMA,
     },
-    // 低中档默认关 GTAO-lite，避免移动端/SwiftShader 填充分耗
+    // 全端关闭重填充 GTAO-lite，确保 PC/Pad/Mobile 稳锁 60+ FPS
     gtaoOptions: {
       enabled: false,
     },
-    // 清晨钢骨村 SimpleBloom（threshold=1.20 / intensity=0.24，严禁硬件 AdditiveBlending，防烧白 B05 5× 90m 剪影）
+    // v0.4.0.0（残阳废土克制 SimpleBloom：PC 2 阶柔边辉光，Pad/Mobile 关多级 Bloom 省 6~8 DC 保 60+ FPS，严禁硬件 AdditiveBlending）
     bloomOptions: {
       stagePreset: SIMPLE_BLOOM_STAGE_PRESETS.STEELBONE_MORNING,
-      threshold: 1.2,
-      intensity: 0.24,
+      enabled: !isMobileTier,
+      threshold: 0.96,
+      intensity: 0.26,
+      activeLevels: isMobileTier ? 0 : 2,
     },
     // 战斗与常规探索强制关 SimpleDOF
     dofOptions: {
@@ -714,6 +717,11 @@ export function createFtWorldPipelineBridge({
 
   if (viewportWidth > 0 && viewportHeight > 0 && typeof pipeline.setViewportSize === 'function') {
     pipeline.setViewportSize(viewportWidth, viewportHeight);
+  }
+  // v0.4.0.0（60 FPS 后效瘦身）：显式收敛 SimpleBloom 阶数（PC 2 阶柔边辉光 = 5 DC，Pad/Mobile 0 阶 = 2 DC）
+  pipeline.simpleBloomPass?.setActiveLevels?.(isMobileTier ? 0 : 2);
+  if (isMobileTier) {
+    pipeline.simpleBloomPass?.setEnabled?.(false);
   }
 
   // 1.5 v0.2.8.0（决策 #64 Round 1 Step C）：挂载 FTEngine v0.3.3.0 真 GPU 后效/LUT/地形水波/云影草浪扫描/刀光拖尾/顿帧屏震子系统
@@ -1019,8 +1027,10 @@ export function createFtWorldPipelineBridge({
     near = nearMeters,
     far = 320,
     aspect: rigAspect = aspect,
+    enableUe5Feel = true,
+    feelPreset = 'souls_weighty',
   } = {}) {
-    // 零 GC 单段弹簧臂直连适配器（v0.4.3.0 CameraSpringArm 已原生内置 t=0 反侧墙过滤与 ceilingHeightMeters 贴顶滑移，零重复球扫垫片）
+    // 零 GC 单段弹簧臂直连适配器（v0.4.3.0+ CameraSpringArm 已原生内置 t=0 反侧墙过滤与 ceilingHeightMeters 贴顶滑移）
     const authoritativeSpringArmAdapter = {
       solve(params) {
         const res = pipeline.physics.springArm.solve(params);
@@ -1051,6 +1061,8 @@ export function createFtWorldPipelineBridge({
       far,
       aspect: rigAspect,
       minGroundClearanceMeters: CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
+      enableUe5Feel: Boolean(enableUe5Feel),
+      feelPreset,
     });
     return boundSoulsCameraRig;
   }
