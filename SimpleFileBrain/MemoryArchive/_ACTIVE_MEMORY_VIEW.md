@@ -19,11 +19,13 @@
 - [PINNED] **2026-12-13 21:57 · `ad_edb3280a` 决策 #64 夜班全员会诊 Round 1（`M-20261213-AUDIT-R1` · 纯 `.md` 零改码）验收闭环：`Dev 008 (92分 实测突破档)` → 单口推档并发送 `GOAL_SATISFIED`**：（`2026/12/W3/agents/执行PM/执行PM_2026-12-17.md`）
 - [PINNED] **2026-12-13 23:42 · `ad_fe67b69b` 决策 #64 Round 1 Step C 终验闭环：`T-GW-20261213-012`（`QA_FeiTuGameWorld` R2 `90分` 清零 PASS ✅）→ 单口提交推送 `FeiTuGameWorld v0.2.8.0` 并回传 8 条 Round 2 引擎反馈**：（`2026/12/W3/agents/执行PM/执行PM_2026-12-17.md`）
 - [PINNED] **2026-12-14 00:25 · `ad_588a8d78` 决策 #64 Round 2 Step C 终验闭环：`T-GW-20261214-002`（`QA_FeiTuGameWorld` `90分` 原生签发 `0 P0 / 0 P1 / 0 P2` ✅）→ 单口发布 `FeiTuGameWorld v0.2.8.1` 并回报 Round…（`2026/12/W3/agents/执行PM/执行PM_2026-12-17.md`）
+- [PINNED] 一、人类主理人拍板背景（决策 #84 战线 A1 · 铁律「没有原画，禁止开工！」）（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`）
 - [PINNED] `00:58:47` [FeiTuGameWorld·停机] 驱动 ad_d8625bc7 结束 GOAL_SATISFIED：决策#81 轻3A拂晓冲刺 Wave 2 压轴圆满大捷：已单口提交推送 FeiTuGameWorld v0.4.0.0 (commit 05f365b, dirty=0, ahead=0, 0 商业二进制)！四单全高分闭环（Dev…（`2026/12/W3/flow_logs/流程日志-2026-12-17.md`）
-- [PINNED] **`v0.2.6.0`（2026-12-12 工单 `T-GW-20261212-005` 决策 #57 Phase J-1：`sync-ft-engine v2` 升级接入 `FTEngine v0.1.9.1` + 31 旧路径清零 + Phase I/3D SDF + Stage R3B AI + `__ftProfiler` v2 `[REVIE…（`2026/12/W3/agents/研发/研发_2026-12-16.md`）
-- [PINNED] **`v0.2.8.2`（2026-12-14 工单 `T-GW-20261214-004` 决策 #64 Round 3 Step C 终验封版：轻量同步 `FTEngine v0.3.5.0` `14c9503` 收官版零回归确认 `[REVIEWING]`，自评 `91/100`，实战新缺陷 `0 P0 / 0 P1 / 0 P2`，已通过 `--n…（`2026/12/W3/agents/研发/研发_2026-12-16.md`）
+- [PINNED] `01:29:14` [FeiTuGameWorld·停机] 驱动 ad_1a9560c0 结束 GOAL_SATISFIED：决策#81 终极美学点睛圆满封版：已单口提交推送 FeiTuGameWorld v0.4.0.1 (commit 94700de, dirty=0, ahead=0, 0 商业二进制)！双单首轮全高分闭环（Dev 004: 94…（`2026/12/W3/flow_logs/流程日志-2026-12-17.md`）
 
 ### 未清零技术债（W · 零衰减跟踪）
+- **W（不足）**: （待验收填）（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景原画四视图绘制.md`）
+- **W（不足）**: ① 三级高差（`+1.6m / -0.55m / +0.9m`）在原画过审后落地 `Dev` 时需重构建筑底座 Y 偏移、挡土墙碰撞与排洪沟简桥可行走面，工程量显著大于纯换贴图；② 当前尚未细化到 3D 顶点数与 DC 合批拆件表，需在 4 张原画获人类拍板后与 `Art`/`Dev` 合流锁死 `DC<=75/55` 预算。（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`）
 - **W（不足）**：`W1` `SteelboneStaticFormaProps_1DC` 共享风化混凝土材质复用给 B05 外墙与少量同桶小型 Forma 摆件，极近距审视小摆件时偶见轻微模板纹理；`W2` 地下室 `grateTex` 与室外 `weatheredConcreteWallTex` 使 `tex` 计数微增 `+1`（`57.8→59.3 MB` / `6…（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_GW_v0.4.0.1_三处轻3A画面细节终极点睛.md`）
 - **W（不足）**：B02 修械棚正对东门极宽视距一帧 `HUD DC`（含 4 路后效 Pass）为 `77`（`FT Statistics` 场景 `DC = 73 <= 75`），且 20m 地下室因累计常驻地形/村民几何使 `FT Statistics VRAM` 为 `89.8 MB`（严守 `<= 95 MB` 硬线但略超 `85 MB` 靶标 `4.8 MB`）。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_v0.4.0.0_热修SP43至SP47轻3A质感与预算清零.md`）
 - **W（不足）**：B02 修械棚极限广角帧 `HUD DC`（含 4 路后效）为 `77`（场景 `FT Statistics DC = 73 <= 75`），地下室 `VRAM = 89.8~90.0 MB`（守住 `<= 95 MB` 硬线，距 `85 MB` 靶标差 `~5 MB`），仍须经 QA R2 独立复测签发最终放行。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_v0.4.0.0_热修SP43至SP47轻3A质感与预算清零.md`）
@@ -32,13 +34,13 @@
 - **W（不足）**：（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策78_Batch2_林川与陈姐定妆与H3转盘包.md`）
 - **W（不足）**：① `hero_linchuan.glb` 与 `npc_chenjie.glb` 尚待中台今晚出终模，`Socket_Cape`/`Socket_Hand_R` 需实模接入后微调 ±2cm；② `SyntySceneKitMount` 按区块合并静态几何后，若未来需编辑器单件拖动须在 `?editor=1` 保留未合批分支。（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md`）
 - **W（不足）**：① UE5 双预设与主角 Foot IK 依赖中台 `FTEngine v0.5.8.0/v0.5.9.0` 同步封版，若动画四件套延后则需先落相机与 CMC 双预设；② 主角 `hero_linchuan.glb` 依赖 `AssetDev` 今晚交付热替换，未到位前需保留无报错兜底。（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A手感打击感与60帧体验精修总案.md`）
-- **W（不足）**：（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策77_GW_v0.3.2.0_实装废土科幻触屏UI与v12全量输入.md`）
-- **W（不足）**：W1：无头验收环境运行于 SwiftShader CPU 软光栅，真实 60+ FPS 需 QA 在真硬件 GPU 浏览器跑连续帧率曲线复核（当前 DC 49~68 与 6~10 万面在核显/独显/移动端均有极大余量）；W2：离线包 `procedural-only` 模式未内置商业 GLB 时单场景回退 Mesh 仍为 `84 DC`（商业完整版 `68…（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策81_GW_v0.4.0.0_轻3A全面精修与UE5手感及60帧达标.md`）
 
 ## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-17` 保留多数细节）
-### 2026-12-17（`T-0` · 11 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-17.md`）
-- **活跃角色**：`测试`、`研发`、`艺术`、`执行PM`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
+### 2026-12-17（`T-0` · 14 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-17.md`）
+- **活跃角色**：`测试`、`策划`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Designer_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#81/决策#73/决策#77/决策#78/决策#30/决策#29 · 版本 v0.4.0.0/v0.5.9.0/v0.1.5.2/v0.5.5.0/v0.3.1.0/v0.3.2.0 · 实测 110/110 PASS/100/100 PASS/104/104 PASS/105/105 PASS
+- **`Art_FeiTuGameWorld`** `T-GW-20261217-007` 工单：`T-GW-20261217-007`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景原画四视图绘制.md`）
+- **`Designer_FeiTuGameWorld`** `T-GW-20261217-006` 工单：`T-GW-20261217-006`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261217-004` 工单：决策 #81 终极美学点睛 — `FeiTuGameWorld v0.4.0.1`（巨鼠猩红凶目精修 / 地下室铁格栅防过曝反光 / 室外地表沙砾提亮去红泥 + 建筑外墙 0-DC 混凝土风化细节）（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_GW_v0.4.0.1_三处轻3A画面细节终极点睛.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261217-002` 工单：`T-GW-20261217-002` — 决策 #81 `FeiTuGameWorld v0.4.0.0` 极速定向热修：一次清零 `SP-43 ~ SP-47`（真 4-Splat/暖枯草铁笼灯 / 全动线 `DC<=75 &…（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_v0.4.0.0_热修SP43至SP47轻3A质感与预算清零.md`）
 - **`QA_FeiTuGameWorld`** `T-GW-20261217-001` 工单：`T-GW-20261217-001` — 决策 #81 轻 3A 拂晓冲刺：`FeiTuGameWorld v0.4.0.0` 全链路自玩、轻 3A 视觉挑毛病与三端 60+ FPS 硬验收（R1）（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-17_决策81_v0.4.0.0_轻3A全链路实玩与三端60帧独立终验.md`）
@@ -90,12 +92,12 @@
 - **2026-12-10（`T-7`）**：Designer_FeiTuGameWorld:T-GW-20261210-001；Designer_FeiTuGameWorld:T-GW-20261210-001；QA_FeiTuGameWorld:T-GW-20261210-002 · `[PINNED]` 5 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-10.md` | 原档索引 `2026/12/W2/MANIFEST.md`
 
 ## [3] 历史周摘要索引与要点（`weekly_summary/`）
-- **`2026-12_W3`**（2026-12-08~2026-12-17 · 104 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
+- **`2026-12_W3`**（2026-12-08~2026-12-17 · 107 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
 - **`2026-12_W2`**（2026-12-08~2026-12-14 · 102 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 - **`2026-12_W1`**（2026-12-07~2026-12-07 · 6 份原档 · 5 席）：5 席同步归档 → `2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 
 ## [4] 历史月摘要索引与要点（`MONTHLY-SUMMARY`）
-- **`2026-12`**（3 周 · 212 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
+- **`2026-12`**（3 周 · 215 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
 
 ---
 

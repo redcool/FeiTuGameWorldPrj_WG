@@ -74,3 +74,5 @@
 | `T-GW-20261215-006 (决策#73)` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #73（**`v0.3.1.0`**）：钢骨村 10 分钟真 MVP 箱庭（20m 地下室真 3D 巨鼠 Boss + 1024 面 v3 3 NPC）+ `FTEngine v0.5.5.0` 全装拆垫片（`99/99 PASS`） |
 | `T-GW-20261215-007` | `[DONE]`（**93分 ✅ R1 实锤 3 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #73 R1 全链路实玩终验：门禁 #2/#3 全绿且支持 `FTEngine v0.5.5.0` `[BATTLE_TESTED]`，实锤 `SP-35/36/37` 3 项本仓 P1 |
 | `T-GW-20261215-008` | `[DONE]`（**92分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.3.1.0` 极速热修：一次清零 `SP-35`(B04 0 蟑螂) / `SP-36`(纯人类文案) / `SP-37`(下梯零遮挡) + `SP-38`(徒手隐双械)，`100/100 PASS` |
+| `T-GW-20261215-009` | `[DONE]`（**91分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #73 `v0.3.1.0` 极速 R2 同位 4 图清零签发：`SP-35~38` 4/4 销号 + `100/100` & 闭包包 PASS，`0 P0 / 0 P1` 准予单口发布 |
+| `T-GW-20261216-001` | `[DONE]`（**91分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 圆桌 **`M-20261216-TOUCH-SINGLE-BTN`（纯 `.md` 零改码）**：实证单主钮零灰区三态、主钮快划翻滚、巨鼠 5 招格挡分级与 L0 锁存契约 |

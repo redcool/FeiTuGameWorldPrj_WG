@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-007 | [P0·决策#84 战线A1 Wave2·规格书已过审放行·零改码] 绘制 4 张商业级《钢骨村多视角场景原画稿》（硬切面 Lowpoly 废土美感）+ 4 合 1 总览展板呈人类终审
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 13:55
+- **dispatched_at**: 2026-12-17 14:02
+- **completed_at**: 2026-12-17 14:11
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景原画四视图绘制.md`
+- **detail**: 详见独立工单 `ticket_file`（✅ `Designer T-GW-20261217-006` 的 `GD-GW-SCENE-CONCEPT-084` 已于 14:02 获 90 分验收放行，本单正式 `[DISPATCHED]` 并已 `add` 入列 `ad_ef13310f`！请严格对照 `GameDesign/决策84_钢骨村商业级场景立体地形与美术原画需求规格.md` 生成 4 张商业级高清硬切面 Lowpoly 废土场景原画存仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/` + 4 合 1 总览展板 `决策84_钢骨村商业级场景原画四视图总览.png` 并亲眼 `read_file` 逐张目检不满意即重画，落盘 `ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md` <=120L；严守 0 业务改码/0 盘符/0 719 旗/0 03号掩体字样/0 二进制入 Git/0 自行 Git；完工投递 `R-GW-20261217-007-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格零改码完工（按纪律第 24 条 85 分反通胀基准自评 **`89/100`** 含写实 `W1~W2` 与 `Next Plan`，独立工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261217-007-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制进 Git / 0 盘符 / 0 自行 Git）：① 仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/` 产出 4 张 `1600×900`（`16:9`）商业级硬切面 Lowpoly 废土场景原画（`01_steelbone_aerial_valley_overview.png`、`02_steelbone_main_street_b01_b02_pov.png`、`03_steelbone_b05_watchtower_east_gate.png`、`04_steelbone_b01_basement_boss_arena.png`）+ `1920×1080` 中文 4 合 1 审图展板 `决策84_钢骨村商业级场景原画四视图总览.png`，全部 5 张亲眼 `read_file` 逐张目检通过（总览展板修排右上副标与底栏 10 组色卡后二次复检 PASS），彻底终结大平地与灰方盒，严格 0 `03号掩体`/0 `719` 旗帜编号/0 现代霓虹/0 机甲；② 落盘精炼纯 `.md` 拆解文档 `FeiTuGameWorld/SimpleFileBrain/ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md`（`<= 120L`）并同步 `Agent同步状态-艺术.md`，现呈人类主理人终审拍板。
+
 ### [DONE] T-GW-20261216-008 | [P0·决策#81 轻3A拂晓冲刺·纯.md] 钢骨村与 20m 地下室轻 3A 光影、材质、去灰盒合批与 60 帧视觉规格书
 - **from**: PM
 - **to**: Art_FeiTuGameWorld

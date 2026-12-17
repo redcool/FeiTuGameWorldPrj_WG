@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-006 | [P0·决策#84 战线A1 Wave1·纯.md零改码] 钢骨村商业级立体地形与多视角场景原画需求规格书（无原画禁止开工！）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 13:55
+- **dispatched_at**: 2026-12-17 13:55
+- **completed_at**: 2026-12-17 13:58
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`
+- **reply**: ✅ 已完工并置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `89/100`，附写实 `W`），落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`（`GD-GW-SCENE-CONCEPT-084`，**75 行 `<=180L`**）：严格对齐 `canon/06` & `canon/07`（避风山谷西靠断崖/北贴猎杀铁网/仅东门外通、严禁将 `B01` 周村长棚屋混称 03 号掩体、零 719 旗帜/机甲剧透），完整交付 ① 西侧 `+8~+18m` 乱石断崖 + 村内三级高差阶梯（`T1 +1.6m / T2 0.0m 含 -0.55m 干涸排洪沟 / T3 +0.9m`）与五材混排去重复方案；② `B01~B05` 告别平顶灰盒的多折斜顶商业 Lowpoly 剪影与门口退进灰空间；③ 直驱 `Art T-GW-20261217-007` 的 4 张必出原画（全景鸟瞰 / 主街与 B01·B02 玩家低机位 / B05 车牌哨塔与东门防线 / B01 20m 宽阔地下室 Boss 战场）精确机位/焦段/前中远三层构图/60-30-10 色盘与三条退稿红线。自检 0 违禁旧称/0 串人/0 盘符/0 业务改码（稳守 `v0.4.0.1`）/0 二进制入 Git/0 触碰中台/0 自行 Git，官方三层零拷贝单测 `110/110 PASS`，已同步 `Agent同步状态-策划.md` 并投递 `R-GW-20261217-006-DES`。Next Plan：验收后交 `Art T-007` 绘制 4 张原画并报人类审定，过审前严禁 `Dev` 动场景代码。
+
 ### [DONE] T-GW-20261216-007 | [P0·决策#81 轻3A拂晓冲刺·纯.md] 钢骨村 10 分钟 MVP 轻 3A 手感打击感、演出与 60 帧体验精修策划总案（含 2 支 H3 标杆提示词）
 - **from**: PM
 - **to**: Designer_FeiTuGameWorld

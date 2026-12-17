@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Art_FeiTuGameWorld`（2026-12_W3 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-16（共 5 天 · 6 份原档） · **涉及版本**：v0.2.0.0 / v0.2.2.0 / v0.2.1.0 / v0.2.5.0 / v0.3.1.0 / v0.2.7.0
+> **覆盖日期**：2026-12-08 ~ 2026-12-17（共 6 天 · 7 份原档） · **涉及版本**：v0.2.0.0 / v0.2.2.0 / v0.2.1.0 / v0.2.5.0 / v0.3.1.0 / v0.2.7.0
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉、光照、UI 与特效打磨规格（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
@@ -9,6 +9,7 @@
 - `2026-12-14` `T-GW-20261214-010` 工单：T-GW-20261214-010（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-14_决策68_首批3件套定妆与H3转盘包.md`）
 - `2026-12-16` `T-GW-20261216-003` 工单：决策 #78 Batch 2 NPC 定妆包（GW 互补 2 人）— 主角林川（`hero_linchuan`）与陈姐（`npc_chenjie`）`#12161B` 四视图 A-Pose 定妆图与 H3 360° 转盘包（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策78_Batch2_林川与陈姐定妆与H3转盘包.md`）
 - `2026-12-16` `T-GW-20261216-008` 工单：决策 #81 轻 3A 拂晓冲刺 — 钢骨村与 20m 地下室轻 3A 光影、材质、场景布景与 60 帧合批视觉规格书（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-16_决策81_钢骨村轻3A光影材质场景精修与性能预算规格.md`）
+- `2026-12-17` `T-GW-20261217-007` 工单：`T-GW-20261217-007`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景原画四视图绘制.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] 决策 #68 标准化 3D 建模工作流 `SOP-ART-3D-001 v1.1`（`../SimpleFileBrain/ArtDirection/定妆图与H3视频驱动ComfyUI3D建模工作流规范.md`）与 `../SimpleFileBrain/WorldLore/canon/06-钢骨村核心NPC正典人物志.md` 已定案！
@@ -18,6 +19,7 @@
 - **W（不足）**：`W1` 本机 ComfyUI `127.0.0.1:8188` 当前未开机，按红线严禁强拉重型进程，故 H3 360° `.mp4` 实片与视频抽帧处于待机预备态（JSON 与 `ffmpeg` 命令已就绪）；`W2` 高熵补给箱四视图第 4 格选用 3/4 等轴视角以最大化 `TRELLIS.2` 单图建模立体还原，严格正交右视图可由左右对称的左视图镜…
 - **W（不足）**：
 - **W（不足）**：① `hero_linchuan.glb` 与 `npc_chenjie.glb` 尚待中台今晚出终模，`Socket_Cape`/`Socket_Hand_R` 需实模接入后微调 ±2cm；② `SyntySceneKitMount` 按区块合并静态几何后，若未来需编辑器单件拖动须在 `?editor=1` 保留未合批分支。
+- **W（不足）**: （待验收填）
 
 ---
 

@@ -7,9 +7,9 @@
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ `v0.4.0.1` 已发布待命 | 完成 `ad_1a9560c0` 终极美学点睛双单首轮闭环（Dev 94 / QA 92），单口发布 `v0.4.0.1` 恭候晨间亲测 | `inbox-PM_Ops_FeiTuGameWorld.md` |
-| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 决策 #81 总案归档（`20261216-007` 90分） | 交付 `GD-GW-LIGHT3A-081`（UE5 双预设/打击感六件套/10分钟精修/60+FPS 预算）+ 2 支仓外英文 T2VA H3 标杆 JSON | `inbox-Designer_FeiTuGameWorld.md` |
-| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 决策 #81 规格归档（`20261216-008` 91分） | 交付 `ART-GW-LIGHT3A-081`（残阳废土光影/4-Splat 去灰盒/32-DC 铁梯与套件合批 `DC<=75/55`/地下室改造/林川换装） | `inbox-Art_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ 决策 #84 战线 A1 完结待人类审图 | 验收 `Designer 006 (90分)` → `Art 007 (93分)` 5/5 图目检 PASS，纯 `.md` 单口推档（稳守 `v0.4.0.1`），静候人类拍板原画 | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 决策 #84 规格归档（`20261217-006` 90分） | 交付 `GD-GW-SCENE-CONCEPT-084`（74L 纯 `.md`：西崖+三层高差/排洪沟/五材混排/`B01~B05` 异形斜顶/4 机位原画分镜与退稿红线） | `inbox-Designer_FeiTuGameWorld.md` |
+| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 决策 #84 四视图归档（`20261217-007` 93分） | 交付 4 张 `1600×900` 商业硬切面 Lowpoly 场景原画 + `1920×1080` 中文 4 合 1 总览展板（仓外）与 `58L` 色彩光影拆解 `.md` | `inbox-Art_FeiTuGameWorld.md` |
 | `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ `v0.4.0.1` 已发布待命 | `004`(94分) 0 新增 DC 精修巨鼠锐利狭目、暗哑铸铁 `0.00%` 过曝格栅、日晒沙砾与 `0-DC` 风化混凝土外墙，`110/110 PASS` | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ `v0.4.0.1` 签发待命（`20261217-005` 92分） | 3+1 同位图 + ROI `0.00%` 过曝哨兵 + 全量门禁双模 `+0/+0` 首轮 PASS 放行发布终极晨间版 `v0.4.0.1` | `inbox-QA_FeiTuGameWorld.md` |
 
@@ -17,8 +17,6 @@
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| `T-GW-20261215-009` | `[DONE]`（**91分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #73 `v0.3.1.0` 极速 R2 同位 4 图清零签发：`SP-35~38` 4/4 销号 + `100/100` & 闭包包 PASS，`0 P0 / 0 P1` 准予单口发布 |
-| `T-GW-20261216-001` | `[DONE]`（**91分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 圆桌 **`M-20261216-TOUCH-SINGLE-BTN`（纯 `.md` 零改码）**：实证单主钮零灰区三态、主钮快划翻滚、巨鼠 5 招格挡分级与 L0 锁存契约 |
 | `T-GW-20261216-002` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #77 Wave 3（**`v0.3.2.0`**）：实装 `FTEngine v0.5.7.0` 废土科幻极简单主钮触屏 UI + `v1.2` 全量键位 + 自动防御/跳跃/草丛潜行（`104/104 PASS`） |
 | `T-GW-20261216-003` | `[DONE]`（**90分 ✅ 已随版推档**） | `PM` → `Art_FeiTuGameWorld` | **P1** | 决策 #78 Batch 2：主角林川(`hero_linchuan`)与陈姐(`npc_chenjie`) `#12161B` 四视图定妆 + 8 单向图 + 2 H3 转盘包（0 二进制进 Git） |
 | `T-GW-20261216-004` | `[DONE]`（**93分 ✅ R1 实锤 2 CSS P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #77 R1 三视口终验：门禁 #2/#3 全绿且 100% 支持中台双底座 `[BATTLE_TESTED]`，DOM 像素级实锤 `SP-41/42` 纯 CSS 叠压 |
@@ -32,5 +30,7 @@
 | `T-GW-20261217-003` | `[DONE]`（**92分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.0.0` 极速 R2 同位 7 图清零签发：`SP-43~47` 5/5 销号（PC `32~64 DC / 57.8~92.8MB`、Pad `47`、Mobile `42`、`0px²`、`110/110`），放行发布 + 双底座 `[BATTLE_TESTED]` |
 | `T-GW-20261217-004` | `[DONE]`（**94分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #81 终极美学点睛（**`v0.4.0.1`**）：巨鼠锐利狭目 + 暗哑铸铁零过曝格栅 + 日晒沙砾/0-DC 混凝土外墙（`0` 新增 DC、`110/110 PASS`） |
 | `T-GW-20261217-005` | `[DONE]`（**92分 ✅ 首轮签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.0.1` 极速 3+1 同位图复测签发：`grateOverexposedPct=0.00%`、沙灰砾石+模板墙、锐利狭目、双模 `+0/+0`、离线 `0-404`，放行发布 |
+| `T-GW-20261217-006` | `[DONE]`（**90分 ✅ Wave 1 过审**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #84 战线 A1 Wave 1（纯 `.md` 零改码）：`GD-GW-SCENE-CONCEPT-084` 钢骨村三层立体山谷/异形斜顶建筑与 4 机位商业原画规格（74L） |
+| `T-GW-20261217-007` | `[DONE]`（**93分 ✅ 5/5 图目检惊艳 PASS**） | `PM_Ops_FeiTuGameWorld` → `Art_FeiTuGameWorld` | **P0** | 决策 #84 战线 A1 Wave 2（零改码）：4 张 `1600×900` 商业级硬切面 Lowpoly 钢骨村场景原画 + `1920×1080` 4 合 1 中文总览展板（仓外）与 `58L` 拆解 `.md`，呈人类审定 |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。

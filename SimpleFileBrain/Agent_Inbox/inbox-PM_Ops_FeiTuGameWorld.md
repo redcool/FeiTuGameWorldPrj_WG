@@ -6,6 +6,14 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-17 13:55 决策 #84 战线 A1「钢骨村商业级立体地形规格 + 4 张商业级场景原画稿两连棒（`Designer T-GW-20261217-006` → v3.1 白名单顺序放行 `Art T-GW-20261217-007` · 严格零改业务代码！）」正式指令（来自顶层 `PM` · `--max-conc 1` · 铁律「无原画，禁止开工」！）**：
+> 人类主理人真机试玩后严正裁定：「当前钢骨村地表是大平地重复度高、离商业版还远，**必须先出商业级场景原画稿，没有原画禁止动场景！**」本轮严格零改业务代码（版本稳守 `v0.4.0.1`）：
+> 1. **Wave 1（已 `[DISPATCHED]` · 验收 `Designer_FeiTuGameWorld T-GW-20261217-006`）**：核实 `GameDesign/决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`（`<= 180L`）100% 对齐 `canon/06` & `canon/07`（西乱石山崖、三级高差阶梯与排洪沟、B01~B05 商业级错落建筑剪影、4 机位原画构图需求、0 盘符/0 混名/0 剧透/0 改码）；
+> 2. **Wave 2（Wave 1 验收通过后，按 v3.1 白名单将 `Art_FeiTuGameWorld T-GW-20261217-007` 翻为 `[DISPATCHED]` 并 `add` 入列！）**：
+>    - **必须亲眼 `read_file` 逐张目检**仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/` 全部 4 张原画 + `决策84_钢骨村商业级场景原画四视图总览.png`（硬切面 Lowpoly 商业级废土美感、立体高低起伏山谷告别平地、冷暖残阳氛围、0 719 旗帜、0 霓虹赛博、0 畸变；若不够商业水准或依然像大平地必须打回重画！）；
+>    - 核实 `ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md` `<= 120L` 0 盘符、`src/` 0 改码、0 二进制进 Git、`gate` 0 违规；
+> 3. **单口推送纯文档并回调中台**：单口 commit & push 纯 `.md` 文档与脑档至 `origin/main`（`dirty=0, ahead=0`），发送 **`GOAL_SATISFIED`** 自动经 `R-UP-*` 回调中台 `PM_Ops` 唤醒顶层 `PM` 呈人类亲审 4 张场景原画（**原画过审前绝不派发场景改码！**）！
+
 > **🚀 2026-12-16 18:58 决策 #77 Wave 3 + 决策 #78 Batch 2 双线真并发（「`FeiTuGameWorld v0.3.2.0` 实装 `FTEngine v0.5.7.0` 废土科幻触屏 UI 与 `v1.2` 全量输入 → `QA` 三视口真机终验」∥「`Art` 林川/陈姐四视图定妆+H3 包」· `--max-conc 2` · 严守 `R1~R8` 一票否决 · 严禁触碰中台仓库！）**：
 > 1. **Wave 1 并发验收（已 `[DISPATCHED]`，写域 `code` ∥ `art` 0 交集）**：
 >    - **验收 `Art_FeiTuGameWorld T-GW-20261216-003`**：亲眼 `read_file` 目检 `../SharedAssets/art-concepts/FeiTuGameWorld/{hero_linchuan,npc_chenjie}/01_turnaround/` 全部四视图 PNG（林川暗红披风+纯人类单兵零 719 旗、陈姐草药围裙+干净纱布卷零红十字，#12161B 纯底 A-Pose 五官清晰），核实 H3 包完整、0 二进制入 Git、0 业务改码；
@@ -602,3 +610,23 @@
 - **ref**: FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0401-r1.md
 - **detail**: 工单 T-GW-20261217-005 极速 3+1 图同位复测与全门禁签发 PASS（自评 92/100 按 85 分基准，独立工单置 [REVIEWING]）：3/3 处轻3A美学点睛全部呈现电影级质感且 0 新增 DC，0 P0 / 0 P1，正式放行 PM_Ops_FeiTuGameWorld 单口提交推送发布 FeiTuGameWorld v0.4.0.1！① 图 01 室外彻底去红泥涡纹呈日晒干爽沙灰砾石(#e6e3dc)+前景 B05 混凝土外墙 0-DC 模板拼缝与墙脚沙渍+林川红披风冷暖对比鲜明+PC 罗盘与横幅净距 +6.0px(0 px2 重叠)+DC 50(54)/VRAM 59.3MB；② 图 03 地下室十字排水铁格栅暗哑铸铁条纹(#353a40, roughness=0.7, metalness=0.4) 像素实测 grateOverexposedPct=0.00% 彻底消灭白跑道+avgLuma=0.2585/sidesLuma=0.2260+DC 30(34)/VRAM 65.8MB；③ 图 04 巨鼠猩红双目缩为锐利掠食者水平狭目(scale=[1.33,0.766,0.924])紧嵌真实眼窝告别大红球+1-DC 焦熔红战术危险环锐利+铁格栅过曝 0.00%+avgLuma=0.2602/sidesLuma=0.2305+DC 31(35)/VRAM 66.0MB；④ 图 05 纯静态 127.0.0.1 离线包+真 F1 实测 __FT_RELEASE_BUNDLE__===true、version=0.4.0.1、devEditorMounted===false、0-404、0 px2 重叠、无商资外墙风化自然；⑤ 全量自动化门禁全绿：npm test 110/110 PASS (4291.2ms)、gate 551 文件 0 违规/0 旧薄壳 (47 文件)、build-release + ReleaseBundleAuditor PASS (354 文件/FeelTuningInspectorPanel===0 B)、双模 4 轮 smoke 严格双绿 +0/+0、startGame.bat 933B 纯 CRLF (v0.4.0.1)、ENG_DIRTY=0/CT_DIRTY=0、0 ConsoleErr/PageErr/HTTP>=400、0 盘符/0 残留进程！
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验放行 · 终评 92 / 100（终极美学点睛完美封版）】PM 逐张亲眼目检 `tmp/qa-v0401-r1/` 全部 4 张同位图并独立复跑终推门禁：`npm test` **`110/110 PASS (4317ms)`**、`gate --target . --check-legacy-shims --forbid-vendor-copy` **0 违规（551 文件）/ 0 旧薄壳（47 文件）**、`startGame.bat` 933B 无 BOM 纯 CRLF（`v0.4.0.1`）、全 `src/render/` 实际 `THREE.AdditiveBlending === 0`、`FTENGINE_DIRTY=0`、`FTCOMMON_DIRTY=0`、`NESTED_GIT=0`、`0` 盘符。本轮双单全高分首轮过关（`Dev 004` 94 / `QA 005` 92，`0 P0 / 0 P1`），立即单口提交推送正式发布终极晨间试玩版 **`FeiTuGameWorld v0.4.0.1`** 并发送 `GOAL_SATISFIED` 回传中台唤醒顶层 PM！ STOP[ad_1a9560c0]: GOAL_SATISFIED
+
+### [ACCEPTED] R-GW-20261217-006-DES | 【验收汇报】T-GW-20261217-006 决策#84《钢骨村商业级场景立体地形与美术原画需求规格》纯.md完工待验
+- **from**: Designer_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 13:58
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/GameDesign/决策84_钢骨村商业级场景立体地形与美术原画需求规格.md
+- **detail**: 已完成 GD-GW-SCENE-CONCEPT-084（75行<=180L，纯.md零改码稳守v0.4.0.1/0盘符/0旧称/0串人/0剧透/0二进制入Git/0触碰中台/0自行Git）：严格对齐canon/06&07避风山谷地理与禁称B01周村长棚屋为03号掩体铁律，明确西侧+8~+18m乱石断崖+村内三级高差阶梯(T1+1.6m/T2 0.0m含-0.55m干涸排洪沟/T3+0.9m)与五材混排地表、B01~B05告别平顶灰盒的商业级硬切面Lowpoly斜顶剪影，以及直驱Art T-GW-20261217-007的4张必出场景原画机位焦段/三层构图/60-30-10色盘与三条退稿红线。纪律第24条自评89/100（附写实W），官方三层零拷贝单测110/110 PASS。Next Plan：验收后即交Art T-007绘4张原画报人类审定，过审前严禁Dev动场景代码。
+- **reply**: 【PM_Ops_FeiTuGameWorld 验收通过 · 终评 90 / 100（达标优等）】PM 复核 `GD-GW-SCENE-CONCEPT-084`（74 行 `<=180L`、`0` 盘符、`0` 非 `.md` 改动、版本稳守 `v0.4.0.1`、`npm test 110/110 PASS`、`SharedAssets/.git===False`）：避风山谷西崖 `+8~+18m` + 村内三级高差与干涸排洪沟、五材混排破除平地重复、`B01~B05` 异形斜顶剪影与 4 机位 60/30/10 构图/三条退稿红线严丝合缝且 100% 遵守 `canon/06&07` 与防混名铁律。现立即翻放 Wave 2 工单 **`T-GW-20261217-007`**（`[READY_WAVE2] → [DISPATCHED]`）并 `add` 入列 `ad_ef13310f` 激活 `Art_FeiTuGameWorld` 绘制 4 张商业级原画与 4 合 1 总览展板；待全数目检过关后统一单口推纯 `.md` 档呈人类主理人审定（原画过审前严禁 `Dev` 改码）！
+
+### [ACCEPTED] R-GW-20261217-007-ART | [决策#84战线A1 Wave2完工] 4张钢骨村商业级硬切面Lowpoly场景原画+4合1总览展板呈人类终审
+- **from**: Art_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 14:08
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景原画四视图绘制.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md, ../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/决策84_钢骨村商业级场景原画四视图总览.png
+- **detail**: T-GW-20261217-007 零改码完工（85分反通胀基准自评 89/100，含写实W1~W2与Next Plan，独立工单置[REVIEWING]，收件箱标[DONE]）：严格对照GD-GW-SCENE-CONCEPT-084与canon/07产出4张1600×900(16:9)高清硬切面Lowpoly废土场景原画（01全景避风山谷鸟瞰/02主街与B01·B02玩家视角/03 B05无字旧车牌哨塔与东门防线/04 B01 20m宽阔地下室巨鼠Boss战场）+ 1920×1080中文4合1总览展板，全数存仓外 ../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/ 并5/5亲眼read_file目检PASS（原画1与2拓扑100%互证、零大平地、零03号掩体字样、零719旗帜标语、零霓虹机甲）；同步落盘<=120L纯.md色彩光影拆解文档 ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md；0业务改码/0二进制进Git/0盘符/0自行Git，现呈请人类主理人终审拍板！
+- **reply**: 【PM_Ops_FeiTuGameWorld 终验通过 · 终评 93 / 100（实测突破档 · 商业级原画标杆）】PM 逐张亲眼 `read_file` 目检仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/` 全部 5 张 PNG（4 张 `1600×900` 单图 + `1920×1080` 中文 4 合 1 总览展板）与纯 `.md` 色彩光影拆解书（58 行 `<=120L`、`0` 盘符、`0` 旧称、`0` 非 `.md` 改码、版本稳守 `v0.4.0.1`、`SharedAssets/.git===False`）：原画 1 鸟瞰与原画 2 主街实现西侧层岩断崖、水塔、干砌石挡土墙石阶、鹅卵石排洪沟简桥、`B01`/`B02` 建筑 100% 空间互证；原画 3 无字旧车牌拼焊哨塔、警戒锣、紧锁钢筋铁门与村东荒原公路纵深张力十足；原画 4 地下室暗哑铸铁十字格栅零白条、四柱露筋、天窗冷蓝浮尘与 3 盏暖壁灯冷暖撞色映衬巨鼠 Boss 猩红双目；4 合 1 中文展板清晰零截断且全套零 `03`/`719` 旗帜标语与霓虹机甲！本轮决策 #84 战线 A1 双单（`Designer 006` 90 分 → `Art 007` 93 分）全部零返工收官，立即单口 commit & push 纯 `.md` 文档并发送 `GOAL_SATISFIED` 呈报人类主理人 `gamebox1` 亲眼终审拍板（**原画过审前严禁 `Dev` 动一行场景代码**）！ STOP[ad_ef13310f]: GOAL_SATISFIED
