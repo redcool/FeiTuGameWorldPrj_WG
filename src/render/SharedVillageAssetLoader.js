@@ -8,6 +8,7 @@ import { createNpcGpuVatInstance } from './NpcGpuVatFactory.js';
 import {
   downsampleTextureIfOversized,
   optimizeGltfSceneTextures,
+  optimizeNpcV21SceneTextures,
 } from './TextureVramBudgetHelper.js';
 
 const SHARED_TEXTURE_PATHS = Object.freeze({
@@ -70,19 +71,20 @@ const CUSTOM_3D_TARGET_HEIGHTS = Object.freeze({
 });
 
 const SYNTY_CHARACTER_GLB_PATHS = Object.freeze({
-  chrZhouChief: './shared-assets/glb/custom-3d/npc_zhou_village_chief.glb',
-  chrLuoSmith: './shared-assets/glb/custom-3d/npc_luotuo.glb',
+  // v0.5.0.0（决策 #88）：6 核心正典 NPC 全员热换装 V2.1 金标准终极定版（80.9% 大 UV 精头、无缝脖子、50 骨全配权）
+  chrZhouChief: './shared-assets/glb/custom-3d/npc_zhou_village_chief_v2_1_final.glb',
+  chrLuoSmith: './shared-assets/glb/custom-3d/npc_luotuo_v2_1_final.glb',
   chrWangGuard: './shared-assets/glb/characters/SM_Chr_Wanderer_Male_01.glb',
-  chrChenDoc: './shared-assets/glb/custom-3d/npc_chenjie.glb',
+  chrChenDoc: './shared-assets/glb/custom-3d/npc_chenjie_v2_1_final.glb',
   chrZhangYuan: './shared-assets/glb/characters/SM_Chr_Biker_Male_01.glb',
   chrThinMan: './shared-assets/glb/characters/SM_Chr_Hunter_Male_01.glb',
   chrTravelerWoman: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
   chrDingLan: './shared-assets/glb/characters/SM_Chr_Waitress_Female_01.glb',
   chrWangLei: './shared-assets/glb/characters/SM_Chr_Teen_Male_01.glb',
   chrChenXiaoman: './shared-assets/glb/characters/SM_Chr_Nerd_Female_01.glb',
-  chrFengHunter: './shared-assets/glb/custom-3d/npc_feng_hunter.glb',
-  chrJiMo: './shared-assets/glb/custom-3d/npc_jimo_archivist.glb',
-  chrSuHe: './shared-assets/glb/custom-3d/npc_suhe_engraver.glb',
+  chrFengHunter: './shared-assets/glb/custom-3d/npc_feng_hunter_v2_1_final.glb',
+  chrJiMo: './shared-assets/glb/custom-3d/npc_jimo_archivist_v2_1_final.glb',
+  chrSuHe: './shared-assets/glb/custom-3d/npc_suhe_engraver_v2_1_final.glb',
 });
 
 // NPC 真实待机与步行/慢跑动画库（支持东村口陈姐小跑接应、冯老伯慢速巡逻与王磊蹲检动作）
@@ -101,12 +103,13 @@ const RECON_MECH_GLB_CANDIDATES = Object.freeze([
 ]);
 
 export class SharedVillageAssetLoader {
-  constructor({ targetAnisotropy = 8, sharedBonePool = null, renderer = null } = {}) {
+  constructor({ targetAnisotropy = 8, sharedBonePool = null, renderer = null, sharedAtlasCache = null } = {}) {
     this.gltfLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
     this.targetAnisotropy = Math.max(1, Math.min(16, Number(targetAnisotropy) || 8));
     this.sharedBonePool = sharedBonePool;
     this.rendererRef = renderer;
+    this.sharedAtlasCache = sharedAtlasCache;
     this.npcVatGeometryCache = new Map();
     this.npcGpuVatSpawnCount = 0;
     this.npcCpuSkinnedSpawnCount = 0;
@@ -202,8 +205,7 @@ export class SharedVillageAssetLoader {
       this.loadEntriesInBatches(Object.entries(SYNTY_CHARACTER_GLB_PATHS), 6, async ([key, url]) => {
         const gltf = await this.loadManagedGltf(url, 'character');
         if (gltf?.scene) {
-          // SP-44：保留 512px 清晰主色与面部贴图，剥离低模 NPC 冗余法线/粗糙度副图，直降 ~18 张 GPU 纹理对象（-27MB VRAM）
-          optimizeGltfSceneTextures(gltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true });
+          optimizeNpcV21SceneTextures(gltf.scene, { headMaxDim: 512, bodyMaxDim: 256 });
           this.characterScenes.set(key, gltf.scene);
         }
       }),
@@ -367,24 +369,22 @@ export class SharedVillageAssetLoader {
 
   async loadAtlasTexture(url, maxDim = 1024) {
     try {
-      return await this.assetManager.load(
+      if (this.sharedAtlasCache?.has(url)) return await this.sharedAtlasCache.get(url);
+      const promise = this.assetManager.load(
         url,
         async () => {
           const texture = await this.textureLoader.loadAsync(url);
           downsampleTextureIfOversized(texture, maxDim);
           texture.flipY = false;
           texture.colorSpace = THREE.SRGBColorSpace;
-          // 决策 #67 场景 #3：全量贴图开启各向异性过滤（PC 8x / 移动 4x），彻底消除远景斜角 mipmap 糊块
           texture.anisotropy = this.targetAnisotropy;
           texture.needsUpdate = true;
           return texture;
         },
-        {
-          tags: ['atlas_texture', 'village_shared'],
-          commercialAsset: true,
-          fallbackFactory: () => null,
-        }
+        { tags: ['atlas_texture', 'village_shared'], commercialAsset: true, fallbackFactory: () => null }
       );
+      if (this.sharedAtlasCache) this.sharedAtlasCache.set(url, promise);
+      return await promise;
     } catch (_error) {
       return null;
     }

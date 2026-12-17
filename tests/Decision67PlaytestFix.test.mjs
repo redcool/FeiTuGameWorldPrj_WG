@@ -158,13 +158,13 @@ test('TC-V0290-03 摄影机四大硬伤根治：面靠墙>=2.5m、B01 室内 cam
       shoulderOffset: 0,
       fovDegrees: 54,
     });
-    // B01 南墙在 z=60.0（outerBox z∈[60,76]），主角面朝北 (+Z) 紧贴南墙外侧站立于 (46.0, 0, 59.55) 甚至 59.85，相机朝南 (-Z) 广场完全开阔
+    // v0.5.0.0：B01 南墙位于台地 baseY=+1.60m（outerBox z∈[60,76]），主角贴南墙站于 (46.0, 1.60, 59.55)，身后广场开阔
     rig.setOrbitAngles(0, 0.24, true);
     let wallFacingPose = null;
     for (let i = 0; i < 45; i += 1) {
       wallFacingPose = rig.update({
         deltaSeconds: 1 / 60,
-        targetPosition: { x: 46.0, y: 0, z: 59.55 },
+        targetPosition: { x: 46.0, y: 1.6, z: 59.55 },
         isInterior: false,
         instant: true,
       });
@@ -174,13 +174,13 @@ test('TC-V0290-03 摄影机四大硬伤根治：面靠墙>=2.5m、B01 室内 cam
       `主角面靠墙贴站但身后开阔时，相机绝不可贴脸（要求 >= 2.5m，实测 ${wallFacingPose.currentDistance.toFixed(3)}m）`
     );
     assert.ok(
-      wallFacingPose.target.y < 1.35,
-      `步行注视枢轴应保持胸肩高度 < 1.35m，实测 ${wallFacingPose.target.y.toFixed(3)}m`
+      wallFacingPose.target.y - 1.6 < 1.35,
+      `步行注视枢轴应保持胸肩相对高度 < 1.35m，实测 ${(wallFacingPose.target.y - 1.6).toFixed(3)}m`
     );
     // 进一步测试鼻尖距墙仅 0.15m 的极端贴墙姿态（防 t=0 反侧误缩臂）
     const ultraClosePose = rig.update({
       deltaSeconds: 1 / 60,
-      targetPosition: { x: 46.0, y: 0, z: 59.85 },
+      targetPosition: { x: 46.0, y: 1.6, z: 59.85 },
       isInterior: false,
       instant: true,
     });
@@ -193,19 +193,19 @@ test('TC-V0290-03 摄影机四大硬伤根治：面靠墙>=2.5m、B01 室内 cam
   }
 
   // 2) B01 周村长棚屋（outerBox.maxY=3.8m）室内天花板夹紧：相机 Y 严格 < 3.6m，绝不卡上屋顶
-  const b01Ceiling = findEnclosingBuildingCeilingY({ x: 50, y: 0, z: 68 }, STEELBONE_BUILDINGS);
-  assert.equal(b01Ceiling, 3.8);
+  const b01Ceiling = findEnclosingBuildingCeilingY({ x: 50, y: 1.6, z: 68 }, STEELBONE_BUILDINGS);
+  assert.equal(b01Ceiling, 5.4);
   const ceilRes = clampCameraBelowBuildingCeiling(
-    { x: 50, y: 4.5, z: 64 },
-    { x: 50, y: 1.24, z: 68 },
+    { x: 50, y: 6.1, z: 64 },
+    { x: 50, y: 2.84, z: 68 },
     b01Ceiling,
     CAMERA_COMFORT_DEFAULTS.ceilingClearanceMeters
   );
   assert.equal(ceilRes.clamped, true);
-  assert.ok(ceilRes.position.y < 3.6, `B01 室内相机 Y 必须 < 3.6m，实测 ${ceilRes.position.y}`);
+  assert.ok(ceilRes.position.y < 5.2, `B01 室内相机 Y 必须 < 5.2m，实测 ${ceilRes.position.y}`);
 
-  // B05 二层露天哨台（y=3.56m > 3.2m）不应被底层屋顶误夹
-  assert.equal(findEnclosingBuildingCeilingY({ x: 76, y: 3.56, z: 26 }, STEELBONE_BUILDINGS), null);
+  // B05 二层露天哨台（baseY=0.60 + 3.56 = 4.16m > worldMaxY=3.80m）不应被底层屋顶误夹
+  assert.equal(findEnclosingBuildingCeilingY({ x: 76, y: 4.16, z: 26 }, STEELBONE_BUILDINGS), null);
 
   // 3) 拉远仰视地面防穿透硬底线：camY 严格 >= groundY + 0.35m
   const groundRes = clampCameraAboveGround(
@@ -343,5 +343,5 @@ test('TC-V0290-05 真机甲 SM_Veh_Mech_01_Recon.lod1.glb 契约 + startGame.bat
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batText = batBytes.toString('utf8');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须严格纯 CRLF');
-  assert.ok(batText.includes('v0.4.3.0'), 'startGame.bat 必须升版至 v0.4.3.0');
+  assert.ok(batText.includes('v0.5.0.0'), 'startGame.bat 必须升版至 v0.5.0.0');
 });

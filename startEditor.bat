@@ -12,7 +12,7 @@ if errorlevel 1 (
 
 set "FT_PORT=5171"
 echo ============================================================
-echo   《废土中的正义》FeiTuGameWorld v0.4.3.0 双屏独立 FTEditor 启动
+echo   《废土中的正义》FeiTuGameWorld v0.5.0.0 双屏独立 FTEditor 启动
 echo   主屏（纯游戏视口）：http://127.0.0.1:%FT_PORT%/?dualRole=game
 echo   副屏（独立编辑器）：http://127.0.0.1:%FT_PORT%/?editorWindow=1
 echo   同步通道：BroadcastChannel + SSE /api/editor/sync + 4闸 /api/editor/save-json

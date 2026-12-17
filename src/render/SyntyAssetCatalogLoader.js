@@ -86,10 +86,11 @@ function extractFirstMeshByPredicate(rootObject, predicate) {
 }
 
 export class SyntyAssetCatalogLoader {
-  constructor({ targetAnisotropy = 8 } = {}) {
+  constructor({ targetAnisotropy = 8, sharedAtlasCache = null } = {}) {
     this.gltfLoader = new GLTFLoader();
     this.textureLoader = new THREE.TextureLoader();
     this.targetAnisotropy = Math.max(1, Math.min(16, Number(targetAnisotropy) || 8));
+    this.sharedAtlasCache = sharedAtlasCache;
 
     this.hasSyntyAssets = false;
     this.hasSharedSoulsAnims = false;
@@ -137,21 +138,32 @@ export class SyntyAssetCatalogLoader {
     }
 
     try {
-      // SP-44：Synty 风格化色块图集下采样至 512×512（1.33MB 替代 4096 PNG 85.3MB，视觉无损且直省 84MB VRAM！）
+      // SP-50：经 sharedAtlasCache 与 SharedVillageAssetLoader 共享同一份 PolygonApocalypse_Texture_01_A（省 1 张重复 512px GPU 纹理）
       const atlasCandidateUrl = hasSharedAssets
         ? './shared-assets/textures/synty-apocalypse/PolygonApocalypse_Texture_01_A_2048.webp'
         : SYNTY_ATLAS_URL;
+      const loadAndPrepare = async (u) => {
+        const tex = await this.loadTextureAsync(u);
+        downsampleTextureIfOversized(tex, 512);
+        tex.flipY = false;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = this.targetAnisotropy;
+        tex.needsUpdate = true;
+        return tex;
+      };
       try {
-        this.sharedAtlasTexture = await this.loadTextureAsync(atlasCandidateUrl);
+        if (this.sharedAtlasCache) {
+          if (!this.sharedAtlasCache.has(atlasCandidateUrl)) {
+            this.sharedAtlasCache.set(atlasCandidateUrl, loadAndPrepare(atlasCandidateUrl));
+          }
+          this.sharedAtlasTexture = await this.sharedAtlasCache.get(atlasCandidateUrl);
+        } else {
+          this.sharedAtlasTexture = await loadAndPrepare(atlasCandidateUrl);
+        }
       } catch (_err) {
-        this.sharedAtlasTexture = await this.loadTextureAsync(SYNTY_ATLAS_URL);
+        this.sharedAtlasCache?.delete?.(atlasCandidateUrl);
+        this.sharedAtlasTexture = await loadAndPrepare(SYNTY_ATLAS_URL);
       }
-      downsampleTextureIfOversized(this.sharedAtlasTexture, 512);
-      // glTF UV 原点在左上，贴回外部图集必须关闭 flipY，并开启各向异性过滤消除远景斜角糊块
-      this.sharedAtlasTexture.flipY = false;
-      this.sharedAtlasTexture.colorSpace = THREE.SRGBColorSpace;
-      this.sharedAtlasTexture.anisotropy = this.targetAnisotropy;
-      this.sharedAtlasTexture.needsUpdate = true;
 
       // 按 AssetDev 腿部/破面审计 §1.2 与 Prefab 第 20 条规范显式开启 DoubleSide，杜绝低模裤管/衣摆背面剔除透空；同步显式锁死 depthWrite/depthTest 防残影
       this.sharedApocalypseMaterial = new THREE.MeshStandardMaterial({

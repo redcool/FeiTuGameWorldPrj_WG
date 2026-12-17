@@ -1,4 +1,4 @@
-// Decision77V0320TouchAndV12Input.test.mjs — 决策 #77 Wave 3（FeiTuGameWorld v0.4.3.0）废土科幻触屏 UI、情境仲裁、Boss 5 招自动防御白名单、自动跳跃/草丛潜行与 v1.2 键位回归单测。
+// Decision77V0320TouchAndV12Input.test.mjs — 决策 #77 Wave 3（FeiTuGameWorld v0.5.0.0）废土科幻触屏 UI、情境仲裁、Boss 5 招自动防御白名单、自动跳跃/草丛潜行与 v1.2 键位回归单测。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -227,7 +227,7 @@ test('TC-V0320-03 EnvironmentMobilityAssist 自动跳跃/滞空下落重击/钢�
   assert.equal(plungeRes.mobilityOut.autoPlungeHeavyAttack, true, '滞空敌方锥体内应触发自动下落重击');
 });
 
-test('TC-V0320-04 v1.2 键位（R 短按喝药/长按>=0.35s切药、Z/C 切武器不串移动）+ KISS <= 500L + v0.4.3.0 封版一致性', () => {
+test('TC-V0320-04 v1.2 键位（R 短按喝药/长按>=0.35s切药、Z/C 切武器不串移动）+ KISS <= 500L + v0.5.0.0 封版一致性', () => {
   // 1) R / UseItemOrCycle：<0.35s 弹起触发 useItemTriggered；>=0.35s 长按触发 itemCycleNextTriggered
   const playerInput = createPlayerInputComponent({ pointerLockMode: false, autoAttach: false });
   playerInput.injectVirtualButton('UseItemOrCycle', true);
@@ -266,7 +266,7 @@ test('TC-V0320-04 v1.2 键位（R 短按喝药/长按>=0.35s切药、Z/C 切武�
   assert.equal(cycItem.cycled, true);
   assert.notEqual(cycItem.slot.id, beforeItem);
 
-  // 4) KISS <= 500L & v0.4.3.0 封版与 startGame.bat 纯 CRLF 无 BOM 校验
+  // 4) KISS <= 500L & v0.5.0.0 封版与 startGame.bat 纯 CRLF 无 BOM 校验
   const kissTargets = [
     'src/main.js',
     'src/core/PlayerInputBootstrap.js',
@@ -282,10 +282,10 @@ test('TC-V0320-04 v1.2 键位（R 短按喝药/长按>=0.35s切药、Z/C 切武�
   const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   const batText = batBuf.toString('utf8');
-  assert.equal(pkg.version, '0.4.3.0');
+  assert.equal(pkg.version, '0.5.0.0');
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(^|[^\r])\n/.test(batText), false, 'startGame.bat 必须严格纯 CRLF');
-  assert.ok(batText.includes('v0.4.3.0'));
+  assert.ok(batText.includes('v0.5.0.0'));
 });
 
 test('TC-V0320-05 SP-41（Pad 罗盘 top:214px 零叠任务卡）与 SP-42（宽屏触屏状态卡让位 + Boss 血条 bottom:74px）纯 CSS 回归', () => {

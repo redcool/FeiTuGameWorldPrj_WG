@@ -84,3 +84,7 @@
 | `T-GW-20261216-007` | `[DONE]`（**90分 ✅ Wave 0 归档**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #81 Wave 0（纯 `.md`）：`GD-GW-LIGHT3A-081` 轻 3A 手感打击感/UE5 双预设/60+FPS 精修总案（114L）+ 2 支仓外 H3 标杆 JSON |
 | `T-GW-20261216-008` | `[DONE]`（**91分 ✅ Wave 0 归档**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #81 Wave 0（纯 `.md`）：`ART-GW-LIGHT3A-081` 残阳废土光影/4-Splat 去灰盒/DC 砍半(`<=75/55`)/20m 地下室电影级改造与林川换装规格（118L） |
 | `T-GW-20261216-009` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #81 Wave 2（**`v0.4.0.0`**）：林川+Batch2 换装 / `FTEngine v0.5.9.0` UE5 手感四件套 / 残阳与地下室重塑 / 打击感六件套 / 超级合批（`109/109 PASS`） |
+| `T-GW-20261217-001` | `[DONE]`（**94分 ✅ R1 实锤 5 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #81 `v0.4.0.0` R1 终验：13 帧实拍实锤 `SP-43~47` 5 项本仓 P1，同时 100% 支持中台 `v0.5.9.0 / v0.1.5.2` `[BATTLE_TESTED]` |
+| `T-GW-20261217-002` | `[DONE]`（**94分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.4.0.0` 定向热修：一次清零 `SP-43~47` & `SP-49`（焦土地表/暖枯草铁笼灯、`DC 30~73`、`VRAM 78~90MB`、`Luma 0.28`、红目、`0px²`、FootIK，`110/110`） |
+| `T-GW-20261217-003` | `[DONE]`（**92分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.0.0` 极速 R2 同位 7 图清零签发：`SP-43~47` 5/5 销号（PC `32~64 DC / 57.8~92.8MB`、Pad `47`、Mobile `42`、`0px²`、`110/110`），放行发布 + 双底座 `[BATTLE_TESTED]` |
+| `T-GW-20261217-004` | `[DONE]`（**94分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #81 终极美学点睛（**`v0.4.0.1`**）：巨鼠锐利狭目 + 暗哑铸铁零过曝格栅 + 日晒沙砾/0-DC 混凝土外墙（`0` 新增 DC、`110/110 PASS`） |

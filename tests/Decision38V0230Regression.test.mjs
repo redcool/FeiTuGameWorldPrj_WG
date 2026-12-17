@@ -81,9 +81,9 @@ test('TC-V0230-02 空中下落落地零复播悬浮：Land 剪辑裁切移除悬
     assert.ok(hipsVals[i] <= 80.0, `裁切后的 Land 帧绝不允许含空中悬停高点，发现 Hips Y=${hipsVals[i]}`);
   }
 
-  // 2. 真实仿真从 B05 二层 (3.56m) 边缘走落：FALL -> LAND -> IDLE，落地后绝不再回跳 FALL
+  // 2. 真实仿真从 B05 二层 (4.16m，东微坡 baseY=+0.60m) 边缘走落：FALL -> LAND -> IDLE，落地后稳贴东微坡不反弹
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
-  sim.teleportPlayerToLogicalPosition({ x: 76.0, y: 3.56, z: 31.35 });
+  sim.teleportPlayerToLogicalPosition({ x: 76.0, y: 4.16, z: 31.35 });
   const states = [];
   let landedOnce = false;
   let reEnteredFallAfterLand = false;
@@ -100,14 +100,14 @@ test('TC-V0230-02 空中下落落地零复播悬浮：Land 剪辑裁切移除悬
   assert.equal(landedOnce, true, '触地应进入短暂 LAND 缓冲');
   assert.equal(reEnteredFallAfterLand, false, '触地进入 LAND 后严禁再次反弹进入 FALL 播空中悬浮');
   assert.equal(sim.player.actionState, PLAYER_ACTION_STATES.IDLE, '短暂 LAND 缓冲后必须平滑回到 IDLE');
-  assert.equal(sim.player.position.y, 0);
+  assert.ok(Math.abs(sim.player.position.y - 0.6) <= 0.05, `落地高度应贴合东微坡 0.60m，实测 ${sim.player.position.y}`);
 });
 
 test('TC-V0230-03 东大门场景 JSON 校准 + FTEditor 开发态按需隔离与发包 0 残留审计', () => {
   const scenePath = path.join(PROJECT_ROOT, 'content/data/scenes/steelbone_village.scene.json');
   assert.ok(fs.existsSync(scenePath), '应存在 content/data/scenes/steelbone_village.scene.json');
   const sceneCfg = JSON.parse(fs.readFileSync(scenePath, 'utf8'));
-  assert.deepEqual(sceneCfg.eastExitGate.position, [92.5, 0, 26.0]);
+  assert.deepEqual(sceneCfg.eastExitGate.position, [92.5, 0.6, 26.0]);
   assert.deepEqual(sceneCfg.eastExitGate.rotationDegrees, [0, 0, 0], '东大门应归正为 rotationY=0 严丝合缝横跨门洞');
   assert.ok(sceneCfg.eastExitGate.scale[2] >= 1.6, '东大门 Z 向缩放应完整覆盖 9m 东村口门洞');
 

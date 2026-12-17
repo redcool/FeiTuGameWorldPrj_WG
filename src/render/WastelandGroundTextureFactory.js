@@ -334,24 +334,40 @@ export function createBasementDrainageGrateTexture(THREE, anisotropy = 8) {
 }
 
 /**
- * 为地下室十字排水铁格栅注入世界坐标 XZ 无拉伸 UV（保证纵横 16.5m 格栅条纹均等距清晰）。
+ * 为地下室十字排水铁格栅注入零纹理程序化世界坐标 XZ 铸铁格栅条纹（0 新增纹理对象 / 0 新增 DC，保证纵横 16.5m 格栅清晰且暗哑不过曝）。
  */
 export function attachWorldSpaceGrateUvShader(material) {
   if (!material) return material;
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <worldpos_vertex>',
-      `#include <worldpos_vertex>
-      #ifdef USE_MAP
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFtGrateWorldXZ;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
         vec4 ftGrateWp = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           ftGrateWp = instanceMatrix * ftGrateWp;
         #endif
         ftGrateWp = modelMatrix * ftGrateWp;
-        vMapUv = ftGrateWp.xz * 1.45;
-      #endif`
-    );
+        vFtGrateWorldXZ = ftGrateWp.xz * 1.45;
+        #ifdef USE_MAP
+          vMapUv = vFtGrateWorldXZ;
+        #endif`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFtGrateWorldXZ;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        #ifndef USE_MAP
+          vec2 gCell = fract(vFtGrateWorldXZ * vec2(8.0, 4.0));
+          float isBar = max(step(gCell.x, 0.25), step(gCell.y, 0.20));
+          float grit = 0.92 + 0.14 * fract(sin(dot(floor(vFtGrateWorldXZ * 48.0), vec2(12.9898, 78.233))) * 43758.5453);
+          float shade = mix(0.24, 0.84, isBar) * grit;
+          diffuseColor.rgb *= vec3(shade, shade * 1.01, shade * 1.03);
+        #endif`
+      );
   };
-  material.customProgramCacheKey = () => 'ft_basement_iron_grate_worlduv_v1';
+  material.customProgramCacheKey = () => 'ft_basement_iron_grate_procedural_v2';
   return material;
 }

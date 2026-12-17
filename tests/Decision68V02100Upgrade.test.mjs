@@ -1,5 +1,5 @@
 // Decision68V02100Upgrade.test.mjs — 决策 #68 Wave 2（FeiTuGameWorld v0.2.10.0）双轨大升级专项回归单测：
-//   TC-V02100-01：FTEngine v0.4.3.0 同步锁文件 + v0.2.9.0 临时垫片拆除验证 + ReleaseBundleAuditor 0 KB + KISS<=600L
+//   TC-V02100-01：FTEngine v0.5.0.0 同步锁文件 + v0.2.9.0 临时垫片拆除验证 + ReleaseBundleAuditor 0 KB + KISS<=600L
 //   TC-V02100-02：《06-钢骨村核心NPC正典人物志》全村槽位统一（周村长/季墨/苏禾严格独立零串名 + 新增常驻刘婶 + 0挡门）
 //   TC-V02100-03：逻辑 slot_id 解耦资产映射表（25 件 Synty 废土套件全覆盖 + 场景挂载器零硬编码商业路径 + 无商资 1 DC 批处理回退）
 //   TC-V02100-04：v0.2.10.0 版本封版一致性 + startGame.bat 纯 CRLF 无 BOM + 严禁商业二进制入库
@@ -63,7 +63,7 @@ test('TC-V02100-01 三层零拷贝直引 FTEngine v0.5.3.0 + 拆除旧游戏侧�
   const bridgeSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/FtWorldPipelineBridge.js'), 'utf8');
   assert.ok(
     !bridgeSrc.includes('resolveAntiFrontWallPullback('),
-    'FtWorldPipelineBridge 必须拆除反侧墙后置垫片，改由 FTEngine v0.4.3.0 原生 CameraSpringArm 求解'
+    'FtWorldPipelineBridge 必须拆除反侧墙后置垫片，改由 FTEngine v0.5.0.0 原生 CameraSpringArm 求解'
   );
 
   const rendererSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/WastelandSceneRenderer.js'), 'utf8');
@@ -223,10 +223,10 @@ test('TC-V02100-04 v0.2.10.0 封版一致性 + startGame.bat 纯 CRLF 无 BOM + 
   const batBuf = fs.readFileSync(path.join(PROJECT_ROOT, 'startGame.bat'));
   const batStr = batBuf.toString('utf8');
 
-  assert.ok(mainSrc.includes("'0.4.3.0'"));
-  assert.ok(htmlSrc.includes('(v0.4.3.0)'));
-  assert.ok(readmeSrc.includes('v0.4.3.0') && readmeSrc.includes('FTEngine v0.5.7.0'));
-  assert.ok(batStr.includes('v0.4.3.0'));
+  assert.ok(mainSrc.includes("'0.5.0.0'"));
+  assert.ok(htmlSrc.includes('(v0.5.0.0)'));
+  assert.ok(readmeSrc.includes('v0.5.0.0') && readmeSrc.includes('FTEngine v0.5.7.0'));
+  assert.ok(batStr.includes('v0.5.0.0'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须纯 CRLF');
 

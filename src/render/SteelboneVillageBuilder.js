@@ -19,6 +19,10 @@ import {
   STEELBONE_PERIMETER_SEGMENTS,
   STEELBONE_PROLOGUE_NPCS,
 } from '../sim/SteelboneVillageBlueprint.js';
+import {
+  getSteelboneBuildingBaseY,
+  sampleSteelboneTerrainY,
+} from '../sim/SteelboneTerrainHeightfield.js';
 import { CONTAINER_STATES, LOOT_RARITY_META } from '../sim/DeterministicLootSystem.js';
 import { groundObjectToFloorY } from '@ft/engine/animation/character-controller/index.js';
 import { mergeStaticObjectsToSingleGeometry } from './TextureVramBudgetHelper.js';
@@ -167,10 +171,11 @@ export function buildSteelboneVillageVisuals({
 
   // 1) v0.4.0.0（轻3A去灰盒）：移除覆盖 4-Splat 焦土地表的扁平灰饼广场与矩形土路盒，让 4-Splat 砂石/焦土/碎砾自然透出
 
-  // 2) 出生广场篝火（偏置至 46.8, 52.8 避开 50,50 出生点）+ 落地钢杆风标（53.8, 54.0）
+  // 2) v0.5.0.0：广场中轴烟火焦心已由中央公共稀粥大灶 (49,0,51)+炊烟与老石井 (53,0,44) 承载，隐去旧篝火避免重叠并省 1 DC
   const bonfireGroup = new THREE.Group();
   bonfireGroup.position.set(46.8, 0, 52.8);
-  const firePitProp = sharedVillageAssets?.cloneSyntyProp('propFirePit', { scale: 1.1 });
+  bonfireGroup.visible = false;
+  const firePitProp = null;
   if (firePitProp) {
     if (!isEditorTransformMode && sharedVillageAssets?.sharedApocalypseMaterial) {
       firePitProp.position.set(46.8, 0, 52.8);
@@ -263,14 +268,15 @@ export function buildSteelboneVillageVisuals({
     sz: 0.06,
   });
 
-  // B05 哨塔垂直锈蚀铁梯（双立柱 + 10 级踏步全量入桶合批至 rustMetal InstancedMesh，零额外 DrawCall）
+  // B05 哨塔垂直锈蚀铁梯（双立柱 + 10 级踏步全量入桶合批至 rustMetal InstancedMesh，随 basePos.y=+0.60m 抬升）
   for (const ladderSpec of STEELBONE_LADDERS) {
     const lx = ladderSpec.basePos.x;
+    const ly0 = ladderSpec.basePos.y || 0;
     const lz = ladderSpec.basePos.z;
-    const lh = ladderSpec.topPos.y - ladderSpec.basePos.y;
+    const lh = ladderSpec.topPos.y - ly0;
     queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
       x: lx,
-      y: lh * 0.5,
+      y: ly0 + lh * 0.5,
       z: lz - 0.36,
       sx: 0.08,
       sy: lh,
@@ -278,7 +284,7 @@ export function buildSteelboneVillageVisuals({
     });
     queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
       x: lx,
-      y: lh * 0.5,
+      y: ly0 + lh * 0.5,
       z: lz + 0.36,
       sx: 0.08,
       sy: lh,
@@ -287,7 +293,7 @@ export function buildSteelboneVillageVisuals({
     for (let rung = 1; rung <= 10; rung += 1) {
       queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
         x: lx,
-        y: (rung / 11) * lh,
+        y: ly0 + (rung / 11) * lh,
         z: lz,
         sx: 0.06,
         sy: 0.06,
@@ -318,27 +324,43 @@ export function buildSteelboneVillageVisuals({
     const widthX = spec.outerBox.maxX - spec.outerBox.minX;
     const depthZ = spec.outerBox.maxZ - spec.outerBox.minZ;
     const heightY = spec.outerBox.maxY;
+    const bBaseY = Number(spec.baseY || 0);
     const centerX = (spec.outerBox.minX + spec.outerBox.maxX) * 0.5;
     const centerZ = (spec.outerBox.minZ + spec.outerBox.maxZ) * 0.5;
 
-    // 室内地坪合批
+    // 室内地坪合批（随台地 baseY 同步抬落，并补 0.45m 埋地裙边防止微坡缝隙）
     queueStaticBox(
       'interiorFloor',
       villageMats.interiorFloor,
-      { x: centerX, y: 0.04, z: centerZ, sx: widthX - 0.1, sy: 0.08, sz: depthZ - 0.1 },
+      { x: centerX, y: bBaseY + 0.04, z: centerZ, sx: widthX - 0.1, sy: 0.08, sz: depthZ - 0.1 },
       { castShadow: false, receiveShadow: true }
     );
+    if (bBaseY > 0.1) {
+      queueStaticBox(
+        'bunkerConcrete',
+        villageMats.bunkerConcrete,
+        { x: centerX, y: bBaseY - 0.28, z: centerZ, sx: widthX + 0.22, sy: 0.56, sz: depthZ + 0.22 },
+        { castShadow: false, receiveShadow: true }
+      );
+    }
 
+    // v0.5.0.0（决策 #88）：有商资时 B05 改由 SteelboneOuterVillageInstancer 挂升级版 landmark_b05_license_watchtower.glb，此处跳过旧 formaWatchtower 避免重影
+    const isB05WithV2Kit =
+      spec.buildingId === 'B05' && Boolean(sharedVillageAssets?.hasSharedAssets);
     const isB05WithForma =
-      spec.buildingId === 'B05' && Boolean(sharedVillageAssets?.formaScenes.has('formaWatchtower'));
+      !isB05WithV2Kit &&
+      spec.buildingId === 'B05' &&
+      Boolean(sharedVillageAssets?.formaScenes.has('formaWatchtower'));
 
     let formaWatchtowerUpperNodes = [];
     let roofGroup = null;
 
-    if (isB05WithForma) {
+    if (isB05WithV2Kit) {
+      // landmark_b05_license_watchtower.glb 自带外侧完整阶梯与直梯，此处不再重复叠放旧金属斜坡避免浮空重影
+    } else if (isB05WithForma) {
       const watchtowerScene = sharedVillageAssets.cloneFormaScene('formaWatchtower');
       if (watchtowerScene) {
-        watchtowerScene.position.set(spec.center.x, 0, spec.center.z);
+        watchtowerScene.position.set(spec.center.x, bBaseY, spec.center.z);
         if (!isEditorTransformMode && sharedVillageAssets?.sharedFormaBakedMaterial) {
           // SP-44：B05 哨塔（含永久常驻二层）直接并入村内 1-DC 静态 Forma 超级合批
           staticFormaStaging.push(watchtowerScene);
@@ -357,14 +379,14 @@ export function buildSteelboneVillageVisuals({
         }
       }
     } else {
-      // 逐段入桶精准围墙（门洞/破窗自动留空，视觉与 AABB 100% 对齐）
+      // 逐段入桶精准围墙（门洞/破窗自动留空，视觉与 AABB 100% 对齐，同步抬升 bBaseY）
       for (const seg of spec.wallSegments) {
         const segW = Math.max(0.05, seg.maxX - seg.minX);
         const segH = Math.max(0.1, seg.maxY - seg.minY);
         const segD = Math.max(0.05, seg.maxZ - seg.minZ);
         queueStaticBox(wallBatch.key, wallBatch.mat, {
           x: (seg.minX + seg.maxX) * 0.5,
-          y: (seg.minY + seg.maxY) * 0.5,
+          y: bBaseY + (seg.minY + seg.maxY) * 0.5,
           z: (seg.minZ + seg.maxZ) * 0.5,
           sx: segW,
           sy: segH,
@@ -394,7 +416,7 @@ export function buildSteelboneVillageVisuals({
 
         queueStaticBox(wallBatch.key, wallBatch.mat, {
           x: lintelX,
-          y: heightY - 0.02 - lintelHeight * 0.5,
+          y: bBaseY + heightY - 0.02 - lintelHeight * 0.5,
           z: lintelZ,
           sx: lintelW,
           sy: lintelHeight,
@@ -404,7 +426,7 @@ export function buildSteelboneVillageVisuals({
         if (op.doorType === 'window_vault') {
           queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
             x: lintelX,
-            y: 0.46,
+            y: bBaseY + 0.46,
             z: lintelZ,
             sx: lintelW,
             sy: 0.92,
@@ -417,7 +439,7 @@ export function buildSteelboneVillageVisuals({
       if (spec.buildingId === 'B01') {
         queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, {
           x: centerX,
-          y: heightY + 0.19,
+          y: bBaseY + heightY + 0.19,
           z: centerZ,
           sx: widthX + 0.5,
           sy: 0.38,
@@ -429,16 +451,16 @@ export function buildSteelboneVillageVisuals({
           // v0.4.0.0（60 FPS 合批）：B05 二层甲板与 3 段护栏永久常驻，直接入静态超级合批 0 新增 DC
           queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
             x: centerX,
-            y: 3.38,
+            y: bBaseY + 3.38,
             z: centerZ,
             sx: widthX + 0.4,
             sy: 0.36,
             sz: depthZ + 0.4,
           });
           const railSpecs = [
-            [centerX, 3.96, spec.outerBox.minZ, widthX, 0.72, 0.14],
-            [spec.outerBox.maxX, 3.96, centerZ, 0.14, 0.72, depthZ],
-            [spec.outerBox.minX, 3.96, 25.8, 0.14, 0.72, 4.2],
+            [centerX, bBaseY + 3.96, spec.outerBox.minZ, widthX, 0.72, 0.14],
+            [spec.outerBox.maxX, bBaseY + 3.96, centerZ, 0.14, 0.72, depthZ],
+            [spec.outerBox.minX, bBaseY + 3.96, 25.8, 0.14, 0.72, 4.2],
           ];
           for (const [px, py, pz, pw, ph, pd] of railSpecs) {
             queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
@@ -463,7 +485,7 @@ export function buildSteelboneVillageVisuals({
           // v0.4.0.0：永久常驻屋顶直接并入静态超级合批（0 新增 DC，保留物理 BLAS 与屋顶实体遮挡）
           queueStaticBox('roofCorrugated', villageMats.roofCorrugated, {
             x: centerX,
-            y: heightY + 0.19,
+            y: bBaseY + heightY + 0.19,
             z: centerZ,
             sx: widthX + 0.5,
             sy: 0.38,
@@ -478,7 +500,7 @@ export function buildSteelboneVillageVisuals({
     if (spec.buildingId === 'B01') {
       queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, {
         x: spec.outerBox.minX - 1.5,
-        y: 1.4,
+        y: bBaseY + 1.4,
         z: centerZ,
         sx: 3.2,
         sy: 3.2,
@@ -487,7 +509,7 @@ export function buildSteelboneVillageVisuals({
       });
       queueStaticBox('bunkerGrass', sharedMaterials.bunkerGrass, {
         x: spec.outerBox.maxX + 1.5,
-        y: 1.4,
+        y: bBaseY + 1.4,
         z: centerZ,
         sx: 3.2,
         sy: 3.2,
@@ -497,7 +519,7 @@ export function buildSteelboneVillageVisuals({
 
       const safeSign = sharedVillageAssets?.cloneSyntyProp('propSignSafeHouse', { scale: 1.0 });
       if (safeSign) {
-        safeSign.position.set(53.4, 0, 59.5);
+        safeSign.position.set(53.4, bBaseY, 59.5);
         if (!isEditorTransformMode && sharedVillageAssets?.sharedApocalypseMaterial) {
           staticSyntyStaging.push(safeSign);
         } else {
@@ -507,7 +529,7 @@ export function buildSteelboneVillageVisuals({
     } else if (spec.buildingId === 'B02') {
       const repairsSign = sharedVillageAssets?.cloneSyntyProp('propSignRepairs', { scale: 0.9 });
       if (repairsSign) {
-        repairsSign.position.set(33.2, 3.2, 52.0);
+        repairsSign.position.set(33.2, bBaseY + 3.2, 52.0);
         repairsSign.rotation.y = Math.PI * 0.5;
         if (!isEditorTransformMode && sharedVillageAssets?.sharedApocalypseMaterial) {
           staticSyntyStaging.push(repairsSign);
@@ -519,26 +541,26 @@ export function buildSteelboneVillageVisuals({
       queueStaticBox(
         'clinicCross',
         villageMats.clinicCross,
-        { x: 32, y: 3.25, z: spec.outerBox.maxZ + 0.08, sx: 1.1, sy: 0.32, sz: 0.12 },
+        { x: 32, y: bBaseY + 3.25, z: spec.outerBox.maxZ + 0.08, sx: 1.1, sy: 0.32, sz: 0.12 },
         { castShadow: false, receiveShadow: false }
       );
       queueStaticBox(
         'clinicCross',
         villageMats.clinicCross,
-        { x: 32, y: 3.25, z: spec.outerBox.maxZ + 0.08, sx: 0.32, sy: 1.1, sz: 0.12 },
+        { x: 32, y: bBaseY + 3.25, z: spec.outerBox.maxZ + 0.08, sx: 0.32, sy: 1.1, sz: 0.12 },
         { castShadow: false, receiveShadow: false }
       );
     }
 
     // v0.4.0.0（60 FPS 光源硬预算）：室内点光源改由 Light3aEnvironmentAndCullingHelper 池化按距离调度（PC<=4 / Pad<=3 / Mobile<=2），不再为 5 栋屋预建 10+ 散乱常驻 PointLight，配合 1-DC 暖色吊灯实体灯罩与探针 interiorMinAmbientFloor=0.28 维持明亮柔和室内观感
 
-    // 室内装饰与实心障碍物（每根承重柱严格保留 1 个干净无重叠的单体 Cube，底 >= 0.085m 且顶 <= heightY - 0.05m 彻底根治 Z-fighting 闪烁）
+    // 室内装饰与实心障碍物（每根承重柱严格保留 1 个干净无重叠的单体 Cube，同步抬升 bBaseY）
     for (const obs of spec.interiorObstacles) {
       const ow = Math.max(0.2, obs.maxX - obs.minX);
       const od = Math.max(0.2, obs.maxZ - obs.minZ);
-      const baseY = Math.max(0.085, Number(obs.minY || 0));
-      const maxAllowTopY = Math.max(baseY + 0.25, heightY - 0.05);
-      const topY = Math.min(maxAllowTopY, Math.max(baseY + 0.25, Number(obs.maxY || 1.0)));
+      const baseY = bBaseY + Math.max(0.085, Number(obs.minY || 0));
+      const maxAllowTopY = Math.max(baseY + 0.25, bBaseY + heightY - 0.05);
+      const topY = Math.min(maxAllowTopY, Math.max(baseY + 0.25, bBaseY + Number(obs.maxY || 1.0)));
       const oh = Math.max(0.2, topY - baseY);
       const ox = (obs.minX + obs.maxX) * 0.5;
       const oy = (baseY + topY) * 0.5;
@@ -551,7 +573,7 @@ export function buildSteelboneVillageVisuals({
         placedProp = sharedVillageAssets?.cloneSyntyProp('propBedHospital', { scale: 0.95 });
       }
       if (placedProp) {
-        placedProp.position.set(ox, 0.085, oz);
+        placedProp.position.set(ox, bBaseY + 0.085, oz);
         if (!isEditorTransformMode && sharedVillageAssets?.sharedApocalypseMaterial) {
           staticSyntyStaging.push(placedProp);
         } else {
@@ -717,11 +739,11 @@ export function buildSteelboneVillageVisuals({
       }
     }
 
-    // 动态可开关门扇（B01 防爆门 + B04 东侧单向内锁暗门）
+    // 动态可开关门扇（B01 防爆门 + B04 东侧单向内锁暗门，随 bBaseY 同步抬升）
     for (const op of spec.openings) {
       if (op.doorType === 'blast_hinge') {
         const doorPivot = new THREE.Group();
-        doorPivot.position.set(op.center + op.width * 0.5, 0.08, spec.outerBox.minZ + 0.22);
+        doorPivot.position.set(op.center + op.width * 0.5, bBaseY + 0.08, spec.outerBox.minZ + 0.22);
         const baseRotationY = Math.PI;
         doorPivot.rotation.y = baseRotationY;
 
@@ -759,7 +781,7 @@ export function buildSteelboneVillageVisuals({
         });
       } else if (op.doorType === 'one_way_inside_east') {
         const doorPivot = new THREE.Group();
-        doorPivot.position.set(spec.outerBox.maxX - 0.18, 0.08, op.center - op.width * 0.5);
+        doorPivot.position.set(spec.outerBox.maxX - 0.18, bBaseY + 0.08, op.center - op.width * 0.5);
         const baseRotationY = 0;
         const latchMat = trackMat(
           new THREE.MeshStandardMaterial({
@@ -800,11 +822,12 @@ export function buildSteelboneVillageVisuals({
     });
   }
 
-  // 4) 15 处钢骨村具名探索交互点（静态箱体底座入桶合批，动态翻盖与独立品质锁扣保留逐箱驱动）
+  // 4) 15 处钢骨村具名探索交互点（静态箱体底座入桶合批，动态翻盖与独立品质锁扣保留逐箱驱动，随所属建筑台地 baseY 同步抬升）
   for (const spec of STEELBONE_CONTAINERS) {
     const root = new THREE.Group();
     const posX = spec.localPosition.x;
-    const posY = spec.localPosition.y || 0;
+    const bldBaseY = getSteelboneBuildingBaseY(spec.buildingId);
+    const posY = (spec.localPosition.y || 0) + bldBaseY;
     const posZ = spec.localPosition.z;
     const rotY = spec.rotationY || 0;
     root.position.set(posX, posY, posZ);
@@ -1027,8 +1050,8 @@ export function buildSteelboneVillageVisuals({
     }
   }
 
-  // 6) SP-13：村后 17 座风化倾斜石坟纪念带 + 碎石堆/底座/枯草簇 + 林烈衣冠冢深红系带（全量合批零新增 DC）
-  for (const grave of STEELBONE_GRAVE_POSITIONS) {
+  // 6) v0.5.0.0（决策 #88）：北坡 17 座低矮乱石坟已升维迁至 y=5.40m 交由 SteelboneOuterVillageInstancer 挂 landmark_stone_grave_cluster.glb 实例化渲染，此处跳过旧立碑防止与 H07~H09 冲突
+  if (false) for (const grave of STEELBONE_GRAVE_POSITIONS) {
     const heightScale = grave.isLinLieCenotaph ? 1.52 : 0.88 + (grave.index % 4) * 0.09;
     const tiltZ = grave.isLinLieCenotaph ? 0.02 : (((grave.index * 7) % 5) - 2) * 0.065;
     const tiltX = grave.isLinLieCenotaph ? -0.02 : (((grave.index * 5) % 3) - 1) * 0.05;
@@ -1104,7 +1127,11 @@ export function buildSteelboneVillageVisuals({
   for (const propSpec of STEELBONE_LIVING_PROPS) {
     const propGroup = new THREE.Group();
     const px = propSpec.localPosition.x;
-    const py = propSpec.localPosition.y || 0;
+    const groundOffsetY =
+      propSpec.propId === 'PROP_SCOPE_TRIPOD'
+        ? getSteelboneBuildingBaseY('B05')
+        : sampleSteelboneTerrainY(px, propSpec.localPosition.z, 0);
+    const py = (propSpec.localPosition.y || 0) + groundOffsetY;
     const pz = propSpec.localPosition.z;
     const ry = propSpec.rotationY || 0;
     propGroup.position.set(px, py, pz);
@@ -1170,12 +1197,12 @@ export function buildSteelboneVillageVisuals({
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     const labels = [
-      { code: 'B01', title: '03号掩体 · 周村长棚屋', accent: '#67B26F' },
+      { code: 'B01', title: 'B01 · 周村长棚屋', accent: '#67B26F' },
       { code: 'B02', title: '旧车床修械棚 · 罗拓', accent: '#38BDF8' },
       { code: 'B03', title: '废品零件库', accent: '#D8A24A' },
       { code: 'B04', title: '废弃诊所 · 村医陈姐', accent: '#E06055' },
       { code: 'B05', title: '东村口瞭望哨塔', accent: '#F2C14E' },
-      { code: '东门', title: '← B02修械  ↑ B01掩体  B05哨塔 →', accent: '#D8A24A', compact: true },
+      { code: '东门', title: '← B02修械  ↑ B01村长屋  B05哨塔 →', accent: '#D8A24A', compact: true },
     ];
     const rowH = 85;
     // SP-22：增加左右安全留白 padding 并按 maxWidth 自适应，彻底杜绝牌面文字右端贴边裁切
@@ -1216,17 +1243,19 @@ export function buildSteelboneVillageVisuals({
       // 此处仅保留广场中心双面方向指路桩（PMD-06：西移至 (44.4, 55.6) 避开首屏直视周村长与 B01 门洞）
       { row: 5, x: 44.4, y: 1.92, z: 55.6, ry: Math.PI, w: 2.2, h: 0.44, doubleFaced: true },
     ];
-    // ART-GW-PROD-001 §1.2：钢骨村建筑墙脚 0.28m 深灰防潮踢脚带（入静物合批 0 新增 DC，消除墙地硬接缝）
+    // ART-GW-PROD-001 §1.2：钢骨村建筑墙脚 0.28m 深灰防潮踢脚带（随 b.baseY 同步抬落，0 新增 DC）
     for (const b of STEELBONE_BUILDINGS) {
       if (!b.outerBox) continue;
+      if (b.buildingId === 'B05' && sharedVillageAssets?.hasSharedAssets) continue;
+      const bY = Number(b.baseY || 0);
       const cx = (b.outerBox.minX + b.outerBox.maxX) * 0.5;
       const cz = (b.outerBox.minZ + b.outerBox.maxZ) * 0.5;
       const w = b.outerBox.maxX - b.outerBox.minX;
       const d = b.outerBox.maxZ - b.outerBox.minZ;
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: 0.14, z: b.outerBox.minZ - 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: 0.14, z: b.outerBox.maxZ + 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.minX - 0.03, y: 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.maxX + 0.03, y: 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: bY + 0.14, z: b.outerBox.minZ - 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: bY + 0.14, z: b.outerBox.maxZ + 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.minX - 0.03, y: bY + 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
+      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.maxX + 0.03, y: bY + 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
     }
     // GD-GW-POLISH-063 §1.3：B02 门外战备试刀靶桩 (34.2, 56.2) 与广场钢板布告栏 (48.2, 58.0)（合批 0 新增 DC）
     queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 34.2, y: 0.72, z: 56.2, sx: 0.26, sy: 1.44, sz: 0.26 });
@@ -1283,7 +1312,8 @@ export function buildSteelboneVillageVisuals({
     }
   }
 
-  // 6.5) 东村口门控隔离栅栏（绑定 FLAG_VILLAGE_EXIT_UNLOCKED：解锁后自动滑开释放出村通路）+ 南北实体钢筋围栏翼墙（SP-05）
+  // 6.5) 东村口门控隔离栅栏（稳守 (92.5, 0.60, 26.0)）+ 南北实体钢筋围栏翼墙（随东微坡 +0.60m 抬升）
+  const eastGateGroundY = STEELBONE_EAST_EXIT_GATE.position.y || 0.6;
   for (const wing of STEELBONE_EAST_GATE_WINGS) {
     const wx = (wing.minX + wing.maxX) * 0.5;
     const wz = (wing.minZ + wing.maxZ) * 0.5;
@@ -1291,7 +1321,7 @@ export function buildSteelboneVillageVisuals({
     // 混凝土防撞底座
     queueStaticBox('bunkerConcrete', villageMats.bunkerConcrete, {
       x: wx,
-      y: 0.58,
+      y: eastGateGroundY + 0.58,
       z: wz,
       sx: 0.95,
       sy: 1.16,
@@ -1303,7 +1333,7 @@ export function buildSteelboneVillageVisuals({
       const pz = wing.minZ + 0.25 + (pi / Math.max(1, postCount - 1)) * (wLen - 0.5);
       queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
         x: wx,
-        y: 2.22,
+        y: eastGateGroundY + 2.22,
         z: pz,
         sx: 0.14,
         sy: 2.16,
@@ -1313,7 +1343,7 @@ export function buildSteelboneVillageVisuals({
     for (const railY of [1.95, 2.95]) {
       queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
         x: wx,
-        y: railY,
+        y: eastGateGroundY + railY,
         z: wz,
         sx: 0.1,
         sy: 0.12,
@@ -1340,11 +1370,11 @@ export function buildSteelboneVillageVisuals({
       },
     ],
   };
-  // v0.4.3.0（决策 #87）：在正东围墙出村口 (92.5, 21.5..30.5) 补齐双侧重钢门柱与顶横梁（合批 0 新增 DC），使东门归位边界一目了然
+  // v0.4.3.0/v0.5.0.0：在正东围墙出村口 (92.5, 0.60, 21.5..30.5) 补齐双侧重钢门柱与顶横梁（合批 0 新增 DC）
   for (const postZ of [21.5, 30.5]) {
     queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
       x: 92.5,
-      y: 2.0,
+      y: eastGateGroundY + 2.0,
       z: postZ,
       sx: 0.65,
       sy: 4.0,
@@ -1353,7 +1383,7 @@ export function buildSteelboneVillageVisuals({
   }
   queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
     x: 92.5,
-    y: 3.88,
+    y: eastGateGroundY + 3.88,
     z: 26.0,
     sx: 0.56,
     sy: 0.34,
@@ -1362,12 +1392,12 @@ export function buildSteelboneVillageVisuals({
   const gateCfg = options.sceneConfig?.eastExitGate || {};
   const gatePos = Array.isArray(gateCfg.position) ? gateCfg.position : [
     STEELBONE_EAST_EXIT_GATE.position.x,
-    0,
+    eastGateGroundY,
     STEELBONE_EAST_EXIT_GATE.position.z,
   ];
   const gateRotDeg = Array.isArray(gateCfg.rotationDegrees) ? gateCfg.rotationDegrees : [0, 0, 0];
   const gateScale = Array.isArray(gateCfg.scale) ? gateCfg.scale : [1.0, 0.88, 1.8];
-  eastExitGatePivot.position.set(gatePos[0], gatePos[1] || 0, gatePos[2]);
+  eastExitGatePivot.position.set(gatePos[0], Number.isFinite(gatePos[1]) ? gatePos[1] : eastGateGroundY, gatePos[2]);
   eastExitGatePivot.rotation.set(
     (gateRotDeg[0] || 0) * DEG_TO_RAD,
     (gateRotDeg[1] || 0) * DEG_TO_RAD,
@@ -1450,6 +1480,8 @@ export function buildSteelboneVillageVisuals({
   };
 
   for (const seg of STEELBONE_PERIMETER_SEGMENTS) {
+    // v0.5.0.0（决策 #88）：西/北/南三面已由 14 段马蹄断崖实装合抱，仅渲染正东 2 段围墙实体（咬合东北山崖且绝不挡 B05 望远镜）
+    if (seg.side !== 'east') continue;
     const overrideObj = sceneObjectsById.get(seg.id);
     const pos = overrideObj?.transform?.position || seg.position;
     const rotDeg = overrideObj?.transform?.rotationDeg || [0, 0, 0];
@@ -1630,10 +1662,11 @@ export function buildSteelboneVillageVisuals({
   const lampDummy = new THREE.Object3D();
   const lampColorTemp = new THREE.Color();
   STEELBONE_INDOOR_LAMPS.forEach((lamp, idx) => {
+    const bldY = getSteelboneBuildingBaseY(lamp.buildingId);
     const lx = lamp.localPos.x;
-    const ly = lamp.localPos.y;
+    const ly = lamp.localPos.y + bldY;
     const lz = lamp.localPos.z;
-    const rodHeight = Math.max(0.18, (lamp.ceilingY ?? ly + 0.36) - (ly + 0.08));
+    const rodHeight = Math.max(0.18, ((lamp.ceilingY ?? lamp.localPos.y + 0.36) + bldY) - (ly + 0.08));
     queueStaticBox(
       'darkSteel',
       sharedMaterials.darkSteel,
@@ -1709,7 +1742,9 @@ export function buildSteelboneVillageVisuals({
   const npcVisuals = new Map();
   for (const npcSpec of STEELBONE_PROLOGUE_NPCS) {
     const npcGroup = new THREE.Group();
-    const floorY = npcSpec.localPosition.y || 0;
+    const floorY = Number.isFinite(npcSpec.localPosition.y) && npcSpec.localPosition.y !== 0
+      ? npcSpec.localPosition.y
+      : sampleSteelboneTerrainY(npcSpec.localPosition.x, npcSpec.localPosition.z, 0);
     npcGroup.position.set(npcSpec.localPosition.x, floorY, npcSpec.localPosition.z);
     npcGroup.rotation.y = npcSpec.rotationY || 0;
     npcGroup.visible = !npcSpec.requiresFlag;
@@ -2225,17 +2260,19 @@ export function buildSteelboneVillageVisuals({
 
       const moveSpeed = Number(npcRuntime?.moveSpeed || 0);
       if (npcRuntime?.position) {
-        npcVis.group.position.set(
-          npcRuntime.position.x - chunkGroup.position.x,
-          npcRuntime.position.y || 0,
-          npcRuntime.position.z - chunkGroup.position.z
-        );
+        const npcLocalX = npcRuntime.position.x - chunkGroup.position.x;
+        const npcLocalZ = npcRuntime.position.z - chunkGroup.position.z;
+        const npcTerrainY = sampleSteelboneTerrainY(npcLocalX, npcLocalZ, 0);
+        const npcLocalY = Math.abs((npcRuntime.position.y || 0) - npcTerrainY) > 0.08 && (npcRuntime.position.y || 0) === 0
+          ? npcTerrainY
+          : (npcRuntime.position.y ?? npcTerrainY);
+        npcVis.group.position.set(npcLocalX, npcLocalY, npcLocalZ);
         if (Number.isFinite(npcRuntime.yawRadians)) {
           // v0.4.1.0（决策 #84 根治 #4）：彻底移除 idleTurn 缓慢自转漂移，静止站岗/坐姿 NPC 稳如磐石（仅对话时平滑面向玩家）
           npcVis.group.rotation.y = npcRuntime.yawRadians;
         }
       }
-      npcShadowDummy.position.set(npcVis.group.position.x, 0.025, npcVis.group.position.z);
+      npcShadowDummy.position.set(npcVis.group.position.x, npcVis.group.position.y + 0.025, npcVis.group.position.z);
       npcShadowDummy.rotation.set(0, 0, 0);
       npcShadowDummy.scale.setScalar(1);
       npcShadowDummy.updateMatrix();

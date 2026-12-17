@@ -146,11 +146,13 @@ export function findEnclosingBuildingCeilingY(
     const b = buildings[i];
     const box = b?.outerBox;
     if (!box) continue;
-    // B05 二层天台（y=3.56m > outerBox.maxY=3.2m）属于露天高台，不应被底层屋顶钳制
-    if (py >= box.maxY - 0.15) continue;
+    const baseY = Number(b.baseY || 0);
+    const worldMaxY = baseY + box.maxY;
+    // B01 地下室 (y <= -3.0) 或 B05 二层天台 (y >= worldMaxY - 0.15) 不应被地上建筑屋顶钳制
+    if (py <= -3.0 || py >= worldMaxY - 0.15) continue;
     if (px >= box.minX - m && px <= box.maxX + m && pz >= box.minZ - m && pz <= box.maxZ + m) {
-      if (bestCeilingY === null || box.maxY < bestCeilingY) {
-        bestCeilingY = box.maxY;
+      if (bestCeilingY === null || worldMaxY < bestCeilingY) {
+        bestCeilingY = worldMaxY;
       }
     }
   }

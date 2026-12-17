@@ -28,12 +28,18 @@ import {
   STEELBONE_PERIMETER_SEGMENTS,
   STEELBONE_PLAZA_OBSTACLES,
 } from './SteelboneVillageBlueprint.js';
+import {
+  CLIFF_BOUNDARY_COLLIDERS,
+  OUTER_VILLAGE_HOUSES_H01_H17,
+  VILLAGE_SOUL_LANDMARKS,
+  sampleSteelboneTerrainY,
+} from './SteelboneTerrainHeightfield.js';
 
-// 决策 #38 反馈 #4（GD-GW-STORY-001 §3.3）：B05 底层与二层 3 处可搜刮箱实体碰撞体（Prefab 第 20 条）
+// 决策 #38 反馈 #4 + 决策 #88 B05 抬落东微坡 (+0.60m)：B05 底层与二层 3 处可搜刮箱实体碰撞体
 const STEELBONE_B05_CRATE_COLLIDERS = Object.freeze([
-  Object.freeze({ id: 'crate_collider_L_B05_AMMO', minX: 72.5, maxX: 73.5, minY: 0, maxY: 0.85, minZ: 29.05, maxZ: 29.95 }),
-  Object.freeze({ id: 'crate_collider_L_B05_ARMORY', minX: 78.8, maxX: 79.6, minY: 0, maxY: 0.78, minZ: 22.2, maxZ: 23.4 }),
-  Object.freeze({ id: 'crate_collider_L_B05_TOWER_BOX', minX: 76.0, maxX: 77.0, minY: 3.56, maxY: 4.34, minZ: 25.6, maxZ: 26.4 }),
+  Object.freeze({ id: 'crate_collider_L_B05_AMMO', minX: 72.5, maxX: 73.5, minY: 0.6, maxY: 1.45, minZ: 29.05, maxZ: 29.95 }),
+  Object.freeze({ id: 'crate_collider_L_B05_ARMORY', minX: 78.8, maxX: 79.6, minY: 0.6, maxY: 1.38, minZ: 22.2, maxZ: 23.4 }),
+  Object.freeze({ id: 'crate_collider_L_B05_TOWER_BOX', minX: 76.0, maxX: 77.0, minY: 4.16, maxY: 4.94, minZ: 25.6, maxZ: 26.4 }),
 ]);
 
 const ZONE_HYSTERESIS_SECONDS = 0.3;
@@ -335,7 +341,7 @@ export function createBuildingCollisionAndZoneSystem() {
           doorBox: cloneBoxWithOffset(opening.doorBox, ox, oz),
           interactPoint: {
             x: opening.interactPoint.x + ox,
-            y: opening.interactPoint.y,
+            y: Number(opening.interactPoint.y || 0) + Number(spec.baseY || 0),
             z: opening.interactPoint.z + oz,
           },
           totalOpenTriggerCount: 0,
@@ -364,9 +370,13 @@ export function createBuildingCollisionAndZoneSystem() {
       },
     };
 
-    // 加载广场 Prefab 静态碰撞体、东门南北隔离翼墙、4 件烟火气小件碰撞体与 B05 搜刮箱实体碰撞体（随原点漂移同步平移）
+    // 加载广场 Prefab 静态碰撞体、老石井/中央大灶碰撞柱、外圈 17 栋阶梯民居简化 AABB、3 道马蹄断崖防穿边界、东门翼墙、烟火小件与 B05 搜刮箱
     plazaObstaclesRuntime = [
       ...STEELBONE_PLAZA_OBSTACLES.map((obs) => cloneBoxWithOffset(obs, ox, oz)),
+      cloneBoxWithOffset(VILLAGE_SOUL_LANDMARKS.oldStoneWell.collider, ox, oz),
+      cloneBoxWithOffset(VILLAGE_SOUL_LANDMARKS.communalStove.collider, ox, oz),
+      ...OUTER_VILLAGE_HOUSES_H01_H17.map((house) => cloneBoxWithOffset(house.collider, ox, oz)),
+      ...CLIFF_BOUNDARY_COLLIDERS.map((cliffBox) => cloneBoxWithOffset(cliffBox, ox, oz)),
       ...STEELBONE_EAST_GATE_WINGS.map((wing) => cloneBoxWithOffset(wing, ox, oz)),
       ...STEELBONE_LIVING_PROPS.map((prop) => cloneBoxWithOffset(prop.colliderBox, ox, oz)),
       ...STEELBONE_B05_CRATE_COLLIDERS.map((crateBox) => cloneBoxWithOffset(crateBox, ox, oz)),
@@ -539,10 +549,12 @@ export function createBuildingCollisionAndZoneSystem() {
   }
 
   /**
-   * 探针查询给定 (x, z, currentY) 脚下的可达地面高度 floorY（供魂系重力/离地 FALL/坡道贴合使用）。
+   * 探针查询给定 (x, z, currentY) 脚下的可达地面高度 floorY（四端同源 sampleSteelboneTerrainY + B05 斜坡/哨台）。
    */
   function resolveWalkableFloorY(x, z, currentY = 0, stepHeightMeters = 0.65) {
-    let bestFloorY = 0;
+    const localX = x - currentSteelboneOrigin.x;
+    const localZ = z - currentSteelboneOrigin.z;
+    let bestFloorY = sampleSteelboneTerrainY(localX, localZ, currentY);
 
     // 1) 村外可攀爬变电站/集装箱顶部
     for (const extPlatform of exteriorPlatformsByChunk.values()) {
@@ -558,7 +570,7 @@ export function createBuildingCollisionAndZoneSystem() {
       }
     }
 
-    // 2) B05 哨塔西斜坡与二层开放哨台 (floorY = 3.56m)
+    // 2) B05 哨塔西斜坡 (+0.60 -> +4.16m) 与二层开放哨台 (floorY = 4.16m)
     const b05 = buildingsById.get('B05');
     if (b05 && b05.upperPlatform) {
       const up = b05.upperPlatform;
@@ -566,7 +578,7 @@ export function createBuildingCollisionAndZoneSystem() {
       const inRamp = x >= ramp.minX && x <= ramp.maxX && z >= ramp.minZ && z <= ramp.maxZ;
       const inUpperXZ = x >= up.minX && x <= up.maxX && z >= up.minZ && z <= up.maxZ;
 
-      if (inRamp && currentY >= -0.1) {
+      if (inRamp && currentY >= ramp.startY - 0.35) {
         const t = clampScalar(
           (x - ramp.startX) / Math.max(0.1, ramp.endX - ramp.startX),
           0,
@@ -634,23 +646,34 @@ export function createBuildingCollisionAndZoneSystem() {
         entityPosition.z >= up.minZ &&
         entityPosition.z <= up.maxZ;
 
-      if (inRamp && entityPosition.y >= 0) {
+      if (inRamp && entityPosition.y >= ramp.startY - 0.35) {
         const t = clampScalar((entityPosition.x - ramp.startX) / Math.max(0.1, ramp.endX - ramp.startX), 0, 1);
         const rampY = ramp.startY + (ramp.endY - ramp.startY) * t;
         if (!allowFreeFall || Math.abs(entityPosition.y - rampY) <= 0.85 || entityPosition.y < rampY) {
           entityPosition.y = rampY;
         }
-        if (entityPosition.y > 2.0) {
+        if (entityPosition.y > 2.6) {
           onUpperDeck = true;
         }
-      } else if (inUpperXZ && entityPosition.y >= 2.2) {
+      } else if (inUpperXZ && entityPosition.y >= 2.8) {
         if (!allowFreeFall || entityPosition.y <= up.floorY + 0.35) {
           entityPosition.y = up.floorY;
         }
         onUpperDeck = true;
       } else if (!allowFreeFall) {
-        entityPosition.y = 0;
+        const terrainY = sampleSteelboneTerrainY(
+          entityPosition.x - currentSteelboneOrigin.x,
+          entityPosition.z - currentSteelboneOrigin.z,
+          entityPosition.y
+        );
+        entityPosition.y = terrainY;
       }
+    } else if (!allowFreeFall && (entityPosition.y || 0) > -3.0) {
+      entityPosition.y = sampleSteelboneTerrainY(
+        entityPosition.x - currentSteelboneOrigin.x,
+        entityPosition.z - currentSteelboneOrigin.z,
+        entityPosition.y
+      );
     }
 
     // 2) 若在 B05 二层开放哨台：允许从北缘（开放跳台）及西侧斜坡/铁梯口自然走落触发真实重力 FALL（根治 QA G-04 高台空气墙卡死），仅挡东侧与南侧低护栏
@@ -677,8 +700,13 @@ export function createBuildingCollisionAndZoneSystem() {
       return;
     }
 
-    // 2.2) 若处于明显离地空中下落状态（y > 2.4m），跳过地面层矮障碍/内墙碰撞避免半空卡墙
-    if (allowFreeFall && entityPosition.y > 2.4) {
+    // 2.2) 若处于 B05 高空明显离地空中下落状态（高于当前地形 2.4m），跳过地面层矮障碍/内墙碰撞避免半空卡墙
+    const localTerrainAtEntity = sampleSteelboneTerrainY(
+      entityPosition.x - currentSteelboneOrigin.x,
+      entityPosition.z - currentSteelboneOrigin.z,
+      entityPosition.y
+    );
+    if (allowFreeFall && entityPosition.y > localTerrainAtEntity + 2.4) {
       return;
     }
 
@@ -760,11 +788,21 @@ export function createBuildingCollisionAndZoneSystem() {
    * 检测玩家附近的交互门/破窗（返回提示文案与是否可交互）。
    */
   function findNearestInteractableDoor(playerPosition) {
+    const playerY = Number(playerPosition?.y ?? 0);
+    // SP-52：地下室 (y = -6.0m) 与地上建筑门扇严格垂直隔离，绝不跨层串出地上防爆门提示
+    if (playerY <= -2.2) {
+      return null;
+    }
+
     let bestDoor = null;
     let bestDistSq = 2.6 * 2.6;
 
     for (const door of doorsByOpeningId.values()) {
       if (door.doorType === 'always_open' || door.state === 'OPEN') {
+        continue;
+      }
+      const doorY = Number(door.interactPoint?.y ?? 0);
+      if (Math.abs(playerY - doorY) > 2.4) {
         continue;
       }
       const dx = playerPosition.x - door.interactPoint.x;

@@ -92,8 +92,8 @@ export function createBasementArenaAndCustomAssetsRenderer({
 
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x4f5864, roughness: 0.84, metalness: 0.06 });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.78, metalness: 0.08 });
-  const grateTex = createBasementDrainageGrateTexture(THREE, sharedVillageAssets?.targetAnisotropy || 8);
-  const grateMat = attachWorldSpaceGrateUvShader(new THREE.MeshStandardMaterial({ color: 0x353a40, map: grateTex || null, roughness: 0.7, metalness: 0.4 }));
+  const grateTex = typeof createBasementDrainageGrateTexture === 'function' ? null : null;
+  const grateMat = attachWorldSpaceGrateUvShader(new THREE.MeshStandardMaterial({ color: 0x353a40, map: grateTex, roughness: 0.7, metalness: 0.4 }));
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x677280, roughness: 0.48, metalness: 0.56 });
   const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xf6c27a, emissive: 0xf5a642, emissiveIntensity: 2.2 });
   const basementHemiLight = new THREE.HemisphereLight(0x8cb4db, 0x665240, 0.96); basementGroup.add(basementHemiLight);
@@ -213,7 +213,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
   basementGroup.add(dangerRingMesh);
 
   const shortcutPivot = new THREE.Group();
-  shortcutPivot.position.set(SOULS_MVP_SHORTCUT_DOOR_POS.x - 1.1, 0, SOULS_MVP_SHORTCUT_DOOR_POS.z);
+  shortcutPivot.position.set(SOULS_MVP_SHORTCUT_DOOR_POS.x - 1.1, SOULS_MVP_SHORTCUT_DOOR_POS.y || 0, SOULS_MVP_SHORTCUT_DOOR_POS.z);
   const shortcutGateMesh = new THREE.Mesh(unitBox, ironMat); shortcutGateMesh.scale.set(2.2, 2.5, 0.16); shortcutGateMesh.position.set(1.1, 1.25, 0);
   const shortcutBolt = new THREE.Mesh(unitBox, lampGlowMat); shortcutBolt.scale.set(0.55, 0.14, 0.24); shortcutBolt.position.set(1.8, 1.15, 0.1);
   shortcutPivot.add(shortcutGateMesh, shortcutBolt); rootGroup.add(shortcutPivot);
@@ -342,7 +342,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
         sharedVillageAssets.loadManagedGltf(RAT_GLB_URLS.enemy_mutant_rat_scout, 'custom3d_rat'),
         sharedVillageAssets.loadManagedGltf(RAT_GLB_URLS.boss_giant_mutant_rat, 'custom3d_rat'),
       ]);
-      if (scoutGltf?.scene) { optimizeGltfSceneTextures(scoutGltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true }); customRatTemplates.enemy_mutant_rat_scout = scoutGltf.scene; }
+      if (scoutGltf?.scene) { optimizeGltfSceneTextures(scoutGltf.scene, { maxDim: 256, stripSecondaryPbrMaps: true }); customRatTemplates.enemy_mutant_rat_scout = scoutGltf.scene; }
       if (bossGltf?.scene) { optimizeGltfSceneTextures(bossGltf.scene, { maxDim: 512, stripSecondaryPbrMaps: true }); customRatTemplates.boss_giant_mutant_rat = bossGltf.scene; }
       await Promise.all(Object.entries(RAT_CLIP_URLS).map(async ([clipName, url]) => {
         const g = await sharedVillageAssets.loadManagedGltf(url, 'rat_anim');

@@ -41,9 +41,14 @@ import {
 import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
 import { createSyntySceneKitMount } from './SyntySceneKitMount.js';
 import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
+import { createSteelboneHorseshoeTerrainMesh } from './SteelboneTerrainMeshFactory.js';
+import { createSteelboneOuterVillageInstancer } from './SteelboneOuterVillageInstancer.js';
 import { buildExteriorChunkPois } from './ExteriorWorldPoiBuilder.js';
 import { createAmbientWastelandDustSystem } from './AmbientWastelandDustSystem.js';
-import { createFtWorldPipelineBridge } from './FtWorldPipelineBridge.js';
+import {
+  createFtWorldPipelineBridge,
+  resolvePlayerCapeVisibility,
+} from './FtWorldPipelineBridge.js';
 import { createFtPbrAndAnimIntegration } from './FtPbrAndAnimIntegration.js';
 import { createBasementArenaAndCustomAssetsRenderer } from './BasementArenaAndCustomAssetsRenderer.js';
 import { BASEMENT_ARENA_BOUNDS } from '../sim/BasementRatBossSystem.js';
@@ -236,11 +241,17 @@ export class WastelandSceneRenderer {
     this.ftPbrAndAnim.registerReconMech71Bone();
 
     // Synty 商业 GLB、SharedAssets 零拷贝村落资产与 GPU BoneTexture 多动作混合运行时状态
-    this.syntyCatalog = new SyntyAssetCatalogLoader({ targetAnisotropy: this.targetAnisotropy });
+    // SP-50：跨加载器共享同一份 PolygonApocalypse_Texture_01_A 纹理缓存，杜绝重复 GPU 纹理对象
+    this.sharedAtlasTextureCache = new Map();
+    this.syntyCatalog = new SyntyAssetCatalogLoader({
+      targetAnisotropy: this.targetAnisotropy,
+      sharedAtlasCache: this.sharedAtlasTextureCache,
+    });
     this.sharedVillageAssets = new SharedVillageAssetLoader({
       targetAnisotropy: this.targetAnisotropy,
       sharedBonePool: this.ftPbrAndAnim.sharedBonePool,
       renderer: this.renderer,
+      sharedAtlasCache: this.sharedAtlasTextureCache,
     });
     this.syntySceneKitMount = createSyntySceneKitMount({
       THREE,
@@ -251,6 +262,7 @@ export class WastelandSceneRenderer {
     this.mechRealModelLoaded = false;
     this.mechModelLoadStarted = false;
     this.steelboneVillageHandle = null;
+    this.outerVillageInstancer = null;
     this.atmosphereFogColorTemp = new THREE.Color();
     this.atmosphereSkyColorTemp = new THREE.Color();
     this.atmosphereGroundColorTemp = new THREE.Color();
@@ -460,9 +472,18 @@ export class WastelandSceneRenderer {
     if (steelboneHandle) {
       const oldGroup = this.chunkGroups.get('0,0');
       if (oldGroup) {
+        oldGroup.traverse?.((node) => {
+          if (typeof node?.userData?.disposeTerrainResources === 'function') {
+            node.userData.disposeTerrainResources();
+          }
+        });
         this.syntySceneKitMount?.unmountChunk('0,0');
         this.scene.remove(oldGroup);
         this.chunkGroups.delete('0,0');
+      }
+      if (this.outerVillageInstancer) {
+        this.outerVillageInstancer.dispose();
+        this.outerVillageInstancer = null;
       }
       if (this.steelboneVillageHandle) {
         this.steelboneVillageHandle.dispose();
@@ -569,11 +590,18 @@ export class WastelandSceneRenderer {
 
       // 同步挂载林川其余蒙皮原语（1024 面精细面部 Mat_hero_linchuan_Head512 + 50 骨蒙皮哑光红披风 Socket_Cape），共享主 uniformBag 100% 锁步变形
       this.heroExtraSkinnedMeshes = [];
+      this.heroCapeMeshes = [];
       for (let pi = 1; pi < heroPrimitives.length; pi += 1) {
         const prim = heroPrimitives[pi];
         if (!prim?.geometry) continue;
         const clonedMat = (prim.material || this.syntyCatalog.sharedApocalypseMaterial).clone();
-        if (prim.isCapeMesh || prim.isBuiltInCape) {
+        const isCapePrimitive = Boolean(
+          prim.isCapeMesh ||
+          prim.isBuiltInCape ||
+          /cape|cloak/i.test(String(prim.name || '')) ||
+          /cape|cloak/i.test(String(clonedMat?.name || ''))
+        );
+        if (isCapePrimitive) {
           clonedMat.side = THREE.DoubleSide;
           clonedMat.roughness = Math.max(0.84, Number(clonedMat.roughness ?? 0.88));
           clonedMat.metalness = Math.min(0.06, Number(clonedMat.metalness ?? 0.02));
@@ -596,9 +624,14 @@ export class WastelandSceneRenderer {
         subMesh.frustumCulled = false;
         this.playerRig.syntyRoot.add(subMesh);
         this.heroExtraSkinnedMeshes.push(subMesh);
+        if (isCapePrimitive) {
+          this.heroCapeMeshes.push(subMesh);
+        }
         this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(subMesh, `hero_prim_${pi}`);
         if (subMesh.material) {
-          this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(subMesh.material);
+          this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(subMesh.material, {
+            isCape: isCapePrimitive,
+          });
         }
       }
 
@@ -677,9 +710,12 @@ export class WastelandSceneRenderer {
         if (cloakAttachment) {
           this.playerRig.syntyRoot.add(cloakAttachment.mesh);
           this.playerSocketAttachments.set('Socket_Back', cloakAttachment);
+          this.heroCapeMeshes.push(cloakAttachment.mesh);
           this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(cloakAttachment.mesh, 'hero_socket_back');
           if (cloakAttachment.mesh?.material) {
-            this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(cloakAttachment.mesh.material);
+            this.ftWorldPipelineBridge?.registerPlayerDitherMaterial(cloakAttachment.mesh.material, {
+              isCape: true,
+            });
           }
         }
       }
@@ -1883,18 +1919,28 @@ export class WastelandSceneRenderer {
     const chunkSize = this.simulation.worldStreaming.config.chunkSizeMeters;
     const isEvenChecker = Math.abs(chunkInfo.chunkX + chunkInfo.chunkZ) % 2 === 0;
 
-    // 100m x 100m 废土荒原地面（复用共享 PlaneGeometry 避免分块重加载几何体增长；标记 ftEditorIgnorePick 防止编辑器点选建筑误中地面）
-    const ground = new THREE.Mesh(
-      this.sharedChunkGeometries.groundPlane,
-      isEvenChecker ? this.sharedMaterials.soilLight : this.sharedMaterials.soilDark
-    );
-    ground.name = `ChunkGround_${chunkInfo.key}`;
-    ground.userData.ftEditorIgnorePick = true;
-    ground.userData.isGroundPlane = true;
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(chunkSize * 0.5, 0, chunkSize * 0.5);
-    ground.receiveShadow = true;
-    group.add(ground);
+    // v0.5.0.0（决策 #88）：区块 (0,0) 钢骨村采用 240×200m 四端同源连续起伏 4-Splat 马蹄山坳立体地形（1 DC），其余区块沿用共享 100×100m 平面
+    if (theme === 'shelter03') {
+      const valleyTerrain = createSteelboneHorseshoeTerrainMesh({
+        THREE,
+        baseMaterial: this.sharedMaterials.soilLight,
+        segX: 120,
+        segZ: 100,
+      });
+      group.add(valleyTerrain);
+    } else {
+      const ground = new THREE.Mesh(
+        this.sharedChunkGeometries.groundPlane,
+        isEvenChecker ? this.sharedMaterials.soilLight : this.sharedMaterials.soilDark
+      );
+      ground.name = `ChunkGround_${chunkInfo.key}`;
+      ground.userData.ftEditorIgnorePick = true;
+      ground.userData.isGroundPlane = true;
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(chunkSize * 0.5, 0, chunkSize * 0.5);
+      ground.receiveShadow = true;
+      group.add(ground);
+    }
 
     const placeSyntyProp = (assetKey, x, y, z, rotationY = 0, scale = 1, castShadow = true) => {
       const mesh = this.syntyCatalog.createStaticPropMesh(assetKey, { scale, castShadow });
@@ -1938,12 +1984,28 @@ export class WastelandSceneRenderer {
         this.sharedVillageAssets.npcGpuVatSpawnCount = 0;
         this.sharedVillageAssets.npcCpuSkinnedSpawnCount = 0;
       }
+      if (this.outerVillageInstancer) {
+        this.outerVillageInstancer.dispose();
+        this.outerVillageInstancer = null;
+      }
       this.steelboneVillageHandle = buildSteelboneVillageVisuals({
         chunkGroup: group,
         sharedMaterials: this.sharedMaterials,
         sharedVillageAssets: this.sharedVillageAssets,
         sceneConfig: this.sceneConfig || null,
       });
+      this.outerVillageInstancer = createSteelboneOuterVillageInstancer({
+        THREE,
+        chunkGroup: group,
+        isMobileTier: this.deviceTier === 'mobile' || (this.baseViewportWidth > 0 && Math.min(this.baseViewportWidth, this.baseViewportHeight) <= 520),
+        targetAnisotropy: this.targetAnisotropy,
+        ftPbrAndAnim: this.ftPbrAndAnim,
+      });
+      if (this.sharedVillageAssets?.hasSharedAssets && !this.sharedVillageAssets?.commercialDisabled) {
+        this.outerVillageInstancer.mountCommercialKit(true).catch((err) => {
+          console.warn('[SteelboneOuterVillageInstancer] mountCommercialKit failed:', err?.message || err);
+        });
+      }
     } else if (theme === 'highway') {
       // 区块 (1,0)：废墟柏油公路与废车阵（顶面严格压齐至 y=+0.01m 防止角色脚踝与爆桶穿地，QA S-02）
       const highwayStrip = new THREE.Mesh(
@@ -2205,6 +2267,10 @@ export class WastelandSceneRenderer {
   detachChunkVisuals(chunkInfo) {
     this.syntySceneKitMount?.unmountChunk(chunkInfo.key);
     this.ftPbrAndAnim?.releaseFtPbrSubtree(`chunk_${chunkInfo.key}`);
+    if (chunkInfo.key === '0,0' && this.outerVillageInstancer) {
+      this.outerVillageInstancer.dispose();
+      this.outerVillageInstancer = null;
+    }
     if (chunkInfo.key === '0,0' && this.steelboneVillageHandle) {
       this.steelboneVillageHandle.dispose();
       this.steelboneVillageHandle = null;
@@ -2216,6 +2282,11 @@ export class WastelandSceneRenderer {
     }
     const chunkGroup = this.chunkGroups.get(chunkInfo.key);
     if (chunkGroup) {
+      chunkGroup.traverse?.((node) => {
+        if (typeof node?.userData?.disposeTerrainResources === 'function') {
+          node.userData.disposeTerrainResources();
+        }
+      });
       this.scene.remove(chunkGroup);
       this.chunkGroups.delete(chunkInfo.key);
     }
@@ -2849,6 +2920,9 @@ export class WastelandSceneRenderer {
         deltaSeconds,
         this.sharedVfxPool
       );
+    }
+    if (this.outerVillageInstancer) {
+      this.outerVillageInstancer.update(deltaSeconds, this.camera);
     }
 
     // 4) 同步村外 4 区块 L3 警示油桶显隐与 1,0 远景张远三人剪影（SP-10 + v0.4.0.0 DC 按需裁剪）
@@ -3727,6 +3801,21 @@ export class WastelandSceneRenderer {
     // 应用 SoulsCameraRig 求解出的 IGN 屏门 Dither 透明度至全部主角注册材质（永保 depthWrite=true）
     this.ftWorldPipelineBridge?.applyPlayerDitherOpacity(poseView.playerFadeOpacity);
 
+    // SP-51：近墙拉近相机 (<1.15m) 或触发 Dither (<0.55) 时直接隐去双面红披风 Socket_Cape，彻底根治红幕糊屏，拉远后无缝恢复
+    const showCape = resolvePlayerCapeVisibility({
+      cameraDistanceMeters: this.cameraDistanceMeters,
+      ditherOpacity: poseView.playerFadeOpacity,
+    });
+    if (Array.isArray(this.heroCapeMeshes)) {
+      for (let ci = 0; ci < this.heroCapeMeshes.length; ci += 1) {
+        const capeMesh = this.heroCapeMeshes[ci];
+        if (capeMesh) capeMesh.visible = showCape;
+      }
+    }
+    if (this.playerRig?.cloak) {
+      this.playerRig.cloak.visible = showCape;
+    }
+
     // 仅极端贴脸 (<0.38m) 时硬隐藏，[0.38m~0.90m] 区间完全交给 IGN 屏门 Dither 平滑淡出（depthWrite=true）
     this.playerRig.root.visible = this.cameraDistanceMeters >= 0.38;
   }
@@ -3799,6 +3888,7 @@ export class WastelandSceneRenderer {
       ue5Feel: this.ue5Feel?.getDiagnostics?.() || null,
       light3aEnv: this.light3aEnv?.getDiagnostics?.() || null,
       basementArena: this.basementAndCustomAssetsRenderer?.getDiagnostics?.() || null,
+      outerVillageKit: this.outerVillageInstancer?.getDiagnostics?.() || null,
       groundHasPbrMap: Boolean(this.sharedMaterials?.soilLight?.map),
       cameraSnapshot: camSnap
         ? {

@@ -46,13 +46,13 @@ test('TC-V0240-01 四面完整围合边界：9段 PERIM_* 入 scene.json、东�
   assert.equal(sim.buildingSystem.getPerimeterColliders().length, 9);
   sim.applySceneConfigObjects(sceneJson.objects);
 
-  // 分别向南/西/北/东北极限冲刺 + 翻滚，东门未解锁状态下 100% 无法越出四面围合区 [10.6..91.8] × [11.9..94.5]
+  // 分别向南/西/北/东北马蹄断崖外缘极限冲刺 + 翻滚，东门未解锁状态下 100% 无法越出马蹄山坳边界
   const tests = [
-    { name: '南防线', start: { x: 50, y: 0, z: 14 }, input: { moveWorldZ: -1 }, check: (p) => p.z >= 11.8 },
-    { name: '西防线', start: { x: 13, y: 0, z: 50 }, input: { moveWorldX: -1 }, check: (p) => p.x >= 10.8 },
-    { name: '北防线', start: { x: 50, y: 0, z: 92 }, input: { moveWorldZ: 1 }, check: (p) => p.z <= 94.6 },
+    { name: '南崖防线', start: { x: 50, y: 3.0, z: -15 }, input: { moveWorldZ: -1 }, check: (p) => p.z >= -18.5 },
+    { name: '西崖防线', start: { x: -34, y: 4.8, z: 50 }, input: { moveWorldX: -1 }, check: (p) => p.x >= -37.5 },
+    { name: '北崖防线', start: { x: 50, y: 5.4, z: 124 }, input: { moveWorldZ: 1 }, check: (p) => p.z <= 127.6 },
     { name: '东防线北段', start: { x: 89, y: 0, z: 60 }, input: { moveWorldX: 1 }, check: (p) => p.x <= 92.0 },
-    { name: '东大门锁闭', start: { x: 89, y: 0, z: 26 }, input: { moveWorldX: 1 }, check: (p) => p.x <= 92.0 },
+    { name: '东大门锁闭', start: { x: 89, y: 0.6, z: 26 }, input: { moveWorldX: 1 }, check: (p) => p.x <= 92.0 },
   ];
   for (const tc of tests) {
     sim.teleportPlayerToLogicalPosition(tc.start);
@@ -136,14 +136,14 @@ test('TC-V0240-03 扩充正典村民生态（含 v0.2.10.0 刘婶）：常驻11�
     }
   }
 
-  // v0.4.3.0（决策 #81 支柱一）：冯老伯已改为东村口晴日守望位 (60.5, 38.5) 站哨微含胸，不再长距离往返巡逻
+  // v0.5.0.0（决策 #88 §2.3）：冯老伯已迁至北坡下台 H07 向阳老屋矮凳 (26.0, 2.20, 84.5) 稳守微含胸，不再长距离往返巡逻
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
   const feng = sim.activeVillageNpcs.get('npc_feng_hunter');
   assert.ok(feng);
   for (let i = 0; i < 60; i += 1) {
     sim.step(0.05, {});
   }
-  assert.ok(Math.abs(feng.position.x - 60.5) <= 0.5 && Math.abs(feng.position.z - 38.5) <= 0.5, '冯老伯应稳守东村口晴日守望位 (60.5, 38.5)');
+  assert.ok(Math.abs(feng.position.x - 26.0) <= 0.5 && Math.abs(feng.position.z - 84.5) <= 0.5, '冯老伯应稳守 H07 向阳老屋矮凳 (26.0, 84.5)');
 
   // 张远入驻 B04 诊所后自动清退诊所室内辐射蟑螂
   const hasClinicRoachBefore = Array.from(sim.activeEnemies.values()).some(
@@ -230,5 +230,5 @@ test('TC-V0240-05 室内 10 处暖色头灯严守进屋不压暗亮度红线 + �
   assert.ok(dustSrc.includes('applyOriginShift'), '微尘系统必须支持 100m 原点漂移');
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(/^\s*import\s+.*ft-editor/m.test(mainSrc), false, 'src/main.js 严禁静态导入 ft-editor');
-  assert.ok(mainSrc.includes("'0.4.3.0'"), 'src/main.js 版本号必须更新至 0.4.0.0');
+  assert.ok(mainSrc.includes("'0.5.0.0'"), 'src/main.js 版本号必须更新至 0.4.0.0');
 });

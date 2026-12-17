@@ -15,7 +15,7 @@ export const BASEMENT_PILLARS = Object.freeze([
 export const BASEMENT_LADDERS = Object.freeze({
   descent: Object.freeze({
     id: 'B01_BASEMENT_DESCENT_LADDER',
-    surfacePos: Object.freeze({ x: 50.0, y: 0.0, z: 74.0 }),
+    surfacePos: Object.freeze({ x: 50.0, y: 1.6, z: 74.0 }),
     // SP-37：北侧下井铁梯靠墙偏西安置 (46.2, -6.0, 62.15) 彻底避开中轴 x=50 相机弹簧臂，下梯落点前移至 (50, -6, 65.8) 正面直视巨鼠 Boss
     basementPos: Object.freeze({ x: 46.2, y: -6.0, z: 62.15 }),
     landingPos: Object.freeze({ x: 50.0, y: -6.0, z: 65.8 }),
@@ -23,7 +23,7 @@ export const BASEMENT_LADDERS = Object.freeze({
   }),
   returnShaft: Object.freeze({
     id: 'B01_BASEMENT_RETURN_LADDER',
-    surfacePos: Object.freeze({ x: 58.0, y: 0.0, z: 74.0 }),
+    surfacePos: Object.freeze({ x: 58.0, y: 1.6, z: 74.0 }),
     basementPos: Object.freeze({ x: 58.0, y: -6.0, z: 80.0 }),
     interactRadius: 2.6,
   }),

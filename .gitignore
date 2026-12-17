@@ -1,5 +1,6 @@
 # 临时产物与本地回收站
 tmp/
+dist-web/
 .trash/
 *.log
 

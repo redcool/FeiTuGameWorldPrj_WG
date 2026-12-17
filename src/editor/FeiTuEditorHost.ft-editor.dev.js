@@ -265,7 +265,7 @@ export async function bootstrapFeiTuEditorDevHost({
       initialAutoCollapsed: isDualPureGame,
       initialCameraControlMode: 'unity',
       inspectorTopOffsetPx: 74,
-      statisticsTitle: 'FT Statistics · GW v0.4.3.0',
+      statisticsTitle: 'FT Statistics · GW v0.5.0.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,

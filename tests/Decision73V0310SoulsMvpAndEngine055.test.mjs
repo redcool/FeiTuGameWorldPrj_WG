@@ -62,7 +62,7 @@ test('TC-V0310-01 钢骨村 10 分钟真 MVP 魂系箱庭全闭环：东门锁�
   assert.equal(gateCheck.kind, 'mvp_east_gate');
   assert.equal(gateCheck.unlocked, false);
 
-  // 3) v0.4.3.0 B05 提前拾取未淬刃半熔弹簧钢砍刀 (14/24，同步解锁槽1废铁撬棍) + 盐水止血瓶 + 尝试 [R] 喝药
+  // 3) v0.5.0.0 B05 提前拾取未淬刃半熔弹簧钢砍刀 (14/24，同步解锁槽1废铁撬棍) + 盐水止血瓶 + 尝试 [R] 喝药
   sim.player.position.x = 74.6;
   sim.player.position.z = 24.4;
   sim.tryInteractNearest();
@@ -218,7 +218,7 @@ test('TC-V0310-02 B01 20m×20m×5.8m 宽阔地下室 + 真 3D 巨鼠 Boss 5 招/
   sim.player.position.z = 80.0;
   const retRes = sim.tryInteractNearest();
   assert.equal(retRes.kind, 'basement_return');
-  assert.equal(sim.player.position.y, 0.0);
+  assert.equal(sim.player.position.y, 1.6);
 
   sim.player.position.x = SOULS_MVP_EAST_GATE_POS.x - 1.5;
   sim.player.position.z = SOULS_MVP_EAST_GATE_POS.z;
@@ -283,9 +283,9 @@ test('TC-V0310-03 FTEngine v0.5.5.0 原生 6 层输入栈/0ms轻攻转蓄力/FTA
 
 test('TC-V0310-04 1024 面 v3 3 NPC 热切保留原生贴图 + KISS <= 600L + ReleaseDevAndDocsAuditor 0 B 物理剥离 + v0.3.1.0 封版一致性', async () => {
   const loaderSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/SharedVillageAssetLoader.js'), 'utf8');
-  assert.ok(loaderSrc.includes('custom-3d/npc_zhou_village_chief.glb'));
-  assert.ok(loaderSrc.includes('custom-3d/npc_suhe_engraver.glb'));
-  assert.ok(loaderSrc.includes('custom-3d/npc_jimo_archivist.glb'));
+  assert.ok(loaderSrc.includes('custom-3d/npc_zhou_village_chief_v2_1_final.glb'));
+  assert.ok(loaderSrc.includes('custom-3d/npc_suhe_engraver_v2_1_final.glb'));
+  assert.ok(loaderSrc.includes('custom-3d/npc_jimo_archivist_v2_1_final.glb'));
   assert.ok(loaderSrc.includes('preserveNativeMaterials'));
 
   // 行数红线（SPEC-ENG-KISS-001 <= 600L，src/main.js <= 450L）
@@ -323,7 +323,7 @@ test('TC-V0310-04 1024 面 v3 3 NPC 热切保留原生贴图 + KISS <= 600L + Re
         projectId: 'feitu-game-world',
         productName: '废土中的正义',
         appIdentifier: 'com.feitu.gameworld',
-        version: '0.4.3.0',
+        version: '0.5.0.0',
         semverVersion: '0.3.1',
         commercialMode: 'procedural-only',
         webRoot: '.',

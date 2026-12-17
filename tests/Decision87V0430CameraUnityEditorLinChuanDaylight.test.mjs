@@ -1,4 +1,4 @@
-// Decision87V0430CameraUnityEditorLinChuanDaylight.test.mjs — 决策 #87 Wave 2（FeiTuGameWorld v0.4.3.0）五大根治回归单测。
+// Decision87V0430CameraUnityEditorLinChuanDaylight.test.mjs — 决策 #87 Wave 2（FeiTuGameWorld v0.5.0.0）五大根治回归单测。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -150,17 +150,17 @@ test('TC-V0430-04 默认白天 11:00 DAYLIGHT_DEFAULT 同步 + 东门归位正�
   assert.equal(sceneJson.displayName, '钢骨村 · 避风谷聚落');
 });
 
-test('TC-V0430-05 版本号 v0.4.3.0 一致性 + bat 纯 CRLF 零盘符校验', () => {
+test('TC-V0430-05 版本号 v0.5.0.0 一致性 + bat 纯 CRLF 零盘符校验', () => {
   const pkg = JSON.parse(readText('package.json'));
-  assert.equal(pkg.version, '0.4.3.0');
-  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.4.3.0';"), true);
-  assert.equal(readText('index.html').includes('(v0.4.3.0)'), true);
+  assert.equal(pkg.version, '0.5.0.0');
+  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.5.0.0';"), true);
+  assert.equal(readText('index.html').includes('(v0.5.0.0)'), true);
   for (const bat of ['startGame.bat', 'startEditor.bat']) {
     const buf = fs.readFileSync(path.join(projectRoot, bat));
     assert.equal(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, false);
     const txt = buf.toString('utf8');
     assert.equal(txt.replace(/\r\n/g, '').includes('\n'), false);
     assert.equal(/[A-Za-z]:\\/.test(txt), false);
-    assert.equal(txt.includes('v0.4.3.0'), true);
+    assert.equal(txt.includes('v0.5.0.0'), true);
   }
 });

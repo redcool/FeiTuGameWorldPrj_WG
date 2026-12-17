@@ -7,6 +7,10 @@
 
 import { STEELBONE_BUILDINGS } from '../sim/SteelboneVillageBlueprint.js';
 import { SOULS_MVP_GUIDING_LAMPS } from '../sim/SteelboneSoulsMvpDirector.js';
+import {
+  OUTER_VILLAGE_HOUSES_H01_H17,
+  sampleSteelboneTerrainY,
+} from '../sim/SteelboneTerrainHeightfield.js';
 
 export const LIGHT3A_SUNSET_PALETTE = Object.freeze({
   sunColorHex: 0xf0b67f,
@@ -66,6 +70,12 @@ function seededRand(seed) {
 function isInsideAnyBuilding(x, z, pad = 1.2) {
   for (let i = 0; i < STEELBONE_BUILDINGS.length; i += 1) {
     const b = STEELBONE_BUILDINGS[i].outerBox;
+    if (x >= b.minX - pad && x <= b.maxX + pad && z >= b.minZ - pad && z <= b.maxZ + pad) {
+      return true;
+    }
+  }
+  for (let i = 0; i < OUTER_VILLAGE_HOUSES_H01_H17.length; i += 1) {
+    const b = OUTER_VILLAGE_HOUSES_H01_H17[i].collider;
     if (x >= b.minX - pad && x <= b.maxX + pad && z >= b.minZ - pad && z <= b.maxZ + pad) {
       return true;
     }
@@ -228,10 +238,12 @@ export function createLight3aEnvironmentHelper({
     const gx = 12 + rand() * 82;
     const gz = 14 + rand() * 76;
     if (isInsideAnyBuilding(gx, gz, 0.9)) continue;
-    // 避开中心广场石碑正中与东大门中轴通道
-    if (Math.hypot(gx - 50, gz - 50) < 4.5) continue;
+    // 避开中心广场石井/大灶与东大门中轴通道，且不在排洪沟底长草
+    if (Math.hypot(gx - 51, gz - 47.5) < 6.5) continue;
     if (gx >= 86 && gx <= 94 && gz >= 23 && gz <= 29) continue;
-    dummy.position.set(gx, 0, gz);
+    const gy = sampleSteelboneTerrainY(gx, gz, 0);
+    if (gy < -0.22) continue;
+    dummy.position.set(gx, gy, gz);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
     const sc = 0.85 + rand() * 0.75;
     dummy.scale.set(sc, sc * (0.9 + rand() * 0.35), sc);
@@ -391,7 +403,7 @@ export function createLight3aEnvironmentHelper({
     if (basementGroup) basementGroup.visible = inBasement;
     const px0 = Number(playerPos?.x || 50);
     const pz0 = Number(playerPos?.z || 50);
-    const inVillageCore = !inBasement && !opticsActive && px0 >= 4 && px0 <= 96 && pz0 >= 4 && pz0 <= 96;
+    const inVillageCore = !inBasement && !opticsActive && px0 >= -52 && px0 <= 96 && pz0 >= -34 && pz0 <= 138;
     if (chunkGroups) {
       for (const [key, grp] of chunkGroups.entries()) {
         if (!grp) continue;

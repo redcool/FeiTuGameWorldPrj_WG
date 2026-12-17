@@ -76,7 +76,7 @@ export function mountStandaloneDualEditorWindow({
 
   // 清空游戏容器，满屏展示副屏独立 Editor 布局（零冗余 WebGL 上下文）
   documentObj.body.innerHTML = '';
-  documentObj.title = 'FTEditor Standalone · FeiTuGameWorld v0.4.3.0';
+  documentObj.title = 'FTEditor Standalone · FeiTuGameWorld v0.5.0.0';
   Object.assign(documentObj.body.style, {
     margin: '0',
     background: '#0b111d',
@@ -195,7 +195,7 @@ export function mountStandaloneDualEditorWindow({
   function renderTopbar() {
     topbar.innerHTML = '';
     const brand = documentObj.createElement('div');
-    brand.textContent = 'FTEditor Dual-Screen Standalone · FeiTuGameWorld v0.4.3.0';
+    brand.textContent = 'FTEditor Dual-Screen Standalone · FeiTuGameWorld v0.5.0.0';
     brand.style.color = '#38bdf8';
     brand.style.fontWeight = '700';
 
@@ -208,7 +208,7 @@ export function mountStandaloneDualEditorWindow({
       mkBtn('↻ 拉取主屏快照', '#1e293b', () => bridge.requestSceneSnapshot()),
       mkBtn('💾 Save JSON (4闸安全写回)', '#0369a1', async () => {
         const res = await bridge.saveSceneJson(
-          { version: '0.4.3.0', savedFrom: 'editorWindow', nodes },
+          { version: '0.5.0.0', savedFrom: 'editorWindow', nodes },
           { path: 'content/data/scenes/editor_dual_sync_state.json' }
         );
         lastStatusText = res.ok ? `JSON 写回成功：${res.path}` : `JSON 写回状态：${res.reason || res.status}`;

@@ -12,6 +12,7 @@ import {
   getAssetSlotSpec,
   listSceneKitSlotIds,
 } from '../config/assetSlotManifest.js';
+import { sampleSteelboneTerrainY } from '../sim/SteelboneTerrainHeightfield.js';
 
 /** 将区块内同共享图集材质的静态 SceneKit 网格合并为单 1 DC BufferGeometry（零第三方依赖，立降 35~50 DC）。 */
 function mergeStaticSceneKitMeshes(THREE, rootContainer) {
@@ -86,23 +87,22 @@ function mergeStaticSceneKitMeshes(THREE, rootContainer) {
  */
 export const CHUNK_SCENE_KIT_PLACEMENTS = Object.freeze({
   '0,0': Object.freeze([
-    // 村落天际线与附属棚屋/帐篷
-    { slotId: 'bldg_steelbone_watertower', pos: [17.5, 0, 75.0], rotY: 0.35, scale: 0.72 },
+    // v0.5.0.0（决策 #88 正典红线）：彻底撤除钢骨村内暴露高架水塔 bldg_steelbone_watertower（改广场老石井 + 中央稀粥大灶），保留附属棚屋/帐篷与工业道具
     { slotId: 'bldg_scavenger_shack_01', pos: [16.5, 0, 35.5], rotY: Math.PI * 0.5, scale: 1.0 },
     { slotId: 'bldg_scavenger_shack_02', pos: [84.2, 0, 74.5], rotY: -Math.PI * 0.5, scale: 1.0 },
     { slotId: 'bldg_outpost_tent_01', pos: [20.5, 0, 21.5], rotY: 0.4, scale: 0.95 },
-    // 村内工业设施与能源资源点
-    { slotId: 'prop_industrial_watertank_01', pos: [64.2, 0, 62.5], rotY: 0.2, scale: 1.0 },
+    // 村内工业设施与能源资源点（水罐迁至 B03 东北库角让开 B01 主视廊）
+    { slotId: 'prop_industrial_watertank_01', pos: [82.5, 0, 61.5], rotY: 0.2, scale: 0.82 },
     { slotId: 'prop_village_generator_01', pos: [21.8, 0, 61.5], rotY: Math.PI * 0.5, scale: 0.95 },
     { slotId: 'prop_barrel_stack_tarp_01', pos: [64.0, 0, 46.8], rotY: 0.6, scale: 1.0 },
     { slotId: 'prop_barrel_stack_tarp_01', pos: [35.4, 0, 58.6], rotY: -0.8, scale: 0.95 },
-    // 东村口与南防线沙袋/铁丝网/路障（v0.4.3.0 决策 #87：彻底移除 B05 王大爷哨塔梯子与西斜坡周围无碰撞路障 prop_sandbag_wall_02 [66.5,21.2]，东侧路障贴边靠围墙彻底让开梯子与出村走廊）
+    // 东村口与防线掩体（B05 王大爷梯子与西斜坡周围 100% 畅通无路障）
     { slotId: 'prop_barricade_metal_01', pos: [90.8, 0, 14.5], rotY: Math.PI * 0.5, scale: 0.95 },
     { slotId: 'prop_barricade_metal_01', pos: [90.8, 0, 46.5], rotY: Math.PI * 0.5, scale: 0.95 },
     { slotId: 'prop_barricade_wired_02', pos: [58.5, 0, 14.5], rotY: 0.05, scale: 1.0 },
     { slotId: 'prop_barrier_broken_01', pos: [42.5, 0, 14.8], rotY: -0.08, scale: 1.0 },
     { slotId: 'prop_east_roadblock_01', pos: [90.6, 0, 50.5], rotY: Math.PI * 0.48, scale: 0.95 },
-    // B01 / B04 室内生活家具与 719 短波电台叙事锚点
+    // B01 (+1.6m) / B04 (0.0m) 室内生活家具与短波电台叙事锚点（渲染挂载时自动叠加 sampleSteelboneTerrainY）
     { slotId: 'prop_indoor_table_01', pos: [47.2, 0, 68.5], rotY: 0, scale: 1.0 },
     { slotId: 'prop_indoor_chair_01', pos: [46.1, 0, 68.5], rotY: Math.PI * 0.5, scale: 1.0 },
     { slotId: 'prop_indoor_chair_01', pos: [48.3, 0, 68.5], rotY: -Math.PI * 0.5, scale: 1.0 },
@@ -111,10 +111,10 @@ export const CHUNK_SCENE_KIT_PLACEMENTS = Object.freeze({
     { slotId: 'prop_industrial_wall_lamp_01', pos: [49.8, 2.5, 60.55], rotY: 0, scale: 1.0 },
     { slotId: 'prop_industrial_wall_lamp_01', pos: [32.0, 2.4, 32.25], rotY: Math.PI, scale: 1.0 },
     { slotId: 'prop_shortwave_radio_01', pos: [47.2, 0.74, 68.5], rotY: 0.3, scale: 1.0 },
-    // 村周废土警示牌、干枯古木与风化岩
+    // 东门警示牌、古木与风化岩（避开 H07~H09 与外圈阶梯民居）
     { slotId: 'env_danger_sign_01', pos: [90.6, 1.48, 22.3], rotY: -Math.PI * 0.5, scale: 1.1 },
-    { slotId: 'env_dead_tree_03', pos: [15.5, 0, 86.5], rotY: 0.5, scale: 1.0 },
-    { slotId: 'env_dead_tree_03', pos: [82.0, 0, 86.0], rotY: -1.1, scale: 0.92 },
+    { slotId: 'env_dead_tree_03', pos: [14.5, 0, 82.0], rotY: 0.5, scale: 1.0 },
+    { slotId: 'env_dead_tree_03', pos: [83.5, 0, 86.0], rotY: -1.1, scale: 0.92 },
     { slotId: 'env_wasteland_rock_02', pos: [14.8, 0, 16.2], rotY: 0.8, scale: 0.85 },
   ]),
   '1,0': Object.freeze([
@@ -147,6 +147,7 @@ export const CHUNK_SCENE_KIT_PLACEMENTS = Object.freeze({
     { slotId: 'env_wasteland_rock_02', pos: [76.0, 0, 66.0], rotY: -0.9, scale: 1.0 },
   ]),
   '-1,0': Object.freeze([
+    { slotId: 'bldg_steelbone_watertower', pos: [28.0, 0, 74.0], rotY: 0.35, scale: 0.72 },
     { slotId: 'bldg_scavenger_shack_02', pos: [58.0, 0, 64.0], rotY: 0.6, scale: 1.0 },
     { slotId: 'prop_wrecked_van_01', pos: [42.0, 0, 38.0], rotY: -0.9, scale: 1.0 },
     { slotId: 'prop_industrial_watertank_01', pos: [74.0, 0, 46.0], rotY: 0.1, scale: 1.0 },
@@ -313,16 +314,17 @@ export function createSyntySceneKitMount({
       if (!spec) continue;
       const template = commercialEnabled ? templateCache.get(item.slotId) : null;
       const s = Number(item.scale) || 1.0;
+      const terrainOffsetY = chunkKey === '0,0' ? sampleSteelboneTerrainY(item.pos[0], item.pos[2], 0) : 0;
       if (template) {
         const cloned = template.clone(true);
         cloned.name = `slot_${item.slotId}`;
-        cloned.position.set(item.pos[0], item.pos[1] || 0, item.pos[2]);
+        cloned.position.set(item.pos[0], (item.pos[1] || 0) + terrainOffsetY, item.pos[2]);
         cloned.rotation.y = item.rotY || 0;
         cloned.scale.multiplyScalar(s);
         stagingGroup.add(cloned);
         commercialCount += 1;
       } else {
-        fallbackItems.push({ item, spec, scale: s });
+        fallbackItems.push({ item, spec, scale: s, terrainOffsetY });
       }
     }
 
@@ -361,12 +363,12 @@ export function createSyntySceneKitMount({
       fallbackInstancedMesh.castShadow = false;
       fallbackInstancedMesh.receiveShadow = true;
       for (let i = 0; i < fallbackItems.length; i += 1) {
-        const { item, spec, scale } = fallbackItems[i];
+        const { item, spec, scale, terrainOffsetY } = fallbackItems[i];
         const dims = spec.dimensionsMeters || { x: 1.2, y: 1.2, z: 1.2 };
         const sx = dims.x * scale;
         const sy = dims.y * scale;
         const sz = dims.z * scale;
-        tmpPos.set(item.pos[0], (item.pos[1] || 0) + sy * 0.5, item.pos[2]);
+        tmpPos.set(item.pos[0], (item.pos[1] || 0) + (terrainOffsetY || 0) + sy * 0.5, item.pos[2]);
         tmpEuler.set(0, item.rotY || 0, 0);
         tmpQuat.setFromEuler(tmpEuler);
         tmpScale.set(sx, sy, sz);

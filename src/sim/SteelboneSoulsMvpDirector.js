@@ -4,10 +4,10 @@
 //   2. 暖光笼灯单线绕行：B05 撬棍/盐水瓶 -> B04 护腕/碎纸#1/伏击鼠#1 -> B02 弹簧钢砍刀/单向捷径门 -> B03 伏击鼠#2/磨刀石/碎纸#2 -> B01 周村长30字交代 -> 20m 地下室巨鼠 Boss -> 取钥匙经捷径返东门远眺 719 基地；
 //   3. 前期严格锁死纯人类单兵装备（M 键呼唤机甲提示「机甲须前往 719 基地获取」，保留开发调试接口）。
 
-export const SOULS_MVP_WAKE_POSITION = Object.freeze({ x: 84.0, y: 0.0, z: 26.0 });
-export const SOULS_MVP_EAST_GATE_POS = Object.freeze({ x: 92.5, y: 0.0, z: 26.0 });
-// v0.4.3.0（决策 #87）：将原误悬村子中间 (62, 34) 的东向单向铁门归位至村最东侧围墙北翼通道 (91.2, 36.0)，彻底消除村中浮空大门
-export const SOULS_MVP_SHORTCUT_DOOR_POS = Object.freeze({ x: 91.2, y: 0.0, z: 36.0 });
+export const SOULS_MVP_WAKE_POSITION = Object.freeze({ x: 84.0, y: 0.6, z: 26.0 });
+export const SOULS_MVP_EAST_GATE_POS = Object.freeze({ x: 92.5, y: 0.6, z: 26.0 });
+// v0.4.3.0/v0.5.0.0：东向单向铁门稳守正东围墙北翼通道 (91.2, 0.60, 36.0)，绝不放回村中
+export const SOULS_MVP_SHORTCUT_DOOR_POS = Object.freeze({ x: 91.2, y: 0.6, z: 36.0 });
 export const SOULS_MVP_HORIZON_719_POS = Object.freeze({ x: 240.0, y: 0.0, z: 55.0 });
 
 export const ZHOU_CHIEF_MINIMAL_DIALOGUE = '钥匙掉进屋后地下室了。下面有只大畜生，活下来就拿走吧。';
@@ -62,12 +62,12 @@ export const SOULS_MVP_PICKUPS = Object.freeze([
   Object.freeze({
     id: 'mvp_b05_crowbar', code: 'M-01', buildingId: 'B05', kind: 'weapon', weaponId: 'wep_spring_steel_machete',
     alsoUnlockWeaponId: 'wep_scrap_crowbar', isUntemperedMachete: true,
-    displayName: '半熔弹簧钢砍刀（未淬刃）', position: Object.freeze({ x: 74.6, y: 0.0, z: 24.4 }), interactRadiusMeters: 2.5,
+    displayName: '半熔弹簧钢砍刀（未淬刃）', position: Object.freeze({ x: 74.6, y: 0.6, z: 24.4 }), interactRadiusMeters: 2.5,
     toastTitle: '拾取主武器（B05 哨塔）', toastMessage: '拎起「半熔砍刀（未淬刃）」（轻 14 / 重 24）· 赴 B02 车床可淬刃升级！',
   }),
   Object.freeze({
     id: 'mvp_b05_flask', code: 'M-02', buildingId: 'B05', kind: 'flask', flaskCount: 1,
-    displayName: '盐水止血瓶 ×1', position: Object.freeze({ x: 78.4, y: 0.0, z: 28.8 }), interactRadiusMeters: 2.5,
+    displayName: '盐水止血瓶 ×1', position: Object.freeze({ x: 78.4, y: 0.6, z: 28.8 }), interactRadiusMeters: 2.5,
     toastTitle: '获得补给（B05 哨塔）', toastMessage: '拾取「盐水止血瓶」×1（按 [R] 回复 45 HP）。',
   }),
   Object.freeze({
@@ -89,12 +89,12 @@ export const SOULS_MVP_PICKUPS = Object.freeze([
   Object.freeze({
     id: 'mvp_b02_machete', code: 'M-05', buildingId: 'B02', kind: 'weapon', weaponId: 'wep_spring_steel_machete',
     isLatheTemperUpgrade: true,
-    displayName: 'B02 旧车床 · 半熔砍刀淬刃升级', position: Object.freeze({ x: 23.0, y: 0.9, z: 54.5 }), interactRadiusMeters: 2.8,
+    displayName: 'B02 旧车床 · 半熔砍刀淬刃升级', position: Object.freeze({ x: 23.0, y: 1.9, z: 54.5 }), interactRadiusMeters: 2.8,
     toastTitle: '车床淬刃升级（B02 修械棚）', toastMessage: '半熔砍刀完成淬刃！（轻 18 / 重 34 / 削韧 +40% / 解锁熔铁橙重劈刀光）',
   }),
   Object.freeze({
     id: 'mvp_b02_roof_stash', code: 'M-06', buildingId: 'B02', kind: 'stash', flaskCount: 1, alloyReward: 15,
-    displayName: '高架应急药包（+1 瓶 / +15 合金）', position: Object.freeze({ x: 20.9, y: 1.35, z: 54.5 }), interactRadiusMeters: 2.6,
+    displayName: '高架应急药包（+1 瓶 / +15 合金）', position: Object.freeze({ x: 20.9, y: 2.35, z: 54.5 }), interactRadiusMeters: 2.6,
     toastTitle: '跳台探索奖励（B02）', toastMessage: '拾取止血瓶 ×1 与高熵合金 ×15！',
   }),
   Object.freeze({
@@ -111,12 +111,12 @@ export const SOULS_MVP_PICKUPS = Object.freeze([
 ]);
 
 export const SOULS_MVP_GUIDING_LAMPS = Object.freeze([
-  Object.freeze({ id: 'lamp_b05_entry', buildingId: 'B05', position: Object.freeze({ x: 81.2, y: 2.6, z: 26.0 }) }),
+  Object.freeze({ id: 'lamp_b05_entry', buildingId: 'B05', position: Object.freeze({ x: 81.2, y: 3.2, z: 26.0 }) }),
   Object.freeze({ id: 'lamp_b04_entry', buildingId: 'B04', position: Object.freeze({ x: 35.5, y: 2.6, z: 28.0 }) }),
-  Object.freeze({ id: 'lamp_b02_entry', buildingId: 'B02', position: Object.freeze({ x: 26.5, y: 2.6, z: 52.0 }) }),
-  Object.freeze({ id: 'lamp_shortcut_east', buildingId: 'SHORTCUT', position: Object.freeze({ x: 62.0, y: 2.7, z: 34.0 }) }),
+  Object.freeze({ id: 'lamp_b02_entry', buildingId: 'B02', position: Object.freeze({ x: 26.5, y: 3.6, z: 52.0 }) }),
+  Object.freeze({ id: 'lamp_shortcut_east', buildingId: 'SHORTCUT', position: Object.freeze({ x: 91.2, y: 3.3, z: 36.0 }) }),
   Object.freeze({ id: 'lamp_b03_entry', buildingId: 'B03', position: Object.freeze({ x: 66.2, y: 2.6, z: 53.5 }) }),
-  Object.freeze({ id: 'lamp_b01_entry', buildingId: 'B01', position: Object.freeze({ x: 50.0, y: 2.9, z: 62.5 }) }),
+  Object.freeze({ id: 'lamp_b01_entry', buildingId: 'B01', position: Object.freeze({ x: 50.0, y: 4.5, z: 62.5 }) }),
 ]);
 
 function distXZ(a, b) {

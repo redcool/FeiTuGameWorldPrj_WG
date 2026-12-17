@@ -56,6 +56,12 @@ import {
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
 } from '../sim/SteelboneVillageBlueprint.js';
+import {
+  CLIFF_BOUNDARY_COLLIDERS,
+  OUTER_VILLAGE_HOUSES_H01_H17,
+  VILLAGE_SOUL_LANDMARKS,
+  sampleSteelboneWalkableY,
+} from '../sim/SteelboneTerrainHeightfield.js';
 import { BASEMENT_ARENA_BOUNDS } from '../sim/BasementRatBossSystem.js';
 
 // 东北废墟洼地轻量 DualTiling 沙尘雾盒：位于 z∈[49, 79]，严格避开 B05 5× 望远镜看 (168, 1.4, 38) 的视线走廊与 B01~B05 室内
@@ -124,9 +130,9 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
   Object.freeze({
     id: 'sdf_sign_B01',
     buildingId: 'B01',
-    text: '03号掩体 · 安全区',
-    // B01 outerBox x∈[44,56], z∈[60,76]，门洞 x∈[48.7,51.3]，门楣铭牌 x=50,y=3.35；标牌贴附南墙右段实墙 x∈[44,48.7]
-    worldPosition: [46.4, 2.45, 59.86],
+    text: '周村长棚屋 · 避风地窖',
+    // v0.5.0.0：B01 抬落西台地 baseY=+1.60m（严禁称 03 号掩体），贴附南墙实墙
+    worldPosition: [46.4, 4.05, 59.86],
     basisRight: [-1, 0, 0],
     basisUp: [0, 1, 0],
     fontSizeMeters: 0.28,
@@ -138,8 +144,8 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
     id: 'sdf_sign_B02',
     buildingId: 'B02',
     text: '修械工坊 · 整备台',
-    // B02 outerBox x∈[19,33], z∈[46,58]，东门 z∈[50,54]，门楣铭牌 y=4.18,z=52；标牌贴附东墙南段实墙 z∈[46,50]
-    worldPosition: [33.14, 2.55, 48.0],
+    // v0.5.0.0：B02 抬落修械台 baseY=+1.00m
+    worldPosition: [33.14, 3.55, 48.0],
     basisRight: [0, 0, -1],
     basisUp: [0, 1, 0],
     fontSizeMeters: 0.28,
@@ -176,9 +182,9 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
   Object.freeze({
     id: 'sdf_sign_B05',
     buildingId: 'B05',
-    text: '东村口哨塔 · 3.56m',
-    // B05 outerBox x∈[71,81], z∈[21,31]，原铭牌 x=70.85,y=2.95,z=26；贴附二层西侧护墙立面 x=70.86,y=3.92,z=26（高于原铭牌 0.97m 零重叠）
-    worldPosition: [70.86, 3.92, 26.0],
+    text: '东村口哨塔 · 瞭望台',
+    // v0.5.0.0：B05 抬落东微坡 baseY=+0.60m
+    worldPosition: [70.86, 4.46, 26.0],
     basisRight: [0, 0, 1],
     basisUp: [0, 1, 0],
     fontSizeMeters: 0.24,
@@ -190,7 +196,7 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
     id: 'sdf_sign_east_gate',
     buildingId: 'EAST_GATE',
     text: '东门防线 · 外出通道',
-    worldPosition: [91.65, 3.75, 26.0],
+    worldPosition: [91.65, 4.35, 26.0],
     basisRight: [0, 0, 1],
     basisUp: [0, 1, 0],
     fontSizeMeters: 0.28,
@@ -820,25 +826,33 @@ export function createFtWorldPipelineBridge({
 
     for (const building of STEELBONE_BUILDINGS) {
       const boxes = [];
+      const bBaseY = Number(building.baseY || 0);
+      const shiftBuildingBox = (box) =>
+        shiftBox({
+          ...box,
+          minY: (box.minY ?? 0) + bBaseY,
+          maxY: (box.maxY ?? 3.2) + bBaseY,
+        });
       for (const wall of building.wallSegments || []) {
-        boxes.push(shiftBox(wall));
+        boxes.push(shiftBuildingBox(wall));
       }
       for (const obs of building.interiorObstacles || []) {
         if (obs.maxY - obs.minY >= 1.3) {
-          boxes.push(shiftBox(obs));
+          boxes.push(shiftBuildingBox(obs));
         }
       }
-      // v0.2.9.0（决策 #67 场景 #1）：B01~B05 屋顶全部常驻并统一写入 32B BLAS；B05 顶板严格止于二层可行走面下方 0.02m 防挡二层步行
+      // v0.5.0.0：B01~B05 屋顶全部常驻并随 baseY 同步写入 32B BLAS；B05 顶板严格止于二层可行走面下方 0.02m 防挡二层步行
       if (building.outerBox) {
+        const worldMaxY = building.outerBox.maxY + bBaseY;
         const roofMaxY = building.upperPlatform
-          ? Math.min(building.outerBox.maxY + 0.34, building.upperPlatform.floorY - 0.02)
-          : building.outerBox.maxY + 0.4;
+          ? Math.min(worldMaxY + 0.34, building.upperPlatform.floorY - 0.02)
+          : worldMaxY + 0.4;
         boxes.push(
           shiftBox({
             minX: building.outerBox.minX - 0.2,
             maxX: building.outerBox.maxX + 0.2,
-            minY: building.outerBox.maxY - 0.08,
-            maxY: Math.max(building.outerBox.maxY + 0.02, roofMaxY),
+            minY: worldMaxY - 0.08,
+            maxY: Math.max(worldMaxY + 0.02, roofMaxY),
             minZ: building.outerBox.minZ - 0.2,
             maxZ: building.outerBox.maxZ + 0.2,
           })
@@ -918,9 +932,11 @@ export function createFtWorldPipelineBridge({
       totalBlasTriangles += ditherPerimMesh.triangleCount;
     }
 
-    // 注册 25 件 Synty 废土场景套件中的钢骨村实体与细小遮挡分流（6 类重体入 CAMERA_COLLISION，其余细小件入 CAMERA_DITHER）
+    // v0.5.0.0：撤除废弃水塔基座碰撞盒，注册外圈 17 栋阶梯民居简化 AABB + 3 道马蹄断崖防穿崖边界入 CAMERA_COLLISION；
+    // 广场中轴老石井/中央大灶保持角色实体碰撞，相机层归入 CAMERA_DITHER 防止出生点 (50,50) 附近镜头猛抽贴脸
     const heavyKitBoxes = [
-      shiftBox({ minX: 15.0, maxX: 20.0, minY: 0, maxY: 6.5, minZ: 72.5, maxZ: 77.5 }), // 水塔基座
+      ...OUTER_VILLAGE_HOUSES_H01_H17.map((house) => shiftBox(house.collider)),
+      ...CLIFF_BOUNDARY_COLLIDERS.map((cliff) => shiftBox(cliff)),
       shiftBox({ minX: 14.5, maxX: 18.5, minY: 0, maxY: 3.1, minZ: 33.0, maxZ: 38.0 }), // 拾荒棚屋01
       shiftBox({ minX: 82.2, maxX: 86.2, minY: 0, maxY: 3.1, minZ: 72.0, maxZ: 77.0 }), // 拾荒棚屋02
       shiftBox({ minX: 18.5, maxX: 22.5, minY: 0, maxY: 2.6, minZ: 19.5, maxZ: 23.5 }), // 前哨帐篷
@@ -940,6 +956,8 @@ export function createFtWorldPipelineBridge({
     }
 
     const slimDitherBoxes = [
+      shiftBox(VILLAGE_SOUL_LANDMARKS.oldStoneWell.collider), // 广场中轴老石井
+      shiftBox(VILLAGE_SOUL_LANDMARKS.communalStove.collider), // 广场中轴中央大灶
       shiftBox({ minX: 44.15, maxX: 44.65, minY: 0, maxY: 2.2, minZ: 55.35, maxZ: 55.85 }), // 广场指路桩
       shiftBox({ minX: 90.2, maxX: 91.0, minY: 0, maxY: 2.2, minZ: 21.9, maxZ: 22.7 }), // 东门警示牌
       shiftBox({ minX: 15.0, maxX: 16.0, minY: 0, maxY: 4.5, minZ: 86.0, maxZ: 87.0 }), // 西北枯树
@@ -966,21 +984,23 @@ export function createFtWorldPipelineBridge({
     for (const building of STEELBONE_BUILDINGS) {
       const ob = building.outerBox;
       const t = Number(building.wallThickness || 0.5);
+      const bBaseY = Number(building.baseY || 0);
       if (ob) {
+        const worldMaxY = ob.maxY + bBaseY;
         const roofMaxY = building.upperPlatform
-          ? Math.min(ob.maxY + 0.34, building.upperPlatform.floorY - 0.02)
-          : ob.maxY + 0.4;
+          ? Math.min(worldMaxY + 0.34, building.upperPlatform.floorY - 0.02)
+          : worldMaxY + 0.4;
         roofs.push({
           id: `cam_roof_${building.buildingId}`,
-          min: { x: ob.minX - 0.2 + ox, y: ob.maxY - 0.08, z: ob.minZ - 0.2 + oz },
-          max: { x: ob.maxX + 0.2 + ox, y: Math.max(ob.maxY + 0.02, roofMaxY), z: ob.maxZ + 0.2 + oz },
+          min: { x: ob.minX - 0.2 + ox, y: worldMaxY - 0.08, z: ob.minZ - 0.2 + oz },
+          max: { x: ob.maxX + 0.2 + ox, y: Math.max(worldMaxY + 0.02, roofMaxY), z: ob.maxZ + 0.2 + oz },
           userData: { buildingId: building.buildingId },
         });
       }
       for (const op of building.openings || []) {
         if (!ob || !op) continue;
-        const lintelMinY = Math.max(2.1, Number(op.height || 2.8));
-        const lintelMaxY = Math.max(lintelMinY + 0.35, Number(ob.maxY || 3.8));
+        const lintelMinY = bBaseY + Math.max(2.1, Number(op.height || 2.8));
+        const lintelMaxY = Math.max(lintelMinY + 0.35, bBaseY + Number(ob.maxY || 3.8));
         const halfW = Math.max(0.5, Number(op.width || 2.4) * 0.5);
         let min;
         let max;
@@ -1025,7 +1045,7 @@ export function createFtWorldPipelineBridge({
       slopes: [
         {
           id: 'cam_slope_b05_west_ramp',
-          center: { x: 67.8 + ox, y: 1.60, z: 22.2 + oz },
+          center: { x: 67.8 + ox, y: 2.20, z: 22.2 + oz },
           halfExtents: { x: 1.05, y: 0.22, z: 3.52 },
           pitchRad: rampPitchRad,
           yawRad: Math.PI * 0.5,
@@ -1143,6 +1163,10 @@ export function createFtWorldPipelineBridge({
     feelPreset = 'souls_weighty',
     groundHeightSampler = null,
   } = {}) {
+    const resolvedGroundSampler =
+      typeof groundHeightSampler === 'function'
+        ? groundHeightSampler
+        : (wx, wz, refY = 0) => sampleSteelboneWalkableY(wx - totalOriginShift[0], wz - totalOriginShift[2], refY);
     boundSoulsCameraRig = createSoulsCameraRig({
       physicsWorld: pipeline.physics.world,
       ditherController: pipeline.physics.ditherController,
@@ -1159,7 +1183,7 @@ export function createFtWorldPipelineBridge({
       near,
       far,
       aspect: rigAspect,
-      groundHeightSampler,
+      groundHeightSampler: resolvedGroundSampler,
       minGroundClearanceMeters: CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
       enableUe5Feel: Boolean(enableUe5Feel),
       feelPreset,
@@ -1174,27 +1198,37 @@ export function createFtWorldPipelineBridge({
   }
 
   function applyPlayerDitherOpacity(opacity) {
-    const clamped = Math.max(0.14, Math.min(1.0, Number.isFinite(opacity) ? opacity : 1.0));
+    const rawOpacity = Number.isFinite(opacity) ? opacity : 1.0;
+    const clamped = Math.max(0.14, Math.min(1.0, rawOpacity));
     const resolved = clamped >= 0.999 ? 1.0 : clamped;
+    // SP-51：双面红披风允许归 0.0，绝不锁底 0.14/0.18 形成半透红幕
+    const capeResolved = rawOpacity < 0.55 ? 0.0 : resolved;
     lastPlayerDitherOpacity = resolved;
     for (const [mat, ditherHandle] of playerDitherHandles.entries()) {
-      ditherHandle.setOpacity(resolved);
-      pipeline.physics.ditherController.applyDitherOpacityToMaterial(mat, resolved);
+      const targetOp = ditherHandle.isCape ? capeResolved : resolved;
+      ditherHandle.setOpacity(targetOp);
+      pipeline.physics.ditherController.applyDitherOpacityToMaterial(mat, targetOp);
     }
     pipeline.profiler.recordExtension('lastPlayerDitherOpacity', Number(resolved.toFixed(3)));
     return resolved;
   }
 
-  function registerPlayerDitherMaterial(material) {
+  function registerPlayerDitherMaterial(material, { isCape = false } = {}) {
     if (!material) return false;
-    if (playerDitherHandles.has(material)) return true;
+    const isCapeMat = Boolean(isCape) || /cape|cloak/i.test(String(material?.name || ''));
+    if (playerDitherHandles.has(material)) {
+      if (isCapeMat) playerDitherHandles.get(material).isCape = true;
+      return true;
+    }
     // FT_PBR 已内置 0 槽 IGN Dither（uFtDitherOpacity），严禁重复挂 second onBeforeCompile 导致 GLSL 重定义
     if (material.userData?.ftPbrManaged && material.userData?.ftPbrUniforms?.uFtDitherOpacity) {
       const uOp = material.userData.ftPbrUniforms.uFtDitherOpacity;
-      uOp.value = lastPlayerDitherOpacity;
+      const minOp = isCapeMat ? 0.0 : 0.14;
+      uOp.value = isCapeMat && lastPlayerDitherOpacity < 0.55 ? 0.0 : lastPlayerDitherOpacity;
       const handle = {
+        isCape: isCapeMat,
         setOpacity(nextOpacity) {
-          uOp.value = Math.max(0.14, Math.min(1.0, Number.isFinite(nextOpacity) ? nextOpacity : 1.0));
+          uOp.value = Math.max(minOp, Math.min(1.0, Number.isFinite(nextOpacity) ? nextOpacity : 1.0));
         },
         getOpacity() {
           return uOp.value;
@@ -1205,6 +1239,7 @@ export function createFtWorldPipelineBridge({
     }
     const handle = attachIgnScreenDoorDitherToMaterial(material, lastPlayerDitherOpacity);
     if (handle) {
+      handle.isCape = isCapeMat;
       playerDitherHandles.set(material, handle);
       return true;
     }
@@ -1446,10 +1481,12 @@ export function createFtWorldPipelineBridge({
     });
 
     const opacity = lastDitherState.playerOpacity >= 0.999 ? 1.0 : lastDitherState.playerOpacity;
+    const capeOpacity = opacity < 0.55 ? 0.0 : opacity;
     lastPlayerDitherOpacity = opacity;
     for (const [mat, ditherHandle] of playerDitherHandles.entries()) {
-      ditherHandle.setOpacity(opacity);
-      pipeline.physics.ditherController.applyDitherOpacityToMaterial(mat, opacity);
+      const targetOp = ditherHandle.isCape ? capeOpacity : opacity;
+      ditherHandle.setOpacity(targetOp);
+      pipeline.physics.ditherController.applyDitherOpacityToMaterial(mat, targetOp);
     }
     pipeline.profiler.recordExtension('lastPlayerDitherOpacity', Number(opacity.toFixed(3)));
 
@@ -1956,4 +1993,13 @@ export function createFtWorldPipelineBridge({
     getDiagnostics,
     dispose,
   };
+}
+
+/**
+ * SP-51：判定主角双面红披风 Socket_Cape 近墙可见性（近距 <1.15m 或 Dither <0.55 时彻底隐去，根治半透红幕糊屏）。
+ */
+export function resolvePlayerCapeVisibility({ cameraDistanceMeters = Infinity, ditherOpacity = 1.0 } = {}) {
+  const dist = Number.isFinite(cameraDistanceMeters) ? cameraDistanceMeters : Infinity;
+  const op = Number.isFinite(ditherOpacity) ? ditherOpacity : 1.0;
+  return dist >= 1.15 && op >= 0.55;
 }

@@ -238,7 +238,26 @@ export const SYNTY_SCENE_KIT_SLOTS = Object.freeze({
 });
 
 /**
- * 正典核心人物与主武器槽位注册表（100% 对齐《06-钢骨村核心NPC正典人物志》+ 决策 #81 Batch 2 换装）。
+ * 决策 #88 Wave 1A 商业级 13 件钢骨村 22 栋模块化硬切面 Lowpoly 套件逻辑槽位真源（对齐 SharedAssets/glb/steelbone-v2-kit/manifest.json）。
+ */
+export const STEELBONE_V2_KIT_SLOTS = Object.freeze({
+  sbv2_house_m1: Object.freeze({ slotId: 'sbv2_house_m1', url: './shared-assets/glb/steelbone-v2-kit/house_m1_semidugout_stone.glb', category: 'house' }),
+  sbv2_house_m2: Object.freeze({ slotId: 'sbv2_house_m2', url: './shared-assets/glb/steelbone-v2-kit/house_m2_corrugated_gable.glb', category: 'house' }),
+  sbv2_house_m3: Object.freeze({ slotId: 'sbv2_house_m3', url: './shared-assets/glb/steelbone-v2-kit/house_m3_lean_to_shack.glb', category: 'house' }),
+  sbv2_house_m4: Object.freeze({ slotId: 'sbv2_house_m4', url: './shared-assets/glb/steelbone-v2-kit/house_m4_corner_duplex.glb', category: 'house' }),
+  sbv2_old_stone_well: Object.freeze({ slotId: 'sbv2_old_stone_well', url: './shared-assets/glb/steelbone-v2-kit/landmark_old_stone_well.glb', category: 'landmark' }),
+  sbv2_communal_stove: Object.freeze({ slotId: 'sbv2_communal_stove', url: './shared-assets/glb/steelbone-v2-kit/landmark_communal_stove.glb', category: 'landmark' }),
+  sbv2_stone_grave_cluster: Object.freeze({ slotId: 'sbv2_stone_grave_cluster', url: './shared-assets/glb/steelbone-v2-kit/landmark_stone_grave_cluster.glb', category: 'landmark' }),
+  sbv2_dry_stone_wall: Object.freeze({ slotId: 'sbv2_dry_stone_wall', url: './shared-assets/glb/steelbone-v2-kit/landmark_dry_stone_wall_stairs.glb', category: 'landmark' }),
+  sbv2_dry_stone_stairs: Object.freeze({ slotId: 'sbv2_dry_stone_stairs', url: './shared-assets/glb/steelbone-v2-kit/landmark_dry_stone_stairs.glb', category: 'landmark' }),
+  sbv2_wood_plank_bridge: Object.freeze({ slotId: 'sbv2_wood_plank_bridge', url: './shared-assets/glb/steelbone-v2-kit/landmark_wood_plank_bridge.glb', category: 'landmark' }),
+  sbv2_cliff_wall_a: Object.freeze({ slotId: 'sbv2_cliff_wall_a', url: './shared-assets/glb/steelbone-v2-kit/cliff_horseshoe_wall_a.glb', category: 'cliff' }),
+  sbv2_cliff_wall_b: Object.freeze({ slotId: 'sbv2_cliff_wall_b', url: './shared-assets/glb/steelbone-v2-kit/cliff_horseshoe_wall_b.glb', category: 'cliff' }),
+  sbv2_b05_watchtower: Object.freeze({ slotId: 'sbv2_b05_watchtower', url: './shared-assets/glb/steelbone-v2-kit/landmark_b05_license_watchtower.glb', category: 'landmark' }),
+});
+
+/**
+ * 正典核心人物与主武器槽位注册表（100% 对齐《06-钢骨村核心NPC正典人物志》+ 决策 #88 7 人 V2.1 金标准终极定版）。
  */
 export const CANONICAL_CHARACTER_SLOTS = Object.freeze({
   hero_linchuan: Object.freeze({
@@ -253,28 +272,40 @@ export const CANONICAL_CHARACTER_SLOTS = Object.freeze({
   }),
   npc_zhou_village_chief: Object.freeze({
     slotId: 'npc_zhou_village_chief', displayName: '周村长', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/npc_zhou_village_chief.glb', targetHeightMeters: 1.74,
+    url: './shared-assets/glb/custom-3d/npc_zhou_village_chief_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/npc_zhou_village_chief_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.74,
   }),
   npc_jimo_archivist: Object.freeze({
     slotId: 'npc_jimo_archivist', displayName: '季墨', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/npc_jimo_archivist.glb', targetHeightMeters: 1.72,
+    url: './shared-assets/glb/custom-3d/npc_jimo_archivist_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/npc_jimo_archivist_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.72,
   }),
   npc_suhe_engraver: Object.freeze({
     slotId: 'npc_suhe_engraver', displayName: '苏禾', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/npc_suhe_engraver.glb', targetHeightMeters: 1.66,
+    url: './shared-assets/glb/custom-3d/npc_suhe_engraver_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/npc_suhe_engraver_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.66,
   }),
   npc_chenjie: Object.freeze({
     slotId: 'npc_chenjie', displayName: '陈姐', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/npc_chenjie.glb', targetHeightMeters: 1.65,
+    url: './shared-assets/glb/custom-3d/npc_chenjie_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/npc_chenjie_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.65,
   }),
   npc_feng_hunter: Object.freeze({
     slotId: 'npc_feng_hunter', displayName: '冯老伯', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/npc_feng_hunter.glb', targetHeightMeters: 1.70,
+    url: './shared-assets/glb/custom-3d/npc_feng_hunter_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/npc_feng_hunter_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.70,
   }),
   npc_liushen: Object.freeze({ slotId: 'npc_liushen', displayName: '刘婶', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
   npc_luotuo: Object.freeze({
     slotId: 'npc_luotuo', displayName: '罗拓', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/npc_luotuo.glb', targetHeightMeters: 1.77,
+    url: './shared-assets/glb/custom-3d/npc_luotuo_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/npc_luotuo_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.77,
   }),
   npc_wanglei: Object.freeze({ slotId: 'npc_wanglei', displayName: '王磊', stageStatus: ASSET_STAGE_STATUS.SYNTY_ACTIVE }),
   env_dry_grass_tuft: Object.freeze({
@@ -288,7 +319,12 @@ export const CANONICAL_CHARACTER_SLOTS = Object.freeze({
 });
 
 export function getAssetSlotSpec(slotId) {
-  return SYNTY_SCENE_KIT_SLOTS[slotId] || CANONICAL_CHARACTER_SLOTS[slotId] || null;
+  return (
+    SYNTY_SCENE_KIT_SLOTS[slotId] ||
+    STEELBONE_V2_KIT_SLOTS[slotId] ||
+    CANONICAL_CHARACTER_SLOTS[slotId] ||
+    null
+  );
 }
 
 export function listSceneKitSlotIds() {

@@ -6,7 +6,7 @@
   "eastExitGate": {
     "id": "VILLAGE_EAST_GATE",
     "name": "东村口钢筋隔离大门",
-    "position": [92.5, 0, 26.0],
+    "position": [92.5, 0.6, 26.0],
     "rotationDegrees": [0, 0, 0],
     "scale": [1.0, 0.88, 1.8],
     "openSlideDeltaZ": 9.2
@@ -81,14 +81,14 @@
     },
     {
       "id": "B01_shelter",
-      "name": "B01 03号掩体（周村长棚屋）",
+      "name": "B01 周村长棚屋（防辐射地窖）",
       "category": "building",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
       "size": [14.0, 3.6, 12.0],
       "transform": {
-        "position": [50.0, 0, 66.0],
+        "position": [50.0, 1.6, 68.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
@@ -171,128 +171,128 @@
     },
     {
       "id": "PERIM_SOUTH_WEST",
-      "name": "南防线西段（废车与沙袋墙）",
+      "name": "南崖防线西段（马蹄南崖外缘边界）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [24.0, 2.5, 1.8],
+      "size": [64.0, 14.0, 2.0],
       "transform": {
-        "position": [22.0, 0, 11.0],
+        "position": [-6.0, 0, -19.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#7c7262", "roughness": 0.88, "metalness": 0.14, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.25, 0], "size": [24.0, 2.5, 1.8] }
+        { "type": "box", "offset": [0, 7.0, 0], "size": [64.0, 14.0, 2.0] }
       ]
     },
     {
       "id": "PERIM_SOUTH_MID",
-      "name": "南防线中段（混凝土墩与铁丝路障）",
+      "name": "南崖防线中段（马蹄南崖外缘边界）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [32.0, 2.5, 1.8],
+      "size": [38.0, 14.0, 2.0],
       "transform": {
-        "position": [50.0, 0, 11.0],
+        "position": [45.0, 0, -19.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#7d776e", "roughness": 0.88, "metalness": 0.16, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.25, 0], "size": [32.0, 2.5, 1.8] }
+        { "type": "box", "offset": [0, 7.0, 0], "size": [38.0, 14.0, 2.0] }
       ]
     },
     {
       "id": "PERIM_SOUTH_EAST",
-      "name": "南防线东段（沙袋与东翼咬合段）",
+      "name": "南崖防线东段（南崖咬合东防线翼墙）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [26.5, 2.6, 1.8],
+      "size": [28.5, 14.0, 2.0],
       "transform": {
-        "position": [79.25, 0, 11.0],
+        "position": [78.25, 0, -19.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#786e5e", "roughness": 0.86, "metalness": 0.18, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.3, 0], "size": [26.5, 2.6, 1.8] }
+        { "type": "box", "offset": [0, 7.0, 0], "size": [28.5, 14.0, 2.0] }
       ]
     },
     {
       "id": "PERIM_WEST_SOUTH",
-      "name": "西防线南段（岩坡与轮胎墙）",
+      "name": "西崖防线南段（马蹄西崖外缘边界）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [2.0, 2.8, 42.0],
+      "size": [2.0, 18.0, 74.0],
       "transform": {
-        "position": [10.0, 0, 32.0],
+        "position": [-38.0, 0, 18.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#66625c", "roughness": 0.9, "metalness": 0.12, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.4, 0], "size": [2.0, 2.8, 42.0] }
+        { "type": "box", "offset": [0, 9.0, 0], "size": [2.0, 18.0, 74.0] }
       ]
     },
     {
       "id": "PERIM_WEST_NORTH",
-      "name": "西防线北段（锈铁板与岩堆）",
+      "name": "西崖防线北段（马蹄西崖外缘边界）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [2.0, 2.8, 42.5],
+      "size": [2.0, 18.0, 73.0],
       "transform": {
-        "position": [10.0, 0, 74.25],
+        "position": [-38.0, 0, 91.5],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#6c5d50", "roughness": 0.84, "metalness": 0.24, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.4, 0], "size": [2.0, 2.8, 42.5] }
+        { "type": "box", "offset": [0, 9.0, 0], "size": [2.0, 18.0, 73.0] }
       ]
     },
     {
       "id": "PERIM_NORTH_WEST",
-      "name": "北防线西段（北坡碎石堤与枯树）",
+      "name": "北崖防线西段（马蹄北崖外缘边界）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [41.0, 2.7, 2.0],
+      "size": [90.0, 18.0, 2.0],
       "transform": {
-        "position": [30.5, 0, 95.5],
+        "position": [7.0, 0, 128.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#78736a", "roughness": 0.92, "metalness": 0.08, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.35, 0], "size": [41.0, 2.7, 2.0] }
+        { "type": "box", "offset": [0, 9.0, 0], "size": [90.0, 18.0, 2.0] }
       ]
     },
     {
       "id": "PERIM_NORTH_EAST",
-      "name": "北防线东段（北坡土堤与东北岗墩）",
+      "name": "北崖防线东段（马蹄北崖咬合东北山角）",
       "category": "perimeter",
       "visible": true,
       "locked": false,
       "pivotBottom": true,
-      "size": [41.5, 2.7, 2.0],
+      "size": [40.5, 18.0, 2.0],
       "transform": {
-        "position": [71.75, 0, 95.5],
+        "position": [72.25, 0, 128.0],
         "rotationDeg": [0, 0, 0],
         "scale": [1, 1, 1]
       },
       "material": { "baseColorHex": "#78736a", "roughness": 0.92, "metalness": 0.1, "doubleSided": false },
       "colliders": [
-        { "type": "box", "offset": [0, 1.35, 0], "size": [41.5, 2.7, 2.0] }
+        { "type": "box", "offset": [0, 9.0, 0], "size": [40.5, 18.0, 2.0] }
       ]
     }
   ]

@@ -39,15 +39,15 @@ test('TC-V0400-01: 林川与 Batch 2 换装清单、冯老伯守望位、LOD1 �
   const depsPath = path.join(projectRoot, 'assets.deps.json');
   assert.equal(fs.existsSync(depsPath), true, '必须落盘 assets.deps.json 零拷贝依赖清单');
   const deps = JSON.parse(fs.readFileSync(depsPath, 'utf8'));
-  assert.equal(deps.version, '0.4.3.0');
+  assert.equal(deps.version, '0.5.0.0');
   assert.ok(
     deps.heroAndWeapons.includes('glb/custom-3d/hero_linchuan_v2_1_final.glb') ||
     deps.heroAndWeapons.includes('glb/custom-3d/hero_linchuan.glb')
   );
   assert.ok(deps.heroAndWeapons.includes('glb/custom-3d/weapon_linchuan_machete.glb'));
-  assert.ok(deps.canonicalNpcs.includes('glb/custom-3d/npc_chenjie.glb'));
-  assert.ok(deps.canonicalNpcs.includes('glb/custom-3d/npc_luotuo.glb'));
-  assert.ok(deps.canonicalNpcs.includes('glb/custom-3d/npc_feng_hunter.glb'));
+  assert.ok(deps.canonicalNpcs.includes('glb/custom-3d/npc_chenjie_v2_1_final.glb'));
+  assert.ok(deps.canonicalNpcs.includes('glb/custom-3d/npc_luotuo_v2_1_final.glb'));
+  assert.ok(deps.canonicalNpcs.includes('glb/custom-3d/npc_feng_hunter_v2_1_final.glb'));
 
   assert.equal(CANONICAL_CHARACTER_SLOTS.hero_linchuan?.stageStatus, 'CUSTOM_REPLACED');
   assert.equal(CANONICAL_CHARACTER_SLOTS.weapon_linchuan_machete?.stageStatus, 'CUSTOM_REPLACED');
@@ -59,8 +59,8 @@ test('TC-V0400-01: 林川与 Batch 2 换装清单、冯老伯守望位、LOD1 �
 
   const feng = STEELBONE_PROLOGUE_NPCS.find((n) => n.npcId === 'npc_feng_hunter');
   assert.ok(feng, '冯老伯应在正典 NPC 列表中');
-  assert.equal(feng.localPosition.x, 60.5);
-  assert.equal(feng.localPosition.z, 38.5);
+  assert.equal(feng.localPosition.x, 26.0);
+  assert.equal(feng.localPosition.z, 84.5);
   assert.equal(feng.patrolRoute, undefined, '冯老伯已停用长巡逻，改为东村口晴日守望位');
   assert.ok((feng.hunchPitchRad || 0) > 0, '冯老伯守望姿态应有微含胸倾角');
 });
@@ -228,19 +228,19 @@ test('TC-V0400-04: B05 提前半熔砍刀 + B02 淬刃升级 + 8 类音效单 Au
 
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
-  assert.equal(batBuf.toString('utf8').includes('v0.4.3.0'), true);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')).version, '0.4.3.0');
-  assert.equal(fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8').includes('v0.4.3.0'), true);
+  assert.equal(batBuf.toString('utf8').includes('v0.5.0.0'), true);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8')).version, '0.5.0.0');
+  assert.equal(fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8').includes('v0.5.0.0'), true);
 });
 
 test('TC-V0400-05：SP-43~47 与 SP-49 热修回归（4-Splat/暖枯草笼灯/VRAM压缩/静物合批/地下室红目/PC 0px²重叠/B05斜坡Foot IK）', async () => {
-  // 1) SP-47：B05 西侧斜坡 (70.5, 1.78, 22.3) 真实产出非零 pelvisOffsetY / leftFootOffsetY / rightFootOffsetY，平地为 0 且群怪 0 CPU IK
+  // 1) SP-47 + v0.5.0.0：B05 抬升东微坡 (+0.60m) 西侧斜坡 (70.5, 2.38, 22.3) 真实产出非零 pelvisOffsetY / leftFootOffsetY / rightFootOffsetY
   const feel = createUe5FeelOrchestrator();
   let rampSnap = null;
   for (let i = 0; i < 12; i += 1) {
     rampSnap = feel.stepFrame({
       deltaSeconds: 1 / 60,
-      playerPosition: { x: 70.5, y: 1.78, z: 22.3 },
+      playerPosition: { x: 70.5, y: 2.38, z: 22.3 },
       playerVelocity: { x: 0, z: 0 },
       facingYawRadians: Math.PI * 0.5,
       cameraYawRadians: Math.PI * 0.5,
@@ -286,18 +286,18 @@ test('TC-V0400-05：SP-43~47 与 SP-49 热修回归（4-Splat/暖枯草笼灯/VR
   assert.equal(builderSrc.includes('SteelboneStaticFormaProps_1DC'), true);
   assert.equal(builderSrc.includes('BonfireFlames_1DC'), true);
 
-  // 4) SP-45 + v0.4.3.0 精修 #1/#2：地下室半球提亮 + 锐利掠食者巨鼠猩红凶目(r=0.056, 常态2.2/红招3.2) + 暗哑铸铁格栅(#353a40, roughness=0.7) + 零 AdditiveBlending
+  // 4) SP-45 + v0.5.0.0 精修 #1/#2：地下室半球提亮 + 锐利掠食者巨鼠猩红凶目(r=0.056, 常态2.2/红招3.2) + 暗哑铸铁格栅(#353a40, roughness=0.7) + 零 AdditiveBlending
   const basementSrc = fs.readFileSync(path.join(projectRoot, 'src/render/BasementArenaAndCustomAssetsRenderer.js'), 'utf8');
   assert.equal(basementSrc.includes('basementHemiLight'), true);
-  assert.equal(basementSrc.includes('SphereGeometry(0.056'), true, 'v0.4.3.0 巨鼠眼点半径须缩至 0.045~0.060m 掠食者比例');
-  assert.equal(basementSrc.includes('isRedWindup ? 3.2 : 2.2'), true, 'v0.4.3.0 巨鼠红眼常态 2.2 / 红招 3.2');
-  assert.equal(basementSrc.includes('0x353a40') && basementSrc.includes('roughness: 0.7'), true, 'v0.4.3.0 铁格栅须为暗哑铸铁 #353A40 + roughness 0.66~0.74');
+  assert.equal(basementSrc.includes('SphereGeometry(0.056'), true, 'v0.5.0.0 巨鼠眼点半径须缩至 0.045~0.060m 掠食者比例');
+  assert.equal(basementSrc.includes('isRedWindup ? 3.2 : 2.2'), true, 'v0.5.0.0 巨鼠红眼常态 2.2 / 红招 3.2');
+  assert.equal(basementSrc.includes('0x353a40') && basementSrc.includes('roughness: 0.7'), true, 'v0.5.0.0 铁格栅须为暗哑铸铁 #353A40 + roughness 0.66~0.74');
   assert.equal(basementSrc.includes('createBasementDrainageGrateTexture'), true);
   assert.equal(/THREE\.AdditiveBlending/.test(basementSrc), false);
   const editorHostSrc = fs.readFileSync(path.join(projectRoot, 'src/editor/FeiTuEditorHost.ft-editor.dev.js'), 'utf8');
-  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.4.3.0'), true);
+  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.5.0.0'), true);
 
-  // 4.5) v0.4.3.0 精修 #3：室外地表去红泥涡纹细密沙砾(repeat 34×34) + 建筑外墙 0-DC 风化混凝土纹理
+  // 4.5) v0.5.0.0 精修 #3：室外地表去红泥涡纹细密沙砾(repeat 34×34) + 建筑外墙 0-DC 风化混凝土纹理
   const groundFactorySrc = fs.readFileSync(path.join(projectRoot, 'src/render/WastelandGroundTextureFactory.js'), 'utf8');
   assert.equal(groundFactorySrc.includes('albedoMap.repeat.set(34, 34)'), true);
   assert.equal(groundFactorySrc.includes('createWeatheredConcreteWallTexture'), true);

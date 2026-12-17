@@ -12,6 +12,7 @@ import {
   createLocomotionProceduralFeelSolver,
 } from '@ft/engine/animation/locomotion-feel/index.js';
 import { UE5_CAMERA_MODES } from '@ft/engine/world/camera/CameraModeBlendStack.js';
+import { sampleSteelboneWalkableY } from '../sim/SteelboneTerrainHeightfield.js';
 
 export { FEEL_PRESET_IDS, UE5_CAMERA_MODES };
 
@@ -39,19 +40,14 @@ export const GW_CAMERA_MODE_SPECS = Object.freeze({
   }),
 });
 
-/** 钢骨村 4 处 <=0.35m 台阶/斜坡高程采样器（B05 斜坡、建筑门坎、地下室台阶、东门外缓坡）。 */
+/** 四端同源钢骨村马蹄山坳高程采样器（直接复用 sampleSteelboneWalkableY，含 B05 斜坡、排洪沟双桥、三坡台地与地下室）。 */
 export function sampleSteelboneFootGroundY(x, z, baseY = 0) {
-  if (baseY <= -3.0) return -6.0; // B01 宽阔地下室平整地坪
-  // B05 西侧登塔斜坡 x∈[67.5,73.5], z∈[21.2,23.4]
-  if (x >= 67.5 && x <= 73.5 && z >= 21.0 && z <= 23.6) {
-    const t = Math.max(0, Math.min(1, (x - 67.5) / 6.0));
-    return t * 3.56;
-  }
+  if (baseY <= -3.0) return -6.0;
   // 东门外废墟公路缓坡 x∈[92.5, 98.0], z∈[22.0, 30.0]
   if (x >= 92.5 && x <= 98.0 && z >= 22.0 && z <= 30.0) {
-    return Math.sin(((x - 92.5) / 5.5) * Math.PI) * 0.14;
+    return sampleSteelboneWalkableY(x, z, baseY) + Math.sin(((x - 92.5) / 5.5) * Math.PI) * 0.14;
   }
-  return Math.max(0, Number(baseY) || 0);
+  return sampleSteelboneWalkableY(x, z, baseY);
 }
 
 export function createUe5FeelOrchestrator({

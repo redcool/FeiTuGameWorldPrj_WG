@@ -200,3 +200,80 @@ export function mergeStaticObjectsToSingleGeometry(THREE, rootObjects, { include
   merged.computeBoundingSphere();
   return merged;
 }
+
+/**
+ * SP-50：将 64×256 这类低模纯色块调色板贴图无损烘焙至顶点色并释放独立纹理对象，
+ * 100% 保持原色彩表现且绝对不触碰 512px 精头/躯干大 UV 贴图。
+ */
+function bakeSmallPaletteMapToVertexColors(mesh, mat) {
+  if (!mesh?.geometry || !mat?.map?.image || typeof document === 'undefined') return false;
+  const img = mat.map.image;
+  const w = Number(img.naturalWidth || img.width || 0);
+  const h = Number(img.naturalHeight || img.height || 0);
+  if (w <= 0 || h <= 0 || Math.min(w, h) > 128 || Math.max(w, h) > 256) return false;
+  const uvAttr = mesh.geometry.getAttribute?.('uv');
+  const posAttr = mesh.geometry.getAttribute?.('position');
+  if (!uvAttr || !posAttr || posAttr.count <= 0) return false;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  ctx.drawImage(img, 0, 0, w, h);
+  let pixels;
+  try {
+    pixels = ctx.getImageData(0, 0, w, h).data;
+  } catch {
+    return false;
+  }
+
+  const flipY = mat.map.flipY !== false;
+  const colors = new Float32Array(posAttr.count * 3);
+  const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  for (let i = 0; i < posAttr.count; i += 1) {
+    let u = uvAttr.getX(i);
+    let v = uvAttr.getY(i);
+    u = ((u % 1) + 1) % 1;
+    v = ((v % 1) + 1) % 1;
+    const px = Math.min(w - 1, Math.max(0, Math.floor(u * w)));
+    const py = Math.min(h - 1, Math.max(0, Math.floor((flipY ? 1 - v : v) * h)));
+    const off = (py * w + px) * 4;
+    colors[i * 3] = srgbToLinear(pixels[off] / 255);
+    colors[i * 3 + 1] = srgbToLinear(pixels[off + 1] / 255);
+    colors[i * 3 + 2] = srgbToLinear(pixels[off + 2] / 255);
+  }
+  const BufferAttrCtor = posAttr.constructor;
+  mesh.geometry.setAttribute('color', new BufferAttrCtor(colors, 3));
+  mat.vertexColors = true;
+  mat.map.dispose?.();
+  mat.map = null;
+  mat.needsUpdate = true;
+  return true;
+}
+
+/** v0.5.0.0：6 核心 NPC V2.1 保留头部大 UV 512px 精头，身体低模压至 256px、配饰调色板无损烘顶点色并剥离冗余副图，严控全动线 VRAM <= 90MB。 */
+export function optimizeNpcV21SceneTextures(sceneRoot, { headMaxDim = 512, bodyMaxDim = 256 } = {}) {
+  if (!sceneRoot?.traverse) return;
+  sceneRoot.traverse((child) => {
+    if (!child.isMesh) return;
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    for (const mat of mats) {
+      if (!mat) continue;
+      const tag = `${child.name || ''} ${mat.name || ''} ${mat.map?.name || ''}`;
+      const isHead = /head|face|skin/i.test(tag);
+      const isPaletteAcc = !isHead && /palette|_acc\b/i.test(tag);
+      if (isPaletteAcc && bakeSmallPaletteMapToVertexColors(child, mat)) {
+        // 调色板贴图已无损烘焙至顶点色并释放独立纹理对象
+      } else if (mat.map) {
+        downsampleTextureIfOversized(mat.map, isHead ? headMaxDim : bodyMaxDim);
+      }
+      for (const sec of ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+        if (mat[sec]) {
+          mat[sec].dispose?.();
+          mat[sec] = null;
+        }
+      }
+    }
+  });
+}

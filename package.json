@@ -1,6 +1,6 @@
 {
   "name": "feitu-game-world",
-  "version": "0.4.3.0",
+  "version": "0.5.0.0",
   "private": true,
   "type": "module",
   "description": "《废土中的正义》OpenGame + Three.js + FTEngine 3.0 三层零拷贝动作大世界原型",

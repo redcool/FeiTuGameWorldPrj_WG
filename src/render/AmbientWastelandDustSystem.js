@@ -101,16 +101,39 @@ export function createAmbientWastelandDustSystem({
   geometry.setAttribute('position', positionAttr);
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-  const softDustTex = createSoftDustCanvasTexture();
-  const material = new THREE.PointsMaterial({
-    size: 0.13,
-    sizeAttenuation: true,
-    vertexColors: true,
+  // SP-50：使用零纹理程序化 gl_PointCoord 柔边微尘着色器（省 1 张独立 CanvasTexture，仅用 NormalBlending）
+  let currentOpacity = BASE_OPACITY;
+  const material = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: BASE_OPACITY,
     depthWrite: false,
-    map: softDustTex || undefined,
-    alphaTest: 0.01,
+    blending: THREE.NormalBlending,
+    uniforms: {
+      uOpacity: { value: BASE_OPACITY },
+      uSize: { value: 42.0 },
+    },
+    vertexShader: `
+      attribute vec3 color;
+      varying vec3 vColor;
+      uniform float uSize;
+      void main() {
+        vColor = color;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(uSize / max(1.0, -mvPosition.z), 1.5, 9.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      void main() {
+        float r = length(gl_PointCoord - 0.5) * 2.0;
+        if (r > 1.0) discard;
+        float falloff = pow(max(0.0, 1.0 - r * r), 1.5);
+        float a = falloff * uOpacity;
+        if (a < 0.008) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `,
   });
 
   const points = new THREE.Points(geometry, material);
@@ -154,7 +177,8 @@ export function createAmbientWastelandDustSystem({
     positionAttr.needsUpdate = true;
 
     const targetOpacity = opticsActive ? OPTICS_OPACITY : BASE_OPACITY;
-    material.opacity += (targetOpacity - material.opacity) * Math.min(1, dt * 8);
+    currentOpacity += (targetOpacity - currentOpacity) * Math.min(1, dt * 8);
+    material.uniforms.uOpacity.value = currentOpacity;
   }
 
   function dispose() {
@@ -162,7 +186,6 @@ export function createAmbientWastelandDustSystem({
     disposed = true;
     geometry.dispose();
     material.dispose();
-    softDustTex?.dispose?.();
   }
 
   return {
@@ -174,7 +197,7 @@ export function createAmbientWastelandDustSystem({
     getStats: () => ({
       particleCount: count,
       drawCalls: 1,
-      opacity: Number(material.opacity.toFixed(3)),
+      opacity: Number(currentOpacity.toFixed(3)),
       disposed,
     }),
   };

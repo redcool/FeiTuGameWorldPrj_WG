@@ -70,7 +70,7 @@ export const WASTELAND_I18N_DICTIONARIES = Object.freeze({
       corrupt_healed: '已隔离坏档并恢复',
     }),
     signs: Object.freeze({
-      b01: '03号掩体 · 安全区',
+      b01: 'B01 · 周村长棚屋安全区',
       b02: '修械工坊 · 整备台',
       b03: '废品库 · 注意危险',
       b04: '废弃诊所 · 医疗点',

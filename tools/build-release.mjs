@@ -40,7 +40,7 @@ const shellConfig = {
   productName: '废土中的正义',
   appIdentifier: 'com.feitu.gameworld',
   version: pkg.version,
-  semverVersion: '0.4.0',
+  semverVersion: '0.5.0',
   commercialMode,
   webRoot: '.',
   entryHtml: 'index.html',
@@ -56,6 +56,31 @@ const report = await packageReleaseWebBundle({
   shellConfig,
   outputDirectory,
 });
+
+// v0.5.0.0：若开启 --commercial，将 assets.deps.json 声明的 steelbone-v2-kit 与 7 套 V2.1 角色资产打入 dist/shared-assets/
+let bundledSharedAssetsCount = 0;
+if (commercialMode === 'commercial-bundled') {
+  const depsPath = path.join(projectRoot, 'assets.deps.json');
+  const sharedRoot = path.resolve(projectRoot, '..', 'SharedAssets');
+  if (fs.existsSync(depsPath) && fs.existsSync(sharedRoot)) {
+    const deps = JSON.parse(fs.readFileSync(depsPath, 'utf8'));
+    const relPaths = [
+      ...(deps.heroAndWeapons || []),
+      ...(deps.canonicalNpcs || []),
+      ...(deps.steelboneV2Kit || []),
+      ...(deps.enemiesAndBosses || []),
+      ...(deps.environmentAndProps || []),
+    ];
+    for (const rel of relPaths) {
+      const srcFile = path.join(sharedRoot, rel);
+      if (!fs.existsSync(srcFile)) continue;
+      const dstFile = path.join(report.outputDirectory, 'shared-assets', rel);
+      fs.mkdirSync(path.dirname(dstFile), { recursive: true });
+      fs.copyFileSync(srcFile, dstFile);
+      bundledSharedAssetsCount += 1;
+    }
+  }
+}
 
 // SP-33：向正式离线包入口 index.html 注入发布态标记，避免离线包在本地 127.0.0.1 静态服误触发 dev editor 动态加载 404
 const bundledIndexHtml = path.join(report.outputDirectory, shellConfig.entryHtml);
@@ -79,6 +104,7 @@ console.log(
       engineClosureFiles: report.zeroCopyClosure.engineFiles.length,
       commonClosureFiles: report.zeroCopyClosure.commonFiles.length,
       rewrittenHtmlFiles: report.zeroCopyClosure.rewrittenHtmlFiles,
+      bundledSharedAssetsCount,
     },
     null,
     2
