@@ -177,17 +177,85 @@ export async function bootstrapFeiTuEditorDevHost({
   autoOpen = true,
   mode = 'workbench',
 } = {}) {
-  // v0.3.2.0（决策 #77）：非发布态默认常驻挂载 FTEngine v0.5.7.0 原生 mountFtDevToolsDefault
-  // （极简顶角 FTEditor 胶囊 + SceneGraph/FT_PBR 抽屉 + FT Statistics 真采真报面板 + UE 23 指令台含 input.TouchOverlay/AutoGuard/AutoJump；--release 物理 0 B 剥离）
+  // v0.4.1.0（决策 #84 根治 #1）：非发布态默认常驻挂载 FTEngine v0.6.1.0 原生 Unity 风格 FTEditor 工作台
+  // （Play/Pause/Next Frame 时钟拦截 + Col 物理碰撞线框 + 独立左 Outliner + 独立右 Inspector + 暂停 3D 点选双向联动 + FT Statistics + UE 指令台；--release 物理 0 B 剥离）
   if (mode === 'playtest-dock' || mode === 'dev-resident') {
     let fullWorkbenchHandle = null;
     const ftPbrAndAnim = sceneRenderer?.ftPbrAndAnim || null;
     const ue5Feel = sceneRenderer?.ue5Feel || null;
-    const devTools = mountFtDevToolsDefault({
+    const physicsWorld = sceneRenderer?.ftWorldPipelineBridge?.pipeline?.physics?.world || null;
+
+    // 动态实体碰撞体采集（玩家胶囊 + 活跃村民/敌兵/地下室巨鼠 Boss，供 Col 线框一键可视化）
+    const collectDynamicColliders = () => {
+      const list = [];
+      const p = simulation?.player?.position;
+      if (p) {
+        const py = Number(p.y || 0);
+        list.push({
+          id: 'dyn_hero_linchuan_capsule',
+          isDynamic: true,
+          shape: {
+            type: 'capsule',
+            a: { x: p.x, y: py + 0.42, z: p.z },
+            b: { x: p.x, y: py + 1.38, z: p.z },
+            radius: 0.42,
+          },
+        });
+      }
+      if (simulation?.activeEnemies) {
+        for (const [eid, enemy] of simulation.activeEnemies.entries()) {
+          if (!enemy?.position || enemy.state === 'DEAD') continue;
+          const ey = Number(enemy.position.y || 0);
+          const rad = enemy.isBoss ? 1.15 : 0.45;
+          const h = enemy.isBoss ? 2.8 : 1.5;
+          list.push({
+            id: `dyn_enemy_${eid}`,
+            isDynamic: true,
+            shape: {
+              type: 'capsule',
+              a: { x: enemy.position.x, y: ey + rad, z: enemy.position.z },
+              b: { x: enemy.position.x, y: ey + Math.max(rad + 0.1, h - rad), z: enemy.position.z },
+              radius: rad,
+            },
+          });
+        }
+      }
+      const bSnap = simulation?.getBasementBossSnapshot?.();
+      if (bSnap?.boss?.position && bSnap.boss.health > 0) {
+        const bp = bSnap.boss.position;
+        list.push({
+          id: 'dyn_boss_giant_mutant_rat',
+          isDynamic: true,
+          shape: {
+            type: 'capsule',
+            a: { x: bp.x, y: (bp.y || -6) + 0.85, z: bp.z },
+            b: { x: bp.x, y: (bp.y || -6) + 2.2, z: bp.z },
+            radius: 0.95,
+          },
+        });
+      }
+      return list;
+    };
+
+    let devTools = null;
+    devTools = mountFtDevToolsDefault({
       isDev: true,
       autoMount: true,
       initialDrawerOpen: false,
-      statisticsTitle: 'FT Statistics · GW v0.4.0.1',
+      enableUnityWorkspace: true,
+      THREE,
+      threeScene: sceneRenderer?.scene || null,
+      threeCamera: sceneRenderer?.camera || null,
+      canvas: sceneRenderer?.renderer?.domElement || null,
+      physicsWorld,
+      extraColliders: collectDynamicColliders,
+      initialPaused: false,
+      initialCollidersVisible: false,
+      initialOutlinerOpen: false,
+      initialInspectorOpen: false,
+      initialAutoCollapsed: false,
+      inspectorTopOffsetPx: 50,
+      statisticsTitle: 'FT Statistics · GW v0.4.1.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
@@ -195,13 +263,26 @@ export async function bootstrapFeiTuEditorDevHost({
       animController: ftPbrAndAnim?.animController || null,
       sunLight: sceneRenderer?.sunLight || null,
       ambientLight: sceneRenderer?.hemisphereLight || null,
+      // v0.4.1.0（根治 #2）：对齐 FTEngine v0.6.0.0 线性光照红线，室外墙体/地面默认 interiorFloor=0 / sss=0 保留 90° 墙角锐利明暗立体感
       initialPbrState: {
         rainWetness: 0.0,
         snowAmount: 0.0,
-        detailNormalStrength: 0.14,
+        detailNormalStrength: 0.0,
         sssStrength: 0.0,
         ditherOpacity: 1.0,
-        interiorFloor: 0.28,
+        interiorFloor: 0.0,
+      },
+      onPauseChange: (isPaused) => {
+        if (isPaused) {
+          devTools?.unityWorkspace?.setWorkspaceVisible?.(true);
+          devTools?.statisticsOverlay?.setCollapsed?.(true);
+        } else {
+          devTools?.unityWorkspace?.setWorkspaceVisible?.(false);
+          devTools?.statisticsOverlay?.setCollapsed?.(false);
+        }
+      },
+      onStepFrame: () => {
+        devTools?.unityWorkspace?.updateVisuals?.();
       },
     });
     devTools?.consoleRouter?.bindTargets?.({
@@ -269,15 +350,29 @@ export async function bootstrapFeiTuEditorDevHost({
       isDev: true,
       mode: 'dev-resident',
       devTools,
+      unityWorkspace: devTools.unityWorkspace || null,
       feelInspectorPanel,
       statisticsOverlay: devTools.statisticsOverlay,
       consoleRouter: devTools.consoleRouter,
+      play: () => devTools.play?.() ?? false,
+      pause: () => devTools.pause?.() ?? false,
+      togglePause: () => devTools.togglePause?.() ?? false,
+      stepFrame: () => devTools.stepFrame?.() ?? null,
+      isPaused: () => devTools.isPaused?.() ?? false,
+      consumeSimulationDelta: (dt) => (devTools.consumeSimulationDelta ? devTools.consumeSimulationDelta(dt) : dt),
+      setColliderWireframeVisible: (v) => devTools.setColliderWireframeVisible?.(v) ?? null,
+      selectObject: (obj) => devTools.selectObject?.(obj) ?? null,
+      updateEditorVisuals: () => devTools.updateEditorVisuals?.(),
       sampleStatistics: (dtMs) => devTools.statisticsOverlay?.sampleAndUpdate?.(dtMs),
       isMounted: () => Boolean(devTools.mounted || fullWorkbenchHandle?.isMounted?.()),
       getWorkbench: () => fullWorkbenchHandle?.getWorkbench?.() || null,
       getDockDiagnostics: () => ({
         mounted: devTools.mounted,
         drawerOpen: devTools.drawerOpen,
+        unityWorkspaceMounted: Boolean(devTools.unityWorkspace?.mounted),
+        paused: Boolean(devTools.isPaused?.()),
+        collidersVisible: Boolean(devTools.unityWorkspace?.colliderWireframe?.enabled),
+        selectedObjectName: devTools.unityWorkspace?.selectedObject?.name || null,
         feelInspectorMounted: Boolean(feelInspectorPanel),
         pbrDiagnostics: ftPbrAndAnim?.pbrAdapter?.getDiagnostics?.() || null,
         animStats: ftPbrAndAnim?.getAnimStats?.() || null,

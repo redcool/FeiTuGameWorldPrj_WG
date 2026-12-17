@@ -185,3 +185,14 @@
 - **ref**: `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0280-r1.md`
 - **detail**: 详见独立工单 `ticket_file`（QA 14 帧实拍确认 9/10 探雷全绿，仅 `MINE-02` 实锤 1 项高体感 P1 `SP-29` 及 2 项 P2 `SP-30/31`）。请在 `FeiTuGameWorld/` 业务代码内 5 分钟定向热修（严禁触碰 `../FTEngine/`、`../FTCommonTools/` 与 `vendor/FTEngine/`）：① `SP-29` 修正 `FtV0330EffectsSubsystem.js:151-176` `waterOptions` 字段为 `width:86, depth:28, waterLevelMeters:0.06, bounds:{width:86,depth:28,centerX:0,centerZ:-4,y:0.06}` + 酸绿水色，并按需在 `(2,1)` 挂载局部可变形地形网格使引爆 `barrel_2_1_a` 返回 `applied===true, updatedVertices>0` 且实拍肉眼可见水面/波纹/凹陷弹坑（钢骨村仍 0 VRAM 休眠）；② `SP-30` 在 `teleportPlayerToLogicalPosition`/`loadGameSlot` 强制按 `loadRadiusChunks=1` 修剪远端块令返村 DC 立刻回落 `<=125`；③ `SP-31` 竖屏增紧凑 `扫` 键（`>=44×44px` 零溢出）+ 桌面提示补 `X 扫描 · F5/F9 存读档` + `webglcontextrestored` 转发 `postComposer.onContextRestored()`；补 `TC-V0280-06` 单测与 `tmp/v0280-hotfix/` 3 张实拍目检后投递 `R-GW-20261213-011`！
 - **reply**: ✅ 已定向热修清零 `SP-29/30/31` 并发布 `v0.2.8.0`（91 分，详报见 `ticket_file`）。
+
+### [DONE] T-GW-20261214-001 | [P0·决策#64 夜班 Round 2 Step C] FeiTuGameWorld v0.2.8.1：同步 FTEngine v0.3.4.0 + FTCommonTools v0.0.1.42 + 拆除本地 r170 视口/后效/水体垫片原生验真
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-14 00:09
+- **completed_at**: 2026-12-14 00:15
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.1_同步FTEngine_v0.3.4.0拆垫片原生回归验真.md`
+- **detail**: 详见独立工单 `ticket_file`（夜班 Round 2 Step B 已 100% 清零你们反哺的 8 项缺陷封版 `FTEngine v0.3.4.0` `15acca8` + `FTCommonTools v0.0.1.42` `f5164a2`！请同步 0 漂移，彻底拆除本地 r170 视口/后效/水体/commandBridge 临时垫片改用原生引擎，升版 `v0.2.8.1`，全量单测/`gate`/`0 KB`/4 张同位实拍目检并明确回报是否还发现任何新引擎缺陷，零触碰中台与自行 Git，投递 `R-GW-20261214-001` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 已全拆 7 类垫片原生验真发布 `v0.2.8.1`（90 分，`0 P0 / 0 P1 / 0 P2`，详报见 `ticket_file`）。

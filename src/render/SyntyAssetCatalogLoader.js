@@ -9,6 +9,7 @@ import {
   createBoneDataTexture,
 } from '@ft/common/anim-texture/ThreeBoneTextureAdapter.js';
 import { sanitizeAnimationClipForSkeleton } from '@ft/engine/animation/character-camera-rig/HumanoidAnimationClipPlayer.js';
+import { alignSubMeshGeometryToBoneAtlas } from '@ft/engine/animation/MultiMeshBoneTextureValidator.js';
 import { trimAnimationClipTimeWindow } from '../core/AnimationClipTrimUtils.js';
 import { computeBoneSocketOffsetMatrices } from './ThreeMultiClipBlendAdapter.js';
 import {
@@ -317,7 +318,36 @@ export class SyntyAssetCatalogLoader {
             );
             this.boneDataTexture = createBoneDataTexture(THREE, this.boneTextureAtlas);
             this.heroBoneSocketOffsetMatrices = computeBoneSocketOffsetMatrices(THREE, heroSkinnedMesh);
-            this.heroSkinnedGeometry = heroSkinnedMesh.geometry;
+
+            // v0.4.1.0（决策 #84 根治 #3）：对齐主角林川全部多子网格（躯干 / 1024 面精细面部 / 50 骨披风）骨骼名称映射与 bindMatrix，根治跑步与翻滚多子网格顶点错位拉扯
+            this.heroVatAlignmentReports = [];
+            for (let pi = 0; pi < heroSkinnedMeshes.length; pi += 1) {
+              const sm = heroSkinnedMeshes[pi];
+              const prim = this.heroSkinnedPrimitives[pi];
+              if (!sm || !prim) continue;
+              const aligned = alignSubMeshGeometryToBoneAtlas(sm, this.boneTextureAtlas, {
+                primarySkinnedMesh: heroSkinnedMesh,
+                cloneGeometry: true,
+              });
+              if (aligned.report.requiresDedicatedAtlas) {
+                const subAtlas = bakeBoneTextureFromThreeSkinnedMesh(THREE, sm, orderedClips, {
+                  animationRoot: heroGltf.scene,
+                  sampleFrameRate: 30,
+                  precision: 'float16',
+                  nonLoopingClipNames: [
+                    'Jump', 'AttackLight', 'AttackLight2', 'AttackHeavy', 'Roll', 'Land', 'HitReact', 'Death',
+                  ],
+                });
+                prim.dedicatedBoneTextureAtlas = subAtlas;
+                prim.dedicatedBoneDataTexture = createBoneDataTexture(THREE, subAtlas);
+                prim.vatAlignmentReport = { ...aligned.report, dedicatedAtlasBaked: true };
+              } else {
+                prim.geometry = aligned.geometry;
+                prim.vatAlignmentReport = { ...aligned.report, dedicatedAtlasBaked: false };
+              }
+              this.heroVatAlignmentReports.push(prim.vatAlignmentReport);
+            }
+            this.heroSkinnedGeometry = this.heroSkinnedPrimitives[0]?.geometry || heroSkinnedMesh.geometry;
           }
         }
       }

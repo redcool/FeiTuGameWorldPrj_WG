@@ -103,13 +103,14 @@ export function createFtPbrAndAnimIntegration({
   const animComponents = new Map();
 
   let activePbrMode = FT_PBR_DIAGNOSTIC_MODES.FT_PBR;
+  // v0.4.1.0（决策 #84 根治 #2）：清理室外墙体/地面强制 interiorFloor/detailNormal/sss 残留，吃透 FTEngine v0.6.0.0 线性光照修复呈现锐利 90° 墙角立体感
   const globalPbrParams = {
     rainWetness: 0.0,
     snowAmount: 0.0,
-    detailNormalStrength: 0.14,
+    detailNormalStrength: 0.0,
     sssStrength: 0.0,
     ditherOpacity: 1.0,
-    interiorFloor: 0.26,
+    interiorFloor: 0.0,
   };
 
   let lastAnimUpdateMs = 0.08;

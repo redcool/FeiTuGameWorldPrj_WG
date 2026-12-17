@@ -10,7 +10,7 @@ import { WastelandAudioController } from './audio/WastelandAudioController.js';
 import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 
-const APP_VERSION = '0.4.0.1';
+const APP_VERSION = '0.4.1.0';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const canvasElement = document.getElementById('gl-canvas');
@@ -144,31 +144,41 @@ function animationLoop(nowMilliseconds) {
   const deltaSeconds = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000));
   lastFrameMilliseconds = nowMilliseconds;
 
-  const frameInput = inputBootstrap.stepFrameInput(deltaSeconds, nowMilliseconds);
-
-  const hitstopStep = sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.stepHitstop(deltaSeconds);
-  const simDeltaSeconds = hitstopStep ? hitstopStep.scaledDt : deltaSeconds;
-  simulation.step(simDeltaSeconds, frameInput);
-  systemsBridge.stepAnimationStateMachine(simDeltaSeconds, simulation.player);
-
-  const audioAtmo = simulation.getAtmosphereSnapshot();
-  const storyRunSnap = simulation.getStoryRunnerSnapshot();
-  const playerHorizSpeed = Math.hypot(simulation.player.velocity?.x || 0, simulation.player.velocity?.z || 0);
-  audioController.update(deltaSeconds, {
-    listenerPosition: simulation.player.position,
-    listenerYawRadians: simulation.player.facingYawRadians,
-    activeBuildingId: audioAtmo?.activeBuildingId || null,
-    playerY: simulation.player.position?.y || 0,
-    playerSpeedMetersPerSec: playerHorizSpeed,
-    isGrounded: simulation.player.actionState !== 'JUMP' && simulation.player.actionState !== 'FALL',
-    isDialogueActive: Boolean(storyRunSnap?.isRunning || simulation.getActiveNpcDialogue?.()?.isOpen),
-  });
-
-  sceneRenderer.updateAndRender(deltaSeconds);
-  const renderMetrics = sceneRenderer.getRenderMetrics();
-  hudController.update(deltaSeconds, renderMetrics);
-
   const devEditorHandle = inputBootstrap.getDevEditorHandle();
+  const editorSimDt = devEditorHandle?.consumeSimulationDelta
+    ? devEditorHandle.consumeSimulationDelta(deltaSeconds)
+    : deltaSeconds;
+
+  if (editorSimDt > 0) {
+    const frameInput = inputBootstrap.stepFrameInput(editorSimDt, nowMilliseconds);
+    const hitstopStep = sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.stepHitstop(editorSimDt);
+    const simDeltaSeconds = hitstopStep ? hitstopStep.scaledDt : editorSimDt;
+    simulation.step(simDeltaSeconds, frameInput);
+    systemsBridge.stepAnimationStateMachine(simDeltaSeconds, simulation.player);
+
+    const audioAtmo = simulation.getAtmosphereSnapshot();
+    const storyRunSnap = simulation.getStoryRunnerSnapshot();
+    const playerHorizSpeed = Math.hypot(simulation.player.velocity?.x || 0, simulation.player.velocity?.z || 0);
+    audioController.update(editorSimDt, {
+      listenerPosition: simulation.player.position,
+      listenerYawRadians: simulation.player.facingYawRadians,
+      activeBuildingId: audioAtmo?.activeBuildingId || null,
+      playerY: simulation.player.position?.y || 0,
+      playerSpeedMetersPerSec: playerHorizSpeed,
+      isGrounded: simulation.player.actionState !== 'JUMP' && simulation.player.actionState !== 'FALL',
+      isDialogueActive: Boolean(storyRunSnap?.isRunning || simulation.getActiveNpcDialogue?.()?.isOpen),
+    });
+
+    devEditorHandle?.updateEditorVisuals?.();
+    sceneRenderer.updateAndRender(editorSimDt);
+    const renderMetrics = sceneRenderer.getRenderMetrics();
+    hudController.update(editorSimDt, renderMetrics);
+  } else {
+    // 决策 #84 根治 #1：Unity FTEditor 暂停态严格冻结业务 simulation.step，仅刷新编辑器包围盒/碰撞线框并重绘 3D 视口以支持点选与 Inspector 实时编辑
+    devEditorHandle?.updateEditorVisuals?.();
+    sceneRenderer.renderPausedEditorFrame();
+  }
+
   if (devEditorHandle?.sampleStatistics) {
     devEditorHandle.sampleStatistics(rawFrameMs);
   }
@@ -206,6 +216,7 @@ window.__FEITU_DEBUG__ = {
   getRenderDebugState: () => sceneRenderer.getRenderDebugState(),
   setRenderDebugFlag: (key, value) => sceneRenderer.setRenderDebugFlag(key, value),
   getEditorDockDiagnostics: () => inputBootstrap.getDevEditorHandle()?.getDockDiagnostics?.() || null,
+  getUnityEditorWorkspace: () => inputBootstrap.getDevEditorHandle()?.unityWorkspace || null,
   isDevEditorMounted: () => Boolean(inputBootstrap.getDevEditorHandle()?.isMounted?.()),
   getInputDevicePrompt: () => inputBootstrap.getInputDevicePrompt(),
   setDrsScale: (scale) => sceneRenderer.setDrsScale(scale),

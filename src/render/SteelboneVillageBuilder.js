@@ -2151,11 +2151,8 @@ export function buildSteelboneVillageVisuals({
           npcRuntime.position.z - chunkGroup.position.z
         );
         if (Number.isFinite(npcRuntime.yawRadians)) {
-          const idleTurn =
-            moveSpeed <= 0.05 && npcVis.idleTurnAmp > 0
-              ? Math.sin(elapsedSeconds * 0.55 + npcVis.phaseOffset) * npcVis.idleTurnAmp
-              : 0;
-          npcVis.group.rotation.y = npcRuntime.yawRadians + idleTurn;
+          // v0.4.1.0（决策 #84 根治 #4）：彻底移除 idleTurn 缓慢自转漂移，静止站岗/坐姿 NPC 稳如磐石（仅对话时平滑面向玩家）
+          npcVis.group.rotation.y = npcRuntime.yawRadians;
         }
       }
       npcShadowDummy.position.set(npcVis.group.position.x, 0.025, npcVis.group.position.z);

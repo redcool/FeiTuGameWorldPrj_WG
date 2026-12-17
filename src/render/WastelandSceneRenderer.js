@@ -567,8 +567,8 @@ export class WastelandSceneRenderer {
         patchMaterialWithMultiClipBoneTexture(
           THREE,
           clonedMat,
-          this.syntyCatalog.boneDataTexture,
-          this.syntyCatalog.boneTextureAtlas,
+          prim.dedicatedBoneDataTexture || this.syntyCatalog.boneDataTexture,
+          prim.dedicatedBoneTextureAtlas || this.syntyCatalog.boneTextureAtlas,
           {
             maxActiveClips: 8,
             enableHitFlash: true,
@@ -1688,11 +1688,62 @@ export class WastelandSceneRenderer {
     this.totalShakeTriggers += 1;
   }
 
+  collectLockOnCandidates() {
+    const candidates = [];
+    for (const [eid, enemy] of this.simulation.activeEnemies.entries()) {
+      if (!enemy || enemy.state === ENEMY_COMBAT_STATES.DEAD || !enemy.position) continue;
+      const isBoss = Boolean(enemy.isBoss);
+      candidates.push({
+        id: eid,
+        position: enemy.position,
+        boundsHeightMeters: isBoss ? 3.2 : enemy.isQuadrupedHound ? 1.1 : 1.85,
+        isBoss,
+        alive: true,
+      });
+    }
+    const bSnap = this.simulation.getBasementBossSnapshot?.();
+    if (bSnap?.boss && bSnap.boss.health > 0 && bSnap.boss.position) {
+      candidates.push({
+        id: bSnap.boss.id || 'boss_giant_mutant_rat',
+        position: bSnap.boss.position,
+        lockPoint: bSnap.boss.activeLockPoint?.worldPosition || null,
+        boundsHeightMeters: 3.2,
+        isBoss: true,
+        alive: true,
+      });
+    }
+    if (Array.isArray(bSnap?.ambushRats)) {
+      for (const rat of bSnap.ambushRats) {
+        if (!rat || rat.health <= 0 || !rat.position) continue;
+        candidates.push({
+          id: rat.id,
+          position: rat.position,
+          boundsHeightMeters: 1.15,
+          isBoss: false,
+          alive: true,
+        });
+      }
+    }
+    return candidates;
+  }
+
   adjustCameraOrbit(deltaYawRadians, deltaPitchRadians) {
     const optics = this.simulation.getOpticsSnapshot();
     const scale = optics?.isActive ? optics.lookSensitivityScale : 1;
     const scaledYaw = deltaYawRadians * scale;
     const scaledPitch = deltaPitchRadians * scale;
+    // v0.4.1.0（根治 #5）：艾尔登法环锁怪态支持轻推水平切靶（feedLockOnNudgeSwitch）与微调窥视，不破坏锁怪软追踪
+    if (!optics?.isActive && this.soulsCameraRig?.getDiagnostics?.()?.lockOnActive) {
+      if (Math.abs(scaledYaw) >= 0.085) {
+        const candidates = this.collectLockOnCandidates();
+        const switched = this.soulsCameraRig.feedLockOnNudgeSwitch(-scaledYaw * 8.0, candidates);
+        if (switched?.id && this.simulation?.player) {
+          this.simulation.player.lockedEnemySpawnId = switched.id;
+        }
+      }
+      this.soulsCameraRig.rotateByDelta(-scaledYaw * 0.35, scaledPitch * 0.35);
+      return;
+    }
     this.cameraOrbitYawRadians -= scaledYaw;
     const desiredDist = this.soulsCameraRig?.getDesiredDistance?.() ?? this.cameraDistanceMeters;
     const maxPitchCap = optics?.isActive
@@ -2599,6 +2650,20 @@ export class WastelandSceneRenderer {
     this.gpuFrameTimer?.endFrame();
   }
 
+  /**
+   * 决策 #84 根治 #1：Unity 风格 FTEditor 暂停态专用静帧重绘（冻结动画/物理/AI 时钟，保持 3D 点选、包围盒、碰撞体线框与 Inspector 实时属性编辑生效）。
+   */
+  renderPausedEditorFrame() {
+    this.gpuFrameTimer?.beginFrame();
+    this.camera.updateMatrixWorld(true);
+    if (this.ftWorldPipelineBridge?.renderScene) {
+      this.ftWorldPipelineBridge.renderScene(this.scene, this.camera);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+    this.gpuFrameTimer?.endFrame();
+  }
+
   updateZoneAtmosphereAndVillage(deltaSeconds) {
     const atmosphere = this.simulation.getAtmosphereSnapshot();
     const opticsSnap = this.simulation.getOpticsSnapshot?.();
@@ -3007,11 +3072,15 @@ export class WastelandSceneRenderer {
       if (!isSpecialAct) {
         const visualY = (feelStep.visualMeshOffsetY || 0) + (feelStep.pelvisOffsetY || 0) * 0.35;
         this.playerRig.bodyPivot.position.set(0, Math.max(-0.22, Math.min(0.25, visualY)), 0);
+        // v0.4.1.0（决策 #84 根治 #4）：断开非锁怪态 cameraYaw 与 rootYawOffsetRad 对主角 Y 轴的拉扯冲突；
+        // 主角朝向仅由移动方向平滑驱动（静止时旋转相机 360° 主角 Y 轴严格纹丝不动，彻底消除 Y 轴抽搐）
         this.playerRig.bodyPivot.rotation.set(
           (feelStep.leanPitchRad || 0) * 0.65,
-          (feelStep.rootYawOffsetRad || 0) * 0.4,
+          0,
           (feelStep.leanRollRad || 0) * 0.7
         );
+      } else {
+        this.playerRig.bodyPivot.rotation.y = 0;
       }
     }
 
@@ -3426,38 +3495,58 @@ export class WastelandSceneRenderer {
       this.cameraOrbitPitchRadians = dynamicMaxPitch;
     }
 
-    // 若已锁定敌人（含 B01 地下室巨鼠 Boss 与 B04/B03 伏击鼠），柔和偏向目标方向以便双人框景观察前摇
+    // v0.4.1.0（决策 #84 根治 #5）：全面接入 FTEngine v0.6.1.0 艾尔登法环锁怪相机
+    // （软追踪角速度上限 3.2 rad/s、近身 <=2.2m 防甩头衰减、3.2m 巨鼠 Boss 俯仰自适应双人安全框、轻推切靶、脱锁零跳变）
     const lockedId = this.simulation.player.lockedEnemySpawnId;
-    let lockedTargetPos = null;
+    const lockOnCandidates = this.collectLockOnCandidates();
+    const rigDiagBefore = this.soulsCameraRig.getDiagnostics?.() || null;
     if (lockedId) {
-      const regularEnemy = this.simulation.activeEnemies.get(lockedId);
-      if (regularEnemy && regularEnemy.state !== ENEMY_COMBAT_STATES.DEAD) {
-        lockedTargetPos = regularEnemy.position;
-      } else {
-        const bSnap = this.simulation.getBasementBossSnapshot?.();
-        if (bSnap?.boss?.id === lockedId && bSnap.boss.health > 0) {
-          lockedTargetPos = bSnap.boss.activeLockPoint?.worldPosition || bSnap.boss.position;
-        } else {
-          const rat = bSnap?.ambushRats?.find((r) => r.id === lockedId && r.health > 0);
-          if (rat) lockedTargetPos = rat.position;
+      const matched = lockOnCandidates.find((c) => String(c.id) === String(lockedId)) || null;
+      if (matched && String(rigDiagBefore?.lockedTargetId || '') !== String(lockedId)) {
+        // 先确保自由态位置/朝向同步到当前玩家，随后按精确目标锁定
+        this.soulsCameraRig.releaseLockOn?.('switch_sync');
+        let acq = this.soulsCameraRig.acquireLockOn?.([matched]);
+        if (!acq) {
+          const toYaw = Math.atan2(matched.position.x - playerPos.x, matched.position.z - playerPos.z);
+          this.soulsCameraRig.setOrbitAngles(toYaw, this.cameraOrbitPitchRadians, true);
+          this.soulsCameraRig.update({
+            deltaSeconds: 0.001,
+            targetPosition: playerPos,
+            instant: true,
+          });
+          this.soulsCameraRig.acquireLockOn?.([matched]);
+        }
+      } else if (!matched && rigDiagBefore?.lockOnActive) {
+        const rel = this.soulsCameraRig.releaseLockOn?.('target_gone');
+        if (rel) {
+          this.cameraOrbitYawRadians = rel.yawRad + Math.PI;
+          this.cameraOrbitPitchRadians = rel.pitchRad;
         }
       }
-    }
-    if (lockedTargetPos) {
-      const targetYaw = Math.atan2(
-        lockedTargetPos.x - playerPos.x,
-        lockedTargetPos.z - playerPos.z
-      );
-      let angleDelta = targetYaw - this.cameraOrbitYawRadians;
-      while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
-      while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
-      this.cameraOrbitYawRadians += angleDelta * Math.min(1, deltaSeconds * 5);
+    } else if (rigDiagBefore?.lockOnActive) {
+      const rel = this.soulsCameraRig.releaseLockOn?.('sim_unlocked');
+      if (rel) {
+        this.cameraOrbitYawRadians = rel.yawRad + Math.PI;
+        this.cameraOrbitPitchRadians = rel.pitchRad;
+      }
     }
 
-    this.soulsCameraRig.setOrbitAngles(this.cameraOrbitYawRadians, this.cameraOrbitPitchRadians, true);
+    const isRigLockedOn = Boolean(this.soulsCameraRig.getDiagnostics?.()?.lockOnActive);
+    if (!isRigLockedOn) {
+      this.soulsCameraRig.setOrbitAngles(this.cameraOrbitYawRadians, this.cameraOrbitPitchRadians, true);
+    }
+
+    const prevX = this.cameraTargetScratch.x;
+    const prevY = this.cameraTargetScratch.y;
+    const prevZ = this.cameraTargetScratch.z;
     this.cameraTargetScratch.x = playerPos.x;
     this.cameraTargetScratch.y = playerPos.y || 0;
     this.cameraTargetScratch.z = playerPos.z;
+    const teleportJumpSq =
+      (this.cameraTargetScratch.x - prevX) ** 2 +
+      (this.cameraTargetScratch.y - prevY) ** 2 +
+      (this.cameraTargetScratch.z - prevZ) ** 2;
+    const shouldInstantSnap = teleportJumpSq > 2.25;
 
     const inBasement = (playerPos.y || 0) <= -3.0;
     const buildings = this.simulation.buildingSystem?.buildings || null;
@@ -3483,18 +3572,36 @@ export class WastelandSceneRenderer {
     const poseView = this.soulsCameraRig.update({
       deltaSeconds,
       targetPosition: this.cameraTargetScratch,
+      lockOnCandidates,
       isInterior: Boolean(atmosphere?.activeBuildingId || inBasement),
-      instant: true,
+      instant: shouldInstantSnap,
       ceilingHeightMeters: engineCeilingY,
       groundHeightSampler: this._boundCameraGroundSampler,
     });
     this.lastCameraPoseSnapshot = poseView;
 
+    // 锁怪运行期间持续将求解角写回 cameraOrbitYaw/Pitch，确保随时脱锁严格 0° 跳变
+    if (this.soulsCameraRig.getDiagnostics?.()?.lockOnActive) {
+      const forwardX = poseView.target.x - poseView.position.x;
+      const forwardZ = poseView.target.z - poseView.position.z;
+      const horiz = Math.hypot(forwardX, forwardZ);
+      if (horiz > 1e-4) {
+        this.cameraOrbitYawRadians = Math.atan2(forwardX, forwardZ);
+        this.cameraOrbitPitchRadians = Math.max(
+          CAMERA_COMFORT_DEFAULTS.baseMinPitchRadians,
+          Math.min(
+            CAMERA_COMFORT_DEFAULTS.baseMaxPitchRadians,
+            Math.atan2(poseView.position.y - poseView.target.y, horiz)
+          )
+        );
+      }
+    }
+
     // 同步 SoulsCameraRig 权威位姿至 Three.js 相机
     this.cameraLookCurrent.set(poseView.target.x, poseView.target.y, poseView.target.z);
     this.soulsCameraRig.syncToThreeCamera(this.camera);
 
-    // B01 20m×20m×5.8m 宽阔地下室边界夹紧与巨鼠 Boss 锁敌双人框景防穿墙
+    // B01 20m×20m×5.8m 宽阔地下室边界硬夹紧防出界
     if (inBasement) {
       this.camera.position.x = Math.max(
         BASEMENT_ARENA_BOUNDS.minX + 0.65,
@@ -3508,13 +3615,6 @@ export class WastelandSceneRenderer {
         BASEMENT_ARENA_BOUNDS.floorY + 0.65,
         Math.min(BASEMENT_ARENA_BOUNDS.ceilingY - 0.45, this.camera.position.y)
       );
-      if (lockedTargetPos) {
-        this.cameraLookCurrent.set(
-          poseView.target.x * 0.45 + lockedTargetPos.x * 0.55,
-          poseView.target.y * 0.5 + (lockedTargetPos.y || BASEMENT_ARENA_BOUNDS.floorY + 1.0) * 0.5,
-          poseView.target.z * 0.45 + lockedTargetPos.z * 0.55
-        );
-      }
     }
 
     // 刷新世界矩阵与视距，确保本帧 SkyDome / 3D SDF / PostProcess / Overhead UI 100% 同步零残影

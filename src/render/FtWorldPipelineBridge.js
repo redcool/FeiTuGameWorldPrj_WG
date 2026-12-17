@@ -17,7 +17,10 @@ import {
   WEBGL2_MAX_TEXTURE_UNITS,
   createFtWorldRenderPipeline,
 } from '@ft/engine/rendering/pipeline/FtWorldRenderPipeline.js';
-import { createSoulsCameraRig } from '@ft/engine/world/camera/index.js';
+import {
+  createSoulsCameraRig,
+  registerFloorAndDoorHeaderColliders,
+} from '@ft/engine/world/camera/index.js';
 import {
   CLOUD_NOISE_TIERS,
   GLSL300_PROCEDURAL_SKY_FRAG,
@@ -52,6 +55,7 @@ import {
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
 } from '../sim/SteelboneVillageBlueprint.js';
+import { BASEMENT_ARENA_BOUNDS } from '../sim/BasementRatBossSystem.js';
 
 // 东北废墟洼地轻量 DualTiling 沙尘雾盒：位于 z∈[49, 79]，严格避开 B05 5× 望远镜看 (168, 1.4, 38) 的视线走廊与 B01~B05 室内
 export const DEFAULT_EAST_RUIN_FOG_VOLUME = Object.freeze({
@@ -776,9 +780,10 @@ export function createFtWorldPipelineBridge({
   const activeFloatingDamageItems = new Map();
   let floatingDamageSeq = 0;
 
-  // 5. 为钢骨村 B01~B05 围墙/高支柱/永久屋顶、四面围合边界与可开关门扇构建真 32B BLAS TriangleFlatBvh 静态碰撞体
+  // 5. 为钢骨村 B01~B05 围墙/高支柱/永久屋顶、四面围合边界、可开关门扇以及地面/斜坡/地下室/门顶横梁构建真物理碰撞体
   const registeredBlasIds = [];
   const registeredDoorBlasIds = new Set();
+  let envCollidersHandle = null;
   let totalBlasTriangles = 0;
 
   function registerSteelboneBlasColliders(originOffset = { x: 0, z: 0 }) {
@@ -786,6 +791,10 @@ export function createFtWorldPipelineBridge({
       pipeline.physics.world.removeStaticCollider(id);
     }
     registeredBlasIds.length = 0;
+    if (envCollidersHandle) {
+      envCollidersHandle.dispose();
+      envCollidersHandle = null;
+    }
     totalBlasTriangles = 0;
 
     const ox = Number(originOffset?.x) || 0;
@@ -939,6 +948,94 @@ export function createFtWorldPipelineBridge({
       registeredBlasIds.push(kitDitherId);
       totalBlasTriangles += slimDitherMesh.triangleCount;
     }
+
+    // v0.4.1.0（决策 #84 根治 #5）：调用 FTEngine v0.6.1.0 registerFloorAndDoorHeaderColliders 将地面、B05 登塔斜坡、
+    // B01 -6.0m 地下室地板与全部 B01~B05 门顶横梁 (isDoorHeader: true) 及屋顶 (isRoof: true) 注册为真实物理碰撞体
+    const doorHeaders = [];
+    const roofs = [];
+    for (const building of STEELBONE_BUILDINGS) {
+      const ob = building.outerBox;
+      const t = Number(building.wallThickness || 0.5);
+      if (ob) {
+        const roofMaxY = building.upperPlatform
+          ? Math.min(ob.maxY + 0.34, building.upperPlatform.floorY - 0.02)
+          : ob.maxY + 0.4;
+        roofs.push({
+          id: `cam_roof_${building.buildingId}`,
+          min: { x: ob.minX - 0.2 + ox, y: ob.maxY - 0.08, z: ob.minZ - 0.2 + oz },
+          max: { x: ob.maxX + 0.2 + ox, y: Math.max(ob.maxY + 0.02, roofMaxY), z: ob.maxZ + 0.2 + oz },
+          userData: { buildingId: building.buildingId },
+        });
+      }
+      for (const op of building.openings || []) {
+        if (!ob || !op) continue;
+        const lintelMinY = Math.max(2.1, Number(op.height || 2.8));
+        const lintelMaxY = Math.max(lintelMinY + 0.35, Number(ob.maxY || 3.8));
+        const halfW = Math.max(0.5, Number(op.width || 2.4) * 0.5);
+        let min;
+        let max;
+        if (op.side === 'north' || op.side === 'south') {
+          const z0 = op.side === 'south' ? ob.minZ : ob.maxZ - t;
+          min = { x: op.center - halfW + ox, y: lintelMinY, z: z0 + oz };
+          max = { x: op.center + halfW + ox, y: lintelMaxY, z: z0 + t + oz };
+        } else {
+          const x0 = op.side === 'west' ? ob.minX : ob.maxX - t;
+          min = { x: x0 + ox, y: lintelMinY, z: op.center - halfW + oz };
+          max = { x: x0 + t + ox, y: lintelMaxY, z: op.center + halfW + oz };
+        }
+        doorHeaders.push({
+          id: `cam_door_header_${op.openingId}`,
+          min,
+          max,
+          userData: { buildingId: building.buildingId, openingId: op.openingId },
+        });
+      }
+    }
+    // B01 20m×20m 地下室顶板纳入屋顶碰撞体
+    roofs.push({
+      id: 'cam_roof_b01_basement_ceiling',
+      min: { x: BASEMENT_ARENA_BOUNDS.minX + ox, y: BASEMENT_ARENA_BOUNDS.ceilingY, z: BASEMENT_ARENA_BOUNDS.minZ + oz },
+      max: { x: BASEMENT_ARENA_BOUNDS.maxX + ox, y: BASEMENT_ARENA_BOUNDS.ceilingY + 0.45, z: BASEMENT_ARENA_BOUNDS.maxZ + oz },
+      userData: { buildingId: 'B01_BASEMENT' },
+    });
+
+    const rampPitchRad = Math.atan2(3.56, 6.0);
+    envCollidersHandle = registerFloorAndDoorHeaderColliders(pipeline.physics.world, {
+      floors: [
+        {
+          id: 'cam_floor_steelbone_world',
+          minX: -120 + ox,
+          maxX: 320 + ox,
+          minZ: -120 + oz,
+          maxZ: 220 + oz,
+          y: 0,
+          thickness: 1.0,
+        },
+      ],
+      slopes: [
+        {
+          id: 'cam_slope_b05_west_ramp',
+          center: { x: 67.8 + ox, y: 1.60, z: 22.2 + oz },
+          halfExtents: { x: 1.05, y: 0.22, z: 3.52 },
+          pitchRad: rampPitchRad,
+          yawRad: Math.PI * 0.5,
+          userData: { buildingId: 'B05' },
+        },
+      ],
+      basements: [
+        {
+          id: 'cam_basement_floor_b01',
+          minX: BASEMENT_ARENA_BOUNDS.minX + ox,
+          maxX: BASEMENT_ARENA_BOUNDS.maxX + ox,
+          minZ: BASEMENT_ARENA_BOUNDS.minZ + oz,
+          maxZ: BASEMENT_ARENA_BOUNDS.maxZ + oz,
+          y: BASEMENT_ARENA_BOUNDS.floorY,
+          thickness: 1.0,
+        },
+      ],
+      doorHeaders,
+      roofs,
+    });
   }
 
   registerSteelboneBlasColliders({ x: 0, z: 0 });
@@ -1020,7 +1117,8 @@ export function createFtWorldPipelineBridge({
   }
 
   /**
-   * 将 FTEngine v0.4.3.0 L3 world/camera/SoulsCameraRig 直连至唯一权威 32B BLAS 弹簧臂（原生反侧墙过滤 + 天花板贴顶滑移 + 地面防穿底线 + IGN Dither + 内聚 CameraImpulseRig，已拆除 v0.2.9.0 游戏侧反侧墙垫片）。
+   * v0.4.1.0（决策 #84 根治 #5）：将 FTEngine v0.6.1.0 SoulsCameraRig 直连内置 CameraSphereColliderComponent + PhysicsWorld，
+   * 默认严格关闭自动跟随/自动回正（enableAutoFollowYaw=false / enableAutoRecenter=false），全面启用地面/斜坡/门顶/屋顶物理球体碰撞与艾尔登法环锁怪相机。
    */
   function createBoundSoulsCameraRig({
     cameraOptions = {},
@@ -1029,40 +1127,34 @@ export function createFtWorldPipelineBridge({
     aspect: rigAspect = aspect,
     enableUe5Feel = true,
     feelPreset = 'souls_weighty',
+    groundHeightSampler = null,
   } = {}) {
-    // 零 GC 单段弹簧臂直连适配器（v0.4.3.0+ CameraSpringArm 已原生内置 t=0 反侧墙过滤与 ceilingHeightMeters 贴顶滑移）
-    const authoritativeSpringArmAdapter = {
-      solve(params) {
-        const res = pipeline.physics.springArm.solve(params);
-        lastSpringArmState = res;
-        return res;
-      },
-      updateProjectionMetrics() {
-        // 锁定安全球径 0.22m（严格小于 0.45m 角色半径），防止宽屏缩放抬高球径
-        return CAMERA_COMFORT_DEFAULTS.probeRadiusMeters;
-      },
-      applyOriginShift() {
-        // 已由 FtWorldPipelineBridge.applyOriginShift -> pipeline.physics.applyOriginShift 统一平移
-      },
-      getDiagnostics() {
-        return pipeline.physics.springArm.getDiagnostics();
-      },
-    };
-
     boundSoulsCameraRig = createSoulsCameraRig({
       physicsWorld: pipeline.physics.world,
-      springArm: authoritativeSpringArmAdapter,
       ditherController: pipeline.physics.ditherController,
       impulseRig: effectsV0330.cameraImpulseRig,
       debugThree: THREE,
       debugScene: scene,
       cameraOptions,
+      springArmOptions: {
+        radiusMeters: 0.24,
+        wallMarginMeters: 0.02,
+        minGroundClearanceMeters: CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
+        roofGapBridgeMarginMeters: 0.22,
+      },
       near,
       far,
       aspect: rigAspect,
+      groundHeightSampler,
       minGroundClearanceMeters: CAMERA_COMFORT_DEFAULTS.groundClearanceMeters,
       enableUe5Feel: Boolean(enableUe5Feel),
       feelPreset,
+      enableAutoFollowYaw: false,
+      enableAutoRecenter: false,
+      inputFeelOptions: {
+        enableAutoFollowYaw: false,
+        enableAutoRecenter: false,
+      },
     });
     return boundSoulsCameraRig;
   }
@@ -1709,6 +1801,8 @@ export function createFtWorldPipelineBridge({
       physicsSpringArm: {
         blasMeshCount: registeredBlasIds.length + registeredDoorBlasIds.size,
         registeredBlasIds: [...registeredBlasIds],
+        envColliderCount: envCollidersHandle ? envCollidersHandle.count : 0,
+        registeredEnvColliderIds: envCollidersHandle ? [...envCollidersHandle.registeredIds] : [],
         blasTriangleCount: totalBlasTriangles,
         probeRadiusMeters: pipeline.physics.springArm.getDiagnostics().probeRadiusMeters,
         lastBlocked: Boolean(lastSpringArmState?.blocked),
@@ -1732,6 +1826,10 @@ export function createFtWorldPipelineBridge({
 
   function dispose() {
     if (disposed) return;
+    if (envCollidersHandle) {
+      envCollidersHandle.dispose();
+      envCollidersHandle = null;
+    }
     effectsV0330.dispose();
     if (skyVisual) {
       if (scene) scene.remove(skyVisual.mesh);
