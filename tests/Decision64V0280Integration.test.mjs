@@ -101,7 +101,7 @@ test('TC-V0280-02 FtV0330EffectsSubsystem：后效视口解耦/室内不压暗 +
     assert.equal(postDiag.rtRebuildCount, 0);
     assert.equal(postDiag.usesHardwareAdditiveBlending, false);
 
-    // 2) v0.4.1.0 钢骨村与村外默认残阳余晖 LUT，白河 (250, 140) 激活酸雾与水体
+    // 2) v0.4.2.0 钢骨村与村外默认残阳余晖 LUT，白河 (250, 140) 激活酸雾与水体
     assert.equal(resolveAtmosphereStageForLogicalPos(50, 50), STAGE_ATMOSPHERE_IDS.WASTELAND_DUSK);
     assert.equal(resolveAtmosphereStageForLogicalPos(148, 46), STAGE_ATMOSPHERE_IDS.WASTELAND_DUSK);
     assert.equal(resolveAtmosphereStageForLogicalPos(250, 148), STAGE_ATMOSPHERE_IDS.BAIHE_ACID_MIST);
@@ -259,7 +259,7 @@ test('TC-V0280-04 钢骨村 14 村民三层对话（含刘婶）+ B02 试刀靶�
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.4.1.0'), 'startGame.bat 必须标明 v0.4.1.0');
+  assert.ok(batStr.includes('v0.4.2.0'), 'startGame.bat 必须标明 v0.4.2.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 
@@ -315,15 +315,15 @@ test('TC-V0280-06 极速热修回归：SP-29 白河水体浮出/弹坑有效 + S
   const loadedAfterReturn = sim.worldStreaming.getSnapshot().loadedChunkKeys.length;
   assert.ok(loadedAfterReturn <= 9, `SP-30 返村后加载区块必须 <= 9，实际 ${loadedAfterReturn}`);
 
-  // 3) SP-31 -> v0.4.1.0 决策 #77：竖屏扫键迁入极简右缘工具条 #btn-util-scan（旧 6 钮壳已退役）+ 桌面控制提示 + webglcontextrestored 转发
+  // 3) SP-31 -> v0.4.2.0 决策 #77：竖屏扫键迁入极简右缘工具条 #btn-util-scan（旧 6 钮壳已退役）+ 桌面控制提示 + webglcontextrestored 转发
   const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(projectRoot, 'style.css'), 'utf8');
   const mainJs = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(projectRoot, 'src/core/PlayerInputBootstrap.js'), 'utf8');
   const rendererJs = fs.readFileSync(path.join(projectRoot, 'src/render/WastelandSceneRenderer.js'), 'utf8');
-  assert.ok(html.includes('id="btn-util-scan"'), 'SP-31/v0.4.1.0 index.html 必须包含触屏扫键 #btn-util-scan');
+  assert.ok(html.includes('id="btn-util-scan"'), 'SP-31/v0.4.2.0 index.html 必须包含触屏扫键 #btn-util-scan');
   assert.ok(html.includes('X 扫描') && html.includes('F5/F9'), 'SP-31 桌面控制提示须含 X 扫描 与 F5/F9');
-  assert.ok(css.includes('.mobile-utility-strip'), 'SP-31/v0.4.1.0 style.css 必须声明 .mobile-utility-strip 定位样式');
-  assert.ok(mainJs.includes("bindUtilityButton('btn-util-scan'"), 'SP-31/v0.4.1.0 PlayerInputBootstrap 必须绑定扫键到 boxScanPressed');
+  assert.ok(css.includes('.mobile-utility-strip'), 'SP-31/v0.4.2.0 style.css 必须声明 .mobile-utility-strip 定位样式');
+  assert.ok(mainJs.includes("bindUtilityButton('btn-util-scan'"), 'SP-31/v0.4.2.0 PlayerInputBootstrap 必须绑定扫键到 boxScanPressed');
   assert.ok(rendererJs.includes('webglcontextrestored') && rendererJs.includes('onContextRestored'), 'SP-31 渲染器必须转发 webglcontextrestored');
 
   const beforeRestore = bridge.effectsV0330.postComposer.getDiagnostics().contextRestoreCount || 0;

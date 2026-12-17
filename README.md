@@ -2,9 +2,16 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.4.1.0`
-- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.5.2`（`@ft/common/*`）+ `FTEngine v0.5.9.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `docs/ === 0 B` & `*.md === 0 B` & `FeelTuningInspectorPanel === 0 B`）
+- **当前版本**：`v0.4.2.0`
+- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.6.0`（`@ft/common/*`）+ `FTEngine v0.6.2.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `startEditor.bat === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
+
+## 核心特性（v0.4.2.0 · 决策 #86 纯工程升级，零改场景美术）
+
+- **全局 `FtTime` 多源暂停栈 + `ESC` 暂停 `PauseBoxBlurPass`（Editor 暂停 0 模糊豁免）**：接入 `FTEngine v0.6.2.0` `TimeManager` 统一驱动业务仿真与编辑器视觉时钟；按下 `ESC` / 手柄 `Start` / 退出 PointerLock 自动弹出废土风暂停菜单并平滑淡入 GPU `BoxBlur + Vignette`（0 `backdrop-filter`），而 `FTEditor` 暂停态严格维持 `blurSize === 0` 清晰画质。
+- **PC 默认 `PointerLock` 鼠标直控 + 全局禁浏览器右键 + Editor 自定义右键菜单**：游戏内左键锁鼠即可零按住直接丝滑转向（松鼠标移位即转、首帧尖峰滤波），`window` 捕获层全局屏蔽浏览器右键菜单（输入框白名单放行）；Editor 暂停态支持 `<5px` 短右键呼出 `EditorContextMenu`。
+- **单画布 `EditorSceneCamera` + 双屏 `startEditor.bat` + `GameObject.components` Inspector**：单画布暂停即切入 Unity 自由飞翔相机（`WASD` + 右键环绕）；双击 `startEditor.bat` 一键双开主屏纯游戏窗（`/?dualRole=game`）与副屏独立编辑器（`/?editorWindow=1`），经 `BroadcastChannel + SSE /api/editor/sync` 实时双向联动并走 4 闸 `/api/editor/save-json` 安全写盘（`--release` 物理 `0 B` 剥离）；Inspector 完整折叠展开 `GameObject.components` 并修复 `r.PbrMode standard` 顶条避让 `EditorTransportBar`。
+- **软视野走廊（`±15°` 内区 0 旋转）老头环锁怪**：锁怪目标位于屏幕中心 `±15°` 走廊内时相机水平偏航严格保持 `0.000°` 零旋转、越界平滑温和修正，保留自由态 `0°` 零自动旋与全场景 17 块地面/门顶/屋顶物理碰撞体。
 
 ## 核心特性（v0.4.1.0 / v0.4.0.0）
 

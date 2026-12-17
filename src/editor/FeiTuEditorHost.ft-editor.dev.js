@@ -32,6 +32,8 @@ import {
   DEFAULT_EAST_RUIN_FOG_VOLUME,
   STEELBONE_PROBE_VOLUME_SPECS,
 } from '../render/FtWorldPipelineBridge.js';
+import { DUAL_EDITOR_MSG_TYPES } from '@ft/engine/editor/DualWindowEditorBridge.js';
+import { extractGameObjectComponents } from '@ft/engine/editor/ComponentInspectionHelper.js';
 import { createFeiTuPlaytestEditorDock } from './FeiTuPlaytestDock.ft-editor.dev.js';
 
 function buildEditorPrefabsFromWeaponsConfig(weaponsConfig) {
@@ -174,13 +176,15 @@ export async function bootstrapFeiTuEditorDevHost({
   configs,
   playerInput = null,
   touchOverlay = null,
+  timeManager = null,
+  dualWindowRole = 'game',
   autoOpen = true,
   mode = 'workbench',
 } = {}) {
-  // v0.4.1.0（决策 #84 根治 #1）：非发布态默认常驻挂载 FTEngine v0.6.1.0 原生 Unity 风格 FTEditor 工作台
-  // （Play/Pause/Next Frame 时钟拦截 + Col 物理碰撞线框 + 独立左 Outliner + 独立右 Inspector + 暂停 3D 点选双向联动 + FT Statistics + UE 指令台；--release 物理 0 B 剥离）
-  if (mode === 'playtest-dock' || mode === 'dev-resident') {
+  // v0.4.2.0（决策 #86）：非发布态默认常驻挂载 FTEngine v0.6.2.0 Unity 风格工作台（FtTime 多源暂停 + EditorSceneCamera + 右键菜单 + 双屏 DualWindowEditorBridge + 完整 GameObject.components Inspector；--release 物理 0 B 剥离）
+  if (mode === 'playtest-dock' || mode === 'dev-resident' || mode === 'dual-game-sync') {
     let fullWorkbenchHandle = null;
+    const isDualPureGame = mode === 'dual-game-sync';
     const ftPbrAndAnim = sceneRenderer?.ftPbrAndAnim || null;
     const ue5Feel = sceneRenderer?.ue5Feel || null;
     const physicsWorld = sceneRenderer?.ftWorldPipelineBridge?.pipeline?.physics?.world || null;
@@ -240,7 +244,7 @@ export async function bootstrapFeiTuEditorDevHost({
     let devTools = null;
     devTools = mountFtDevToolsDefault({
       isDev: true,
-      autoMount: true,
+      autoMount: !isDualPureGame,
       initialDrawerOpen: false,
       enableUnityWorkspace: true,
       THREE,
@@ -249,13 +253,18 @@ export async function bootstrapFeiTuEditorDevHost({
       canvas: sceneRenderer?.renderer?.domElement || null,
       physicsWorld,
       extraColliders: collectDynamicColliders,
+      timeManager,
+      dualWindowRole,
+      dualWindowChannel: 'ft-gw-dual-editor-v1',
+      dualWindowSyncEndpoint: isDualPureGame ? '/api/editor/sync' : null,
+      dualWindowSaveEndpoint: '/api/editor/save-json',
       initialPaused: false,
       initialCollidersVisible: false,
       initialOutlinerOpen: false,
       initialInspectorOpen: false,
-      initialAutoCollapsed: false,
+      initialAutoCollapsed: isDualPureGame,
       inspectorTopOffsetPx: 50,
-      statisticsTitle: 'FT Statistics · GW v0.4.1.0',
+      statisticsTitle: 'FT Statistics · GW v0.4.2.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
@@ -273,18 +282,55 @@ export async function bootstrapFeiTuEditorDevHost({
         interiorFloor: 0.0,
       },
       onPauseChange: (isPaused) => {
-        if (isPaused) {
-          devTools?.unityWorkspace?.setWorkspaceVisible?.(true);
-          devTools?.statisticsOverlay?.setCollapsed?.(true);
-        } else {
-          devTools?.unityWorkspace?.setWorkspaceVisible?.(false);
-          devTools?.statisticsOverlay?.setCollapsed?.(false);
+        if (!isDualPureGame) {
+          if (isPaused) {
+            devTools?.unityWorkspace?.setWorkspaceVisible?.(true);
+            devTools?.statisticsOverlay?.setCollapsed?.(true);
+          } else {
+            devTools?.unityWorkspace?.setWorkspaceVisible?.(false);
+            devTools?.statisticsOverlay?.setCollapsed?.(false);
+          }
         }
       },
       onStepFrame: () => {
-        devTools?.unityWorkspace?.updateVisuals?.();
+        devTools?.unityWorkspace?.updateVisuals?.(1 / 60);
       },
     });
+    // 双屏实时同步：主屏响应副屏 ?editorWindow=1 的 REQUEST_SNAPSHOT，下发关键实体 + GameObject.components 快照
+    const dualBridge = devTools?.unityWorkspace?.dualWindowBridge || null;
+    const broadcastSceneSnapshotToEditor = () => {
+      if (!dualBridge || !sceneRenderer?.scene) return;
+      const nodes = [];
+      sceneRenderer.scene.traverse((obj) => {
+        if (nodes.length >= 24 || !obj || obj.userData?.ftEditorHelper) return;
+        const comps = extractGameObjectComponents(obj);
+        if (comps.length > 0 || /^SteelboneStatic|^Hero_|^MutantRatVisual_/.test(String(obj.name || ''))) {
+          const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+          nodes.push({
+            uuid: obj.uuid,
+            name: obj.name || obj.type,
+            badge: obj.isSkinnedMesh ? 'SKN' : obj.isInstancedMesh ? 'INS' : obj.isMesh ? 'MSH' : 'GRP',
+            visible: obj.visible !== false,
+            position: [obj.position.x, obj.position.y, obj.position.z],
+            rotationDeg: [(obj.rotation.x * 180) / Math.PI, (obj.rotation.y * 180) / Math.PI, (obj.rotation.z * 180) / Math.PI],
+            scale: [obj.scale.x, obj.scale.y, obj.scale.z],
+            material: mat ? { shaderMode: ftPbrAndAnim?.pbrAdapter?.activeMode || 'ft_pbr', roughness: Number((mat.roughness ?? 0.85).toFixed(2)), metalness: Number((mat.metalness ?? 0.05).toFixed(2)), interiorFloor: Number(mat.userData?.ftPbrUniforms?.uFtInteriorFloor?.value ?? 0) } : null,
+            components: comps.map((c) => ({
+              name: c.name,
+              enabled: c.enabled,
+              fields: Object.fromEntries((c.fields || []).map((f) => [f.key, f.value])),
+            })),
+          });
+        }
+      });
+      dualBridge.sendSceneSnapshot({ version: '0.4.2.0', nodes });
+    };
+    const unsubSnapshotReq = dualBridge?.subscribe?.((msg) => {
+      if (msg?.type === DUAL_EDITOR_MSG_TYPES.REQUEST_SNAPSHOT || msg?.type === DUAL_EDITOR_MSG_TYPES.PING) {
+        broadcastSceneSnapshotToEditor();
+      }
+    });
+    if (dualBridge) setTimeout(broadcastSceneSnapshotToEditor, 900);
     devTools?.consoleRouter?.bindTargets?.({
       inputController: playerInput,
       touchOverlay,
@@ -362,7 +408,8 @@ export async function bootstrapFeiTuEditorDevHost({
       consumeSimulationDelta: (dt) => (devTools.consumeSimulationDelta ? devTools.consumeSimulationDelta(dt) : dt),
       setColliderWireframeVisible: (v) => devTools.setColliderWireframeVisible?.(v) ?? null,
       selectObject: (obj) => devTools.selectObject?.(obj) ?? null,
-      updateEditorVisuals: () => devTools.updateEditorVisuals?.(),
+      updateEditorVisuals: (unscaledDt = 1 / 60) => devTools.unityWorkspace?.updateVisuals?.(unscaledDt),
+      broadcastSceneSnapshotToEditor,
       sampleStatistics: (dtMs) => devTools.statisticsOverlay?.sampleAndUpdate?.(dtMs),
       isMounted: () => Boolean(devTools.mounted || fullWorkbenchHandle?.isMounted?.()),
       getWorkbench: () => fullWorkbenchHandle?.getWorkbench?.() || null,
@@ -371,6 +418,9 @@ export async function bootstrapFeiTuEditorDevHost({
         drawerOpen: devTools.drawerOpen,
         unityWorkspaceMounted: Boolean(devTools.unityWorkspace?.mounted),
         paused: Boolean(devTools.isPaused?.()),
+        editorSceneCameraActive: Boolean(devTools.unityWorkspace?.editorSceneCamera?.active),
+        dualWindowRole,
+        dualWindowConnected: Boolean(dualBridge),
         collidersVisible: Boolean(devTools.unityWorkspace?.colliderWireframe?.enabled),
         selectedObjectName: devTools.unityWorkspace?.selectedObject?.name || null,
         feelInspectorMounted: Boolean(feelInspectorPanel),
@@ -406,6 +456,7 @@ export async function bootstrapFeiTuEditorDevHost({
         return nextOpen;
       },
       dispose: () => {
+        unsubSnapshotReq?.();
         if (typeof document !== 'undefined' && document.body) {
           document.body.classList.remove('ft-devtools-active');
         }

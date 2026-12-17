@@ -547,6 +547,14 @@ export class WastelandSceneRenderer {
       this.playerRig.proceduralBodyGroup.visible = false;
       this.playerRig.cloak.visible = false;
       this.playerRig.syntyRoot.add(this.playerBoneActor.mesh);
+      this.playerBoneActor.mesh.name = 'Hero_LinChuan_Body_GpuVat';
+      const heroComponents = [
+        { componentType: 'HeroControllerComponent', name: 'HeroControllerComponent', enabled: true, moveSpeed: 5.4, sprintSpeed: 8.6, feelPreset: this.ue5Feel?.getActivePresetId?.() || 'souls_weighty' },
+        { componentType: 'CharacterAnimationComponent', name: 'CharacterAnimationComponent', enabled: true, mode: 'gpu_anim_texture', boneCount: 50, twoBoneFootIk: true },
+        { componentType: 'CombatStatsComponent', name: 'CombatStatsComponent', enabled: true, maxHealth: 100, maxEnergy: 100, poise: 60 },
+      ];
+      this.playerRig.root.userData.gameObject = { name: 'Hero_LinChuan', components: heroComponents };
+      this.playerBoneActor.mesh.userData.gameObject = { name: 'Hero_LinChuan', components: heroComponents };
       this.ftPbrAndAnim?.registerHeroGpuVat({ atlas: this.syntyCatalog.boneTextureAtlas });
       this.ftPbrAndAnim?.upgradeSubtreeToFtPbr(this.playerBoneActor.mesh, 'hero_synty_body');
       if (this.playerBoneActor.mesh?.material) {

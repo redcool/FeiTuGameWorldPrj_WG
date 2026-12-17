@@ -1908,6 +1908,29 @@ export function buildSteelboneVillageVisuals({
     inst.name = castShadow ? 'SteelboneStaticMatteSuperBatch_1DC' : 'SteelboneStaticMetalSuperBatch_1DC';
     inst.castShadow = castShadow;
     inst.receiveShadow = true;
+    // v0.4.2.0（决策 #86）：挂实 GameObject.components 供 Unity Inspector 完整折叠展示与实时编辑
+    inst.userData.gameObject = {
+      name: inst.name,
+      components: [
+        {
+          componentType: 'BuildingStructureComponent',
+          name: 'BuildingStructureComponent',
+          enabled: true,
+          buildingCount: STEELBONE_BUILDINGS.length,
+          instanceCount: entries.length,
+          weatheredConcrete0Dc: Boolean(useWallConcreteShader),
+          castShadow: Boolean(castShadow),
+        },
+        {
+          componentType: 'PhysicsColliderGroupComponent',
+          name: 'PhysicsColliderGroupComponent',
+          enabled: true,
+          staticWallBatches: STEELBONE_BUILDINGS.length,
+          doorHeaderColliders: 8,
+          roofColliders: 6,
+        },
+      ],
+    };
     for (let idx = 0; idx < entries.length; idx += 1) {
       const { item, colorHex } = entries[idx];
       dummy.position.set(item.x, item.y, item.z);
@@ -1982,6 +2005,20 @@ export function buildSteelboneVillageVisuals({
       mergedFormaMesh.name = 'SteelboneStaticFormaProps_1DC';
       mergedFormaMesh.castShadow = false;
       mergedFormaMesh.receiveShadow = true;
+      mergedFormaMesh.userData.gameObject = {
+        name: 'B05_Watchtower_And_FormaProps',
+        components: [
+          {
+            componentType: 'WatchtowerRampComponent',
+            name: 'WatchtowerRampComponent',
+            enabled: true,
+            buildingId: 'B05',
+            upperFloorY: 3.56,
+            slopeObbActive: true,
+            weatheredConcrete0Dc: Boolean(weatheredConcreteWallTex),
+          },
+        ],
+      };
       chunkGroup.add(mergedFormaMesh);
       staticInstancedBatchCount += 1;
     }

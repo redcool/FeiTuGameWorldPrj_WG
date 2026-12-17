@@ -19,6 +19,7 @@ import { createTouchSingleButtonOverlay } from '@ft/engine/ui/TouchSingleButtonO
 import { createWindowInputGuard } from './WindowInputGuard.js';
 import { createTouchAssistOrchestrator } from './TouchAssistOrchestrator.js';
 import { createDevEditorLazyLoader } from './DevEditorLazyLoader.js';
+import { attachPointerLockAndRmbGuard } from './PointerLockAndRmbGuard.js';
 
 export function createPlayerInputBootstrap({
   windowObj = typeof window !== 'undefined' ? window : null,
@@ -30,10 +31,12 @@ export function createPlayerInputBootstrap({
   audioController,
   hudController,
   systemsBridge,
+  timeManager = null,
   getDeclarativeConfigs = () => null,
   waitForDeclarativeConfigs = async () => null,
   onBoxScan = () => null,
 } = {}) {
+  const isTimePaused = () => Boolean(timeManager?.isPaused?.());
   const inputGuard = createWindowInputGuard();
   if (windowObj) inputGuard.bindWindowFocusGuards(windowObj, documentObj);
 
@@ -50,9 +53,9 @@ export function createPlayerInputBootstrap({
     slotId: 'player_0',
   });
 
-  // 接入 FTEngine v0.5.7.0 7 层无冲突单向 PlayerInputComponent（PC 默认隐藏触屏浮层，0 误弹）
+  // 接入 FTEngine v0.6.2.0 7 层无冲突单向 PlayerInputComponent（PC 默认 POINTER_LOCK 鼠标直控，触屏自动降级）
   const playerInput = createPlayerInputComponent({
-    pointerLockMode: false,
+    pointerLockMode: !initialTouchSimulated,
     autoAttach: false,
     touchSimulated: initialTouchSimulated,
     viewportWidth: windowObj?.innerWidth || 1280,
@@ -186,9 +189,6 @@ export function createPlayerInputBootstrap({
     });
   }
 
-  let previousPointerX = 0;
-  let previousPointerY = 0;
-
   if (windowObj) {
     windowObj.addEventListener('keydown', (event) => {
       audioController?.unlock?.();
@@ -220,6 +220,10 @@ export function createPlayerInputBootstrap({
 
       if (code === 'Escape' && simulation.getOpticsSnapshot().isActive) {
         simulation.toggleOpticsMode();
+        event.stopImmediatePropagation?.();
+        return;
+      }
+      if (isTimePaused() && code !== 'F1' && code !== 'Escape') {
         return;
       }
       if (code === 'F5') {
@@ -244,56 +248,17 @@ export function createPlayerInputBootstrap({
     });
   }
 
-  if (canvasElement) {
-    canvasElement.addEventListener('contextmenu', (event) => event.preventDefault());
-    canvasElement.addEventListener(
-      'wheel',
-      (event) => {
-        event.preventDefault();
-        if (simulation.getOpticsSnapshot().isActive) {
-          // v1.2 AIM_ZOOM：望远镜开镜态滚轮平滑切换倍率
-          inputGuard.edgePressQueue.opticsZoomPressed = true;
-          return;
-        }
-        sceneRenderer.zoomCameraByDelta(event.deltaY * 0.006);
-      },
-      { passive: false }
-    );
-    canvasElement.addEventListener('pointerdown', (event) => {
-      audioController?.unlock?.();
-      if (event.pointerType === 'touch') return;
-      if (event.button === 0) {
-        if (simulation.getOpticsSnapshot().isActive) {
-          inputGuard.edgePressQueue.opticsSpotPressed = true;
-        } else {
-          inputGuard.edgePressQueue.lightAttackPressed = true;
-        }
-      } else if (event.button === 1) {
-        event.preventDefault();
-        inputGuard.edgePressQueue.toggleLockPressed = true;
-      } else if (event.button === 2) {
-        inputGuard.isOrbitDragging = true;
-        previousPointerX = event.clientX;
-        previousPointerY = event.clientY;
-      }
-    });
-  }
-
-  if (windowObj) {
-    windowObj.addEventListener('pointermove', (event) => {
-      if (!inputGuard.isOrbitDragging || event.pointerType === 'touch') return;
-      const deltaX = event.clientX - previousPointerX;
-      const deltaY = event.clientY - previousPointerY;
-      previousPointerX = event.clientX;
-      previousPointerY = event.clientY;
-      const optics = simulation.getOpticsSnapshot();
-      const sensitivity = optics.isActive ? optics.lookSensitivityScale || 1 : 1;
-      sceneRenderer.adjustCameraOrbit(deltaX * 0.006 * sensitivity, deltaY * 0.004 * sensitivity);
-    });
-    windowObj.addEventListener('pointerup', () => {
-      inputGuard.isOrbitDragging = false;
-    });
-  }
+  // v0.4.2.0（决策 #86）：挂载 PC 默认 PointerLock 直控 + window capture 全局禁右键守卫
+  const pointerLockGuard = attachPointerLockAndRmbGuard({
+    windowObj,
+    documentObj,
+    canvasElement,
+    inputGuard,
+    simulation,
+    sceneRenderer,
+    audioController,
+    isTimePaused,
+  });
 
   function readDirectionalWorldInput(inputSnap) {
     let { localRight, localForward } = inputGuard.readLocalDirectionalAxes();
@@ -414,7 +379,7 @@ export function createPlayerInputBootstrap({
       climbAxis: directional.localForward,
       sprintHeld: inputGuard.isSprintHeld(nowMilliseconds) || Boolean(inputSnap.sprintActive),
       fastSlideHeld: inputGuard.isFastSlideHeld(),
-      guardHeld: Boolean(combatOut.guardActive || inputGuard.heldKeyCodes.has('KeyL')),
+      guardHeld: Boolean(combatOut.guardActive || inputGuard.heldKeyCodes.has('KeyL') || pointerLockGuard.isRightGuardHeld()),
       autoGuardActive: Boolean(resolverOut.autoGuardActive),
       guardCounterWindowActive: Boolean(resolverOut.guardCounterWindowActive),
       onAutoGuardBlocked: (info) => touchAssist.notifyAutoGuardBlockImpact(info),
@@ -450,6 +415,7 @@ export function createPlayerInputBootstrap({
     sceneRenderer,
     playerInput,
     touchOverlay,
+    timeManager,
     getDeclarativeConfigs,
     waitForDeclarativeConfigs,
   });
@@ -469,6 +435,8 @@ export function createPlayerInputBootstrap({
     setViewportSize,
     stepFrameInput,
     getDevEditorHandle: () => devEditorLoader.getDevEditorHandle(),
+    isRightGuardHeld: () => pointerLockGuard.isRightGuardHeld(),
+    isPointerLocked: () => pointerLockGuard.isPointerLocked(),
     getInputDevicePrompt: () => ({
       ...latestDevicePromptState,
       diagnostics: inputManager.getDiagnostics(),

@@ -317,6 +317,15 @@ export function createBasementArenaAndCustomAssetsRenderer({
     }
     if (!inst) inst = buildProceduralMutantRat(THREE, isBoss);
     inst.root.name = `MutantRatVisual_${id}`;
+    if (isBoss) {
+      inst.root.userData.gameObject = {
+        name: 'Boss_GiantMutantRat',
+        components: [
+          { componentType: 'BossAiBehaviorComponent', name: 'BossAiBehaviorComponent', enabled: true, maxHealth: 420, lockOnHeightMeters: 3.2, softCorridorDeg: 15 },
+          { componentType: 'GpuVatAnimationComponent', name: 'GpuVatAnimationComponent', enabled: true, boneCount: 28, zeroCpuIk: true },
+        ],
+      };
+    }
     (isBoss ? basementGroup : rootGroup).add(inst.root);
     ratVisuals.set(id, inst);
     return inst;

@@ -9,6 +9,7 @@ export function createDevEditorLazyLoader({
   sceneRenderer,
   playerInput,
   touchOverlay,
+  timeManager = null,
   getDeclarativeConfigs = () => null,
   waitForDeclarativeConfigs = async () => null,
 } = {}) {
@@ -20,6 +21,7 @@ export function createDevEditorLazyLoader({
     Boolean(windowObj) &&
     ['127.0.0.1', 'localhost', '::1'].includes(String(windowObj.location?.hostname || '').toLowerCase());
   const isNarrowMobileViewport = Boolean(windowObj && windowObj.innerWidth <= 860);
+  const isDualGameWindow = Boolean(bootUrlParams?.get('dualRole') === 'game');
   const hasExplicitEditorUrlFlag = Boolean(
     bootUrlParams && (bootUrlParams.get('ftEditor') === '1' || bootUrlParams.get('editor') === '1')
   );
@@ -56,6 +58,8 @@ export function createDevEditorLazyLoader({
           configs,
           playerInput,
           touchOverlay,
+          timeManager,
+          dualWindowRole: 'game',
           autoOpen,
           mode,
         });
@@ -80,6 +84,9 @@ export function createDevEditorLazyLoader({
     }
     if (hasExplicitEditorUrlFlag) {
       ensureDevEditorMounted(true, 'workbench');
+    } else if (isDualGameWindow) {
+      // 双屏主游戏窗：保持纯净 3D 视口（隐藏编辑抽屉），仅挂轻量 DualWindowEditorBridge 实时接收副屏 Editor 同步
+      ensureDevEditorMounted(false, 'dual-game-sync');
     } else if (!isNarrowMobileViewport && !hasNoEditorFlag) {
       ensureDevEditorMounted(true, 'dev-resident');
     }

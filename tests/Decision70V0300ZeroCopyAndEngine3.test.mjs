@@ -38,7 +38,7 @@ test('TC-V0300-01 R1 三层零拷贝硬校验：vendor/ 副本已软归档、全
 
   // package.json 零拷贝配置校验
   const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.4.1.0');
+  assert.equal(pkg.version, '0.4.2.0');
   assert.equal(pkg.type, 'module');
   assert.ok(pkg.scripts.test.includes('FtWorkspaceLoader.mjs'));
   assert.equal(fs.existsSync(path.join(PROJECT_ROOT, 'node_modules')), false, '严禁生成 node_modules 副本');
@@ -276,7 +276,7 @@ test('TC-V0300-05 R7/R8 mountFtDevToolsDefault 零空壳 + WebBundlePackager 0 B
         projectId: 'feitu-game-world',
         productName: '废土中的正义',
         appIdentifier: 'com.feitu.gameworld',
-        version: '0.4.1.0',
+        version: '0.4.2.0',
         semverVersion: '0.3.0',
         commercialMode: 'procedural-only',
         webRoot: '.',

@@ -223,10 +223,10 @@ test('TC-V02100-04 v0.2.10.0 封版一致性 + startGame.bat 纯 CRLF 无 BOM + 
   const batBuf = fs.readFileSync(path.join(PROJECT_ROOT, 'startGame.bat'));
   const batStr = batBuf.toString('utf8');
 
-  assert.ok(mainSrc.includes("'0.4.1.0'"));
-  assert.ok(htmlSrc.includes('(v0.4.1.0)'));
-  assert.ok(readmeSrc.includes('v0.4.1.0') && readmeSrc.includes('FTEngine v0.5.7.0'));
-  assert.ok(batStr.includes('v0.4.1.0'));
+  assert.ok(mainSrc.includes("'0.4.2.0'"));
+  assert.ok(htmlSrc.includes('(v0.4.2.0)'));
+  assert.ok(readmeSrc.includes('v0.4.2.0') && readmeSrc.includes('FTEngine v0.5.7.0'));
+  assert.ok(batStr.includes('v0.4.2.0'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须纯 CRLF');
 

@@ -46,8 +46,10 @@ const {
 function parseCliOptions(argv) {
   let requestedPort = Number(process.env.PORT || DEFAULT_PORT);
   let openBrowser = false;
+  let openDualEditor = false;
   let disableCommercialAssets = false;
   let enableEditorSave = false;
+  let enableEditorSync = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
@@ -55,8 +57,12 @@ function parseCliOptions(argv) {
       disableCommercialAssets = true;
     } else if (token === '--open') {
       openBrowser = true;
+    } else if (token === '--open-editor') {
+      openDualEditor = true;
     } else if (token === '--enable-editor-save') {
       enableEditorSave = true;
+    } else if (token === '--enable-editor-sync') {
+      enableEditorSync = true;
     } else if (token === '--port' && argv[index + 1]) {
       const parsed = Number(argv[index + 1]);
       if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) {
@@ -71,12 +77,24 @@ function parseCliOptions(argv) {
     }
   }
 
-  return { requestedPort, openBrowser, disableCommercialAssets, enableEditorSave };
+  return {
+    requestedPort,
+    openBrowser,
+    openDualEditor,
+    disableCommercialAssets,
+    enableEditorSave,
+    enableEditorSync: true,
+  };
 }
 
-const { requestedPort, openBrowser, disableCommercialAssets, enableEditorSave } = parseCliOptions(
-  process.argv.slice(2)
-);
+const {
+  requestedPort,
+  openBrowser,
+  openDualEditor,
+  disableCommercialAssets,
+  enableEditorSave,
+  enableEditorSync,
+} = parseCliOptions(process.argv.slice(2));
 
 const normalizedVirtualMounts = normalizeVirtualMounts(
   {
@@ -141,6 +159,23 @@ if (fs.existsSync(editorSaveEndpointScript)) {
     rootDirectory: projectRoot,
     enableEditorSave,
     allowedPrefixes: DEFAULT_EDITOR_SAVE_PREFIXES,
+  });
+}
+
+// v0.4.2.0（决策 #86）：接入 FTCommonTools v0.1.6.0 EditorSyncRouter（双屏 SSE 广播 + 4 道安全回环 JSON 写回 /api/editor/save-json）
+let editorSyncRouter = null;
+const editorSyncRouterScript = path.join(
+  commonToolsRoot,
+  'static-dev-server',
+  'EditorSyncRouter.js'
+);
+if (enableEditorSync && fs.existsSync(editorSyncRouterScript)) {
+  const { createEditorSyncRouter } = await import(pathToFileURL(editorSyncRouterScript).href);
+  editorSyncRouter = createEditorSyncRouter({
+    rootDirectory: projectRoot,
+    bindHost: '127.0.0.1',
+    enableEditorSync: true,
+    enableEditorSaveJson: Boolean(enableEditorSave),
   });
 }
 
@@ -229,6 +264,15 @@ const server = http.createServer(async (request, response) => {
   const rawUrlPath = decodeURIComponent((request.url || '/').split('?')[0]);
 
   if (
+    editorSyncRouter &&
+    (rawUrlPath === '/api/editor/sync' || rawUrlPath === '/api/editor/save-json')
+  ) {
+    if (await editorSyncRouter.handleRequest(request, response)) {
+      return;
+    }
+  }
+
+  if (
     handleEditorSaveEndpoint &&
     (rawUrlPath === '/__ft-editor/health' || rawUrlPath === '/__ft-editor/save')
   ) {
@@ -309,7 +353,12 @@ server.on('listening', () => {
   const url = `http://127.0.0.1:${activePort}`;
   console.log(`FEITU_DEV_SERVER_READY: ${url}${modeLabel} [ZERO-COPY: @ft/engine & @ft/common]`);
   if (openBrowser) {
-    openUrlInDefaultBrowser(`${url}/`);
+    if (openDualEditor) {
+      openUrlInDefaultBrowser(`${url}/?dualRole=game`);
+      setTimeout(() => openUrlInDefaultBrowser(`${url}/?editorWindow=1`), 450);
+    } else {
+      openUrlInDefaultBrowser(`${url}/`);
+    }
   }
 });
 

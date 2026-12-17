@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-011 | [P0·决策#86 Wave 2 优先·纯工程零改场景美术] FeiTuGameWorld v0.4.2.0：全量接入 FTEngine v0.6.2.0 + FTCommonTools v0.1.6.0（FtTime/ESC暂停BoxBlur/PC鼠标直控禁右键/单双屏FTEditor与startEditor.bat/软视野走廊不旋转锁怪）
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 17:54
+- **dispatched_at**: 2026-12-17 17:54
+- **completed_at**: 2026-12-17 18:22
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策86_Wave2_GW_v0.4.2.0_FtTime双屏编辑器鼠标直控与不旋转软锁怪.md`
+- **detail**: 详见独立工单 `ticket_file`（严守零改场景美术与角色模型！全量零拷贝接入 `FTEngine v0.6.2.0` + `FTCommonTools v0.1.6.0` 升级 **`FeiTuGameWorld v0.4.2.0`**：① `FtTime` 多源暂停栈 + `ESC` 暂停 `BoxBlur+Vignette`（Editor 暂停 0 模糊豁免）；② PC 默认 PointerLock 鼠标直控 + `window` capture 全局禁浏览器右键 + Editor 自定义右键菜单；③ 单画布 `EditorSceneCamera` + 双屏 `startEditor.bat`（纯 CRLF/0 盘符/SSE+4 闸安全写盘/`--release 0 B` 剥离）+ Inspector 完整 `GameObject.components` + 修复 `r.PbrMode standard` 顶条避让 `EditorTransportBar`；④ 软视野走廊 `±15°` 内区 0 旋转老头环锁怪；全门禁 + 5 图目检，0 触碰中台/0 自行 Git；完工投递 `R-GW-20261217-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 决策 #86 Wave 2 纯工程升级版 **`FeiTuGameWorld v0.4.2.0`** 已全量完工并通过 **120/120 单测**、`gate` 0 违规（571 文件）、`build-release` + `bundle`（362 文件，`editor/` & `startEditor.bat === 0 B`）、双模 4 轮 `smoke` 双 PASS（`1280×800 DC=54 / 390×844 DC=40`，0 报错 / 0-404）及 5 张 `tmp/v0420-selfcheck/` 高清实拍逐张 `read_file` 目检 PASS（自评 **`95/100`** 含 `W1~W2` 与 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261217-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严格 0 改场景美术 / 0 覆写角色模型 / 0 触碰中台仓库 / 0 自行 Git）：① **`FtTime` + `ESC` 暂停 `PauseBoxBlurPass`**：`src/main.js` 接入 `TimeManager` 多源暂停栈与 `EscPauseMenuOverlay.js`（0 `backdrop-filter`），实拍 `ESC` 暂停 `blurSize=2.016, vignetteIntensity=0.377, escPauseMenuVisible=true`，Editor 暂停强制 `blurSize=0, editorExempt=true`；② **PC 默认 `PointerLock` 直控 + 全局禁右键 + Editor 自定义右键菜单**：抽离 `PointerLockAndRmbGuard.js`（127L，守住 `PlayerInputBootstrap.js 450L <= 500L`），实测 `rmbBlocked=true`、`rmbMenuVisible=true`；③ **单双屏 `FTEditor` + `startEditor.bat` + `GameObject.components` + AB 顶条避让**：新增纯 CRLF / 0 BOM / 0 盘符 `startEditor.bat`、`DualWindowEditorStandalone.ft-editor.dev.js`（`?editorWindow=1` 0 重复画布实时同步 7 节点与 3 组件卡）与 `dev-server.mjs` `EditorSyncRouter`，修复 `r.PbrMode standard` 顶条 `warnTop=44, overlapPx2=0`，`--release` 纯静态服 0-404；④ **软视野走廊 `±15°` 内区 0 旋转锁怪 & `TransformSoAStore`**：单测实测 `Δyaw=0.00000°`，地下室 20m 巨鼠 Boss 实拍 `DC=30/34 <= 40`、`VRAM=88.8 MB <= 95 MB`、`Texture Slots=15/16`；建议推荐 `FTEngine v0.6.2.0` 与 `FTCommonTools v0.1.6.0` 晋升 `[BATTLE_TESTED]`。
+
 ### [DONE] T-GW-20261217-008 | [P0·决策#84 战线B收官·纯工程根治零改场景美术] FeiTuGameWorld v0.4.1.0：全装接入 FTEngine v0.6.1.0（真 Unity 编辑器 / FT_PBR 墙角立体感 / 多子网格 GPU VAT 跑步翻滚零错位 / 相机零自动旋+地门顶物理碰撞+老头环锁怪）+ 根治主角 Y 轴抽搐与 NPC 缓慢自转
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -134,17 +146,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261214-003 | [P0·决策#64 夜班全员会诊 Round 3·纯文档只读实测] M-20261214-AUDIT-R3：GW v0.2.8.1 直连 FTEngine v0.3.4.0 终审收敛复查
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-14 00:34
-- **completed_at**: 2026-12-14 00:38
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_夜班引擎会诊R3意见_M-20261214-AUDIT-R3.md`
-- **detail**: 详见独立工单 `ticket_file`（夜班多轮收敛 Round 3 Step A！严格纯 `.md` 零改码、零 `sync` 写盘、零触碰中台、零自行 Git，落盘 `FeiTuGameWorld/SimpleFileBrain/ProjectManager/夜班会诊R3意见-GW研发.md`：冷静复查 `GW v0.2.8.1` 直连 `FTEngine v0.3.4.0` + `FTCommonTools v0.0.1.42` 是否还存在任何隐性瑕疵并表态 R3 收尾方案，按 85 分基准自评投递 `R-GW-20261214-003` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 严格纯 `.md` 只读复查已完工并落盘终审意见（`90/100`，`0/0/0` 真正收敛，详报见 `ticket_file`）。
 
 ### [DONE] T-GW-20261214-004 | [P0·决策#64 夜班 Round 3 Step C 终验封版] FeiTuGameWorld v0.2.8.2：轻量同步 FTEngine v0.3.5.0 最终收官版并实机确认 0/0/0 零回归
 - **from**: PM

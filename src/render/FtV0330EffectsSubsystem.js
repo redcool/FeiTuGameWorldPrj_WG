@@ -7,6 +7,7 @@
 //   5. CameraImpulseAndHitstop（轻32/重52/破65/终结90ms + 严格锁定决策 #N1 0 伤冷铁 0ms，CameraImpulseRig 直挂 SoulsCameraRig 内聚防穿墙）。
 
 import { createThreePostProcessComposer } from '@ft/engine/rendering/post-process/ThreePostProcessComposer.js';
+import { createPauseBoxBlurPass } from '@ft/engine/rendering/post-process/PauseBoxBlurPass.js';
 import { TONE_MAP_PRESETS } from '@ft/engine/rendering/post-process/ToneMapping.js';
 import { SIMPLE_BLOOM_STAGE_PRESETS } from '@ft/engine/rendering/post-process/SimpleBloomPass.js';
 import { createBaiheShallowWaterAndCraterPatch } from './BaiheShallowWaterAndCraterPatch.js';
@@ -62,8 +63,14 @@ export function createFtV0330EffectsSubsystem({
   let lastBoxScanAtSec = -99;
   let elapsedSec = 0;
 
-  // 1. 原生真 GPU ThreePostProcessComposer（v0.3.4.0 已内置 r170 bindOffscreenSubrect、原生 sceneDrawCalls 采集、默认 fetch 与自动 webglcontextrestored 监听，零本地 Proxy 垫片）
+  // 1. 原生真 GPU ThreePostProcessComposer + v0.4.2.0 PauseBoxBlurPass（ESC 暂停平滑淡入 BoxBlur+Vignette，Editor 暂停严格 0 模糊豁免）
   // v0.4.0.0：PC 端 RT 上限 2560×1440，移动端 1280×960；残阳 LUT 强度 0.56（暖琥珀高光 + 灰青阴影，不发死灰）
+  const pauseBoxBlurPass = createPauseBoxBlurPass({
+    enabled: true,
+    maxBlurSize: 2.35,
+    maxVignetteIntensity: 0.44,
+    blurOnPointerUnlocked: false,
+  });
   const rtMaxWidth = isMobileTier ? 1280 : 2560;
   const rtMaxHeight = isMobileTier ? 960 : 1440;
   const postComposer = createThreePostProcessComposer({
@@ -77,6 +84,7 @@ export function createFtV0330EffectsSubsystem({
     toneMapping: pipeline?.toneMapping || null,
     antiAliasing: pipeline?.antiAliasing || null,
     drsScaler: pipeline?.drsScaler || null,
+    pauseBoxBlurPass,
     deviceProfile: { isMobile: Boolean(isMobileTier) },
     aaEnabled: true,
     enabled: Boolean(THREE && renderer),
@@ -432,6 +440,7 @@ export function createFtV0330EffectsSubsystem({
       lastSceneDrawCalls: postDiag?.lastRender?.sceneDrawCalls || 0,
       lastSceneTriangles: postDiag?.lastRender?.sceneTriangles || 0,
       postComposer: postDiag,
+      pauseBoxBlur: pauseBoxBlurPass.getDiagnostics(),
       terrainAndWater: baihePatch.getDiagnostics(),
       cloudShadowMounter: cloudShadowMounter ? cloudShadowMounter.getDiagnostics() : null,
       foliageMounters: foliageMounters.map((m) => m.getDiagnostics()),
@@ -443,8 +452,14 @@ export function createFtV0330EffectsSubsystem({
     };
   }
 
+  function updatePauseBlur(params = {}) {
+    if (disposed) return pauseBoxBlurPass.state;
+    return pauseBoxBlurPass.update(params);
+  }
+
   function dispose() {
     if (disposed) return;
+    pauseBoxBlurPass.reset();
     postComposer.dispose();
     baihePatch.dispose();
     cloudShadowMounter?.dispose();
@@ -469,6 +484,8 @@ export function createFtV0330EffectsSubsystem({
 
   return {
     postComposer,
+    pauseBoxBlurPass,
+    updatePauseBlur,
     baihePatch,
     baiheTerrainWater,
     onContextRestored,

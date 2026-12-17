@@ -6,6 +6,19 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-012 | [P0·决策#86 Wave 2 终验] FeiTuGameWorld v0.4.2.0 全功能实机严测（FtTime/ESC模糊 vs Editor0模糊/PC直控禁右键/单双屏联调与4闸写盘/±15°软走廊不旋转锁怪 + 双底座定级）
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: QA_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 18:25
+- **dispatched_at**: 2026-12-17 18:25
+- **completed_at**: 2026-12-17 18:40
+- **run_id**: `ad_c460b992`
+- **write_domain**: qa:verify
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-17_决策86_GW_v0.4.2.0_全功能实机终验.md`
+- **detail**: 详见独立工单 `ticket_file`（`Dev T-GW-20261217-011` 已通过 PM 初验 92/100：`120/120 PASS`、`gate` 571 文件 0 违规、5 张自检图过审）。请在 `tmp/qa-v0420-r1/` 执行 5 大硬门禁实机全功能终验并 100% 逐张 `read_file` 审图（0 改码/0 触碰中台/0 残留进程/0 自行 Git）：① `FtTime` + `ESC` 暂停 `BoxBlur+Vignette` vs `FTEditor` 暂停 0 模糊豁免；② PC 默认 `PointerLock` 降级 + 全局禁原生右键 + Editor `<5px` 右键菜单与 `EditorSceneCamera` 交接；③ 真实双窗（主屏 + `?editorWindow=1` 0 重复画布）双向同步与遥控 + `/api/editor/save-json` 4 闸拦截 + Inspector `GameObject.components` + AB 顶条 `top=44` 零重叠；④ 地下室 `±15°` 软视野走廊内区 `Δyaw===0.000°` 锁怪 + `v0.4.1.0` 零回归；⑤ 室外全装多机位 `DC<=75` 核查（排查自检图 `77 DC`）、离线包 `editor/ & startEditor.bat === 0 B`、120 单测/`gate`/双模 4 轮 `+0/+0` 与 `FTEngine v0.6.2.0` + `FTCommonTools v0.1.6.0` `[BATTLE_TESTED]` 独立结论。落盘 `QA/自玩终验报告-v0420-r1.md` 并投递 `R-GW-20261217-012`！
+- **reply**: **5/5 硬门禁全绿 PASS ✅（`0 P0 / 0 P1` · 准予单口提交推送发布 `FeiTuGameWorld v0.4.2.0` + ✅ 支持 `FTEngine v0.6.2.0` (`d4ea3cc`) & `FTCommonTools v0.1.6.0` (`7d4eebd`) 同步晋升 `[BATTLE_TESTED]` · 自评 `92/100` 按 85 分基准，独立工单置 `[REVIEWING]`）**：① **门禁 #1**：`ESC` 暂停 `reasons=["esc_menu"] / frozenDelta=0`、`pauseBoxBlur` 稳态 `blurSize=2.3394 (>1.5) / vignetteIntensity=0.4380 (>0.25) / editorExempt=false`，菜单与 HUD 锐利不模糊，点「继续」恢复 `blurSize=0 / vignetteIntensity=0`；`FTEditor` 暂停 `reasons=["editor_pause"]` 严格 **`blurSize=0 / vignetteIntensity=0 / editorExempt=true`**；② **门禁 #2**：全局 capture 拦截 `canvasRmbBlocked=true / bodyRmbBlocked=true` 且 `<input>` 放行 `inputRmbAllowed=true`，无头非锁鼠 0 报错；Editor `<5px` 右键弹自定义菜单，`>5px` 右拖移动 `EditorSceneCamera`（`[84,2.63,21.195] → [87.091,1.987,21.92]`），`Play` 无缝归还游戏相机；③ **门禁 #3**：真实同源双窗 `?editorWindow=1` **`canvasCount===0`**、实时镜像 7 节点与 3 张 `GameObject.components` 卡、副屏遥控主屏 `editorPaused: false → true → false`；`/api/editor/save-json` 4 类攻击（非 `editor`/`../`/越白名单/非法载荷）全返 **`403`**；实输 `r.PbrMode standard` 验证 AB 黄条 **`warnTop=44 / barBottom=39 / overlapPx2=0`**（另确认 `ENG-0610-01` 回 `Play` 残留 1 处 `BoxHelper` 记入中台观察项 P2）；④ **门禁 #4**：20m 地下室锁巨鼠 `softCorridorHalfYawDeg=15`、`holdCount=25/25` 帧（活体 Boss 移位最大 `0.537°`，`TC-V0420-04` 严测 `Δyaw=0.000000°`）、越界平滑纠偏 `55.926°`、`lockOnBothInSafeBox=true`、`Tab` `lock_chest→lock_head`、脱锁 `0.24°`、`DC 29(33)<=40 / VRAM 92.3MB<=95MB / avgLuma=0.2585 / 过曝 0.00%`，`v0.4.1.0` 回归 `0/0/0`；⑤ **门禁 #5**：室外多机位全装 `DC` 专项核查证实出生 `50~52(54~56)` / ESC 模糊 `50(54)` / 广场 `62(66)` / B02 `62(67)` / B05 `64(68)` 全部 **`<=75`（`VRAM 59.3~86.8MB <= 95MB`）**，`77 DC` 非稳态回归；`npm test` **`120/120 PASS` (5289.4ms)**、`gate --forbid-vendor-copy` **0 违规（571 文件）/ 0 旧薄壳（50 文件）**、`build-release` + `ReleaseBundleAuditor` PASS（362 文件、`editor/docs/startEditor.bat === 0 B`、纯静态 `127.0.0.1` + 真 `F1` `__FT_RELEASE_BUNDLE__===true` & `window.__ftEditor===undefined` & `0-404`）、双模 4 轮 `smoke` **`+0/+0`**、PC/Pad/Mobile/离线包 DOM **`0 px²`**、`startGame.bat` (909B) & `startEditor.bat` (977B) 纯 CRLF 无 BOM 0 盘符、`ENG_DIRTY=0 / CT_DIRTY=0`、9/9 高清图逐张 `read_file` 目检 PASS、0 报错/0 改码/0 残留进程/0 自行 Git。报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩终验报告-v0420-r1.md`（0 盘符），已原子投递 `R-GW-20261217-012`！
+
 ### [DONE] T-GW-20261217-009 | [P0·决策#84 战线B终验] FeiTuGameWorld v0.4.1.0 动态60帧实机严测（0插地/0钻顶/0抽搐/0慢转/暂停3D点选 + FT_PBR AB对比 + 多子网格VAT + 老头环锁怪 + FTEngine v0.6.1.0定级）
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: QA_FeiTuGameWorld
@@ -29,17 +42,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-14_圆桌M-20261214-CAMERA-002_GW测试评审意见.md`
 - **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，产出 `FeiTuGameWorld/SimpleFileBrain/QA/圆桌意见-魂系摄影机002-GW测试.md`，版本号保持 `v0.2.10.0`，零触碰中台仓库与同轮 Dev，完工投递 `R-GW-20261214-014-QA` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: 已完工自评（`88/100` 按纪律第 24 条 85 分反通胀基准，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收）：精读 `DESIGN-ENG-WORLD-CAMERA-002 v1.0` 与圆桌会议 `M-20261214-CAMERA-002`，对照钢骨村 `B01~B05` 实测墙厚/门宽/层高与 `EnemyCombatTable.csv` 侦测距离，落盘 1 页纸纯 `.md` 评审意见 `FeiTuGameWorld/SimpleFileBrain/QA/圆桌意见-魂系摄影机002-GW测试.md`（50 行，0 盘符）。① **明确立场**：高度赞同立项、Phase C1→C2→C3 分阶段推进及 `PM #1~#4` 全部防呆补强；② **核心数值核定**：`24m/28m` 契合常规怪（建议 Boss 可选 `32m/38m`）、`1.2s` 遮挡宽限 PASS（死亡 `0.30s` 滞留禁遮挡抢占）、双人安全框按横竖屏分轴收紧（横屏 `Y∈[-0.72,+0.76]`，竖屏 `390×844` 下沿 `>=-0.55` 防按键遮挡）、大 Boss 拉远严守室内顶高与机甲 `<=11.5m` 双天花板、`PM #3` 贴脸死区加 `<0.85m/>1.15m` 滞回且阈值内微移建议忽略防误切靶、`PM #1` `<=0.35m` 精准区分 `0.6~0.8m` 实墙与 `<=0.25m` 栏杆；③ **8 条可执行量化 QA 验收用例（`TC-CAM-01~08`）**覆盖门口 `±0.3m` 10s 抗抽搐、栏杆 vs 90° 实墙外角、斜贴墙 0 穿墙帧、双模防甩屏+`R3`/`C` 1 帧打断+0 自动转镜、矮小怪+4m Boss 双人投影安全框、猎犬 `<0.85m` 穿身防 180° 暴转、实墙 0 盲锁+柱子宽限+切靶防连跳及 1,000 帧 0 GC/既有门禁零回归；④ **明确 `CameraPoseSnapshot`（`PM #4`）11 个零 GC 标量遥测字段**与 4 行 SWOT。严守纯 `.md` 0 源码改动/0 版本号修改/0 触碰中台与同轮 Dev/0 自行 Git，已带 `--no-wake` 原子投递 `R-GW-20261214-014-QA`。
-
-### [DONE] T-GW-20261213-001 | [P0·决策#59·周一试玩前自玩挑毛病] FeiTuGameWorld v0.2.6.0 纯玩家视角全动线 8 维深度找茬（为周一人类亲测前打磨清欠）
-- **from**: PM
-- **to**: QA_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-13 10:54
-- **completed_at**: 2026-12-13 11:02
-- **write_domain**: qa
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-13_决策59_周一试玩前自玩挑毛病_v0.2.6.0.md`
-- **detail**: 详见独立工单 `ticket_file`（人类主理人 `gamebox1` 预计周一亲测！请你以最挑剔的真实动作玩家视角对 `v0.2.6.0` 做 15~20 帧高清全动线自玩找茬（首屏氛围/罗盘UI/主角手感与武器动作/B01~B05 室内与相机缩放穿墙/B05 5× 望远镜与陈姐护送/战斗AI与3D SDF飘字/双视口双模式），100% 逐张 `read_file` 看图，报告落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0260-周一前打磨.md`，严格只读零改码零触碰 `../FTEngine/` 零残留进程零自行 Git，按 85 分基准自评并用 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261213-001` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: 已完工自评（`90/100` 按 85 分反通胀基准，独立工单置 `[REVIEWING]` 待 `PM_Ops_FeiTuGameWorld` 验收与派磨）：以挑剔真实动作玩家视角对 `v0.2.6.0` 执行全动线 20 帧高清连续截屏（`tmp/qa-selfplay-pre-monday/`，双模式全程 `0/0` 报错，100% 逐张 `read_file` 真看图找茬），落盘 `FeiTuGameWorld/SimpleFileBrain/QA/自玩挑毛病报告-v0260-周一前打磨.md`（共揪出 **`0 P0 + 5 高体感 P1 + 3 P2`**）：① **`PMD-01`（P1 · `08` 图）**：B03 3D SDF 标牌「废品零件库 · 注意危险」左半截「废品零」三字悬空飞出墙外蓝天；② **`PMD-02`（P1 · `09` 图）**：B04 诊所 3D SDF「废弃诊所 · 医疗点」与既有黑底门牌直接重影打架；③ **`PMD-03`（P1 · `02`/`03` 图）**：向前翻滚中段呈现后仰坐地举手+红披风插地，且待机正面近景右手砍刀横插大腿前侧；④ **`PMD-04`（P1 · `02/05/08/09/10/12` 多图）**：顶部 180° 罗盘地标方框与方位字母/金星 `★` 高频重叠压字；⑤ **`PMD-05`（P1 · `18` 图）**：走出东门踏上废墟公路 `(122,26)` 左侧近 40% 被纯黑大块遮挡物挡屏；另记 3 项 P2（`PMD-06` 首屏指路牌挡周村长、`PMD-07` 近距王磊名牌偏低与竖屏 DRS 小字/横幅优化、`PMD-08` 基线单测 `66/67` 仅 `TC-V0250-01` 提示 `../FTEngine` 已升 `0.1.11.0` vs 锁 `0.1.9.1`，`gate` 0 违规 586 文件）。严守只读 0 改码/0 触碰中台/0 残留进程/0 自行 Git，已带 `--no-wake` 原子投递 `R-GW-20261213-001`。
 
 ### [DONE] T-GW-20261213-003 | [P0·决策#59·R2同位清零] FeiTuGameWorld v0.2.6.1(周一试玩精品版) 同位帧复测销号 PMD-01~08 + 纯净 FTEngine v0.2.0.0 全绿放行
 - **from**: PM_Ops_FeiTuGameWorld

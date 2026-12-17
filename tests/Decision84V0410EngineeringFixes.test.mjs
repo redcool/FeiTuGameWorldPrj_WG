@@ -1,4 +1,4 @@
-// Decision84V0410EngineeringFixes.test.mjs — 决策 #84 战线 B 收官 v0.4.1.0 五大纯工程根治回归单测（0 改场景美术）。
+// Decision84V0410EngineeringFixes.test.mjs — 决策 #84 战线 B 收官 v0.4.2.0 五大纯工程根治回归单测（0 改场景美术）。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,16 +23,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 
-test('TC-V0410-01 根治 #1：Unity 风格 FTEditor 真冻结/单帧步进/碰撞线框/4轮0泄露 + 源码接线与版本号 v0.4.1.0', () => {
+test('TC-V0410-01 根治 #1：Unity 风格 FTEditor 真冻结/单帧步进/碰撞线框/4轮0泄露 + 源码接线与版本号 v0.4.2.0', () => {
   const editorHostSrc = fs.readFileSync(path.join(projectRoot, 'src/editor/FeiTuEditorHost.ft-editor.dev.js'), 'utf8');
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src/main.js'), 'utf8');
   const rendererSrc = fs.readFileSync(path.join(projectRoot, 'src/render/WastelandSceneRenderer.js'), 'utf8');
 
   assert.equal(editorHostSrc.includes('enableUnityWorkspace: true'), true);
   assert.equal(editorHostSrc.includes('extraColliders: collectDynamicColliders'), true);
-  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.4.1.0'), true);
-  assert.equal(mainSrc.includes("const APP_VERSION = '0.4.1.0';"), true);
-  assert.equal(mainSrc.includes('devEditorHandle.consumeSimulationDelta(deltaSeconds)'), true);
+  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.4.2.0'), true);
+  assert.equal(mainSrc.includes("const APP_VERSION = '0.4.2.0';"), true);
+  assert.equal(
+    mainSrc.includes('ftTime.beginFrame(') || mainSrc.includes('devEditorHandle.consumeSimulationDelta(deltaSeconds)'),
+    true
+  );
   assert.equal(mainSrc.includes('sceneRenderer.renderPausedEditorFrame()'), true);
   assert.equal(rendererSrc.includes('renderPausedEditorFrame()'), true);
 
