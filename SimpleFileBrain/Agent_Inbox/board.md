@@ -7,8 +7,8 @@
 
 | 角色 ID | 名称 | 当前状态 | 已继承记忆与待命定位 | 收件箱 |
 | --- | --- | --- | --- | --- |
-| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ `v0.4.3.0` 已发布待命 | 完成 `ad_931d8070` 决策 #87 Wave 2 双单首轮闭环（Dev 93 / QA 94），单口发布 `v0.4.3.0` 并推荐 `FTEngine v0.6.3.0` `[BATTLE_TESTED]` | `inbox-PM_Ops_FeiTuGameWorld.md` |
-| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 决策 #84 规格归档（`20261217-006` 90分） | 交付 `GD-GW-SCENE-CONCEPT-084`（74L 纯 `.md`：西崖+三层高差/排洪沟/五材混排/`B01~B05` 异形斜顶/4 机位原画分镜与退稿红线） | `inbox-Designer_FeiTuGameWorld.md` |
+| `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ `v0.4.3.0` + 决策 #88 Wave 1 蓝图归档待命 | 验收 `Designer 015 (91分)` 22 栋马蹄山坳工程蓝图并纯 `.md` 推档，待命承接 `AssetDev T-011` 启动 `v0.5.0.0` | `inbox-PM_Ops_FeiTuGameWorld.md` |
+| `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 决策 #88 工程蓝图归档（`20261217-015` 91分） | 交付 `GD-GW-STEELBONE-22B-088`（119L 纯 `.md`：`240×200m` 四端高程函数 / 22 栋+地标+NPC 精确坐标 / 13 套件 `PC 58~62 DC` 合批预算） | `inbox-Designer_FeiTuGameWorld.md` |
 | `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 决策 #85 22 栋原画归档（`20261217-010` 94分） | 按正典基准精准重绘 `01_v2`（23 栋马蹄山坳鸟瞰）与 `02_v2`（主街层叠民居纵深）+ 新 4 合 1 终审展板（仓外）与 §5 合批拆解 | `inbox-Art_FeiTuGameWorld.md` |
 | `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ `v0.4.3.0` 已发布待命（`20261217-013` 93分） | 接入 `FTEngine v0.6.3.0`（线性缩放/高旋速/室内俯仰 0 突变/Unity 编辑器 7 项升级）+ 林川 V2.1 + 白天同步 + 东门归位 + 去 B05 梯子路障，`125/125` | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ `v0.4.3.0` 签发待命（`20261217-014` 94分） | 2 支真实 `ffmpeg` H.264 MP4 + 5/5 硬门禁全绿 + 12/12 图目检 PASS 首轮放行 `v0.4.3.0` 并支持 `FTEngine v0.6.3.0` `[BATTLE_TESTED]` | `inbox-QA_FeiTuGameWorld.md` |
@@ -17,7 +17,6 @@
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| `T-GW-20261216-009` | `[DONE]`（**90分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #81 Wave 2（**`v0.4.0.0`**）：林川+Batch2 换装 / `FTEngine v0.5.9.0` UE5 手感四件套 / 残阳与地下室重塑 / 打击感六件套 / 超级合批（`109/109 PASS`） |
 | `T-GW-20261217-001` | `[DONE]`（**94分 ✅ R1 实锤 5 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #81 `v0.4.0.0` R1 终验：13 帧实拍实锤 `SP-43~47` 5 项本仓 P1，同时 100% 支持中台 `v0.5.9.0 / v0.1.5.2` `[BATTLE_TESTED]` |
 | `T-GW-20261217-002` | `[DONE]`（**94分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.4.0.0` 定向热修：一次清零 `SP-43~47` & `SP-49`（焦土地表/暖枯草铁笼灯、`DC 30~73`、`VRAM 78~90MB`、`Luma 0.28`、红目、`0px²`、FootIK，`110/110`） |
 | `T-GW-20261217-003` | `[DONE]`（**92分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.0.0` 极速 R2 同位 7 图清零签发：`SP-43~47` 5/5 销号（PC `32~64 DC / 57.8~92.8MB`、Pad `47`、Mobile `42`、`0px²`、`110/110`），放行发布 + 双底座 `[BATTLE_TESTED]` |
@@ -32,5 +31,6 @@
 | `T-GW-20261217-012` | `[DONE]`（**93分 ✅ 首轮清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.2.0` 5/5 硬门禁全绿签发（ESC 模糊 vs Editor 0 模糊/双窗联调与 4 闸 403/±15° 软走廊/室外 `DC 50~64`/`0 B` 剥离），放行发布 + 双底座 `[BATTLE_TESTED]` |
 | `T-GW-20261217-013` | `[DONE]`（**93分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #87 Wave 2（**`v0.4.3.0`**）：接入 `FTEngine v0.6.3.0` + 换装林川 V2.1 + 白天 11:00 同步 + 东门归位 + 去 B05 梯子路障 + 室内俯仰 MP4，`125/125 PASS` |
 | `T-GW-20261217-014` | `[DONE]`（**94分 ✅ 双 MP4 首轮签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.3.0` 2 支真实 `ffmpeg` MP4 + 5/5 硬门禁全绿签发（室内 `0.00000°`/林川 V2.1 跑滚/Unity 编辑器 7 项/白天东门梯子），放行发布 + `v0.6.3.0` `[BATTLE_TESTED]` |
+| `T-GW-20261217-015` | `[DONE]`（**91分 ✅ Wave 1 蓝图过审**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #88 夜班 Wave 1（纯 `.md` 零改码）：`GD-GW-STEELBONE-22B-088` 240×200m 高程函数 + 22 栋精确坐标 + 13 套件 `PC 58~62 DC` 合批蓝图（119L） |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。

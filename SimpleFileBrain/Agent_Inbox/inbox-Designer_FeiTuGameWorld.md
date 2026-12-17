@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-015 | [P0·决策#88 夜班 Wave 1·纯.md零改码] 钢骨村 22 栋大聚落 3D 精确工程布局、立体地形高差函数与 60+ FPS InstancedMesh 合批蓝图（GD-GW-STEELBONE-22B-088）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 22:37
+- **dispatched_at**: 2026-12-17 22:38
+- **completed_at**: 2026-12-17 22:44
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策88_Wave1_钢骨村22栋大聚落3D精确工程布局与60帧合批蓝图.md`
+- **reply**: ✅ 已完工并置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `90/100`，含 Node 数学验算与写实 `W`），落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/决策88_钢骨村22栋大聚落3D精确工程布局与60帧合批蓝图.md`（`GD-GW-STEELBONE-22B-088`，**120 行 `<=220L`**）：对照已批准 `01_v2 / 02_v2` 原画、正典 20 栋规模基准与 `AssetDev T-011` 13 件套件，完整交付 ① 兼容原点的 `240×200m` 马蹄山坳零 GC 连续高程函数 `sampleSteelboneTerrainY(x,z,baseY)`（渲染/Foot IK/相机防插地四端同源）；② 22 栋建筑（`B01~B05` + `H01~H17` 西 6/北 6/南 5）+ 老石井/稀粥大灶/双木桥/17 座乱石坟/14 段断崖/7 核心 NPC 精确 `(x,y,z,rotY)` 坐标表（Node 验算 `22/22` 零重叠 `>=1.5m`，撤高架水塔、禁称 `03 号掩体`、保王大爷无路障梯子与东门归位）；③ 60+ FPS `InstancedMesh` 合批预算（外围 17 栋 `4~8 DC`、断崖 `2 DC`、石墙石阶坟 `3 DC`，室外全聚落 PC `58~62 <= 75 DC` / Mobile `45 <= 55 DC` / `VRAM <= 95 MB`，地上地下互斥剔除）与 10 分钟真 MVP 动线无缝衔接方案。自检 0 违禁旧称/0 串人/0 盘符/0 业务改码（稳守 `v0.4.3.0`）/0 二进制进 Git/0 触碰中台/0 关闭人类 Chrome/0 自行 Git，官方三层零拷贝单测 `125/125 PASS`，已同步 `Agent同步状态-策划.md` 并投递 `R-GW-20261217-015-DES`。Next Plan：待验收与 `AssetDev T-011` 套件落库后即交 `Dev` 实施 Wave 2 `v0.5.0.0`。
+
 ### [DONE] T-GW-20261217-006 | [P0·决策#84 战线A1 Wave1·纯.md零改码] 钢骨村商业级立体地形与多视角场景原画需求规格书（无原画禁止开工！）
 - **from**: PM
 - **to**: Designer_FeiTuGameWorld
