@@ -307,6 +307,10 @@ export function buildSteelboneVillageVisuals({
 
   for (const spec of STEELBONE_BUILDINGS) {
     const buildingGroup = new THREE.Group();
+    buildingGroup.name = `Building_${spec.buildingId}_${spec.displayName}`;
+    buildingGroup.userData.isBuilding = true;
+    buildingGroup.userData.buildingId = spec.buildingId;
+    buildingGroup.userData.ftPickable = true;
     const wallBatch = wallBatchByBuilding[spec.buildingId] || {
       key: 'bunkerConcrete',
       mat: villageMats.bunkerConcrete,
@@ -1320,6 +1324,41 @@ export function buildSteelboneVillageVisuals({
 
   const eastExitGatePivot = new THREE.Group();
   eastExitGatePivot.name = 'VILLAGE_EAST_GATE';
+  eastExitGatePivot.userData.isBuilding = true;
+  eastExitGatePivot.userData.ftPickable = true;
+  eastExitGatePivot.userData.buildingId = 'VILLAGE_EAST_GATE';
+  eastExitGatePivot.userData.gameObject = {
+    name: 'VILLAGE_EAST_GATE',
+    components: [
+      {
+        componentType: 'EastExitGateComponent',
+        name: 'EastExitGateComponent',
+        enabled: true,
+        positionX: STEELBONE_EAST_EXIT_GATE.position.x,
+        positionZ: STEELBONE_EAST_EXIT_GATE.position.z,
+        blockingWidthMeters: 9.0,
+      },
+    ],
+  };
+  // v0.4.3.0（决策 #87）：在正东围墙出村口 (92.5, 21.5..30.5) 补齐双侧重钢门柱与顶横梁（合批 0 新增 DC），使东门归位边界一目了然
+  for (const postZ of [21.5, 30.5]) {
+    queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+      x: 92.5,
+      y: 2.0,
+      z: postZ,
+      sx: 0.65,
+      sy: 4.0,
+      sz: 0.65,
+    });
+  }
+  queueStaticBox('rustMetal', sharedMaterials.rustMetal, {
+    x: 92.5,
+    y: 3.88,
+    z: 26.0,
+    sx: 0.56,
+    sy: 0.34,
+    sz: 9.6,
+  });
   const gateCfg = options.sceneConfig?.eastExitGate || {};
   const gatePos = Array.isArray(gateCfg.position) ? gateCfg.position : [
     STEELBONE_EAST_EXIT_GATE.position.x,
@@ -1908,6 +1947,8 @@ export function buildSteelboneVillageVisuals({
     inst.name = castShadow ? 'SteelboneStaticMatteSuperBatch_1DC' : 'SteelboneStaticMetalSuperBatch_1DC';
     inst.castShadow = castShadow;
     inst.receiveShadow = true;
+    inst.userData.isBuilding = true;
+    inst.userData.ftPickable = true;
     // v0.4.2.0（决策 #86）：挂实 GameObject.components 供 Unity Inspector 完整折叠展示与实时编辑
     inst.userData.gameObject = {
       name: inst.name,
@@ -2005,6 +2046,8 @@ export function buildSteelboneVillageVisuals({
       mergedFormaMesh.name = 'SteelboneStaticFormaProps_1DC';
       mergedFormaMesh.castShadow = false;
       mergedFormaMesh.receiveShadow = true;
+      mergedFormaMesh.userData.isBuilding = true;
+      mergedFormaMesh.userData.ftPickable = true;
       mergedFormaMesh.userData.gameObject = {
         name: 'B05_Watchtower_And_FormaProps',
         components: [

@@ -81,3 +81,5 @@
 | `T-GW-20261216-004` | `[DONE]`（**93分 ✅ R1 实锤 2 CSS P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #77 R1 三视口终验：门禁 #2/#3 全绿且 100% 支持中台双底座 `[BATTLE_TESTED]`，DOM 像素级实锤 `SP-41/42` 纯 CSS 叠压 |
 | `T-GW-20261216-005` | `[DONE]`（**92分 ✅ 已发布**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.3.2.0` 3 分钟纯 CSS 极速热修：一次清零 `SP-41`(Pad 罗盘 `top:214px`) 与 `SP-42`(宽屏触屏让位+Boss 血条 `bottom:74px`)，`105/105 PASS` |
 | `T-GW-20261216-006` | `[DONE]`（**91分 ✅ R2 清零签发**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.3.2.0` 极速 R2 同位 3 图清零签发：`SP-41/42` 2/2 铁证销号（DOM 重叠 `=== 0 px²`）+ `105/105` & 离线包 PASS，放行发布 + 双底座 `[BATTLE_TESTED]` |
+| `T-GW-20261216-007` | `[DONE]`（**90分 ✅ Wave 0 归档**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #81 Wave 0（纯 `.md`）：`GD-GW-LIGHT3A-081` 轻 3A 手感打击感/UE5 双预设/60+FPS 精修总案（114L）+ 2 支仓外 H3 标杆 JSON |
+| `T-GW-20261216-008` | `[DONE]`（**91分 ✅ Wave 0 归档**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #81 Wave 0（纯 `.md`）：`ART-GW-LIGHT3A-081` 残阳废土光影/4-Splat 去灰盒/DC 砍半(`<=75/55`)/20m 地下室电影级改造与林川换装规格（118L） |

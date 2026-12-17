@@ -17,6 +17,7 @@ import {
   WEBGL2_MAX_TEXTURE_UNITS,
   createFtWorldRenderPipeline,
 } from '@ft/engine/rendering/pipeline/FtWorldRenderPipeline.js';
+import { DAYLIGHT_DEFAULT } from '@ft/engine/rendering/sky/DaylightLightingPreset.js';
 import {
   createSoulsCameraRig,
   registerFloorAndDoorHeaderColliders,
@@ -428,6 +429,7 @@ uniform vec4 uCloudDistHeight;
 uniform vec4 uCloudScroll;
 uniform vec3 uCloudMaxColor;
 uniform vec3 uCloudMinColor;
+uniform float uSkyBrightnessScale;
 
 out vec4 fragColor;
 
@@ -477,7 +479,7 @@ void main() {
       col = mix(col, cloudLit, cloudAlpha);
     }
   }
-  fragColor = vec4(max(col, vec3(0.0)), 1.0);
+  fragColor = vec4(max(col * uSkyBrightnessScale, vec3(0.0)), 1.0);
 }
 `;
 
@@ -504,7 +506,13 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
   const geometry = new THREE.SphereGeometry(1.0, 48, 24);
   geometry.setAttribute('aPosition', geometry.getAttribute('position'));
 
-  const sunDir = new THREE.Vector3(36, 54, -28).normalize();
+  const elevRad = (DAYLIGHT_DEFAULT.sunElevationDeg * Math.PI) / 180;
+  const azimRad = (DAYLIGHT_DEFAULT.sunAzimuthDeg * Math.PI) / 180;
+  const sunDir = new THREE.Vector3(
+    Math.cos(azimRad) * Math.cos(elevRad),
+    Math.sin(elevRad),
+    Math.sin(azimRad) * Math.cos(elevRad)
+  ).normalize();
   const viewProjNoTranslate = new THREE.Matrix4();
 
   const stripGlsl3Header = (src) => String(src || '').replace(/^\s*#version\s+300\s+es\s*\r?\n/, '');
@@ -531,6 +539,8 @@ function createProceduralSkyDomeVisual(THREE, cloudNoiseVolume) {
       uCloudScroll: { value: new THREE.Vector4(0.0, 0.0, 0.0, 1.0) },
       uCloudMaxColor: { value: new THREE.Vector3(0.92, 0.91, 0.88) },
       uCloudMinColor: { value: new THREE.Vector3(0.52, 0.56, 0.61) },
+      // v0.4.3.0（决策 #87）：接入 DAYLIGHT_DEFAULT 天空亮度缩放，彻底消除天空过曝、地面偏黑割裂感
+      uSkyBrightnessScale: { value: DAYLIGHT_DEFAULT.skyBrightnessScale },
     },
   });
 
@@ -1050,9 +1060,13 @@ export function createFtWorldPipelineBridge({
 
   if (THREE && scene) {
     skyVisual = createProceduralSkyDomeVisual(THREE, pipeline.skyAndProbes.cloudNoiseVolume);
+    skyVisual.mesh.userData.ftEditorIgnorePick = true;
+    skyVisual.mesh.userData.isSkybox = true;
     scene.add(skyVisual.mesh);
 
     fogBoxVisual = createDualTilingFogBoxVisual(THREE, DEFAULT_EAST_RUIN_FOG_VOLUME);
+    fogBoxVisual.mesh.userData.ftEditorIgnorePick = true;
+    fogBoxVisual.mesh.userData.isFogVolume = true;
     scene.add(fogBoxVisual.mesh);
 
     lanternPointLight = new THREE.PointLight(0xffd29e, 0.0, 8.5, 1.8);
@@ -1865,10 +1879,38 @@ export function createFtWorldPipelineBridge({
     return { fxRes, sdfRes, pipeRes };
   }
 
+  function syncDaytimeSky({
+    sunDir = null,
+    skyBrightnessScale = DAYLIGHT_DEFAULT.skyBrightnessScale,
+    sunColorRgb = null,
+    skyTintRgb = null,
+    groundColorRgb = null,
+  } = {}) {
+    if (!skyVisual?.material?.uniforms) return false;
+    const u = skyVisual.material.uniforms;
+    if (Array.isArray(sunDir) && sunDir.length >= 3 && u.uSunDir?.value?.set) {
+      u.uSunDir.value.set(sunDir[0], sunDir[1], sunDir[2]).normalize();
+    }
+    if (u.uSkyBrightnessScale) {
+      u.uSkyBrightnessScale.value = Math.max(0.18, Math.min(1.15, Number(skyBrightnessScale) || DAYLIGHT_DEFAULT.skyBrightnessScale));
+    }
+    if (Array.isArray(sunColorRgb) && sunColorRgb.length >= 3 && u.uSunColor?.value?.set) {
+      u.uSunColor.value.set(sunColorRgb[0], sunColorRgb[1], sunColorRgb[2]);
+    }
+    if (Array.isArray(skyTintRgb) && skyTintRgb.length >= 3 && u.uSkyTint?.value?.set) {
+      u.uSkyTint.value.set(skyTintRgb[0], skyTintRgb[1], skyTintRgb[2]);
+    }
+    if (Array.isArray(groundColorRgb) && groundColorRgb.length >= 3 && u.uGroundColor?.value?.set) {
+      u.uGroundColor.value.set(groundColorRgb[0], groundColorRgb[1], groundColorRgb[2]);
+    }
+    return true;
+  }
+
   return {
     pipeline,
     boxDecalPool,
     effectsV0330,
+    syncDaytimeSky,
     onContextRestored,
     get profiler() {
       return pipeline.profiler;

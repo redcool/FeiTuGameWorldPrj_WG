@@ -2,9 +2,16 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.4.2.0`
-- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.6.0`（`@ft/common/*`）+ `FTEngine v0.6.2.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `startEditor.bat === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
+- **当前版本**：`v0.4.3.0`
+- **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.6.0`（`@ft/common/*`）+ `FTEngine v0.6.3.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `startEditor.bat === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
+
+## 核心特性（v0.4.3.0 · 决策 #87 Wave 2 全套真机痛点根治）
+
+- **相机 3 项硬修（`FTEngine v0.6.3.0`）**：纯线性滚轮缩放（`0.65m/格` 0 指数缓动）、高敏默认鼠标旋速（`0.0068 rad/px`）与室内顶板/墙面碰撞锁原方位角（`B01~B05` 室内大幅上下移鼠严格 `Δyaw = 0.000°` 0 突变旋转）。
+- **单窗口 Unity 默认模式 `FTEditor` 7 项升级**：全按钮中文 Tooltips、默认 Unity 导航（支持一键切 UE）、天空盒/雾盒/大地面 `ftEditorIgnorePick` 过滤直选真实建筑与 `Col` 物理碰撞体、Inspector 滑块 `input` 实时生效、与 `FT Statistics` `0 px²` 零遮挡、点击自动置顶与标题栏自由拖拽（`--release` 物理 `0 B` 剥离）。
+- **换装主角林川 V2.1 终极定版**：`assetSlotManifest.js` 与 `SyntyAssetCatalogLoader.js` 热换装 `hero_linchuan_v2_1_final.glb`（`80.9%` 正向头部大 UV、0 头身分离、单 Skin 50 骨全配权跑/滚 0 飞边）。
+- **昼夜默认白天（11:00）同步 + 东门归位 + B05 梯子清障 + 避风谷正名**：接入 `DAYLIGHT_DEFAULT` 同步协调天空亮度、太阳主光、半球补光、雾效与曝光根治「天空亮、地面黑」；移除村子中间浮空东向铁门归位至正东围墙并强化 `VILLAGE_EAST_GATE` 钢门柱/顶梁；清除王大爷 `B05` 梯子与西斜坡周边无碰撞路障并外移警戒锣；村区顶牌正名「钢骨村 · 避风谷聚落」。
 
 ## 核心特性（v0.4.2.0 · 决策 #86 纯工程升级，零改场景美术）
 

@@ -25,6 +25,10 @@ import {
 } from './ThreeMultiClipBlendAdapter.js';
 import { createUe5FeelOrchestrator } from '../core/Ue5FeelOrchestrator.js';
 import {
+  DAYLIGHT_DEFAULT,
+  applyDaylightDefaultToThree,
+} from '@ft/engine/rendering/sky/DaylightLightingPreset.js';
+import {
   LIGHT3A_SUNSET_PALETTE,
   createLight3aEnvironmentHelper,
 } from './Light3aEnvironmentAndCullingHelper.js';
@@ -302,6 +306,8 @@ export class WastelandSceneRenderer {
       particleCount: isNarrowMobile ? 110 : 180,
       initialCenter: { x: 50, z: 50 },
     });
+    this.ambientDustSystem.points.name = 'AmbientWastelandDust_1DC';
+    this.ambientDustSystem.points.userData.ftEditorIgnorePick = true;
     this.scene.add(this.ambientDustSystem.points);
 
     // v0.3.1.0（决策 #73）：B01 20m×20m 宽阔地下室、暖光笼灯引导、719 地平线剪影与真 3D 28 骨变异鼠/巨鼠 Boss 渲染器
@@ -785,22 +791,35 @@ export class WastelandSceneRenderer {
   }
 
   setupLighting() {
-    // v0.4.0.0（轻3A残阳废土）：冷天光/暖焦土半球光 + 22° 残阳暖琥珀主光 + 1024/512 阴影图省带宽稳 60 FPS
+    // v0.4.3.0（决策 #87）：接入 FTEngine v0.6.3.0 DAYLIGHT_DEFAULT（默认白天 11:00）同步协调天空/太阳/半球/地面曝光亮度
+    this.timeOfDayHour = DAYLIGHT_DEFAULT.hour;
+    this.daylightPreset = DAYLIGHT_DEFAULT;
     this.hemisphereLight = new THREE.HemisphereLight(
-      LIGHT3A_SUNSET_PALETTE.hemiSkyHex,
-      LIGHT3A_SUNSET_PALETTE.hemiGroundHex,
-      LIGHT3A_SUNSET_PALETTE.hemiIntensity
+      DAYLIGHT_DEFAULT.hemisphereSkyColor,
+      DAYLIGHT_DEFAULT.hemisphereGroundColor,
+      DAYLIGHT_DEFAULT.hemisphereIntensity
     );
     this.scene.add(this.hemisphereLight);
 
     const isLowResShadow = typeof window !== 'undefined' && (window.innerWidth || 1280) <= 1024;
     const shadowSize = isLowResShadow ? 512 : 1024;
     this.sunLight = new THREE.DirectionalLight(
-      LIGHT3A_SUNSET_PALETTE.sunColorHex,
-      LIGHT3A_SUNSET_PALETTE.sunOutdoorIntensity
+      DAYLIGHT_DEFAULT.sunColor,
+      DAYLIGHT_DEFAULT.sunIntensity
     );
-    // 22° 残阳仰角方向 [-0.82, 0.37, -0.43] * 60m，拉出修长废土剪影且不发死灰
-    this.sunOffsetVec = new THREE.Vector3(-49.2, 22.2, -25.8);
+    const applied = applyDaylightDefaultToThree({
+      THREE,
+      scene: this.scene,
+      sunLight: this.sunLight,
+      hemisphereLight: this.hemisphereLight,
+      renderer: this.renderer,
+      preset: DAYLIGHT_DEFAULT,
+    });
+    this.sunOffsetVec = new THREE.Vector3(
+      applied.sunPosition[0] * 2.2,
+      applied.sunPosition[1] * 2.2,
+      applied.sunPosition[2] * 2.2
+    );
     this.sunLight.position.copy(this.sunOffsetVec);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = shadowSize;
@@ -827,6 +846,68 @@ export class WastelandSceneRenderer {
     this.playerFlashlight.castShadow = false;
     this.scene.add(this.playerFlashlight);
     this.scene.add(this.playerFlashlight.target);
+  }
+
+  /**
+   * 决策 #87：实时设置昼夜时刻（默认 11:00 DAYLIGHT_DEFAULT），同步天空亮度、太阳仰角、半球补光、雾效与曝光。
+   */
+  setTimeOfDayHour(hour = DAYLIGHT_DEFAULT.hour) {
+    const h = ((Number(hour) % 24) + 24) % 24;
+    this.timeOfDayHour = Number.isFinite(h) ? h : DAYLIGHT_DEFAULT.hour;
+    return this.getDayNightLightingState();
+  }
+
+  getDayNightLightingState() {
+    const h = Number.isFinite(this.timeOfDayHour) ? this.timeOfDayHour : DAYLIGHT_DEFAULT.hour;
+    // 默认 11:00 严格精确对齐 FTEngine v0.6.3.0 DAYLIGHT_DEFAULT，其余时段按太阳高度角平滑协同缩放天/地亮度
+    if (Math.abs(h - DAYLIGHT_DEFAULT.hour) < 0.05) {
+      const elevRad = (DAYLIGHT_DEFAULT.sunElevationDeg * Math.PI) / 180;
+      const azimRad = (DAYLIGHT_DEFAULT.sunAzimuthDeg * Math.PI) / 180;
+      return {
+        presetId: DAYLIGHT_DEFAULT.presetId,
+        hour: DAYLIGHT_DEFAULT.hour,
+        sunElevationDeg: DAYLIGHT_DEFAULT.sunElevationDeg,
+        sunDir: [
+          Math.cos(azimRad) * Math.cos(elevRad),
+          Math.sin(elevRad),
+          Math.sin(azimRad) * Math.cos(elevRad),
+        ],
+        sunColor: DAYLIGHT_DEFAULT.sunColor,
+        sunIntensity: DAYLIGHT_DEFAULT.sunIntensity,
+        sunIndoorIntensity: 1.65,
+        hemiSkyColor: DAYLIGHT_DEFAULT.hemisphereSkyColor,
+        hemiGroundColor: DAYLIGHT_DEFAULT.hemisphereGroundColor,
+        hemiIntensity: DAYLIGHT_DEFAULT.hemisphereIntensity,
+        fogColor: DAYLIGHT_DEFAULT.fogFarColor,
+        skyBrightnessScale: DAYLIGHT_DEFAULT.skyBrightnessScale,
+        exposure: DAYLIGHT_DEFAULT.exposure,
+      };
+    }
+    const dayPhase = Math.max(0, Math.sin(((h - 6) / 12) * Math.PI));
+    const elevDeg = 8 + dayPhase * 56;
+    const azimDeg = 75 + ((h - 6) / 12) * 165;
+    const elevRad = (elevDeg * Math.PI) / 180;
+    const azimRad = (azimDeg * Math.PI) / 180;
+    const isNight = h < 6 || h >= 19.5;
+    return {
+      presetId: isNight ? 'night_sync' : dayPhase < 0.4 ? 'dusk_dawn_sync' : 'daylight_sync',
+      hour: Number(h.toFixed(2)),
+      sunElevationDeg: Number(elevDeg.toFixed(1)),
+      sunDir: [
+        Math.cos(azimRad) * Math.cos(elevRad),
+        Math.max(0.14, Math.sin(elevRad)),
+        Math.sin(azimRad) * Math.cos(elevRad),
+      ],
+      sunColor: isNight ? '#9db8dc' : dayPhase < 0.4 ? '#f2ba84' : DAYLIGHT_DEFAULT.sunColor,
+      sunIntensity: isNight ? 0.65 : Number((0.95 + dayPhase * 1.25).toFixed(2)),
+      sunIndoorIntensity: 1.65,
+      hemiSkyColor: isNight ? '#3a4c66' : DAYLIGHT_DEFAULT.hemisphereSkyColor,
+      hemiGroundColor: isNight ? '#282624' : DAYLIGHT_DEFAULT.hemisphereGroundColor,
+      hemiIntensity: isNight ? 0.46 : Number((0.58 + dayPhase * 0.30).toFixed(2)),
+      fogColor: isNight ? '#2d3744' : dayPhase < 0.4 ? '#9e8c7a' : DAYLIGHT_DEFAULT.fogFarColor,
+      skyBrightnessScale: isNight ? 0.28 : Number((0.46 + dayPhase * 0.38).toFixed(2)),
+      exposure: isNight ? 0.95 : Number((1.0 + dayPhase * 0.08).toFixed(2)),
+    };
   }
 
   createPlayerLinChuanRig() {
@@ -1802,11 +1883,14 @@ export class WastelandSceneRenderer {
     const chunkSize = this.simulation.worldStreaming.config.chunkSizeMeters;
     const isEvenChecker = Math.abs(chunkInfo.chunkX + chunkInfo.chunkZ) % 2 === 0;
 
-    // 100m x 100m 废土荒原地面（复用共享 PlaneGeometry 避免分块重加载几何体增长）
+    // 100m x 100m 废土荒原地面（复用共享 PlaneGeometry 避免分块重加载几何体增长；标记 ftEditorIgnorePick 防止编辑器点选建筑误中地面）
     const ground = new THREE.Mesh(
       this.sharedChunkGeometries.groundPlane,
       isEvenChecker ? this.sharedMaterials.soilLight : this.sharedMaterials.soilDark
     );
+    ground.name = `ChunkGround_${chunkInfo.key}`;
+    ground.userData.ftEditorIgnorePick = true;
+    ground.userData.isGroundPlane = true;
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(chunkSize * 0.5, 0, chunkSize * 0.5);
     ground.receiveShadow = true;
@@ -2677,8 +2761,9 @@ export class WastelandSceneRenderer {
     const opticsSnap = this.simulation.getOpticsSnapshot?.();
     const isInterior = Boolean(atmosphere?.activeBuildingId || (this.simulation.player.position?.y || 0) <= -3.0);
 
-    // 1) v0.4.0.0（轻3A残阳废土）：暖尘线性雾（42~175m；望远镜开镜自动放宽 95~320m 清晰远眺）+ 室内 1.45 / 室外 1.75 绝不压暗室内
-    this.atmosphereFogColorTemp.setHex(LIGHT3A_SUNSET_PALETTE.fogHex);
+    // 1) v0.4.3.0（决策 #87）：默认白天 11:00（DAYLIGHT_DEFAULT）同步天空亮度、太阳主光、半球补光、线性雾与曝光，根治「天空亮、地面黑」
+    const dayState = this.getDayNightLightingState();
+    this.atmosphereFogColorTemp.set(dayState.fogColor);
     this.scene.background.copy(this.atmosphereFogColorTemp);
     if (this.scene.fog) {
       this.scene.fog.color.copy(this.atmosphereFogColorTemp);
@@ -2689,20 +2774,29 @@ export class WastelandSceneRenderer {
         this.scene.fog.near = LIGHT3A_SUNSET_PALETTE.opticsFogNear;
         this.scene.fog.far = LIGHT3A_SUNSET_PALETTE.opticsFogFar;
       } else {
-        this.scene.fog.near = LIGHT3A_SUNSET_PALETTE.fogNear;
-        this.scene.fog.far = LIGHT3A_SUNSET_PALETTE.fogFar;
+        this.scene.fog.near = 56;
+        this.scene.fog.far = 215;
       }
     }
 
-    this.sunLight.color.setHex(LIGHT3A_SUNSET_PALETTE.sunColorHex);
-    this.sunLight.intensity = isInterior
-      ? LIGHT3A_SUNSET_PALETTE.sunIndoorIntensity
-      : LIGHT3A_SUNSET_PALETTE.sunOutdoorIntensity;
-    this.atmosphereSkyColorTemp.setHex(LIGHT3A_SUNSET_PALETTE.hemiSkyHex);
-    this.atmosphereGroundColorTemp.setHex(LIGHT3A_SUNSET_PALETTE.hemiGroundHex);
+    this.sunLight.color.set(dayState.sunColor);
+    this.sunLight.intensity = isInterior ? dayState.sunIndoorIntensity : dayState.sunIntensity;
+    if (this.sunOffsetVec && Array.isArray(dayState.sunDir)) {
+      this.sunOffsetVec.set(dayState.sunDir[0] * 58, dayState.sunDir[1] * 58, dayState.sunDir[2] * 58);
+      this.sunForwardAxis.copy(this.sunOffsetVec).normalize();
+    }
+    this.atmosphereSkyColorTemp.set(dayState.hemiSkyColor);
+    this.atmosphereGroundColorTemp.set(dayState.hemiGroundColor);
     this.hemisphereLight.color.copy(this.atmosphereSkyColorTemp);
     this.hemisphereLight.groundColor.copy(this.atmosphereGroundColorTemp);
-    this.hemisphereLight.intensity = LIGHT3A_SUNSET_PALETTE.hemiIntensity;
+    this.hemisphereLight.intensity = isInterior ? Math.max(0.88, dayState.hemiIntensity) : dayState.hemiIntensity;
+    if (this.renderer && 'toneMappingExposure' in this.renderer) {
+      this.renderer.toneMappingExposure = dayState.exposure;
+    }
+    this.ftWorldPipelineBridge?.syncDaytimeSky?.({
+      sunDir: dayState.sunDir,
+      skyBrightnessScale: dayState.skyBrightnessScale,
+    });
 
     // 1.5) v0.4.0.0：推进 1-DC 枯草风动、池化点光源(<=4/3/2)与地上/地下互斥剔除（进地下室整块隐藏地上世界）
     if (this.light3aEnv) {

@@ -9,7 +9,7 @@ const lootRewardRows = Array.isArray(WASTELAND_DATA_TABLES.lootRewards)
   : [];
 
 export const REGION_TITLES_BY_CHUNK = Object.freeze({
-  '0,0': '钢骨村 · 03 号掩体聚落区',
+  '0,0': '钢骨村 · 避风谷聚落',
   '1,0': '废墟公路 · 废车阵',
   '2,0': '青岩镇西入口 · 街区废墟',
   '2,1': '白河断桥前哨 · 试炼场',

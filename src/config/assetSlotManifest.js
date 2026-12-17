@@ -243,7 +243,9 @@ export const SYNTY_SCENE_KIT_SLOTS = Object.freeze({
 export const CANONICAL_CHARACTER_SLOTS = Object.freeze({
   hero_linchuan: Object.freeze({
     slotId: 'hero_linchuan', displayName: '林川', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,
-    url: './shared-assets/glb/custom-3d/hero_linchuan.glb', targetHeightMeters: 1.76,
+    url: './shared-assets/glb/custom-3d/hero_linchuan_v2_1_final.glb',
+    lod1Url: './shared-assets/glb/custom-3d/hero_linchuan_v2_1_final.lod1.glb',
+    targetHeightMeters: 1.76,
   }),
   weapon_linchuan_machete: Object.freeze({
     slotId: 'weapon_linchuan_machete', displayName: '半熔弹簧钢砍刀', stageStatus: ASSET_STAGE_STATUS.CUSTOM_REPLACED,

@@ -88,7 +88,8 @@ export function createFtV0330EffectsSubsystem({
     deviceProfile: { isMobile: Boolean(isMobileTier) },
     aaEnabled: true,
     enabled: Boolean(THREE && renderer),
-    lutIntensity: 0.56,
+    // v0.4.3.0（决策 #87）：对齐 DAYLIGHT_DEFAULT（11:00）白天同步亮度，柔和克制 LUT 强度防止地面暗沉压黑
+    lutIntensity: 0.22,
   });
   postComposer.setViewportSize(viewportWidth, viewportHeight);
 
@@ -120,11 +121,15 @@ export function createFtV0330EffectsSubsystem({
         areaSize: [150, 150],
         position: [72, 0.045, 52],
         cloudScale: 0.024,
-        coverage: 0.48,
-        darkness: 0.25,
+        coverage: 0.44,
+        darkness: 0.14,
         windSpeed: [1.4, 0.9],
       })
     : null;
+  if (cloudShadowMounter?.mesh) {
+    cloudShadowMounter.mesh.userData.ftEditorIgnorePick = true;
+    cloudShadowMounter.mesh.userData.isCloudVolume = true;
+  }
 
   // v0.4.0.0：全村风动枯草统一由 Light3aEnvironmentAndCullingHelper 1-DC InstancedMesh 托管，此处释放旧双片 640 实例草丛，节省 2 DC 与片元开销
   const foliageMounters = [];
@@ -143,6 +148,9 @@ export function createFtV0330EffectsSubsystem({
         opacity: 0.86,
       })
     : null;
+  if (boxScanMounter?.mesh) {
+    boxScanMounter.mesh.userData.ftEditorIgnorePick = true;
+  }
 
   // 4. 真 GPU TrailRenderer 砍刀挥砍双锚点拖尾（冷钢白轻斩 / 熔铁橙重劈，严格禁硬件 Additive）
   const bladeTrail = createTrailRenderer({

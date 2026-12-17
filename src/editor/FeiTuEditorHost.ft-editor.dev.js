@@ -263,8 +263,9 @@ export async function bootstrapFeiTuEditorDevHost({
       initialOutlinerOpen: false,
       initialInspectorOpen: false,
       initialAutoCollapsed: isDualPureGame,
-      inspectorTopOffsetPx: 50,
-      statisticsTitle: 'FT Statistics · GW v0.4.2.0',
+      initialCameraControlMode: 'unity',
+      inspectorTopOffsetPx: 74,
+      statisticsTitle: 'FT Statistics · GW v0.4.3.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
@@ -286,6 +287,10 @@ export async function bootstrapFeiTuEditorDevHost({
           if (isPaused) {
             devTools?.unityWorkspace?.setWorkspaceVisible?.(true);
             devTools?.statisticsOverlay?.setCollapsed?.(true);
+            devTools?.unityWorkspace?.windowManager?.syncNonOverlappingDock?.('inspector', 'statistics', {
+              gapPx: 8,
+              fallbackTopPx: 74,
+            });
           } else {
             devTools?.unityWorkspace?.setWorkspaceVisible?.(false);
             devTools?.statisticsOverlay?.setCollapsed?.(false);
@@ -419,6 +424,7 @@ export async function bootstrapFeiTuEditorDevHost({
         unityWorkspaceMounted: Boolean(devTools.unityWorkspace?.mounted),
         paused: Boolean(devTools.isPaused?.()),
         editorSceneCameraActive: Boolean(devTools.unityWorkspace?.editorSceneCamera?.active),
+        cameraControlMode: devTools.unityWorkspace?.editorSceneCamera?.getControlMode?.() || 'unity',
         dualWindowRole,
         dualWindowConnected: Boolean(dualBridge),
         collidersVisible: Boolean(devTools.unityWorkspace?.colliderWireframe?.enabled),

@@ -1,4 +1,4 @@
-// Decision86V0420FtTimeDualEditorSoftLockOn.test.mjs — 决策 #86 Wave 2（FeiTuGameWorld v0.4.2.0）纯工程回归单测（零改场景美术）。
+// Decision86V0420FtTimeDualEditorSoftLockOn.test.mjs — 决策 #86 Wave 2（FeiTuGameWorld v0.4.3.0）纯工程回归单测（零改场景美术）。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,7 +102,7 @@ test('TC-V0420-03 单双屏 FTEditor / startEditor.bat 纯CRLF零盘符 / Editor
     assert.equal(text.includes('\r\n'), true, `${batName} 必须使用 CRLF 换行`);
     assert.equal(text.replace(/\r\n/g, '').includes('\n'), false, `${batName} 严禁残留裸 LF`);
     assert.equal(/[A-Za-z]:\\/.test(text), false, `${batName} 严禁硬编码绝对盘符`);
-    assert.equal(text.includes('v0.4.2.0'), true, `${batName} 必须包含 v0.4.2.0`);
+    assert.equal(text.includes('v0.4.3.0'), true, `${batName} 必须包含 v0.4.3.0`);
   }
 
   // 2) dev-server.mjs 挂载 EditorSyncRouter 与 --open-editor 双开
@@ -197,14 +197,14 @@ test('TC-V0420-04 软视野走廊 (±15° 内区 Δyaw=0.000°) 老头环锁怪 
   assert.equal(wp[denseIndex * 3 + 2], 68);
 });
 
-test('TC-V0420-05 版本号 v0.4.2.0 一致性与核心文件 KISS 行数门禁', () => {
+test('TC-V0420-05 版本号 v0.4.3.0 一致性与核心文件 KISS 行数门禁', () => {
   const pkg = JSON.parse(readText('package.json'));
   const deps = JSON.parse(readText('assets.deps.json'));
-  assert.equal(pkg.version, '0.4.2.0');
-  assert.equal(deps.version, '0.4.2.0');
-  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.4.2.0';"), true);
-  assert.equal(readText('index.html').includes('(v0.4.2.0)'), true);
-  assert.equal(readText('src/editor/FeiTuEditorHost.ft-editor.dev.js').includes('FT Statistics · GW v0.4.2.0'), true);
+  assert.equal(pkg.version, '0.4.3.0');
+  assert.equal(deps.version, '0.4.3.0');
+  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.4.3.0';"), true);
+  assert.equal(readText('index.html').includes('(v0.4.3.0)'), true);
+  assert.equal(readText('src/editor/FeiTuEditorHost.ft-editor.dev.js').includes('FT Statistics · GW v0.4.3.0'), true);
 
   // KISS 行数与零 AdditiveBlending 核查
   const lineChecks = [

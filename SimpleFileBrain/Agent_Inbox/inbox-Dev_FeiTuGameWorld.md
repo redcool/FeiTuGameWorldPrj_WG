@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-013 | [P0·决策#87 Wave 2·全套真机痛点根治+MP4实录] FeiTuGameWorld v0.4.3.0：接入 FTEngine v0.6.3.0（线性缩放/高旋速/室内俯仰0突变/Unity默认编辑器7项升级）+ 换装林川 V2.1 + 昼夜默认白天同步 + 东门归位 + 清除王大爷梯子路障
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 20:56
+- **dispatched_at**: 2026-12-17 20:56
+- **completed_at**: 2026-12-17 21:16
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策87_Wave2_GW_v0.4.3.0_接入v0630与林川V2_1及白天东门梯子根治.md`
+- **detail**: 详见独立工单 `ticket_file`（全量零拷贝接入 `FTEngine v0.6.3.0` + 实装林川 V2.1 终极定版 `hero_linchuan_v2_1_final.glb` 升级 **`FeiTuGameWorld v0.4.3.0`**：① 相机纯线性滚轮缩放 + 高敏旋速 + 室内上下移鼠 0 突变旋转；② Unity 默认模式单窗口 `FTEditor` 7 项升级（全按钮 Tooltips / Unity↔UE 切换 / 跳过天空雾盒直选建筑与 `Col` 碰撞体 / Inspector `input` 实时生效、0 遮挡 `FT Statistics`、点击置顶、标题栏拖拽）；③ 换装林川 V2.1 根治头身分离、大 UV 精头与动作全配权；④ 接入昼夜默认白天（11:00）同步天空与地面亮度 + 东边大门移回村正东围墙出村口 + 清除王大爷 `B05` 梯子周围无碰撞路障 + 村区顶牌正名「避风谷聚落」；⑤ 全门禁 + 3 自检图 + `ffmpeg` 录真实室内俯仰 MP4 目检，0 触碰中台/0 自行 Git；完工投递 `R-GW-20261217-013-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 决策 #87 Wave 2 全套真机痛点根治版 **`FeiTuGameWorld v0.4.3.0`** 已全量完工并通过 **125/125 单测**、`gate` 0 违规（581 文件）、`build-release` + `bundle`（363 文件，`editor/` & `startEditor.bat === 0 B`）、双模 4 轮 `smoke` 双 PASS（`+0/+0`、1280×800 `DC=56` / 390×844 `DC=42`、0 报错 / 0-404）以及 `tmp/v0430-selfcheck/` 4 张高清图 + `ffmpeg` 60 帧真实 H.264 室内俯仰 MP4 逐项 `read_file` 目检 PASS（自评 **`95/100`** 含 `W1~W2` 与 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261217-013-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严格 0 触碰中台仓库 / 0 自行 Git）：① **相机 3 项硬修**：纯线性滚轮 `0.65m/格` + `0.0068 rad/px` 高旋速 + B01 室内 60 帧大幅俯仰实录 `01_indoor_pitch_smooth.mp4` 硬实测 **`maxFrameYawDeltaDeg = 0.00000°`**；② **Unity 默认编辑器 7 项升级**：默认 Unity 导航 + Tooltips + 天空/雾盒/大地面 `ftEditorIgnorePick` 直选真实建筑（`SteelboneStaticFormaProps_1DC`）与 `Col` 碰撞体 + Inspector `input` 滑块实时生效 + 与 `FT Statistics` **`0 px²` 零遮挡** + 点击置顶 + 标题栏拖拽；③ **换装林川 V2.1**：`hero_linchuan_v2_1_final.glb`（3 原语单 Skin 50 骨）近景特写无缝脖子、80.9% 大 UV 清晰脸部；④ **场景 3 项清零 + 正名**：接入 `DAYLIGHT_DEFAULT` 11:00 白天同步天空/地面亮度（支持昼夜实时联动）、移除村中浮空东向铁门归位正东围墙并加固 `VILLAGE_EAST_GATE`、清除 B05 梯子/斜坡无碰撞路障并外移警戒锣、顶牌正名「钢骨村 · 避风谷聚落」；建议推荐 **`FTEngine v0.6.3.0` 晋升 `[BATTLE_TESTED]`**。
+
 ### [DONE] T-GW-20261217-011 | [P0·决策#86 Wave 2 优先·纯工程零改场景美术] FeiTuGameWorld v0.4.2.0：全量接入 FTEngine v0.6.2.0 + FTCommonTools v0.1.6.0（FtTime/ESC暂停BoxBlur/PC鼠标直控禁右键/单双屏FTEditor与startEditor.bat/软视野走廊不旋转锁怪）
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -146,17 +158,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_v0.2.10.0_同步v0430与正典NPC统一及Synty废土场景套件接入.md`
 - **detail**: 详见独立工单 `ticket_file`（`sync-ft-engine` 升 `FTEngine v0.4.3.0` 拆垫片 + 按 `06` 正典志统一周村长/季墨/苏禾/刘婶等全村 NPC ID 零串名 + 通过逻辑 `slot_id` 映射表接入 `SharedAssets/glb/synty-scene-kit/` 25 件精选 Synty 废土成品并守住 `--no-commercial` 回退 + 5 图自检目检，严禁触碰中台仓库与商业二进制进 Git、零自行 Git；完工投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 已完工并全量自检通过（`v0.2.10.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-011-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 商业二进制进 Git/0 残留进程/0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.4.3.0`（36 模块 330 文件，`--check` 退出码 `0`），拆除 `v0.2.9.0` 游戏侧手写 GPU 计时/反侧墙/顶板地底后置覆写垫片，直连原生 `GpuTimerQueryRing`、`RenderDebugInspectorPanel`（0 KB 剥离）、`CameraSpringArm`+`SoulsCameraRig` 与 PC `MSAA 4x + EdgeLuma FXAA`，双口同步 `FtProfiler v2`（`gpu.source='timer_query'`，PC 试玩默认可玩视口 `93.3%`）；② 对齐《06-钢骨村核心NPC正典人物志》统一 8 位核心正典 `slot_id`（`npc_zhou_village_chief`/`npc_jimo_archivist`/`npc_suhe_engraver`/`npc_chenjie`/`npc_feng_hunter`/`npc_liushen`/`npc_luotuo`/`npc_wanglei`），周村长/季墨/苏禾严格独立零串名，补齐常驻长辈药剂师刘婶于 B04 晒药坪西侧（距北门洞 >3.2m 零挡路，全村常驻 11 / 抵达 14 位），兼容旧别称解析；③ 新增解耦真源 `src/config/assetSlotManifest.js`（256L）与零硬编码商业路径的 `src/render/SyntySceneKitMount.js`（315L），25/25 件 Synty 废土场景套件全部真实加载（`loadedTemplateCount=25, mountedCommercialInstances=48, sharedAtlasLoaded=true`，`flipY=false`/`SRGBColorSpace`/`roughness=0.84`/`AF=8x/4x`）并铺装钢骨村与村外 4 区块，`--no-commercial` 零 404 自动合批为单 `1 DC` 轮廓体（DC `80`）。验证：`node --check` 12/12、`node --test` **89/89 PASS（2.61s，含新增 `TC-V02100-01~04`）**、`sync-ft-engine --check` 0 漂移、`gate --check-legacy-shims` **0 违规（728 文件）/ 0 旧薄壳**、`ReleaseBundleAuditor` 0 KB 剥离、`startGame.bat` 纯 CRLF 无 BOM、双模式×双视口 4 轮显存 **`+0/+0`** 冒烟全绿（0 报错/0 404/`0px` 溢出）、7 张真机截图存 `tmp/v02100-selfcheck/` 逐张 `read_file` 目检 PASS。
-
-### [DONE] T-GW-20261214-004 | [P0·决策#64 夜班 Round 3 Step C 终验封版] FeiTuGameWorld v0.2.8.2：轻量同步 FTEngine v0.3.5.0 最终收官版并实机确认 0/0/0 零回归
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-14 00:55
-- **completed_at**: 2026-12-14 00:59
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-14_决策64_v0.2.8.2_轻量同步FTEngine_v0.3.5.0终验000封版.md`
-- **detail**: 详见独立工单 `ticket_file`（夜班 Round 3 Step C 最终轻验封版！中台已封版 `FTEngine v0.3.5.0` `14c9503` `0/0/0` 且顶层 PM 初验 PASS。请同步 `0.3.5.0` 确认 `--check=0` 与 0 断链、升版 `v0.2.8.2`、复跑 `node --test` / `gate` / `0 KB` / 2 张极速真机图目检，确认零回归 `0 P0 / 0 P1 / 0 P2`，零触碰中台与自行 Git，投递 `R-GW-20261214-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 决策 #64 Round 3 Step C `FeiTuGameWorld v0.2.8.2` 已极速轻量完工并全绿终验封版（85 分反通胀自评 **`91/100`** 含 `W1` 与 `Next Plan`；**`FTEngine v0.3.5.0` 实战新缺陷：`0 P0 / 0 P1 / 0 P2`**；已置工单 `[REVIEWING]` 并通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261214-004` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台 / 0 物理删除 / 0 自行 Git）：① 官方 `sync-ft-engine` 同步 `FTEngine v0.3.5.0`（`14c9503`，34 模块 315 文件，`--check` 退出码 `0` 零漂移），全仓 `72/72` 导入 `BROKEN=0`（零业务改动兼容 `R3-DEF-01`）；② 升版 `v0.2.8.2`（`main.js`/`index.html`/`README.md`/`startGame.bat` 纯 CRLF 无 BOM），真机逐项验通 `R3-DEF-02..05`（钢骨村 & 白河 `activeLutSource=shared_assets_ktx2`、`BoxScan` 脉冲 `drawCalls=1`→收环自动隐匿 `currentRadius=0, drawCalls=0`、白河懒挂载水体原生漂移对齐 `[50,0.06,36]`）；③ `node --check` 35/35、`node --test` **79/79 PASS（1.58s，含 `ReleaseBundleAuditor` 0 违规 / 0 KB 编辑器剥离）**、`gate --check-legacy-shims` **0 违规（706 文件）/ 0 旧薄壳**、双模式 `smoke` 4 轮显存 **`+0/+0`**（0 报错 / 0 404 / `0px` 溢出）、2 张真机图存 `tmp/v0282-selfcheck/` 逐张 `read_file` 目检 PASS！
 
 ### [DONE] T-GW-20261214-005 | [P1·决策#65 遗留未决全清] FeiTuGameWorld v0.2.8.3：补齐 Batch 3 空间音频混响(E-06) + AssetManager/I18n 收口(E-11) + FtProfiler DC 口径合一
 - **from**: PM

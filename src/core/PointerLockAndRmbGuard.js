@@ -57,7 +57,9 @@ export function attachPointerLockAndRmbGuard({
           inputGuard.edgePressQueue.opticsZoomPressed = true;
           return;
         }
-        sceneRenderer.zoomCameraByDelta(event.deltaY * 0.006);
+        // v0.4.3.0（决策 #87）：接入 FTEngine v0.6.3.0 纯线性滚轮缩放（0.65m/格，0 指数缓动）
+        const linearStep = Math.sign(Number(event.deltaY) || 0) * 0.65;
+        if (linearStep !== 0) sceneRenderer.zoomCameraByDelta(linearStep);
       },
       { passive: false }
     );
@@ -106,7 +108,8 @@ export function attachPointerLockAndRmbGuard({
         if (Math.abs(rawDx) > 0.01 || Math.abs(rawDy) > 0.01) {
           const optics = simulation.getOpticsSnapshot();
           const sensitivity = optics.isActive ? optics.lookSensitivityScale || 1 : 1;
-          sceneRenderer.adjustCameraOrbit(rawDx * 0.0042 * sensitivity, rawDy * 0.0042 * sensitivity);
+          // v0.4.3.0（决策 #87）：对齐 FTEngine v0.6.3.0 高响应默认旋速 0.0068 rad/px
+          sceneRenderer.adjustCameraOrbit(rawDx * 0.0068 * sensitivity, rawDy * 0.0068 * sensitivity);
         }
         return;
       }
@@ -117,7 +120,7 @@ export function attachPointerLockAndRmbGuard({
       previousPointerY = event.clientY;
       const optics = simulation.getOpticsSnapshot();
       const sensitivity = optics.isActive ? optics.lookSensitivityScale || 1 : 1;
-      sceneRenderer.adjustCameraOrbit(deltaX * 0.006 * sensitivity, deltaY * 0.004 * sensitivity);
+      sceneRenderer.adjustCameraOrbit(deltaX * 0.0068 * sensitivity, deltaY * 0.0068 * sensitivity);
     });
     windowObj.addEventListener('pointerup', (event) => {
       if (event?.button === 2) rightGuardHeld = false;

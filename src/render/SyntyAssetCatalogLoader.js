@@ -60,9 +60,10 @@ export const SYNTY_CHARACTER_URLS = Object.freeze({
   enemyBoss: './assets/models/synty/enemy_boss.glb',
 });
 
-// 与 SharedAssets/animations/souls-action-pack/ 骨架 100% 原生一致的 50 骨角色网格（v0.4.0.0 决策 #81：主角热切真 3D hero_linchuan.glb 彻底去光头占位）
+// 与 SharedAssets/animations/souls-action-pack/ 骨架 100% 原生一致的 50 骨角色网格（v0.4.3.0 决策 #87：主角热换装林川 V2.1 终极定版，根治头身分离与 80.9% 大 UV 精头）
 export const SHARED_SOULS_CHARACTER_URLS = Object.freeze({
-  heroLinChuan: './shared-assets/glb/custom-3d/hero_linchuan.glb',
+  heroLinChuan: './shared-assets/glb/custom-3d/hero_linchuan_v2_1_final.glb',
+  heroLinChuanLod1: './shared-assets/glb/custom-3d/hero_linchuan_v2_1_final.lod1.glb',
   heroMachete: './shared-assets/glb/custom-3d/weapon_linchuan_machete.glb',
   enemyHunter: './shared-assets/glb/characters/SM_Chr_Soldier_Male_01.glb',
 });

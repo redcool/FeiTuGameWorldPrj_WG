@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "projectId": "FeiTuGameWorld",
-  "version": "0.4.2.0",
+  "version": "0.4.3.0",
   "sharedAssetsRoot": "../SharedAssets",
   "commercialFallbackPolicy": "no-commercial-zero-404",
   "heroAndWeapons": [
-    "glb/custom-3d/hero_linchuan.glb",
+    "glb/custom-3d/hero_linchuan_v2_1_final.glb",
+    "glb/custom-3d/hero_linchuan_v2_1_final.lod1.glb",
     "glb/custom-3d/weapon_linchuan_machete.glb"
   ],
   "canonicalNpcs": [

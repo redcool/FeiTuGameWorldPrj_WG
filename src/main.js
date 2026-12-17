@@ -1,4 +1,4 @@
-// main.js — 《废土中的正义》v0.4.2.0 OpenGame + Three.js 轻3A魂系大世界主组合编排器（<= 330L）。
+// main.js — 《废土中的正义》v0.4.3.0 OpenGame + Three.js 轻3A魂系大世界主组合编排器（<= 380L）。
 
 import { StructuredLogger } from '@ft/common/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '@ft/common/responsive-viewport/ViewportListener.js';
@@ -12,7 +12,7 @@ import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 import { createEscPauseMenuOverlay } from './ui/EscPauseMenuOverlay.js';
 
-const APP_VERSION = '0.4.2.0';
+const APP_VERSION = '0.4.3.0';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const urlParams = (() => {
@@ -305,11 +305,14 @@ if (isStandaloneEditorWindow) {
     setQualityTier: (tier) => sceneRenderer.setQualityTier(tier),
     setFeelPreset: (presetId) => sceneRenderer.ue5Feel?.setPreset?.(presetId) || null,
     toggleFeelPreset: () => sceneRenderer.ue5Feel?.togglePreset?.() || null,
+    setTimeOfDayHour: (hour) => sceneRenderer.setTimeOfDayHour?.(hour) || null,
+    getDayNightLightingState: () => sceneRenderer.getDayNightLightingState?.() || null,
     getStateSummary() {
       const devEditorHandle = inputBootstrap.getDevEditorHandle();
       return {
         version: APP_VERSION,
         mvpMode,
+        dayNightLighting: sceneRenderer.getDayNightLightingState?.() || null,
         timeSnapshot: ftTime.getDiagnostics(),
         pauseBoxBlur: sceneRenderer.ftWorldPipelineBridge?.effectsV0330?.pauseBoxBlurPass?.getDiagnostics?.() || null,
         escPauseMenuVisible: escPauseMenu.isVisible(),

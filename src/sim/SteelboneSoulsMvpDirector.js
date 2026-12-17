@@ -6,7 +6,8 @@
 
 export const SOULS_MVP_WAKE_POSITION = Object.freeze({ x: 84.0, y: 0.0, z: 26.0 });
 export const SOULS_MVP_EAST_GATE_POS = Object.freeze({ x: 92.5, y: 0.0, z: 26.0 });
-export const SOULS_MVP_SHORTCUT_DOOR_POS = Object.freeze({ x: 62.0, y: 0.0, z: 34.0 });
+// v0.4.3.0（决策 #87）：将原误悬村子中间 (62, 34) 的东向单向铁门归位至村最东侧围墙北翼通道 (91.2, 36.0)，彻底消除村中浮空大门
+export const SOULS_MVP_SHORTCUT_DOOR_POS = Object.freeze({ x: 91.2, y: 0.0, z: 36.0 });
 export const SOULS_MVP_HORIZON_719_POS = Object.freeze({ x: 240.0, y: 0.0, z: 55.0 });
 
 export const ZHOU_CHIEF_MINIMAL_DIALOGUE = '钥匙掉进屋后地下室了。下面有只大畜生，活下来就拿走吧。';

@@ -29,7 +29,7 @@ export const DEFAULT_WEAPONS_PREFAB_CONFIG = Object.freeze({
 export const DEFAULT_STEELBONE_SCENE_CONFIG = Object.freeze({
   schemaVersion: 1,
   sceneId: 'steelbone_village',
-  displayName: '钢骨村 · 03 号掩体聚落区',
+  displayName: '钢骨村 · 避风谷聚落',
   coordinateSystem: 'threejs-right-handed-y-up',
   eastExitGate: Object.freeze({
     id: 'VILLAGE_EAST_GATE',

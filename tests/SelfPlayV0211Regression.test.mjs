@@ -209,12 +209,12 @@ test('TC-SP-02/08/09/10/11 源码契约回归：手机摇杆/按键、光学隐�
   const loaderJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/SharedVillageAssetLoader.js'), 'utf8');
   const poiJs = fs.readFileSync(path.join(PROJECT_ROOT, 'src/render/ExteriorWorldPoiBuilder.js'), 'utf8');
 
-  // SP-02 -> v0.4.2.0 决策 #77：旧 6 钮壳与 FloatingJoystickListener 已退役，改由 FTEngine TouchSingleButtonOverlay 统一接管
+  // SP-02 -> v0.4.3.0 决策 #77：旧 6 钮壳与 FloatingJoystickListener 已退役，改由 FTEngine TouchSingleButtonOverlay 统一接管
   assert.equal(html.includes('id="mobile-joystick-zone"'), false);
   assert.equal(html.includes('id="btn-touch-attack-light"'), false);
   assert.equal(mainJs.includes('createFloatingJoystickListener'), false);
   assert.ok(mainJs.includes('createTouchSingleButtonOverlay'));
-  assert.ok(mainJs.includes("'0.4.2.0'"));
+  assert.ok(mainJs.includes("'0.4.3.0'"));
 
   // SP-09 开镜态强制隐藏 .loot-toast
   assert.ok(css.includes('#game-root.optics-active .loot-toast'), 'optics-active 必须隐藏 .loot-toast');

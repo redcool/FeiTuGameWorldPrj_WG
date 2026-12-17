@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sceneId": "steelbone_village",
-  "displayName": "钢骨村 · 03 号掩体聚落区",
+  "displayName": "钢骨村 · 避风谷聚落",
   "coordinateSystem": "threejs-right-handed-y-up",
   "eastExitGate": {
     "id": "VILLAGE_EAST_GATE",
@@ -124,7 +124,7 @@
       "pivotBottom": true,
       "size": [0.7, 1.55, 1.2],
       "transform": {
-        "position": [69.4, 0, 28.0],
+        "position": [68.4, 0, 24.4],
         "rotationDeg": [0, -90, 0],
         "scale": [1, 1, 1]
       },

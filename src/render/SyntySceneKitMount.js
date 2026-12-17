@@ -96,13 +96,12 @@ export const CHUNK_SCENE_KIT_PLACEMENTS = Object.freeze({
     { slotId: 'prop_village_generator_01', pos: [21.8, 0, 61.5], rotY: Math.PI * 0.5, scale: 0.95 },
     { slotId: 'prop_barrel_stack_tarp_01', pos: [64.0, 0, 46.8], rotY: 0.6, scale: 1.0 },
     { slotId: 'prop_barrel_stack_tarp_01', pos: [35.4, 0, 58.6], rotY: -0.8, scale: 0.95 },
-    // 东村口与南防线沙袋/铁丝网/路障（严禁挡住 z∈[23,29] 东门主通道）
-    { slotId: 'prop_barricade_metal_01', pos: [89.0, 0, 18.8], rotY: Math.PI * 0.5, scale: 0.95 },
-    { slotId: 'prop_barricade_metal_01', pos: [89.0, 0, 33.8], rotY: Math.PI * 0.5, scale: 0.95 },
+    // 东村口与南防线沙袋/铁丝网/路障（v0.4.3.0 决策 #87：彻底移除 B05 王大爷哨塔梯子与西斜坡周围无碰撞路障 prop_sandbag_wall_02 [66.5,21.2]，东侧路障贴边靠围墙彻底让开梯子与出村走廊）
+    { slotId: 'prop_barricade_metal_01', pos: [90.8, 0, 14.5], rotY: Math.PI * 0.5, scale: 0.95 },
+    { slotId: 'prop_barricade_metal_01', pos: [90.8, 0, 46.5], rotY: Math.PI * 0.5, scale: 0.95 },
     { slotId: 'prop_barricade_wired_02', pos: [58.5, 0, 14.5], rotY: 0.05, scale: 1.0 },
     { slotId: 'prop_barrier_broken_01', pos: [42.5, 0, 14.8], rotY: -0.08, scale: 1.0 },
-    { slotId: 'prop_sandbag_wall_02', pos: [66.5, 0, 21.2], rotY: 0.15, scale: 0.95 },
-    { slotId: 'prop_east_roadblock_01', pos: [88.5, 0, 39.2], rotY: Math.PI * 0.48, scale: 0.95 },
+    { slotId: 'prop_east_roadblock_01', pos: [90.6, 0, 50.5], rotY: Math.PI * 0.48, scale: 0.95 },
     // B01 / B04 室内生活家具与 719 短波电台叙事锚点
     { slotId: 'prop_indoor_table_01', pos: [47.2, 0, 68.5], rotY: 0, scale: 1.0 },
     { slotId: 'prop_indoor_chair_01', pos: [46.1, 0, 68.5], rotY: Math.PI * 0.5, scale: 1.0 },
