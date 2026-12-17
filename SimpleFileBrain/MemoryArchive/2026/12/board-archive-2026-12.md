@@ -78,3 +78,4 @@
 | `T-GW-20261216-001` | `[DONE]`（**91分 ✅ 圆桌归档回传**） | `PM` → `Dev_FeiTuGameWorld` | **P1** | 圆桌 **`M-20261216-TOUCH-SINGLE-BTN`（纯 `.md` 零改码）**：实证单主钮零灰区三态、主钮快划翻滚、巨鼠 5 招格挡分级与 L0 锁存契约 |
 | `T-GW-20261216-002` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #77 Wave 3（**`v0.3.2.0`**）：实装 `FTEngine v0.5.7.0` 废土科幻极简单主钮触屏 UI + `v1.2` 全量键位 + 自动防御/跳跃/草丛潜行（`104/104 PASS`） |
 | `T-GW-20261216-003` | `[DONE]`（**90分 ✅ 已随版推档**） | `PM` → `Art_FeiTuGameWorld` | **P1** | 决策 #78 Batch 2：主角林川(`hero_linchuan`)与陈姐(`npc_chenjie`) `#12161B` 四视图定妆 + 8 单向图 + 2 H3 转盘包（0 二进制进 Git） |
+| `T-GW-20261216-004` | `[DONE]`（**93分 ✅ R1 实锤 2 CSS P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #77 R1 三视口终验：门禁 #2/#3 全绿且 100% 支持中台双底座 `[BATTLE_TESTED]`，DOM 像素级实锤 `SP-41/42` 纯 CSS 叠压 |

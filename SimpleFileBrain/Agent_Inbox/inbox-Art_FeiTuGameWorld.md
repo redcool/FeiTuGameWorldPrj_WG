@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261217-010 | [P0·决策#85·严格零改业务代码] 按世界观正典基准仅重绘钢骨村图 01（22 栋大聚落马蹄山坳鸟瞰）与图 02（主街层叠民居纵深）+ 刷新 4 合 1 终审总览展板
+- **from**: PM
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-17 16:52
+- **dispatched_at**: 2026-12-17 16:52
+- **completed_at**: 2026-12-17 17:04
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-17_决策85_钢骨村22栋大聚落场景原画图01与图02升级重绘.md`
+- **detail**: 详见独立工单 `ticket_file`（严格零改业务代码，版本稳守 `v0.4.1.0`！按 `../SimpleFileBrain/WorldLore/canon/钢骨村场景原画正典审核与20栋聚落规模基准.md`：图 03/04 已定版锁死不重画，仅集中重绘仓外 `01_v2_steelbone_22buildings_valley_overview.png`（240×200m 马蹄山坳 22 栋错落房屋、撤暴露高架水塔改老水井与炊烟大灶、北坡 17 座低矮乱石坟非尖塔）与 `02_v2_steelbone_main_street_tiered_village_pov.png`（撤水塔、背后山坡补层叠民居纵深），拼合出 `决策85_钢骨村22栋大聚落商业级场景原画四视图总览.png` 并亲眼 `read_file` 苛刻目检，同步更新色彩拆解 `.md`，0 二进制进 Git/0 盘符/0 自行 Git；完工投递 `R-GW-20261217-010-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格零改业务代码完工（版本稳守 `v0.4.1.0`，按纪律第 24 条 85 分反通胀基准自评 **`90/100`** 含写实 `W1~W2` 与 `Next Plan`，独立工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261217-010-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制进 Git / 0 盘符 / 0 自行 Git）：① 锁死已定版图 03/04 不动并保留旧 `01/02` 对比，仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/` 产出 `01_v2_steelbone_22buildings_valley_overview.png`（`1600×900`，打回首稿 16 栋后拉高广角重绘至实景肉眼清晰可数 **23 栋独立房屋**、三面合抱马蹄崖隐蔽轮廓、彻底撤高架水塔改石砌老水井+双缕炊烟砖泥稀粥大灶、北坡围栏内 17 座低矮椭圆乱石坟包非尖塔）与 `02_v2_steelbone_main_street_tiered_village_pov.png`（`1600×900`，彻底撤水塔、广场落老井与炊烟大灶、B01/B02 背后山坡补 3~4 级阶梯层叠民居纵深），并联同锁版 03/04 拼合 `1920×1080` 终审展板 `决策85_钢骨村22栋大聚落商业级场景原画四视图总览.png`，全部 3 张新图均亲眼 `read_file` 苛刻目检 PASS；② 同步更新 `ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md` §5（补 v2 目检记录与 M1~M4 四套模块化民居 `<= 5 DC` 合批方案）及 `Agent同步状态-艺术.md`，现呈人类主理人终审拍板。
+
 ### [DONE] T-GW-20261217-007 | [P0·决策#84 战线A1 Wave2·规格书已过审放行·零改码] 绘制 4 张商业级《钢骨村多视角场景原画稿》（硬切面 Lowpoly 废土美感）+ 4 合 1 总览展板呈人类终审
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: Art_FeiTuGameWorld
