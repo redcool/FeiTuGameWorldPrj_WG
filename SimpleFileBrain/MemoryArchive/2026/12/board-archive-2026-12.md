@@ -100,3 +100,8 @@
 | `T-GW-20261217-014` | `[DONE]`（**94分 ✅ 双 MP4 首轮签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.3.0` 2 支真实 `ffmpeg` MP4 + 5/5 硬门禁全绿签发（室内 `0.00000°`/林川 V2.1 跑滚/Unity 编辑器 7 项/白天东门梯子），放行发布 + `v0.6.3.0` `[BATTLE_TESTED]` |
 | `T-GW-20261217-015` | `[DONE]`（**91分 ✅ Wave 1 蓝图过审**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #88 夜班 Wave 1（纯 `.md` 零改码）：`GD-GW-STEELBONE-22B-088` 240×200m 高程函数 + 22 栋精确坐标 + 13 套件 `PC 58~62 DC` 合批蓝图（119L） |
 | `T-GW-20261217-016` | `[DONE]`（**92分 ✅ 初验 PASS 待 QA**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #88 夜班 Wave 2（**`v0.5.0.0`**）：240×200m 马蹄山坳 22 栋大聚落 + 13 套件 8-DC 合批 + 6 核心 NPC V2.1 + 地下室隐藏地上层，`130/130 PASS` |
+| `T-GW-20261217-017` | `[DONE]`（**94分 ✅ R1 实锤 3 P1**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #88 `v0.5.0.0` 隔离双 MP4 严测 R1：实锤 `SP-50(VRAM 98.3MB)`/`SP-51(红披风糊屏)`/`SP-52(地下室串门)`，澄清疑点 B PASS |
+| `T-GW-20261218-001` | `[DONE]`（**94分 ✅ R1 热修 PASS**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.5.0.0` 定向热修清零 `SP-50(VRAM 85.3MB)` + `SP-51(0红幕)` + `SP-52(地下室0串门+B01正名)`，`131/131 PASS` |
+| `T-GW-20261218-002` | `[DONE]`（**94分 ✅ R2 清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.0.0` R2 同位销号 `SP-50/51/52` 3/3 + 6/6 NPC 正脸齐框 + 洁净 MP4 #2 + `131/131` 全门禁放行单口发布 |
+| `T-GW-20261218-003` | `[DONE]`（**93分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #89 Wave 2A（**`v0.5.1.0`** 零改几何）：接入 `FTEngine v0.6.4.0` SH16(默认)/SH9 + 双份 PMREM IBL + 室/地下室局部探针盒，`135/135 PASS` |
+| `T-GW-20261218-004` | `[DONE]`（**94分 ✅ 首轮清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.1.0` 5/5 硬门禁+MP4 首轮清零（死黑 `32.17%→0%` / 8 航点 `94.3MB` / 0 泄漏），放行发布 + 支持 `v0.6.4.0` `[BATTLE_TESTED]` |

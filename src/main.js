@@ -34,6 +34,10 @@ const isStandaloneEditorWindow =
   isLocalLoopbackHost() &&
   (urlParams?.get('editorWindow') === '1' || urlParams?.get('editorWindow') === 'true');
 
+// 决策 #93 Step 2：SketchUp 式 1m 棋盘格 UV 白模跑图沙盒（?scene=steelbone_v3_greybox，严格隔离默认 v0.5.2.0 游玩模式）
+const isGreyboxV3Sandbox =
+  !window.__FT_RELEASE_BUNDLE__ && urlParams?.get('scene') === 'steelbone_v3_greybox';
+
 if (isStandaloneEditorWindow) {
   import('./editor/DualWindowEditorStandalone.ft-editor.dev.js')
     .then(({ mountStandaloneDualEditorWindow }) => {
@@ -47,6 +51,20 @@ if (isStandaloneEditorWindow) {
     })
     .catch((error) => {
       logger.warn('dual_editor_window_failed', { error: String(error?.message || error) });
+    });
+} else if (isGreyboxV3Sandbox) {
+  import('./world/greybox-v3/SteelboneV3GreyboxSandboxApp.js')
+    .then(({ mountSteelboneV3GreyboxSandbox }) =>
+      mountSteelboneV3GreyboxSandbox({
+        canvasElement: document.getElementById('gl-canvas'),
+        rootElement: document.getElementById('game-root'),
+      })
+    )
+    .then(() => {
+      logger.info('greybox_v3_sandbox_booted', { version: APP_VERSION });
+    })
+    .catch((error) => {
+      logger.warn('greybox_v3_sandbox_failed', { error: String(error?.message || error) });
     });
 } else {
   const canvasElement = document.getElementById('gl-canvas');

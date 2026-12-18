@@ -47,6 +47,7 @@ function parseCliOptions(argv) {
   let requestedPort = Number(process.env.PORT || DEFAULT_PORT);
   let openBrowser = false;
   let openDualEditor = false;
+  let openPath = '/';
   let disableCommercialAssets = false;
   let enableEditorSave = false;
   let enableEditorSync = false;
@@ -59,6 +60,12 @@ function parseCliOptions(argv) {
       openBrowser = true;
     } else if (token === '--open-editor') {
       openDualEditor = true;
+    } else if (token === '--open-path' && argv[index + 1]) {
+      openPath = argv[index + 1].startsWith('/') ? argv[index + 1] : `/${argv[index + 1]}`;
+      index += 1;
+    } else if (token.startsWith('--open-path=')) {
+      const raw = token.slice('--open-path='.length);
+      openPath = raw.startsWith('/') ? raw : `/${raw}`;
     } else if (token === '--enable-editor-save') {
       enableEditorSave = true;
     } else if (token === '--enable-editor-sync') {
@@ -81,6 +88,7 @@ function parseCliOptions(argv) {
     requestedPort,
     openBrowser,
     openDualEditor,
+    openPath,
     disableCommercialAssets,
     enableEditorSave,
     enableEditorSync: true,
@@ -91,6 +99,7 @@ const {
   requestedPort,
   openBrowser,
   openDualEditor,
+  openPath,
   disableCommercialAssets,
   enableEditorSave,
   enableEditorSync,
@@ -357,7 +366,7 @@ server.on('listening', () => {
       openUrlInDefaultBrowser(`${url}/?dualRole=game`);
       setTimeout(() => openUrlInDefaultBrowser(`${url}/?editorWindow=1`), 450);
     } else {
-      openUrlInDefaultBrowser(`${url}/`);
+      openUrlInDefaultBrowser(`${url}${openPath}`);
     }
   }
 });

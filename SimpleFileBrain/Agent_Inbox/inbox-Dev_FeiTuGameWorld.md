@@ -6,6 +6,44 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261219-006 | [P0·决策#93 Step 2·R1极速定向热修] 5分钟一次清零 QA 实锤 GB-05(F1单栋点选工作台参数) + GB-06(E01+12°室内镜头不卡墙) + GB-07(U1→U2-A拱门直通)
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 01:26
+- **dispatched_at**: 2026-12-19 01:26
+- **completed_at**: 2026-12-19 01:33
+- **run_id**: `ad_a28ac94b`
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_R1热修清零GB05_06_07.md`
+- **detail**: 详见独立工单 `ticket_file`（⚠️ 绝禁关闭人类 Chrome / 禁 `taskkill /IM chrome.exe` / 0 触碰中台仓 / 0 自行 Git！QA R1 终验 96 分已确认仓外 6 张 L3 底图与 `v0.5.2.0` 100% PASS，仅实锤 3 项 5 分钟可根治交互 P1：① **`GB-05`**：`GreyboxV3EditorBridge.ft-editor.dev.js` 改传 `threeScene: scene, threeCamera: camera, canvas: renderer.domElement, enableUnityWorkspace: true` 与真实统计快照，展开编辑器时避让左上沙盒信息条 `0 px²` 重叠，确保 `[F1]` 可暂停单栋点选并修改属性；② **`GB-06`**：细化/收紧旋转建筑墙体相机碰撞 AABB + 室内臂长自动收敛至 `<= 2.6m`，确保 `E01(+12°)` 等 12 栋室内 360° 转镜全程通透见主角零糊墙；③ **`GB-07`**：打通地下 `U1` 与 `U2-A` 宽 `>= 3.2m` 联通通道（同步几何与碰撞），使 `U1→U2-A` 步进 `blockedCount === 0`；补单测 `TC-GBV3-05` 达 `145/145 PASS`，严守每文件 `<= 420L`、`DC <= 40`、`gate` 0 违规、`dist-web/` `0 B` 剥离，保持仓外 6 张 L3 底图完好，在 `tmp/greybox-v3-hotfix-r1/` 自拍 3 张同位修复图并 `read_file` 复检 PASS，投递 `R-GW-20261219-006-DEV`！）。
+- **reply**: ✅ 决策 #93 Step 2 R1 极速定向热修 **`T-GW-20261219-006`** 已一次性清零 **`GB-05 / GB-06 / GB-07`**（自评 **`98/100`** 含 4 行 SWOT，工单置 `[REVIEWING]` 并已投递 `R-GW-20261219-006-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严守 0 杀人类 Chrome / 0 触碰中台仓 `ENG_DIRTY=0 & CT_DIRTY=0` / 0 自行 Git / 仓外 6 张 L3 底图完好无损）：① **`GB-05` `[F1]` 工作台单栋点选 + 真实统计**：`GreyboxV3EditorBridge.ft-editor.dev.js` 改传 `threeScene / threeCamera / canvas / enableUnityWorkspace: true` 并每帧更新 `statisticsOverlay`（实显 `16 DC`），展开编辑器自动避让沙盒信息条 `0 px²` 重叠，暂停点选 `B05_车牌哨塔值班屋` 橙框与改位（`110->112`）实测 PASS；② **`GB-06` `E01(+12°)` 等 12 栋室内 360° 零糊墙**：`buildRotatedBuildingCameraColliders()` 细分 `<=1.4m` 紧凑外推微 AABB 零侵入室内 + 进屋臂长自动收敛至 `2.35m <= 2.6m`，实测 `E01(+12°)` 360° 环绕臂长 `2.36~2.37m`、通透见主角；③ **`GB-07` `U1 → U2-A` 4m 宽直通**：打通 `U1` 南拱门至 `U2-A` 西拱门围合转角过渡廊与阶梯地坪（几何与碰撞同步），连续步进 `blockedCount === 0`；④ **全门禁 + 3 图复检**：4 模块 `309L/416L/417L/419L <= 420L`、`npm test` **145/145 PASS**（含 `TC-GBV3-05`）、`gate` **0 违规（657 文件）**、`dist-web/` `bundle` **PASS（440 文件，`startGreyboxV3.bat` & `editor/` 均为 `0 B`）**，`tmp/greybox-v3-hotfix-r1/` 3 图（`01_f1_unity_pick.png` / `02_e01_indoor_clear.png` / `03_u1_to_u2a_walkthrough.png`）全部 `read_file` 复检 PASS，`consoleErrors=0 / pageErrors=0`！
+
+### [DONE] T-GW-20261219-004 | [P0·决策#93 Step 2·白模极速定向热修] 一次清零 GB-01(Three.js右手系手性镜像翻转) + GB-02(默认关闭FTEditor/Stats与缩小3D招牌) + GB-03(B05梯子让门洞/缓坡贴地/双桥正交) + GB-04(U4天窗光柱去圆盖)
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 01:04
+- **dispatched_at**: 2026-12-19 01:04
+- **completed_at**: 2026-12-19 01:10
+- **run_id**: `ad_a28ac94b`
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_白模热修清零手性镜像与默认遮挡与B05梯坡.md`
+- **detail**: 详见独立工单 `ticket_file`（⚠️ 绝禁关闭人类 Chrome / 禁 `taskkill /IM chrome.exe` / 0 触碰中台仓 / 0 自行 Git！PM 逐像素目检拦下 4 项硬伤，预计 5 分钟一次清零再送 QA：① **`GB-01` P0 手性镜像翻转**：统一以 `planToWorldZ(z) = 104 - z`（严禁负 `scale.z`）+ 对应 `rotDeg` 正旋重映射全场景与 6 机位，确保 `GB_00` 北坟在上/红东门稳居最右、`GB_02` 望东门时 `B05` 在左/天窗在右、`GB_01` 西望 `B01` 在右、`GB_04` 北望西高台在左；② **`GB-02` P1 漫游遮挡**：`?scene=steelbone_v3_greybox` 默认隐藏 `FTEditor` 与 `FT Statistics`（按 `F1/F2` 再开），缩小地下/室内 3D 标签 `<=2.2m` 不糊屏；③ **`GB-03` P1**：`B05` 铁梯移出西门洞贴实墙、南缓坡平稳贴地接台面、双木桥正交稳跨排洪沟；④ **`GB-04` P2**：`U4` 天窗光柱 `openEnded:true` 去顶盖圆饼并显铁栅；补单测 `TC-GBV3-04` 达 `144/144 PASS`，重出 6 张无 HUD 白模图 + 3×2 总览板 + 洁净跑图 MP4 并亲眼 `read_file` 复检，投递 `R-GW-20261219-004-DEV`！）。
+- **reply**: ✅ 决策 #93 Step 2 白模热修 **`T-GW-20261219-004`** 已一次性清零 **`GB-01 / GB-02 / GB-03 / GB-04`**（自评 **`98/100`** 含 4 行 SWOT，工单置 `[REVIEWING]` 并已投递 `R-GW-20261219-004-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严守 0 杀人类 Chrome / 0 触碰中台仓 `ENG_DIRTY=0 & CT_DIRTY=0` / 0 自行 Git）：① **`GB-01` 右手系无镜像**：显式 `planToWorldZ(z) = 104 - z` + `rotY = +rotDeg*PI/180`（0 负缩放）重映射全场景与 6 机位，实拍 `read_file` 确认 `GB_00` 北坟在上/红东门稳居最右、`GB_02` `B05` 在左/天窗在右、`GB_01` `B01` 在右、`GB_04` 西高台在左/`②` 在右；② **`GB-02` 95%+ 洁净视口**：默认不弹 `FTEditor`/`FT Statistics`（按 `F1/F2` 或 `?ftEditor=1` 懒挂载），地下标签缩至 `2.0×0.38m` + `depthTest:true` 零糊屏；③ **`GB-03` B05/双桥精修**：`B05` 铁梯贴西实墙完全让开西门洞、南缓坡改 6 级平底贴地接台面、双木桥护栏随桥角旋转正交稳跨排洪沟；④ **`GB-04` U4 透亮天窗**：开放两端光柱 + 冷蓝天光背板 + 横竖粗铁栅条零圆饼；⑤ **全门禁全绿**：4 模块 `276L/372L/411L/416L <= 420L`、`npm test` **144/144 PASS**（含 `TC-GBV3-04` 3D 叉积手性断言）、`gate` **0 违规（657 文件）**、`dist-web/` `bundle` **PASS（440 文件，`startGreyboxV3.bat` & `editor/` 均为 `0 B`）**，重出 6 张无 HUD `1600×900` 白模图（`maxDc=23`）+ `2400×1350` 3×2 总览板 + 洁净 `0.75 MB` 跑图 MP4 & 联络图全部 `read_file` 复检 PASS，`consoleErrors=0 / pageErrors=0`！
+
+### [DONE] T-GW-20261219-003 | [P0·决策#93 Step 2·SketchUp式3D白模跑图沙盒] 按 L1 v2 建筑平面 1:1 搭建 1m 棋盘格 UV 可漫游 3D 白模场景（12 栋全可进 + 地下 U1~U5 鼠巢迷宫 + 4 处垂直投影对齐 + 6 机位无 HUD 截屏直供 L3 覆绘）
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 00:42
+- **dispatched_at**: 2026-12-19 00:42
+- **completed_at**: 2026-12-19 00:58
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_SketchUp式1m棋盘格UV白模场景与6机位导出.md`
+- **detail**: 详见独立工单 `ticket_file`（**⚠️ 绝禁关闭人类 Chrome / 禁 `taskkill /IM chrome.exe`！严格零破坏既有 `v0.5.2.0` 默认游玩与 140/140 单测！** 按 `GD-GW-STEELBONE-V3-L1 v2.0` 与 `R1~R8` 新建 `src/world/greybox-v3/`（每文件 `<=420L / 0 空 catch`，静态分块合并 `<=40 DC`），提供 `?scene=steelbone_v3_greybox` 与 `startGreyboxV3.bat`（纯 CRLF）进入 SketchUp 式 `1m×1m` 分色棋盘格 UV 3D 白模沙盒：① 地上 `136×104m` 全部 12 栋空心可进白模（含真实门洞/室内家具占位/有机偏角/微曲排洪沟/东门嵌崖 4m/`B05` 登顶望东南铁栅天窗井）；② 地下 `U1→U2双岔→U3鼠群外巢(+VISTA-1/+②通风井)→6m暗廊(东墙含U5窥视格栅)→U4 20m四柱天窗Boss厅(+VISTA-2)→U5单向回返出东门北岸③` 完整可走通交互；③ 仓外输出 6 张无 HUD `1600×900` 白模机位图 + `2400×1350` 3×2 总览板 + `<=12MB` H.264 跑图实录 MP4，零自行 Git，完工投递 `R-GW-20261219-003-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 决策 #93 Step 2 **SketchUp 式 1m 棋盘格 UV 3D 白模跑图沙盒**（`?scene=steelbone_v3_greybox` + 纯 CRLF `startGreyboxV3.bat`）已全量完工并通过全部门禁与 8 项实拍目检（自评 **`97/100`** 含 4 行 SWOT，工单置 `[REVIEWING]` 并已投递 `R-GW-20261219-003-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严格 0 破坏既有 `v0.5.2.0` 默认游玩 / 0 杀人类 Chrome / 0 触碰中台仓 `ENG_DIRTY=0 & CT_DIRTY=0` / 0 自行 Git）：① **模块化零回归隔离**：新建 `src/world/greybox-v3/` 4 模块（`275L / 396L / 411L / 417L`，全部 `<= 420L` / 0 空 `catch`）+ `src/editor/GreyboxV3EditorBridge.ft-editor.dev.js`（`--release 0 B` 剥离），全场景分桶合批实测峰值仅 **`23 DC <= 40 DC`**（地下 `5~6 DC`）；② **1:1 还原 `L1 v2` 地上+地下**：地上 `136×104m` 全部 12 栋旋转空心可进白模（0 OBB 重叠、净空 `>=5.5×5.5×3.4m`、东大门嵌崖 `4.0m`、微曲排洪沟距主路 `>=24.0m`、东南 `4.5×4.5m` 粗铁栅天窗井）与地下 `U1→U2-A/B→U3(+VISTA-1/+②)→6m暗廊(东墙窥U5)→U4 20m四柱天窗Boss厅(+VISTA-2)→U5单向回返出东门北岸③` 完整可走通交互，4 处垂直投影对齐误差 `0.000m <= 0.01m`；③ **直供 L3 覆绘原图 + 总览板 + 跑图 MP4（100% `read_file` 目检 PASS）**：仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v3_4layer/layer2_greybox_views/` 落盘 6 张 100% 零 HUD `1600×900` 白模机位图（`GB_00~GB_05`）+ `2400×1350` 3×2 总览板 `决策93_Layer2_SketchUp白模六机位总览.png`（`SharedAssets/.git === False`），并实录 `tmp/greybox-v3-selfcheck/01_greybox_v3_walkthrough_10min_pace.mp4`（`0.68 MB <= 12 MB`）+ 6 格联络图，`consoleErrors=0 / pageErrors=0`；④ **全门禁**：`npm test` **143/143 PASS**（新增 `SteelboneV3Greybox.test.mjs` 3/3 全绿）、`gate` **0 违规（657 文件 / 0 旧薄壳）**、`dist-web/` `bundle` **PASS（440 文件，`startGreyboxV3.bat` & `editor/` 均为 `0 B`）**！
+
 ### [DONE] T-GW-20261218-008 | [P0·决策#91 v0.5.2.0 R1极速定向热修] 一次清零 SP-53(Pad左摇杆避让老头环HUD 0px²) + SP-54(B05拆出单栋Mesh精准点选写回) + SP-55(8航点峰值VRAM<=90MB)
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: Dev_FeiTuGameWorld
@@ -175,39 +213,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_圆桌M-20261215-ANIM-INPUT-DOCS_GW研发评审意见.md`
 - **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，版本号维持 `v0.3.0.0`，零触碰中台仓库：重点拍板 `PM-ANIM-INPUT #1` PC `drag` 右键/`C` 键撞键分离与 `#4` 轻攻 0ms 零延迟手感，并逐条回应 `#1~#6`，落盘 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md`，严禁自行 Git，完工投递 `R-GW-20261215-005-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W` 与 `Next Plan`，版本号维持 `v0.3.0.0`，0 代码改动 / 0 触碰中台仓库 / 0 自行 Git，工单已置 `[REVIEWING]`，已投递回执至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 48 行 1 页纸意见 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-动作输入与文档归仓-GW研发.md`：① 实查 `src/main.js:279-289` 与 `src/core/WindowInputGuard.js:85-98` 实锤 `RMB`/`C`/`Z`/`K` 3 处撞键，拍板 `CAMERA_DRAG_OVERLAY (150)` 隔离 `drag` 右键 + `OPTICS_SCOPE (220)` 隔离望远镜 `Z/F/LMB` + `Q/MMB` 无目标回正 + `1/2` 切武器零冲突终表；② 坚决否决“松手 `<280ms` 才出轻攻”，拍板 `PressImmediateWithChargeUpgrade`（按下 `0ms` 立即播轻攻起手，前摇 `220ms` 内按住无缝转 `ChargeLoop` 蓄力）+ 并行独立重击键（`Shift+LMB / K / RT`）双轨最优解；③ 核实 `FTAT v2` 0 新增纹理槽（守住 GW `15/16` 槽红线）与 `FtPbrMaterialAdapter.js:172` 复合缓存键强制协同、纯 JSON `ActionGraph` 100% 承接 10 分钟箱庭与后期 71 骨双肩炮机甲（建议补 `additiveChannels` 与零 GC 触屏 `injectVirtualAxis/Button`）；④ 逐条表态 `PM-ANIM-INPUT #1~#6` 并附 4 行 SWOT。
-
-### [DONE] T-GW-20261215-003 | [P0·决策#70 Phase M5] FeiTuGameWorld v0.3.0.0：软归档退役 vendor/ 切三层零拷贝 + 零妥协实战磨练 FTEngine v0.5.3.0 全家桶
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-15 15:10
-- **dispatched_at**: 2026-12-15 15:10
-- **completed_at**: 2026-12-15 15:35
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策70_PhaseM5_GW_v0.3.0.0零拷贝与FTEngine3实战磨练.md`
-- **detail**: 详见独立工单 `ticket_file`（中台 `FTCommonTools v0.1.2.0` + `FTEngine v0.5.3.0` 已 M1~M4 封版！按 `SPEC-ENG-ROBUSTNESS-001` 首顺位 `R1~R8` 一票否决红线交付 **`FeiTuGameWorld v0.3.0.0`**：1）将 `vendor/FTEngine` & `vendor/FTCommonTools` 软归档 `.trash/`（0 物理删除），全仓 123 处引用 + `tools/anim-blend-editor.html` 切换 `@ft/engine/*` & `@ft/common/*` 真零拷贝 + `StaticDevServer virtualMounts/injectImportMap` + `FtWorkspaceLoader.mjs` + `WebBundlePackager --release`（`editor/ === 0 B`）+ `SourceCopyGuard --forbid-vendor-copy === 0`；2）零妥协真上屏实装 `FT_PBR` + 物理球体摄影机 v2.1 + GPU `AnimTexture`（50 骨人形 & 71 骨机甲 `float32` + `rigid_procedural` 免黄警）+ `FT Statistics` UE 指令台 + `FTEditor` 非发布态默认常驻（0 `--` 空壳）；3）全量 `npm test` + 5 张自检图亲眼目检 + 如实汇总任何引擎实战问题，严禁触碰中台仓与 `GameDesign/`；完工投递 `R-GW-20261215-003-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 决策 #70 Phase M5 `FeiTuGameWorld v0.3.0.0` 已全量完工并通过 `R1~R8` 审计与 6 张真机截图目检（自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261215-003-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库与 `GameDesign/` / 0 物理删除 / 0 自行 Git）：① **R1 零拷贝彻底落地**：将 `vendor/FTEngine`、`vendor/FTCommonTools`、`ft-engine.sync.json` 与 `tools/sync-*.mjs` 软归档至 `.trash/2026-12-15_v0300_retired_vendor_copies/`（保留离线 `vendor/three` & `vendor/jsm`）；全仓 37 文件 103 处导入切 `@ft/engine/*` & `@ft/common/*`；`index.html` & `tools/anim-blend-editor.html` 同步 importmap；`tools/dev-server.mjs` 直调 `VirtualMountAndImportMap.js` 挂载 `/@ft-engine` & `/@ft-common`；新增根目录 `package.json`（`FtWorkspaceLoader.mjs`，0 `node_modules`）与 `tools/build-release.mjs`（`WebBundlePackager.js` 打包 `tmp/dist-web-v0300-final`，313 文件 / 5.52MB）；`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（842 文件）/ 0 旧薄壳**，`bundle` 审计 **`editor/ === 0 B`、131 引用 0 悬空 PASS**；② **零妥协实战磨练 `FTEngine v0.5.3.0` 全家桶**：新增 `src/render/FtPbrAndAnimIntegration.js`（415L）与 `src/render/NpcGpuVatFactory.js`（142L），钢骨村/25 件 Synty 套件/角色/71 骨机甲全量 `FT_PBR` 真上屏（`convertedCount=94, activeTextureUnits=15<=16, interiorFloor=0.26`）；修复 `FtWorldPipelineBridge.js:820` 围墙 `seg.position` BLAS 漏洞并分流 `4.1 CAMERA_COLLISION` vs `4.2 CAMERA_DITHER`，`cam.DebugSphere 1` 门口球体可视化实拍 PASS；主角/全村 50 骨村民（迁入 `SharedBoneTexturePool` GPU VAT）/71 骨机甲（`auto→float32`）接入 `CharacterAnimationComponent`，非骨骼 Forma 刚体标注 `rigid_procedural`（实机 `stat anim`: **`20 / 0 / 11 · OK`** 零黄警）；`FeiTuEditorHost.ft-editor.dev.js` 默认常驻原生 `mountFtDevToolsDefault` + `FT Statistics`（**`98 / 98 / 70.3k`、0 `'--'` 空壳**、桌面 HUD 零叠压）；③ **验证与中台上报**：`npm test` **94/94 PASS（2.50s，含 `TC-V0300-01~05`）**、双模 4 轮官方 `smoke` 全绿（商资 `1280×800` FPS `40.6` DC `98` / `390×844` FPS `60.0` DC `78`；`--no-commercial` FPS `60.0/59.5` DC `80/63`，`0 Err / 0 HTTP>=400 / 0px 溢出`）、`startGame.bat` 933B 纯 CRLF 无 BOM、6 张真机图存 `tmp/v0300-selfcheck/` 逐张 `read_file` 目检 PASS，并如实在工单与回执中上报 3 项中台实战问题（`[P0]` `FtPbrMaterialAdapter.js:172` 遗漏 `prevCacheKey` 致 8槽/4槽 VAT 着色器缓存冲突崩溃、`[P1]` `FtStatisticsOverlay.js:312` 后效 Blit 后误报 `1 DC`、`[P2]` `mountFtDevToolsDefault.js:121` 抽屉展开未刷新 `pbrStatusEl`）。
-
-### [DONE] T-GW-20261215-001 | [P0·圆桌 M-20261215-ARCH3·纯.md零改码] 评审 FTEngine 3.0 总案、球体摄影机 v2.0、FT_PBR/AnimTexture 真上屏与零拷贝退役 vendor/
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-15 13:00
-- **completed_at**: 2026-12-15 13:05
-- **write_domain**: dev:review
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_圆桌M-20261215-ARCH3_GW研发评审意见.md`
-- **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，产出 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-FTEngine3.0总案-GW研发.md`，版本号保持 `v0.2.10.0`，零触碰中台仓库，完工投递 `R-GW-20261215-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W1~W2` 与 `Next Plan`，版本号维持 `v0.2.10.0`，0 源码改动 / 0 触碰中台仓库 / 0 自行 Git，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261215-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 1 页纸评审文档 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-FTEngine3.0总案-GW研发.md`：① 实查 GW 全仓 `123` 处 `vendor/` 引用（`FTEngine` 90 + `FTCommonTools` 33）、根目录无 `package.json` 现状、双 HTML `importmap`（`index.html` + `tools/anim-blend-editor.html`）及 `dev-server.mjs`/`startGame.bat` 零拷贝切仓清单与独立克隆提示建议；② 预判 `convertSceneToFtPbr` 接入 25 件 Synty 套件 + 71 骨机甲 + 6 件自建 GLB 的 4 大暗坑（`forward=15/16` 槽位红线、多重 `onBeforeCompile` 冲突须原生内置宏、`InstancedMesh/vertexColors/DoubleSide/flipY=false` 与室内亮度底线、71 骨自阴影偏移），补提 5 条 `FT Statistics` 高频指令（`stat slots`/`r.Weather`/`r.InteriorFloor`/`world.Tp`/`anim.Inspect`/`asset.Slots`）；③ 明确 50 骨人形（含 14 CPU NPC 迁 GPU VAT）、71 骨机甲（支持 `<=128` 骨+GPU↔CPU IK/Ragdoll 零跳变）及非蒙皮四足蜘蛛 Forma（`rigid_procedural` 免误报黄警）接口需求，确认 `CAMERA-002 v2.0` 锁 `PM-ARCH3 #3` 后对 GW 零盲区并提醒机甲 `pivotHeight` 保持可配（`2.25m` 胸肩而非 `3.35m` 总高）；④ 逐条表态 `ARCH-3.0`、`CAMERA-002 v2.0` 与 `PM-ARCH3 #1~#6` 并附 4 行 SWOT。
-
-### [DONE] T-GW-20261215-005 | v0.3.0.0 极速定向热修：一次性清零 SP-32（F1 双重翻转）与 SP-33（离线包本地静态服 404）
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-15 15:52
-- **completed_at**: 2026-12-15 15:55
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策70_v0.3.0.0_热修SP32与SP33.md`
-- **detail**: QA R1 终验（T-GW-20261215-004）实锤 2 项本仓 5 分钟可根治 P1（详见 ticket_file）：① SP-32：src/main.js:504-513 与引擎 mountFtDevToolsDefault.js:136-142 双重监听 F1 致键盘按 F1 同帧翻转失效——请去重 F1 监听（dev-resident 态交由 mountFtDevToolsDefault 唯一接管，仅保留 preventDefault，且不破坏 ?ftEditor=1 工作台）；② SP-33：build-release.mjs 产出的离线包在本地静态服打开时因 isLocalDevHost 发 1 条 HTTP 404（FeiTuEditorHost.ft-editor.dev.js）——请在 build-release.mjs 注入 window.__FT_RELEASE_BUNDLE__ = true 并在 src/main.js 识别后彻底跳过 dev editor 动态加载；③ 顺手清理 FeiTuEditorHost.ft-editor.dev.js:3 旧 vendor 注释。补回归单测、复跑 npm test + gate --forbid-vendor-copy + 纯静态服离线包 0-404 与真键盘 F1 往返实测后，投递回执至 inbox-PM_Ops_FeiTuGameWorld.md（严禁触碰中台/GameDesign/自行 Git，严守 src/main.js <= 600L）！
-- **reply**: ✅ 已 5 分钟极速一次清零 `SP-32`、`SP-33` 与旧注释（自评 **`90/100`**，工单已置 `[REVIEWING]`，已投递 `R-GW-20261215-005-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台与 `GameDesign/` / 0 物理删除 / 0 自行 Git，`src/main.js` 595L `<= 600L`）：① `SP-32` 去除 `src/main.js` 已挂载态重复 `devEditorHandle.toggle()`（仅保留 `preventDefault()` 与未挂载态按需拉起），真实 CDP 键盘 `F1` 实测 `dev-resident` `false→true→false` 与 `?ftEditor=1` 工作台 `true→false` 均一次 PASS；② `SP-33` `tools/build-release.mjs` 向离线包 `index.html` 注入 `window.__FT_RELEASE_BUNDLE__ = true;` 且 `src/main.js` 双保险识别 `__FT_RELEASE_BUNDLE__` / `./_ft_engine/` 彻底短路 dev editor 加载，重打 `tmp/dist-web-v0300-sp33`（`bundle` ✅ PASS，`editor/ === 0 B`），纯静态本地服 `127.0.0.1:5276` 打开并按 `F1` 实测 **`0 ConsoleErr / 0 PageErr / 0 HTTP 404`**；③ 清理 `FeiTuEditorHost.ft-editor.dev.js:3` 旧 `vendor/FTEngine/editor/*` 注释，补 `TC-V0300-06` 回归单测，`npm test` **95/95 PASS**、`gate --check-legacy-shims --forbid-vendor-copy` **0 违规（842 文件）**，2 张验证图存 `tmp/v0300-hotfix/` 逐张目检 PASS。
 
 ### [DONE] T-GW-20261215-008 | v0.3.1.0 极速定向热修：一次性清零 SP-35（B04 旧蟑螂）、SP-36（开东门机甲误导文案）与 SP-37（下梯铁梯挡屏）
 - **from**: PM_Ops_FeiTuGameWorld
