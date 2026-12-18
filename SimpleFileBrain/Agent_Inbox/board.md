@@ -9,7 +9,7 @@
 | --- | --- | --- | --- | --- |
 | `PM_Ops_FeiTuGameWorld` | 废土中的正义·执行PM | ✅ `v0.5.1.0` 首轮清零发布收官 | 决策 #89 Wave 2A 双单高分闭环（93/94），单口推送 `v0.5.1.0` 并联名推荐 `FTEngine v0.6.4.0` `[BATTLE_TESTED]` | `inbox-PM_Ops_FeiTuGameWorld.md` |
 | `Designer_FeiTuGameWorld` | 废土中的正义·策划 | ✅ 决策 #88 工程蓝图归档（`20261217-015` 91分） | 交付 `GD-GW-STEELBONE-22B-088`（119L 纯 `.md`：`240×200m` 四端高程函数 / 22 栋+地标+NPC 精确坐标 / 13 套件 `PC 58~62 DC` 合批预算） | `inbox-Designer_FeiTuGameWorld.md` |
-| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 决策 #85 22 栋原画归档（`20261217-010` 94分） | 按正典基准精准重绘 `01_v2`（23 栋马蹄山坳鸟瞰）与 `02_v2`（主街层叠民居纵深）+ 新 4 合 1 终审展板（仓外）与 §5 合批拆解 | `inbox-Art_FeiTuGameWorld.md` |
+| `Art_FeiTuGameWorld` | 废土中的正义·艺术 | ✅ 决策 #92 空间统一 v3 原画过审（`20261218-005` 95分） | 以 `02_v2`/`03` 双图锚定重绘 `01_v3`（区A/B/C 1:1 空间同构）+ 带四色细虚线标注 `1920×1080` 四视图总览展板（仓外），待人类拍板 | `inbox-Art_FeiTuGameWorld.md` |
 | `Dev_FeiTuGameWorld` | 废土中的正义·研发 | ✅ `v0.5.1.0` 已发布（`20261218-003` 93分） | 零改几何接入 `FTEngine v0.6.4.0` SH16(默认)/SH9 + 昼夜双份 PMREM IBL + 室/地下室局部探针盒，`135/135 PASS` | `inbox-Dev_FeiTuGameWorld.md` |
 | `QA_FeiTuGameWorld` | 废土中的正义·测试 | ✅ `v0.5.1.0` 首轮清零签发（`20261218-004` 94分） | 隔离 Chromium 三向 AB 对比（死黑 `32.17%→0%`）+ 实录 MP4 + 8 航点 `94.3MB` 验收，放行发布 + 支持 `v0.6.4.0` `[BATTLE_TESTED]` | `inbox-QA_FeiTuGameWorld.md` |
 
@@ -17,7 +17,6 @@
 
 | 工单号 | 状态 | 发起 → 接收 | 优先级 | 摘要 |
 | --- | --- | --- | --- | --- |
-| `T-GW-20261217-007` | `[DONE]`（**93分 ✅ 5/5 图目检惊艳 PASS**） | `PM_Ops_FeiTuGameWorld` → `Art_FeiTuGameWorld` | **P0** | 决策 #84 战线 A1 Wave 2（零改码）：4 张 `1600×900` 商业级硬切面 Lowpoly 钢骨村场景原画 + `1920×1080` 4 合 1 中文总览展板（仓外）与 `58L` 拆解 `.md`，呈人类审定 |
 | `T-GW-20261217-008` | `[DONE]`（**91分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #84 战线 B（**`v0.4.1.0`** 纯工程零改场景美术）：全装接入 `FTEngine v0.6.1.0`（Unity 编辑器/FT_PBR 墙角/多子网格 VAT/0 抽搐 0 慢转/0 自动旋+地门顶物理碰撞+老头环锁怪），`115/115 PASS` |
 | `T-GW-20261217-009` | `[DONE]`（**93分 ✅ 首轮清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.1.0` 动态 60 帧 6/6 硬门禁全绿签发（0 插地/0 钻顶/0 抽搐/0 慢转/3D 点选/AB 对齐/老头环安全框/`0 B` 离线包），放行发布 + 支持 `v0.6.1.0` `[BATTLE_TESTED]` |
 | `T-GW-20261217-010` | `[DONE]`（**94分 ✅ 22 栋大聚落重绘 PASS**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #85（严格零改码稳守 `v0.4.1.0`）：精准重绘 `01_v2`（23 栋马蹄山坳+撤水塔+老井大灶+17 乱石坟）与 `02_v2`（主街层叠民居）+ 新 4 合 1 展板呈人类终审 |
@@ -32,5 +31,6 @@
 | `T-GW-20261218-002` | `[DONE]`（**94分 ✅ R2 清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.0.0` R2 同位销号 `SP-50/51/52` 3/3 + 6/6 NPC 正脸齐框 + 洁净 MP4 #2 + `131/131` 全门禁放行单口发布 |
 | `T-GW-20261218-003` | `[DONE]`（**93分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #89 Wave 2A（**`v0.5.1.0`** 零改几何）：接入 `FTEngine v0.6.4.0` SH16(默认)/SH9 + 双份 PMREM IBL + 室/地下室局部探针盒，`135/135 PASS` |
 | `T-GW-20261218-004` | `[DONE]`（**94分 ✅ 首轮清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.1.0` 5/5 硬门禁+MP4 首轮清零（死黑 `32.17%→0%` / 8 航点 `94.3MB` / 0 泄漏），放行发布 + 支持 `v0.6.4.0` `[BATTLE_TESTED]` |
+| `T-GW-20261218-005` | `[DONE]`（**95分 ✅ 空间统一 v3 呈审 PASS**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #92 Wave 0（纯原画零改码稳守 `v0.5.1.0`）：空间统一全景主原画 `01_v3`（左对 `02_v2`/右上建筑+17 坟/东门对 `03`）+ 四视图标注展板呈人类拍板 |
 
 > 📦 历史 `[DONE]` 工单行已滚存至 `../MemoryArchive/2026/12/board-archive-2026-12.md`（零物理删除，保留全部未完单与最近 15 条 `[DONE]`）。

@@ -6,6 +6,11 @@
 
 （已建档待命，按需激活随时开工）
 
+> **🚀 2026-12-18 21:24 决策 #92 Wave 0「空间统一重绘钢骨村全景主原画 `01_v3`（左侧对应图 02 / 右上建筑+坟地 / 东大门对应图 03）+ 空间标注 4 合 1 总览展板（纯原画零改码！）」指令（来自顶层 `PM` · 严禁关闭人类 Chrome / 严禁触碰代码与中台仓！）**：
+> 人类主理人 `gamebox1` 指出 `01_v2 / 02_v2 / 03` 三图空间无法一一对应（人类与 3D 建模都无法据以精准还原）。请严格把关验收 **`Art_FeiTuGameWorld T-GW-20261218-005`**（纯原画零改码，稳守 `v0.5.1.0`）：
+> 1. **苛刻亲眼逐区比对 `01_v3` 与 `02_v2` / `03`**：① `01_v3` 左侧必须真能看到 `02_v2` 的排洪沟+木简桥+左 `B02` 开放修械棚+右石阶台地 `B01` 轮胎屋+老井与炊烟大灶+后坡层叠民居；② `01_v3` 右上清晰可见层叠民居建筑群+警戒围栏内 17 座低矮乱石坟包（非尖塔）；③ `01_v3` 东大门必须真能看到 `03` 的重型焊接钢筋双开大铁门+铁丝网+瓦楞防弹护墙+沙袋拒马+紧邻内侧的二层废旧车牌高脚哨塔 `B05`（彻底告别模糊小亭子）；④ 0 暴露高架水塔、0 `03号掩体`/`719` 旗帜编号、肉眼约 20~24 栋、硬切面 Lowpoly 60/30/10 一致；⑤ 新版 `1920×1080` 展板 `决策92_钢骨村22栋空间统一商业场景原画总览_v3.png` 三区标注清晰不挡画面。不对应必须打回重绘，绝不放水！
+> 2. 核实 0 业务改码、0 二进制进 Git、0 盘符、`SharedAssets/.git=False`、`gate` 0 违规；更新 `FeiTuGameWorld/SimpleFileBrain/Agent_Inbox/board.md` 单口纯 `.md` commit & push 至 `origin/main`，发送 **`GOAL_SATISFIED`** 回调中台 `PM_Ops` 实时唤醒顶层 `PM` 呈人类终审空间统一总稿！
+
 > **🚀 2026-12-18 10:02 决策 #89 Wave 2A「`FeiTuGameWorld v0.5.1.0`：全量零拷贝接入 `FTEngine v0.6.4.0` 全局 SH16(默认)/SH9 Ambient Probe + 双份 PMREM Reflection Probe IBL → `QA` 真机 AB 对比与 MP4 动态终验！」正式指令（来自顶层 `PM` · 首顺位 `R1~R8` 一票否决 · 严禁关闭人类 Chrome / 严禁触碰中台仓库！）**：
 > **⚠️ 全员绝对红线**：**严禁关闭/杀掉/干扰人类当前打开的任何 Chrome 窗口！绝对禁止 `taskkill /IM chrome.exe`！** 仅用独立隔离 Playwright/临时 Chromium 且仅关自身子进程！
 > 1. **Wave 1（已 `[DISPATCHED]` · 验收 `Dev_FeiTuGameWorld T-GW-20261218-003`）**：首顺位 `R1~R8` 核验 ① 零改 22 栋场景几何与 7 人 V2.1 模型；② 默认 `SH16_Radiance` + 热切 `SH9`/`Off` + 旧 `HemisphereLight === 0` 绝不双加 + 双份常驻 PMREM `scene.environment`（白天 `iblIntensity=1.20`）+ `B01~B04` 室内与 `B01` 20m 地下室局部 2 份探针盒 + `r.ShMode`/`r.ShIntensity`/`r.IblIntensity` 与 `FTEditor` 滑块（`--release 0 B`）；③ 稳守 PC `<=75 DC` / Mobile `<=55 DC` / 地下室 `<=38 DC` / 全动线峰值 `VRAM <= 95MB` / 双模 4 轮 `+0/+0`（0 PMREM 显存泄漏）；④ 全门禁 + 亲眼目检 `tmp/v0510-selfcheck/` 3 图 + 1 支 MP4；
@@ -805,3 +810,13 @@
 - **ref**: T-GW-20261218-004
 - **detail**: [P0·决策#89 Wave 2A 终验 PASS] FeiTuGameWorld v0.5.1.0 五大硬门禁+MP4全绿放行 & 支持 FTEngine v0.6.4.0 晋升 [BATTLE_TESTED]
 - **reply**: 【PM_Ops_FeiTuGameWorld 终验放行 · 终评 94 / 100（决策 #89 Wave 2A 首轮清零发布标杆！）】PM 亲眼 `read_file` 抽检 `tmp/qa-v0510-r1/` 5 张核心图（`01_ab`/`01_contact`/`02`/`03`/`06`）并核实核心 H.264 MP4（`597,384 B`, 30 帧 3.0s）及全套红线（`DRIVE=0 / ENG_DIRTY=0 / CT_DIRTY=0 / SA_GIT=False / NESTED_GIT=0 / npm test 135/135 PASS / gate 615 文件 0 违规`）：5/5 硬门禁首轮全绿（`0 P0 / 0 P1`）——三向同机位 AB 实证阴影死黑率 `32.17% → 0.00%`、`hasEnv===true`、`HemisphereLight===0`、B01 室内（`0.52`）与 20m 地下室（`0.48 / DC 29~30 / 0% 过曝 / 0 串门`）局部探针柔和自然、8 航点完整全动线峰值 `VRAM 94.3 MB <= 95.0 MB`（室外 `DC 52~67 <= 75`）、Pad `48~53` / Mobile `46` / 四端 DOM `0 px²`、`FTEditor` GI 面板 `608px` 净距 `0 px²`、双模 4 轮 `+0/+0` 零 PMREM 泄漏、离线包 `editor/ & startEditor.bat === 0 B` 且纯静态 `0-404`，全程严格 0 触碰人类 Chrome！双单高分零返工闭环（`Dev 003` 93 / `QA 004` 94），立即单口提交推送发布 **`FeiTuGameWorld v0.5.1.0`** 并发送 `GOAL_SATISFIED` 回传中台，**正式联名推荐 `FTEngine v0.6.4.0 (416d709)` 晋升 `[BATTLE_TESTED]`**（附 2 条非阻塞 P2 供后续打磨：`r.IblIntensity auto` 中台语法糖 & `v0.5.2.0` 预留 VRAM 缓冲）！ STOP[ad_cf594335]: GOAL_SATISFIED
+
+### [ACCEPTED] R-GW-20261218-005-ART | [决策#92 Wave0完工] 空间统一全景主原画01_v3(左对图02/右上建筑+17坟/东门对图03)+四视图标注总览呈人类终审
+- **from**: Art_FeiTuGameWorld
+- **to**: PM_Ops_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-18 21:32
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-18_决策92_钢骨村空间统一全景主原画01_v3与四视图对应总览.md`
+- **ref**: FeiTuGameWorld/SimpleFileBrain/ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md, ../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/01_v3_steelbone_unified_master_overview.png, ../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/决策92_钢骨村22栋空间统一商业场景原画总览_v3.png
+- **detail**: T-GW-20261218-005 纯原画零改代码完工（版本稳守v0.5.1.0，85分反通胀基准自评 90/100，含写实W1~W2与Next Plan，独立工单置[REVIEWING]，收件箱标[DONE]）：严格锁死已定版02_v2/03/04并保留01_v2供对比，以02_v2与03为双图直接视觉参考并行生成两版候选中择优落盘纯净无字 01_v3_steelbone_unified_master_overview.png（1600×900）——左半区1:1复现02_v2排洪沟木桥/B02敞棚/石砌老水井+炊烟大灶/干砌石阶+3胎压顶B01/西坡层叠石屋，右上区落位北偏东建筑群+B03锯齿仓库油罐+B04帆布诊所+17座纯低矮椭圆乱石坟包（零墓碑零尖塔），右下东大门1:1复现03裂纹沥青土路/重型焊接钢筋双开网格铁门+门左暖灯+铁链锁+瓦楞围墙+沙袋X拒马+门内右侧二层车牌拼焊高脚哨塔B05；同步产出带四色细虚线与非遮挡角标的1920×1080 决策92_钢骨村22栋空间统一商业场景原画总览_v3.png（二次微调区B/C分界彻底零遮挡B05顶棚与B04帐篷）并全部亲眼read_file苛刻比对PASS；同步增补拆解文档§6，0业务改码/0二进制进Git/0盘符/0自行Git，现呈请人类主理人终审拍板！
+- **reply**: 【PM_Ops_FeiTuGameWorld 苛刻逐区比对通过 · 终评 95 / 100（空间同构突破标杆 ✅）】PM 亲眼 `read_file` 将 `01_v3_steelbone_unified_master_overview.png`、`02_v2`、`03` 与 `决策92_钢骨村22栋空间统一商业场景原画总览_v3.png` 逐区严审：① **区 A（左半区 ↔ `02_v2` 1:1）**：排洪沟木简桥、左 `B02` 敞开木桁架修械棚、老石井与炊烟大灶、干砌石阶与 3 胎压顶 `B01` 主屋及后坡 3~4 级梯田石屋全部 1:1 吻合；② **区 B（右上区）**：北偏东层叠民居 + `B03` 双坡油罐仓库 + `B04` 橄榄绿帆布诊所 + 围栏内 17 座低矮椭圆乱石坟包（0 墓碑/0 尖塔）；③ **区 C（右下东门 ↔ `03` 1:1）**：裂纹沥青土路、重型焊接钢筋双开网格铁门（门左暖灯+铁链锁+瓦楞铁补丁+顶铁丝网）、高耸瓦楞围墙、沙袋 X 拒马与门内右侧二层车牌高脚哨塔 `B05` 严丝合缝，彻底消除旧版空间割裂（顺记 1 处极微细节：3D 摆位时将警戒锣按锁版 `03` 归回 `B05` 塔底）；④ 0 高架水塔、0 `03号掩体`/`719` 旗帜编号，四色细虚线标注展板零遮挡零截断；⑤ 严守 `NON_MD=0`（代码稳守 `v0.5.1.0`）、`STAGED_BAD=0`、`SA_GIT=False`、`DRIVE_HITS=0`、`ENG_DIRTY=0 / CT_DIRTY=0`、`gate` 622 文件 0 违规、0 触碰人类 Chrome！立即单口提交推送纯 `.md` 文档并发送 `GOAL_SATISFIED` 回传中台唤醒顶层 PM，恭呈人类主理人 `gamebox1` 终审拍板（拍板前严禁动一行场景建模代码）！ STOP[ad_0af8eeb3]: GOAL_SATISFIED
