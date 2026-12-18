@@ -2,11 +2,11 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.5.0.0`
+- **当前版本**：`v0.5.1.0`
 - **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.6.0`（`@ft/common/*`）+ `FTEngine v0.6.3.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `startEditor.bat === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 
-## 核心特性（v0.5.0.0 · 决策 #88 Wave 2：22 栋马蹄山坳商业级大聚落重构 + 6 核心 NPC V2.1 全员换装）
+## 核心特性（v0.5.1.0 · 决策 #89 Wave 2A：FTEngine v0.6.4.0 全局 SH16/SH9 Ambient Probe + 双份昼夜 PMREM Reflection Probe IBL + 室内/地下室局部探针盒）
 
 - **240×200m 马蹄山坳四端同源 0-GC 立体地形 + 22 栋 InstancedMesh 60+ FPS 合批**：`SteelboneTerrainHeightfield.js` + `SteelboneTerrainMeshFactory.js` + `SteelboneOuterVillageInstancer.js` 落地内圈 5 栋主力（`B01 +1.6m / B02 +1.0m / B05 +0.6m` + 升级版 `B05` 废车牌哨塔，西铁梯与斜坡 100% 无路障）+ 外圈 17 栋阶梯民居 `H01~H17` + 14 段马蹄断崖 + 26 段挡土墙 + 7 处石阶 + 北坡 17 座低矮乱石坟 + 彻底撤除高架水塔改老石井/中央大灶炊烟/双木板桥；
 - **7 人商业级 V2.1 金标准全明星阵容**：林川 + 周村长/季墨/苏禾/冯老伯/陈姐/罗拓全部升级 `*_v2_1_final.glb`（80.9% 大 UV 精头、无缝脖子、50 骨 GPU `FTAT v2` + `FT_PBR`）；

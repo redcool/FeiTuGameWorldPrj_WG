@@ -489,7 +489,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
   }
 
   return {
-    rootGroup, basementGroup, loadCustomRatAssetsIfAvailable, upgradeWallLampsFromSharedAssets, update, dispose,
+    rootGroup, basementGroup, basementHemiLight, loadCustomRatAssetsIfAvailable, upgradeWallLampsFromSharedAssets, update, dispose,
     getDiagnostics: () => ({
       customRatsLoaded, ratGpuVatCount, hasProceduralBloodSlab: false, hasAdditiveBlending: false,
       basementLadderDrawCalls: 1, basementArenaMeters: [w, h, d],

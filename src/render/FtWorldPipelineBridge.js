@@ -74,24 +74,24 @@ export const DEFAULT_EAST_RUIN_FOG_VOLUME = Object.freeze({
   fogColor: [0.76, 0.73, 0.67],
 });
 
-// 钢骨村 6 组环境探针盒定义（5 栋室内带 Phase E 亮度保护底线 + 1 组庭院全局补光探针）
+// 钢骨村 6 组基础环境探针盒定义（5 栋室内随 baseY 抬落 + 1 组庭院全局探针；B01 20m 地下室局部双份 SH 探针盒由 SteelboneAmbientIblController 注册）
 export const STEELBONE_PROBE_VOLUME_SPECS = Object.freeze([
-  ...STEELBONE_BUILDINGS.map((building) =>
-    Object.freeze({
+  ...STEELBONE_BUILDINGS.map((building) => {
+    const baseY = Number(building.baseY || 0);
+    return Object.freeze({
       id: `probe_${building.buildingId}`,
       name: `${building.displayName || building.buildingId} 室内环境探针`,
       isInterior: true,
       boxMin: [building.outerBox.minX, building.outerBox.minY, building.outerBox.minZ],
-      boxMax: [building.outerBox.maxX, building.outerBox.maxY + 0.5, building.outerBox.maxZ],
+      boxMax: [building.outerBox.maxX, building.outerBox.maxY + baseY + 0.5, building.outerBox.maxZ],
       probePos: [
         (building.outerBox.minX + building.outerBox.maxX) * 0.5,
-        Math.min(building.outerBox.maxY - 0.6, 2.2),
+        baseY + Math.min(building.outerBox.maxY - 0.6, 2.2),
         (building.outerBox.minZ + building.outerBox.maxZ) * 0.5,
       ],
       blendDistance: 1.4,
       importance: 10,
       boxProjection: true,
-      // v0.4.0.0（轻3A室内探针亮度保护底线 0.28，配合残阳 sun=1.45/hemi=0.72 绝不压黑室内）
       interiorMinAmbientFloor: 0.28,
       analyticEnv: {
         skyColor: [0.46, 0.41, 0.37],
@@ -101,8 +101,8 @@ export const STEELBONE_PROBE_VOLUME_SPECS = Object.freeze([
         accentColor: [1.22, 0.88, 0.52],
         accentPower: 6.0,
       },
-    })
-  ),
+    });
+  }),
   Object.freeze({
     id: 'probe_steelbone_courtyard',
     name: '钢骨村室外广场探针',
@@ -638,7 +638,7 @@ export function createFtWorldPipelineBridge({
       silverLiningStrength: 0.26,
     },
     probeOptions: {
-      pmremFaceSize: 64,
+      pmremFaceSize: isMobileTier ? 64 : 128,
       shFaceSize: 12,
     },
     boxFogOptions: {
@@ -1505,6 +1505,7 @@ export function createFtWorldPipelineBridge({
       playerYawRadians = 0,
       playerVelocity = { x: 0, z: 0 },
       isInterior = false,
+      hour = null,
       opticsActive = false,
       inCombat = false,
       aiMetrics = null,
@@ -1523,11 +1524,13 @@ export function createFtWorldPipelineBridge({
 
     pipeline.setCombatState(Boolean(inCombat));
 
-    // 1) 更新过程天空、1-Tap 3D 远景云与 6 组环境探针（Top-2 局部 IBL+SH + Phase E 亮度保护）
+    // 1) 更新过程天空、1-Tap 3D 远景云与全局 SH16/SH9 + 双份 PMREM 反射探针（显式传 interiorBlend 避免出屋残留 1.0）
     pipeline.skyAndProbes.update(dt, {
       cameraPosition: camArr,
       playerPosition: pArr,
       isInterior,
+      interiorBlend: isInterior ? 1.0 : 0.0,
+      ...(Number.isFinite(Number(hour)) ? { hour: Number(hour) } : {}),
     });
     const probeEval = pipeline.skyAndProbes.probeSystem.evaluateEnvironmentAt({
       worldPos: pArr,
@@ -1951,6 +1954,9 @@ export function createFtWorldPipelineBridge({
     onContextRestored,
     get profiler() {
       return pipeline.profiler;
+    },
+    get skyAndProbes() {
+      return pipeline.skyAndProbes;
     },
     get sdfTextRenderer() {
       return pipeline.sdfTextRenderer;

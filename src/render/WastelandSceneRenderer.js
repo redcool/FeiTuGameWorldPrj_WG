@@ -50,6 +50,7 @@ import {
   resolvePlayerCapeVisibility,
 } from './FtWorldPipelineBridge.js';
 import { createFtPbrAndAnimIntegration } from './FtPbrAndAnimIntegration.js';
+import { createSteelboneAmbientIblController } from './SteelboneAmbientIblController.js';
 import { createBasementArenaAndCustomAssetsRenderer } from './BasementArenaAndCustomAssetsRenderer.js';
 import { BASEMENT_ARENA_BOUNDS } from '../sim/BasementRatBossSystem.js';
 import {
@@ -332,6 +333,19 @@ export class WastelandSceneRenderer {
       renderer: this.renderer,
     });
     this.ftPbrAndAnim.upgradeSubtreeToFtPbr(this.basementAndCustomAssetsRenderer.rootGroup, 'souls_mvp_basement_and_rats');
+
+    // v0.5.1.0（决策 #89 Wave 2A）：全量接入 FTEngine v0.6.4.0 全局 SH16(默认)/SH9 + 双份昼夜 PMREM IBL + B01~B04 & 地下室局部探针盒
+    this.ambientIblController = createSteelboneAmbientIblController({
+      THREE,
+      scene: this.scene,
+      renderer: this.renderer,
+      skyAndProbes: this.ftWorldPipelineBridge?.skyAndProbes || null,
+      pbrAdapter: this.ftPbrAndAnim?.pbrAdapter || null,
+      hemisphereLight: this.hemisphereLight,
+      basementHemiLight: this.basementAndCustomAssetsRenderer?.basementHemiLight || null,
+      isMobileTier: isNarrowMobile,
+      initialHour: this.timeOfDayHour ?? DAYLIGHT_DEFAULT.hour,
+    });
 
     // v0.4.0.0（支柱三 + 支柱五）：轻3A残阳冷轮廓光 + 1-DC 枯草/暖笼灯 + 池化点光(<=4/3/2) + 地上地下互斥剔除 + 滞回 DRS
     this.light3aEnv = createLight3aEnvironmentHelper({
@@ -890,6 +904,7 @@ export class WastelandSceneRenderer {
   setTimeOfDayHour(hour = DAYLIGHT_DEFAULT.hour) {
     const h = ((Number(hour) % 24) + 24) % 24;
     this.timeOfDayHour = Number.isFinite(h) ? h : DAYLIGHT_DEFAULT.hour;
+    this.ambientIblController?.setTimeOfDay?.(this.timeOfDayHour);
     return this.getDayNightLightingState();
   }
 
@@ -2689,6 +2704,10 @@ export class WastelandSceneRenderer {
     if (key === 'drsScale') return this.setDrsScale(Number(value));
     if (key === 'qualityTier') return this.setQualityTier(String(value));
     if (key === 'skyCloudResolution') return b.setCloudNoiseResolution(Number(value));
+    if (key === 'shMode') return this.ambientIblController?.setShMode?.(value) ?? null;
+    if (key === 'shIntensity') return this.ambientIblController?.setShIntensity?.(Number(value)) ?? null;
+    if (key === 'iblIntensity') return this.ambientIblController?.setIblIntensity?.(value) ?? null;
+    if (key === 'timeOfDayHour') return this.setTimeOfDayHour?.(Number(value)) ?? null;
     return null;
   }
 
@@ -2770,17 +2789,26 @@ export class WastelandSceneRenderer {
       animMs: 0.09,
     });
 
+    const inBasementNow = (this.simulation.player.position?.y || 0) < -2.2;
     this.ftWorldPipelineBridge?.updateEnvironment(deltaSeconds, {
       camera: this.camera,
       playerPosition: this.simulation.player.position,
       playerLogicalPosition: this.simulation.getPlayerLogicalPosition(),
       playerYawRadians: this.simulation.player.facingYawRadians,
       playerVelocity: this.simulation.player.velocity,
-      isInterior: Boolean(atmosphere?.activeBuildingId || (this.simulation.player.position?.y || 0) <= -3.0),
+      isInterior: Boolean(atmosphere?.activeBuildingId || inBasementNow),
+      hour: this.timeOfDayHour,
       opticsActive: Boolean(opticsSnap?.isActive),
       inCombat,
       aiMetrics: this.simulation.getAiDiagnostics?.() || null,
       wadingActors,
+    });
+    this.ambientIblController?.update({
+      hour: this.timeOfDayHour,
+      isInterior: Boolean(atmosphere?.activeBuildingId),
+      activeBuildingId: atmosphere?.activeBuildingId || null,
+      inBasement: inBasementNow,
+      playerPosition: this.simulation.player.position,
     });
 
     // 决策 #67 场景 #4：太阳阴影纹素对齐（Texel Snapping）——在光源正交平面按 worldTexelSize 量化对齐阴影中心，根治移动与转视角时 NPC 边缘阴影游泳/暗边残影
@@ -2860,7 +2888,12 @@ export class WastelandSceneRenderer {
     this.atmosphereGroundColorTemp.set(dayState.hemiGroundColor);
     this.hemisphereLight.color.copy(this.atmosphereSkyColorTemp);
     this.hemisphereLight.groundColor.copy(this.atmosphereGroundColorTemp);
-    this.hemisphereLight.intensity = isInterior ? Math.max(0.88, dayState.hemiIntensity) : dayState.hemiIntensity;
+    // 决策 #89：启用 SH16/SH9 Ambient Probe 后旧 HemisphereLight 必须严格保持 0，杜绝双重叠加抬灰
+    this.hemisphereLight.intensity = this.ambientIblController
+      ? 0
+      : isInterior
+        ? Math.max(0.88, dayState.hemiIntensity)
+        : dayState.hemiIntensity;
     if (this.renderer && 'toneMappingExposure' in this.renderer) {
       this.renderer.toneMappingExposure = dayState.exposure;
     }
@@ -3889,6 +3922,7 @@ export class WastelandSceneRenderer {
       light3aEnv: this.light3aEnv?.getDiagnostics?.() || null,
       basementArena: this.basementAndCustomAssetsRenderer?.getDiagnostics?.() || null,
       outerVillageKit: this.outerVillageInstancer?.getDiagnostics?.() || null,
+      ambientIbl: this.ambientIblController?.getDiagnostics?.() || null,
       groundHasPbrMap: Boolean(this.sharedMaterials?.soilLight?.map),
       cameraSnapshot: camSnap
         ? {

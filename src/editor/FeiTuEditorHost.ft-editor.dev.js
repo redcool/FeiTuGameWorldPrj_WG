@@ -265,9 +265,10 @@ export async function bootstrapFeiTuEditorDevHost({
       initialAutoCollapsed: isDualPureGame,
       initialCameraControlMode: 'unity',
       inspectorTopOffsetPx: 74,
-      statisticsTitle: 'FT Statistics · GW v0.5.0.0',
+      statisticsTitle: 'FT Statistics · GW v0.5.1.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
+      skyAndProbes: sceneRenderer?.ambientIblController || sceneRenderer?.ftWorldPipelineBridge?.skyAndProbes || null,
       pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
       cameraRig: sceneRenderer?.soulsCameraRig || null,
       animController: ftPbrAndAnim?.animController || null,
@@ -328,7 +329,7 @@ export async function bootstrapFeiTuEditorDevHost({
           });
         }
       });
-      dualBridge.sendSceneSnapshot({ version: '0.4.2.0', nodes });
+      dualBridge.sendSceneSnapshot({ version: '0.5.1.0', nodes });
     };
     const unsubSnapshotReq = dualBridge?.subscribe?.((msg) => {
       if (msg?.type === DUAL_EDITOR_MSG_TYPES.REQUEST_SNAPSHOT || msg?.type === DUAL_EDITOR_MSG_TYPES.PING) {
@@ -336,7 +337,11 @@ export async function bootstrapFeiTuEditorDevHost({
       }
     });
     if (dualBridge) setTimeout(broadcastSceneSnapshotToEditor, 900);
+    const skyAndProbesTarget =
+      sceneRenderer?.ambientIblController || sceneRenderer?.ftWorldPipelineBridge?.skyAndProbes || null;
     devTools?.consoleRouter?.bindTargets?.({
+      skyAndProbes: skyAndProbesTarget,
+      pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       inputController: playerInput,
       touchOverlay,
       feelPresetStore: ue5Feel?.presetStore || null,
@@ -344,6 +349,85 @@ export async function bootstrapFeiTuEditorDevHost({
       proceduralFeelSolver: ue5Feel?.proceduralFeelSolver || null,
       cameraRig: sceneRenderer?.soulsCameraRig || null,
     });
+    // v0.5.1.0（决策 #89）：在 FTEditor 左侧抽屉追加 Global SH16/SH9 + PMREM IBL 实时滑块与 AB 按钮（0 遮挡 FT Statistics，--release 0 B 剥离）
+    if (typeof document !== 'undefined') {
+      const drawerEl = document.querySelector('[data-ft-editor-drawer="1"]');
+      if (drawerEl && !drawerEl.querySelector('[data-ft-sh-ibl-panel="1"]')) {
+        const giBox = document.createElement('div');
+        giBox.setAttribute('data-ft-sh-ibl-panel', '1');
+        giBox.style.cssText = 'margin-top:8px;padding-top:6px;border-top:1px solid rgba(56,189,248,0.35);';
+        const giTitle = document.createElement('div');
+        giTitle.textContent = 'Global GI · SH16/SH9 + PMREM IBL';
+        giTitle.style.cssText = 'color:#38bdf8;font-weight:700;margin-bottom:4px;';
+        giBox.appendChild(giTitle);
+        const giStatus = document.createElement('div');
+        giStatus.setAttribute('data-ft-sh-ibl-status', '1');
+        giStatus.style.cssText = 'color:#34d399;font-size:10px;margin-bottom:5px;';
+        giBox.appendChild(giStatus);
+        const refreshGiStatus = () => {
+          const d = sceneRenderer?.ambientIblController?.getDiagnostics?.() || {};
+          giStatus.textContent =
+            `${d.shMode || 'SH16_Radiance'} · SH=${Number(d.shIntensity ?? 1).toFixed(2)} · ` +
+            `IBL=${Number(d.iblIntensity ?? 1.2).toFixed(2)} · Hemi=${Number(d.hemisphereIntensity ?? 0).toFixed(2)}`;
+        };
+        const modeRow = document.createElement('div');
+        modeRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:5px;';
+        for (const [label, cmd] of [['SH16(默认)', 'r.ShMode 16'], ['SH9', 'r.ShMode 9'], ['SH Off', 'r.ShMode off']]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.style.cssText =
+            'padding:3px 5px;border-radius:4px;cursor:pointer;font-size:10px;' +
+            'background:rgba(15,42,74,0.85);color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);';
+          b.addEventListener('click', () => {
+            devTools?.execCommand?.(cmd);
+            devTools?.renderInspector?.setParam?.('shMode', cmd.split(' ')[1]);
+            refreshGiStatus();
+          });
+          modeRow.appendChild(b);
+        }
+        giBox.appendChild(modeRow);
+        const addGiSlider = (label, dataKey, min, max, step, initVal, onInput) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;';
+          const lab = document.createElement('span');
+          lab.textContent = label;
+          lab.style.color = '#94a3b8';
+          const valSpan = document.createElement('span');
+          valSpan.textContent = Number(initVal).toFixed(2);
+          valSpan.style.cssText = 'color:#38bdf8;min-width:34px;text-align:right;';
+          const inp = document.createElement('input');
+          inp.type = 'range';
+          inp.min = String(min);
+          inp.max = String(max);
+          inp.step = String(step);
+          inp.value = String(initVal);
+          inp.setAttribute('data-ft-gi-slider', dataKey);
+          inp.style.flex = '1';
+          inp.addEventListener('input', () => {
+            const v = Number(inp.value);
+            valSpan.textContent = v.toFixed(2);
+            onInput(v);
+            refreshGiStatus();
+          });
+          row.append(lab, inp, valSpan);
+          giBox.appendChild(row);
+        };
+        addGiSlider('SH Intensity', 'shIntensity', 0, 2.5, 0.05, 1.0, (v) => {
+          devTools?.execCommand?.(`r.ShIntensity ${v.toFixed(2)}`);
+          devTools?.renderInspector?.setParam?.('shIntensity', v);
+        });
+        addGiSlider('IBL Intensity', 'iblIntensity', 0, 2.5, 0.05, 1.2, (v) => {
+          devTools?.execCommand?.(`r.IblIntensity ${v.toFixed(2)}`);
+          devTools?.renderInspector?.setParam?.('iblIntensity', v);
+        });
+        addGiSlider('Hour (昼夜)', 'timeOfDayHour', 0, 24, 0.5, 11.0, (v) => {
+          sceneRenderer?.setTimeOfDayHour?.(v);
+        });
+        refreshGiStatus();
+        drawerEl.appendChild(giBox);
+      }
+    }
     // v0.4.0.0（支柱二）：开发态可选挂载 UE5 手感调参面板（严格位于 dev-only 宿主内，--release 物理 0 B 剥离）
     const feelInspectorPanel = ue5Feel
       ? createFeelTuningInspectorPanel({

@@ -1,4 +1,4 @@
-// main.js — 《废土中的正义》v0.5.0.0 OpenGame + Three.js 轻3A魂系大世界主组合编排器（<= 380L）。
+// main.js — 《废土中的正义》v0.5.1.0 OpenGame + Three.js 轻3A魂系大世界主组合编排器（<= 380L）。
 
 import { StructuredLogger } from '@ft/common/structured-logger/StructuredLogger.js';
 import { createViewportListener } from '@ft/common/responsive-viewport/ViewportListener.js';
@@ -12,7 +12,7 @@ import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 import { createEscPauseMenuOverlay } from './ui/EscPauseMenuOverlay.js';
 
-const APP_VERSION = '0.5.0.0';
+const APP_VERSION = '0.5.1.0';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const urlParams = (() => {

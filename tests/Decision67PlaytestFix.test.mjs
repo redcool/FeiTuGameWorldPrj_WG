@@ -343,5 +343,5 @@ test('TC-V0290-05 真机甲 SM_Veh_Mech_01_Recon.lod1.glb 契约 + startGame.bat
   assert.equal(hasBom, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batText = batBytes.toString('utf8');
   assert.equal(/(?<!\r)\n/.test(batText), false, 'startGame.bat 必须严格纯 CRLF');
-  assert.ok(batText.includes('v0.5.0.0'), 'startGame.bat 必须升版至 v0.5.0.0');
+  assert.ok(batText.includes('v0.5.1.0'), 'startGame.bat 必须升版至 v0.5.0.0');
 });

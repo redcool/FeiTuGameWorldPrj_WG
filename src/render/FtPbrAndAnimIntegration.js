@@ -103,6 +103,8 @@ export function createFtPbrAndAnimIntegration({
   const animComponents = new Map();
 
   let activePbrMode = FT_PBR_DIAGNOSTIC_MODES.FT_PBR;
+  let lastAmbientShState = { sh9: null, sh16: null, mode: 'SH16_Radiance', intensity: 1.0, enabled: true };
+  let lastIblUniformIntensity = 1.0;
   // v0.4.1.0（决策 #84 根治 #2）：清理室外墙体/地面强制 interiorFloor/detailNormal/sss 残留，吃透 FTEngine v0.6.0.0 线性光照修复呈现锐利 90° 墙角立体感
   const globalPbrParams = {
     rainWetness: 0.0,
@@ -163,6 +165,11 @@ export function createFtPbrAndAnimIntegration({
     if (activePbrMode !== FT_PBR_DIAGNOSTIC_MODES.FT_PBR) {
       handle.setPbrDiagnosticMode(activePbrMode);
     }
+    // 决策 #89：异步加载的子树（商业套件/NPC/区块）升级 FT_PBR 后立即同步当前 SH16/SH9 与 IBL 状态
+    if (lastAmbientShState.sh9 || lastAmbientShState.sh16 || lastAmbientShState.mode !== 'SH16_Radiance') {
+      handle.setAmbientSh?.(lastAmbientShState);
+    }
+    handle.setIblIntensity?.(lastIblUniformIntensity);
     pbrHandles.set(tag, handle);
     return handle;
   }
@@ -376,6 +383,39 @@ export function createFtPbrAndAnimIntegration({
     setDiagnosticMode(mode) {
       return this.setPbrDiagnosticMode(mode);
     },
+    setAmbientSh(payload = {}) {
+      if (payload.sh9) lastAmbientShState.sh9 = payload.sh9;
+      if (payload.sh16) lastAmbientShState.sh16 = payload.sh16;
+      if (payload.mode !== undefined) lastAmbientShState.mode = payload.mode;
+      if (payload.intensity !== undefined) lastAmbientShState.intensity = payload.intensity;
+      if (payload.enabled !== undefined) lastAmbientShState.enabled = Boolean(payload.enabled);
+      for (const h of pbrHandles.values()) h.setAmbientSh?.(lastAmbientShState);
+      return this.getAmbientShDiagnostics();
+    },
+    setShMode(nextMode) {
+      lastAmbientShState.mode = nextMode;
+      for (const h of pbrHandles.values()) h.setShMode?.(nextMode);
+      return lastAmbientShState.mode;
+    },
+    setShIntensity(val) {
+      lastAmbientShState.intensity = Number(val);
+      for (const h of pbrHandles.values()) h.setShIntensity?.(val);
+      return lastAmbientShState.intensity;
+    },
+    setIblIntensity(val) {
+      lastIblUniformIntensity = Number(val);
+      for (const h of pbrHandles.values()) h.setIblIntensity?.(val);
+      return lastIblUniformIntensity;
+    },
+    getAmbientShDiagnostics() {
+      const first = pbrHandles.values().next().value;
+      return first?.getAmbientShDiagnostics?.() || {
+        shEnabled: lastAmbientShState.enabled,
+        shMode: lastAmbientShState.mode,
+        shIntensity: lastAmbientShState.intensity,
+        iblIntensity: lastIblUniformIntensity,
+      };
+    },
     getDiagnostics() {
       return {
         activeMode: activePbrMode,
@@ -384,6 +424,7 @@ export function createFtPbrAndAnimIntegration({
         handleCount: pbrHandles.size,
         tags: Array.from(pbrHandles.keys()),
         globalParams: { ...globalPbrParams },
+        ambientSh: this.getAmbientShDiagnostics(),
       };
     },
   };
