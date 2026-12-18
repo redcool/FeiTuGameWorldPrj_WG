@@ -53,6 +53,7 @@ import { SDF_TEXT_PRESETS } from '@ft/engine/ui/SdfTextCore.js';
 import { createFtV0330EffectsSubsystem } from './FtV0330EffectsSubsystem.js';
 import { CAMERA_COMFORT_DEFAULTS } from './CameraComfortGuard.js';
 import {
+  B05_REAL_WATCHTOWER_COLLIDERS,
   STEELBONE_BUILDINGS,
   STEELBONE_PERIMETER_SEGMENTS,
 } from '../sim/SteelboneVillageBlueprint.js';
@@ -203,6 +204,18 @@ export const STEELBONE_SDF_WORLD_SIGNS = Object.freeze([
     color: [0.96, 0.84, 0.48],
     outlinePixels: 1.1,
     emissiveBoost: 0.94,
+  }),
+  Object.freeze({
+    id: 'sdf_sign_plaza_guide',
+    buildingId: 'PLAZA',
+    text: '← B02修械 ↑ B01村长屋 B05哨塔 →',
+    worldPosition: [44.4, 1.92, 55.54],
+    basisRight: [1, 0, 0],
+    basisUp: [0, 1, 0],
+    fontSizeMeters: 0.14,
+    color: [0.95, 0.92, 0.86],
+    outlinePixels: 1.0,
+    emissiveBoost: 0.92,
   }),
 ]);
 
@@ -857,6 +870,12 @@ export function createFtWorldPipelineBridge({
             maxZ: building.outerBox.maxZ + 0.2,
           })
         );
+      }
+
+      if (building.buildingId === 'B05') {
+        for (const leg of B05_REAL_WATCHTOWER_COLLIDERS) {
+          boxes.push(shiftBox(leg));
+        }
       }
 
       const meshData = buildTriangleMeshFromAabbBoxes(boxes);

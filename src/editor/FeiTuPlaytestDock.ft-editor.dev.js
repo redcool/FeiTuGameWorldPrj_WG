@@ -44,7 +44,7 @@ export function createFeiTuPlaytestEditorDock({
   let collapsed = Boolean(initialCollapsed);
   let disposed = false;
 
-  // 直连 FTEngine v0.6.4.0 原生 RenderDebugInspectorPanel（含 SH16/SH9 + IBL 滑块，发包 0 KB 剥离）
+  // 直连 FTEngine v0.6.5.0 原生 RenderDebugInspectorPanel（含 SH16/SH9 + IBL 滑块，发包 0 KB 剥离）
   const engineRenderDebugController = createRenderDebugInspectorPanel({
     pipeline: sceneRenderer?.ftWorldPipelineBridge?.pipeline || null,
     skyAndProbes: sceneRenderer?.ambientIblController || sceneRenderer?.ftWorldPipelineBridge?.skyAndProbes || null,
@@ -77,7 +77,7 @@ export function createFeiTuPlaytestEditorDock({
 
   const title = document.createElement('strong');
   title.style.cssText = 'color:#38bdf8;font-size:11px;white-space:nowrap;';
-  title.textContent = 'FTEditor v0.5.1.0';
+  title.textContent = 'FTEditor v0.5.2.0';
 
   const headerBtns = document.createElement('div');
   headerBtns.style.cssText = 'display:inline-flex;gap:4px;';

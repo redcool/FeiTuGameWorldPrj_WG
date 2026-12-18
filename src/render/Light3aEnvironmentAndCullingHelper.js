@@ -38,15 +38,15 @@ export const LIGHT3A_SUNSET_PALETTE = Object.freeze({
 
 export const TIER_PERF_BUDGETS = Object.freeze({
   pc: Object.freeze({
-    tier: 'pc', maxDrawCalls: 75, maxPixelRatio: 1.5, shadowMapSize: 1024,
+    tier: 'pc', maxDrawCalls: 75, maxPixelRatio: 1.5, shadowMapSize: 2048,
     maxPointLights: 4, grassTuftCount: 150, drsMin: 0.85, drsMax: 1.0,
   }),
   pad: Object.freeze({
-    tier: 'pad', maxDrawCalls: 65, maxPixelRatio: 1.25, shadowMapSize: 512,
+    tier: 'pad', maxDrawCalls: 65, maxPixelRatio: 1.25, shadowMapSize: 1024,
     maxPointLights: 3, grassTuftCount: 96, drsMin: 0.75, drsMax: 1.0,
   }),
   mobile: Object.freeze({
-    tier: 'mobile', maxDrawCalls: 55, maxPixelRatio: 1.0, shadowMapSize: 512,
+    tier: 'mobile', maxDrawCalls: 55, maxPixelRatio: 1.0, shadowMapSize: 1024,
     maxPointLights: 2, grassTuftCount: 56, drsMin: 0.65, drsMax: 0.9,
   }),
 });
@@ -333,6 +333,7 @@ export function createLight3aEnvironmentHelper({
         grassMat.needsUpdate = true;
       }
       grassInstanced.geometry = upgradedGrassGeo;
+      if (!usingFormaGrassGlb) grassGeo.dispose();
       grassInstanced.receiveShadow = false;
       usingFormaGrassGlb = true;
       upgradedAny = true;
@@ -343,6 +344,7 @@ export function createLight3aEnvironmentHelper({
       if (upgradedLampGeo) upgradedLampGeo.dispose();
       upgradedLampGeo = lampGlbGeo;
       outdoorLampInstanced.geometry = upgradedLampGeo;
+      if (!usingFormaCageLampGlb) lampBodyGeo.dispose();
       if (upgradedLampGeo.getAttribute('color')) {
         lampCoreMat.vertexColors = true;
         lampCoreMat.color.setHex(0xffffff);
@@ -457,10 +459,10 @@ export function createLight3aEnvironmentHelper({
   function dispose() {
     scene.remove(rimLight);
     worldRoot.remove(outdoorEnvGroup);
-    grassGeo.dispose();
+    if (!usingFormaGrassGlb) grassGeo.dispose();
     if (upgradedGrassGeo) upgradedGrassGeo.dispose();
     grassMat.dispose();
-    lampBodyGeo.dispose();
+    if (!usingFormaCageLampGlb) lampBodyGeo.dispose();
     if (upgradedLampGeo) upgradedLampGeo.dispose();
     lampCoreMat.dispose();
     for (const pt of pooledPointLights) worldRoot.remove(pt);

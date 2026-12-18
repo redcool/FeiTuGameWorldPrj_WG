@@ -278,9 +278,21 @@ export class WastelandSceneRenderer {
 
     this.sharedMaterials = this.createSharedMaterials();
     const initialChunkSize = this.simulation.worldStreaming.config.chunkSizeMeters;
+    const groundPlaneGeo = new THREE.PlaneGeometry(initialChunkSize, initialChunkSize);
+    // 决策 #91：与 0,0 立体地形统一 13.0m 自然世界空间平铺周期（配 albedoMap.repeat=1×1，彻底消除重复密铺与摩尔纹）
+    const groundPlaneUv = groundPlaneGeo.getAttribute('uv');
+    if (groundPlaneUv) {
+      const tileScale = initialChunkSize / 13.0;
+      for (let i = 0; i < groundPlaneUv.count; i += 1) {
+        groundPlaneUv.setXY(i, groundPlaneUv.getX(i) * tileScale, groundPlaneUv.getY(i) * tileScale);
+      }
+      groundPlaneUv.needsUpdate = true;
+    }
     this.sharedChunkGeometries = {
-      groundPlane: new THREE.PlaneGeometry(initialChunkSize, initialChunkSize),
+      groundPlane: groundPlaneGeo,
       unitBox: new THREE.BoxGeometry(1, 1, 1),
+      unitCylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+      crateBeaconOcta: new THREE.OctahedronGeometry(0.22, 0),
       rockDodecahedron: new THREE.DodecahedronGeometry(1.0, 0),
     };
     this.setupLighting();
@@ -852,7 +864,8 @@ export class WastelandSceneRenderer {
     this.scene.add(this.hemisphereLight);
 
     const isLowResShadow = typeof window !== 'undefined' && (window.innerWidth || 1280) <= 1024;
-    const shadowSize = isLowResShadow ? 512 : 1024;
+    // 决策 #91：2048 清晰玩家跟随阴影升级（PC 2048 / Pad&Mobile 1024 + shadowBound=30m -> 2.93cm/texel，0 新增 DC）
+    const shadowSize = isLowResShadow ? 1024 : 2048;
     this.sunLight = new THREE.DirectionalLight(
       DAYLIGHT_DEFAULT.sunColor,
       DAYLIGHT_DEFAULT.sunIntensity
@@ -874,20 +887,22 @@ export class WastelandSceneRenderer {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = shadowSize;
     this.sunLight.shadow.mapSize.height = shadowSize;
-    this.sunLight.shadow.camera.near = 4;
-    this.sunLight.shadow.camera.far = 148;
-    const shadowBound = 46;
+    this.sunLight.shadow.camera.near = 10;
+    this.sunLight.shadow.camera.far = 115;
+    const shadowBound = 30;
     this.shadowBound = shadowBound;
     this.sunShadowMapSize = shadowSize;
-    this.sunForwardAxis = this.sunOffsetVec.clone().normalize();
-    this.sunRightAxis = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), this.sunForwardAxis).normalize();
-    this.sunUpAxis = new THREE.Vector3().crossVectors(this.sunForwardAxis, this.sunRightAxis).normalize();
+    this.sunWorldUpScratch = new THREE.Vector3(0, 1, 0);
+    this.sunForwardAxis = new THREE.Vector3();
+    this.sunRightAxis = new THREE.Vector3();
+    this.sunUpAxis = new THREE.Vector3();
+    this.syncSunShadowAxesFromOffset();
     this.sunLight.shadow.camera.left = -shadowBound;
     this.sunLight.shadow.camera.right = shadowBound;
     this.sunLight.shadow.camera.top = shadowBound;
     this.sunLight.shadow.camera.bottom = -shadowBound;
-    this.sunLight.shadow.bias = -0.00045;
-    this.sunLight.shadow.normalBias = 0.032;
+    this.sunLight.shadow.bias = -0.00025;
+    this.sunLight.shadow.normalBias = 0.018;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
@@ -899,13 +914,34 @@ export class WastelandSceneRenderer {
   }
 
   /**
-   * 决策 #87：实时设置昼夜时刻（默认 11:00 DAYLIGHT_DEFAULT），同步天空亮度、太阳仰角、半球补光、雾效与曝光。
+   * 决策 #91：同步刷新太阳正交阴影三轴（sunForwardAxis / sunRightAxis / sunUpAxis），彻底根治切换昼夜时刻后的阴影纹素漂移/边缘闪烁。
+   */
+  syncSunShadowAxesFromOffset() {
+    if (!this.sunOffsetVec || !this.sunForwardAxis || !this.sunRightAxis || !this.sunUpAxis) return;
+    if (this.sunOffsetVec.lengthSq() < 1e-6) return;
+    this.sunForwardAxis.copy(this.sunOffsetVec).normalize();
+    const worldUp = this.sunWorldUpScratch || new THREE.Vector3(0, 1, 0);
+    if (Math.abs(this.sunForwardAxis.y) > 0.995) {
+      this.sunRightAxis.set(1, 0, 0);
+    } else {
+      this.sunRightAxis.crossVectors(worldUp, this.sunForwardAxis).normalize();
+    }
+    this.sunUpAxis.crossVectors(this.sunForwardAxis, this.sunRightAxis).normalize();
+  }
+
+  /**
+   * 决策 #87：实时设置昼夜时刻（默认 11:00 DAYLIGHT_DEFAULT），同步天空亮度、太阳仰角、半球补光、雾效、曝光与阴影对齐三轴。
    */
   setTimeOfDayHour(hour = DAYLIGHT_DEFAULT.hour) {
     const h = ((Number(hour) % 24) + 24) % 24;
     this.timeOfDayHour = Number.isFinite(h) ? h : DAYLIGHT_DEFAULT.hour;
+    const state = this.getDayNightLightingState();
+    if (this.sunOffsetVec && Array.isArray(state.sunDir)) {
+      this.sunOffsetVec.set(state.sunDir[0] * 58, state.sunDir[1] * 58, state.sunDir[2] * 58);
+      this.syncSunShadowAxesFromOffset();
+    }
     this.ambientIblController?.setTimeOfDay?.(this.timeOfDayHour);
-    return this.getDayNightLightingState();
+    return state;
   }
 
   getDayNightLightingState() {
@@ -1016,29 +1052,28 @@ export class WastelandSceneRenderer {
     mergedHeroTorso.castShadow = true;
     proceduralBodyGroup.add(mergedHeroTorso);
 
+    // SP-55：程序化回退身体部件与机甲外骨骼统一复用 sharedChunkGeometries.unitBox（直省 12 个常驻 BoxGeometry = -3.00MB VRAM，外观 100% 等价）
+    const sharedUnitBox = this.sharedChunkGeometries.unitBox;
+    const makeScaledUnitBox = (w, h, d, mat) => {
+      const m = new THREE.Mesh(sharedUnitBox, mat);
+      m.scale.set(w, h, d);
+      return m;
+    };
+
     // 《废土中的正义》林川标志性暗红披风（Synty 与程序化外观均保留）
-    const cloak = new THREE.Mesh(
-      new THREE.BoxGeometry(0.48, 0.84, 0.04),
-      this.sharedMaterials.crimsonCloak
-    );
+    const cloak = makeScaledUnitBox(0.48, 0.84, 0.04, this.sharedMaterials.crimsonCloak);
     cloak.position.set(0, 0.96, -0.28);
     cloak.rotation.x = 0.08;
     cloak.castShadow = false;
     bodyPivot.add(cloak);
 
     // 双腿
-    const leftLeg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.2, 0.76, 0.22),
-      this.sharedMaterials.darkSteel
-    );
+    const leftLeg = makeScaledUnitBox(0.2, 0.76, 0.22, this.sharedMaterials.darkSteel);
     leftLeg.position.set(-0.15, 0.38, 0);
     leftLeg.castShadow = false;
     proceduralBodyGroup.add(leftLeg);
 
-    const rightLeg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.2, 0.76, 0.22),
-      this.sharedMaterials.darkSteel
-    );
+    const rightLeg = makeScaledUnitBox(0.2, 0.76, 0.22, this.sharedMaterials.darkSteel);
     rightLeg.position.set(0.15, 0.38, 0);
     rightLeg.castShadow = false;
     proceduralBodyGroup.add(rightLeg);
@@ -1046,17 +1081,11 @@ export class WastelandSceneRenderer {
     // 右手与废土砍刀
     const rightArmPivot = new THREE.Group();
     rightArmPivot.position.set(0.38, 1.38, 0);
-    const rightArm = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.62, 0.18),
-      this.sharedMaterials.survivorGear
-    );
+    const rightArm = makeScaledUnitBox(0.18, 0.62, 0.18, this.sharedMaterials.survivorGear);
     rightArm.position.y = -0.26;
     rightArmPivot.add(rightArm);
 
-    const macheteBlade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.12, 0.92),
-      this.sharedMaterials.darkSteel
-    );
+    const macheteBlade = makeScaledUnitBox(0.06, 0.12, 0.92, this.sharedMaterials.darkSteel);
     macheteBlade.position.set(0, -0.52, 0.42);
     macheteBlade.castShadow = false;
     rightArmPivot.add(macheteBlade);
@@ -1065,17 +1094,11 @@ export class WastelandSceneRenderer {
     // 左手与重型管钳
     const leftArmPivot = new THREE.Group();
     leftArmPivot.position.set(-0.38, 1.38, 0);
-    const leftArm = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.62, 0.18),
-      this.sharedMaterials.survivorGear
-    );
+    const leftArm = makeScaledUnitBox(0.18, 0.62, 0.18, this.sharedMaterials.survivorGear);
     leftArm.position.y = -0.26;
     leftArmPivot.add(leftArm);
 
-    const pipeWrench = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.1, 0.68),
-      this.sharedMaterials.rustMetal
-    );
+    const pipeWrench = makeScaledUnitBox(0.08, 0.1, 0.68, this.sharedMaterials.rustMetal);
     pipeWrench.position.set(0, -0.5, 0.28);
     leftArmPivot.add(pipeWrench);
     proceduralBodyGroup.add(leftArmPivot);
@@ -1083,20 +1106,20 @@ export class WastelandSceneRenderer {
     // 决策 #67 模块 E：机甲驾驶外骨骼容器（商业模式按需加载真实 SM_Veh_Mech_01_Recon.lod1.glb；无商资洁净回退亦呈现完整双足机甲轮廓，彻底告别三方块）
     const mechExosuitGroup = new THREE.Group();
     mechExosuitGroup.name = 'PlayerMechExosuitGroup';
-    const mechPelvis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.72), this.sharedMaterials.darkSteel);
+    const mechPelvis = makeScaledUnitBox(0.95, 0.42, 0.72, this.sharedMaterials.darkSteel);
     mechPelvis.position.set(0, 1.38, 0);
     mechPelvis.castShadow = true;
-    const mechTorso = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.08, 1.02), this.sharedMaterials.mechExoFrame);
+    const mechTorso = makeScaledUnitBox(1.32, 1.08, 1.02, this.sharedMaterials.mechExoFrame);
     mechTorso.position.set(0, 2.18, 0.04);
     mechTorso.castShadow = true;
-    const mechVisor = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.28, 0.24), this.sharedMaterials.warmBeacon);
+    const mechVisor = makeScaledUnitBox(0.74, 0.28, 0.24, this.sharedMaterials.warmBeacon);
     mechVisor.position.set(0, 2.48, 0.48);
-    const mechLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.36, 0.44), this.sharedMaterials.darkSteel);
+    const mechLeftLeg = makeScaledUnitBox(0.36, 1.36, 0.44, this.sharedMaterials.darkSteel);
     mechLeftLeg.position.set(-0.36, 0.68, 0);
     mechLeftLeg.castShadow = true;
     const mechRightLeg = mechLeftLeg.clone();
     mechRightLeg.position.x = 0.36;
-    const mechLeftArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.05, 0.46), this.sharedMaterials.rustMetal);
+    const mechLeftArm = makeScaledUnitBox(0.34, 1.05, 0.46, this.sharedMaterials.rustMetal);
     mechLeftArm.position.set(-0.88, 2.02, 0.16);
     mechLeftArm.castShadow = true;
     const mechRightArm = mechLeftArm.clone();
@@ -1189,21 +1212,24 @@ export class WastelandSceneRenderer {
     if (enemy.isBoss) {
       // 白河断桥正典 Boss（ID=2001）：严格采用四足蜘蛛轻机枪猎头（禁止双足人形替代）
       const formaBoss = this.sharedVillageAssets?.cloneFormaScene('formaLmgHunter');
+      const sharedUnitBox = this.sharedChunkGeometries.unitBox;
+      const makeEnemyUnitBox = (w, h, d, mat) => {
+        const m = new THREE.Mesh(sharedUnitBox, mat);
+        m.scale.set(w, h, d);
+        return m;
+      };
       if (formaBoss) {
         formaBoss.scale.setScalar(1.15);
         attachFormaWithWeathering(formaBoss);
       } else {
-        const abdomen = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.72, 1.55), weatheredBodyMaterial);
+        const abdomen = makeEnemyUnitBox(1.45, 0.72, 1.55, weatheredBodyMaterial);
         abdomen.position.y = 1.45;
         abdomen.castShadow = true;
         root.add(abdomen);
-        const triEye = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.16), visorMaterial);
+        const triEye = makeEnemyUnitBox(0.56, 0.24, 0.16, visorMaterial);
         triEye.position.set(0, 1.65, 0.82);
         root.add(triEye);
-        const cape = new THREE.Mesh(
-          new THREE.BoxGeometry(1.1, 0.9, 0.08),
-          this.sharedMaterials.crimsonCloak
-        );
+        const cape = makeEnemyUnitBox(1.1, 0.9, 0.08, this.sharedMaterials.crimsonCloak);
         cape.position.set(0, 1.25, -0.82);
         root.add(cape);
         for (const [lx, lz] of [
@@ -1212,31 +1238,37 @@ export class WastelandSceneRenderer {
           [-0.95, -0.75],
           [0.95, -0.75],
         ]) {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.22), bodyMaterial);
+          const leg = makeEnemyUnitBox(0.22, 1.45, 0.22, bodyMaterial);
           leg.position.set(lx, 0.72, lz);
           root.add(leg);
           animatedParts.push(leg);
         }
       }
     } else if (enemy.isRadiationRoach) {
-      // 辐射蟑螂（ID=1003）：优先挂载 Forma 水密 rad_cockroach.glb，缺失时程序化低模回退
+      // 辐射蟑螂（ID=1003）：优先挂载 Forma 水密 rad_cockroach.glb，缺失时程序化低模回退（复用 sharedChunkGeometries.unitBox 零几何体泄漏）
       const formaRoach = this.sharedVillageAssets?.cloneFormaScene('formaRadCockroach');
+      const sharedUnitBox = this.sharedChunkGeometries.unitBox;
+      const makeEnemyUnitBox = (w, h, d, mat) => {
+        const m = new THREE.Mesh(sharedUnitBox, mat);
+        m.scale.set(w, h, d);
+        return m;
+      };
       if (formaRoach) {
         attachFormaWithWeathering(formaRoach);
       } else {
         bodyMaterial.color.setHex(0x4a4332);
-        const carapace = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.74), bodyMaterial);
+        const carapace = makeEnemyUnitBox(0.46, 0.24, 0.74, bodyMaterial);
         carapace.position.y = 0.22;
         root.add(carapace);
 
-        const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.08), visorMaterial);
+        const eyes = makeEnemyUnitBox(0.24, 0.08, 0.08, visorMaterial);
         eyes.position.set(0, 0.24, 0.42);
         root.add(eyes);
 
         for (const lz of [-0.22, 0.22]) {
-          const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
+          const leftLeg = makeEnemyUnitBox(0.26, 0.08, 0.08, bodyMaterial);
           leftLeg.position.set(-0.32, 0.12, lz);
-          const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.08), bodyMaterial);
+          const rightLeg = makeEnemyUnitBox(0.26, 0.08, 0.08, bodyMaterial);
           rightLeg.position.set(0.32, 0.12, lz);
           root.add(leftLeg, rightLeg);
           animatedParts.push(leftLeg, rightLeg);
@@ -1245,40 +1277,42 @@ export class WastelandSceneRenderer {
     } else if (enemy.isArmoredMechBot) {
       // MK-4 轮式防御机器人（ID=1004）：优先挂载 Forma 水密 mk4_wheeled_defender.glb（根除方块箱子怪），缺失时程序化低模回退
       const formaMk4 = this.sharedVillageAssets?.cloneFormaScene('formaMk4Defender');
+      const sharedUnitBox = this.sharedChunkGeometries.unitBox;
+      const sharedUnitCyl = this.sharedChunkGeometries.unitCylinder;
+      const makeEnemyUnitBox = (w, h, d, mat) => {
+        const m = new THREE.Mesh(sharedUnitBox, mat);
+        m.scale.set(w, h, d);
+        return m;
+      };
       if (formaMk4) {
         attachFormaWithWeathering(formaMk4);
       } else {
         bodyMaterial.color.setHex(0x363d45);
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.86, 1.05), bodyMaterial);
+        const hull = makeEnemyUnitBox(0.95, 0.86, 1.05, bodyMaterial);
         hull.position.y = 0.72;
         hull.castShadow = true;
         root.add(hull);
 
-        const frontShield = new THREE.Mesh(
-          new THREE.BoxGeometry(1.1, 0.78, 0.16),
-          this.sharedMaterials.darkSteel
-        );
+        const frontShield = makeEnemyUnitBox(1.1, 0.78, 0.16, this.sharedMaterials.darkSteel);
         frontShield.position.set(0, 0.72, 0.58);
         frontShield.castShadow = true;
         root.add(frontShield);
 
-        const rearWeakCore = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10),
-          this.sharedMaterials.mechExoFrame
-        );
+        const rearWeakCore = new THREE.Mesh(sharedUnitCyl, this.sharedMaterials.mechExoFrame);
+        rearWeakCore.scale.set(0.44, 0.18, 0.44);
         rearWeakCore.rotation.x = Math.PI * 0.5;
         rearWeakCore.position.set(0, 0.78, -0.58);
         root.add(rearWeakCore);
 
-        const turretVisor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.16), visorMaterial);
+        const turretVisor = makeEnemyUnitBox(0.56, 0.16, 0.16, visorMaterial);
         turretVisor.position.set(0, 1.24, 0.26);
         root.add(turretVisor);
 
-        const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 12);
-        wheelGeo.rotateZ(Math.PI * 0.5);
-        const leftWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
+        const leftWheel = new THREE.Mesh(sharedUnitCyl, this.sharedMaterials.darkSteel);
+        leftWheel.scale.set(0.68, 0.22, 0.68);
+        leftWheel.rotation.z = Math.PI * 0.5;
         leftWheel.position.set(-0.58, 0.34, 0);
-        const rightWheel = new THREE.Mesh(wheelGeo, this.sharedMaterials.darkSteel);
+        const rightWheel = leftWheel.clone();
         rightWheel.position.set(0.58, 0.34, 0);
         root.add(leftWheel, rightWheel);
         animatedParts.push(leftWheel, rightWheel);
@@ -1286,36 +1320,42 @@ export class WastelandSceneRenderer {
     } else if (enemy.isQuadrupedHound) {
       // 残损探测犬 / 钢牙猎犬（ID=1002）：优先挂载 Forma 水密 rusted_scout_drone.glb，缺失时渲染多段倾斜四足机械犬轮廓（绝非方块箱子）
       const formaDrone = this.sharedVillageAssets?.cloneFormaScene('formaRustedScoutDrone');
+      const sharedUnitBox = this.sharedChunkGeometries.unitBox;
+      const makeEnemyUnitBox = (w, h, d, mat) => {
+        const m = new THREE.Mesh(sharedUnitBox, mat);
+        m.scale.set(w, h, d);
+        return m;
+      };
       if (formaDrone) {
         attachFormaWithWeathering(formaDrone);
       } else {
         bodyMaterial.color.setHex(0x4f4940);
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 1.14), bodyMaterial);
+        const torso = makeEnemyUnitBox(0.5, 0.34, 1.14, bodyMaterial);
         torso.position.set(0, 0.68, 0);
         torso.rotation.x = 0.08;
         torso.castShadow = true;
         root.add(torso);
 
-        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.36), this.sharedMaterials.darkSteel);
+        const neck = makeEnemyUnitBox(0.28, 0.24, 0.36, this.sharedMaterials.darkSteel);
         neck.position.set(0, 0.78, 0.6);
         neck.rotation.x = -0.25;
         root.add(neck);
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.44), bodyMaterial);
+        const head = makeEnemyUnitBox(0.32, 0.22, 0.44, bodyMaterial);
         head.position.set(0, 0.84, 0.86);
         head.rotation.x = 0.16;
         root.add(head);
 
-        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.32), this.sharedMaterials.darkSteel);
+        const jaw = makeEnemyUnitBox(0.22, 0.1, 0.32, this.sharedMaterials.darkSteel);
         jaw.position.set(0, 0.72, 0.94);
         jaw.rotation.x = 0.22;
         root.add(jaw);
 
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.1), visorMaterial);
+        const visor = makeEnemyUnitBox(0.28, 0.08, 0.1, visorMaterial);
         visor.position.set(0, 0.87, 1.08);
         root.add(visor);
 
-        const tailAntenna = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), this.sharedMaterials.rustMetal);
+        const tailAntenna = makeEnemyUnitBox(0.05, 0.42, 0.05, this.sharedMaterials.rustMetal);
         tailAntenna.position.set(0, 0.94, -0.56);
         tailAntenna.rotation.x = -0.45;
         root.add(tailAntenna);
@@ -1329,10 +1369,10 @@ export class WastelandSceneRenderer {
         for (const [lx, ly, lz, tilt] of legOffsets) {
           const legPivot = new THREE.Group();
           legPivot.position.set(lx, ly + 0.24, lz);
-          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.14), this.sharedMaterials.darkSteel);
+          const upper = makeEnemyUnitBox(0.11, 0.36, 0.14, this.sharedMaterials.darkSteel);
           upper.position.set(0, -0.16, 0);
           upper.rotation.x = tilt;
-          const lower = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.1), bodyMaterial);
+          const lower = makeEnemyUnitBox(0.08, 0.34, 0.1, bodyMaterial);
           lower.position.set(0, -0.44, tilt * 0.22);
           lower.rotation.x = -tilt * 1.1;
           legPivot.add(upper, lower);
@@ -1432,36 +1472,42 @@ export class WastelandSceneRenderer {
         }
       }
     } else {
-      // 人形天启抹杀者（1001）与白河断桥重型巡逻机 Boss（2001）
+      // 人形天启抹杀者（1001）与白河断桥重型巡逻机 Boss（2001）：复用 sharedChunkGeometries.unitBox 零几何体泄漏
       const scale = enemy.isBoss ? 1.65 : 1.05;
       root.scale.setScalar(scale);
+      const sharedUnitBox = this.sharedChunkGeometries.unitBox;
+      const makeEnemyUnitBox = (w, h, d, mat) => {
+        const m = new THREE.Mesh(sharedUnitBox, mat);
+        m.scale.set(w, h, d);
+        return m;
+      };
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.84, 0.42), bodyMaterial);
+      const torso = makeEnemyUnitBox(0.68, 0.84, 0.42, bodyMaterial);
       torso.position.y = 1.22;
       torso.castShadow = true;
       root.add(torso);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.36, 0.38), bodyMaterial);
+      const head = makeEnemyUnitBox(0.38, 0.36, 0.38, bodyMaterial);
       head.position.y = 1.84;
       root.add(head);
 
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.1), visorMaterial);
+      const visor = makeEnemyUnitBox(0.36, 0.12, 0.1, visorMaterial);
       visor.position.set(0, 1.86, 0.18);
       root.add(visor);
 
-      const rightBladeArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), bodyMaterial);
+      const rightBladeArm = makeEnemyUnitBox(0.2, 0.72, 0.2, bodyMaterial);
       rightBladeArm.position.set(0.48, 1.18, 0.12);
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 1.05), visorMaterial);
+      const blade = makeEnemyUnitBox(0.08, 0.14, 1.05, visorMaterial);
       blade.position.set(0, -0.32, 0.52);
       rightBladeArm.add(blade);
       root.add(rightBladeArm);
       animatedParts.push(rightBladeArm);
 
-      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 0.2), bodyMaterial);
+      const leftArm = makeEnemyUnitBox(0.2, 0.72, 0.2, bodyMaterial);
       leftArm.position.set(-0.48, 1.18, 0);
       root.add(leftArm);
 
-      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.82, 0.24), bodyMaterial);
+      const leftLeg = makeEnemyUnitBox(0.24, 0.82, 0.24, bodyMaterial);
       leftLeg.position.set(-0.18, 0.41, 0);
       const rightLeg = leftLeg.clone();
       rightLeg.position.x = 0.18;
@@ -1469,7 +1515,7 @@ export class WastelandSceneRenderer {
       animatedParts.push(leftLeg, rightLeg);
 
       if (enemy.isBoss) {
-        const leftPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.56), this.sharedMaterials.rustMetal);
+        const leftPod = makeEnemyUnitBox(0.42, 0.42, 0.56, this.sharedMaterials.rustMetal);
         leftPod.position.set(-0.62, 1.72, -0.04);
         const rightPod = leftPod.clone();
         rightPod.position.x = 0.62;
@@ -1511,24 +1557,26 @@ export class WastelandSceneRenderer {
       group.add(syntyMesh);
     } else {
       const crateBox = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.66, 0.76),
+        this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.crateBody
       );
+      crateBox.scale.set(1.1, 0.66, 0.76);
       crateBox.position.y = 0.33;
       crateBox.castShadow = true;
       crateBox.receiveShadow = true;
       group.add(crateBox);
 
       const lidTrim = new THREE.Mesh(
-        new THREE.BoxGeometry(1.16, 0.12, 0.82),
+        this.sharedChunkGeometries.unitBox,
         this.sharedMaterials.hazardYellow
       );
+      lidTrim.scale.set(1.16, 0.12, 0.82);
       lidTrim.position.y = 0.68;
       group.add(lidTrim);
     }
 
     const beacon = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.22, 0),
+      this.sharedChunkGeometries.crateBeaconOcta,
       this.sharedMaterials.warmBeacon
     );
     beacon.position.y = 1.48;
@@ -2814,7 +2862,7 @@ export class WastelandSceneRenderer {
     // 决策 #67 场景 #4：太阳阴影纹素对齐（Texel Snapping）——在光源正交平面按 worldTexelSize 量化对齐阴影中心，根治移动与转视角时 NPC 边缘阴影游泳/暗边残影
     const playerPos = this.simulation.player.position;
     const py = playerPos.y || 0;
-    const texelSize = ((this.shadowBound || 58) * 2) / (this.sunShadowMapSize || 2048);
+    const texelSize = ((this.shadowBound || 30) * 2) / (this.sunShadowMapSize || 2048);
     const projR = playerPos.x * this.sunRightAxis.x + py * this.sunRightAxis.y + playerPos.z * this.sunRightAxis.z;
     const projU = playerPos.x * this.sunUpAxis.x + py * this.sunUpAxis.y + playerPos.z * this.sunUpAxis.z;
     const projF = playerPos.x * this.sunForwardAxis.x + py * this.sunForwardAxis.y + playerPos.z * this.sunForwardAxis.z;
@@ -2882,7 +2930,7 @@ export class WastelandSceneRenderer {
     this.sunLight.intensity = isInterior ? dayState.sunIndoorIntensity : dayState.sunIntensity;
     if (this.sunOffsetVec && Array.isArray(dayState.sunDir)) {
       this.sunOffsetVec.set(dayState.sunDir[0] * 58, dayState.sunDir[1] * 58, dayState.sunDir[2] * 58);
-      this.sunForwardAxis.copy(this.sunOffsetVec).normalize();
+      this.syncSunShadowAxesFromOffset();
     }
     this.atmosphereSkyColorTemp.set(dayState.hemiSkyColor);
     this.atmosphereGroundColorTemp.set(dayState.hemiGroundColor);

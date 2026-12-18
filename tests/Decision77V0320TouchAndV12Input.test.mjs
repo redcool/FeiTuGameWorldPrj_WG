@@ -282,10 +282,10 @@ test('TC-V0320-04 v1.2 键位（R 短按喝药/长按>=0.35s切药、Z/C 切武�
   const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   const batText = batBuf.toString('utf8');
-  assert.equal(pkg.version, '0.5.1.0');
+  assert.equal(pkg.version, '0.5.2.0');
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(^|[^\r])\n/.test(batText), false, 'startGame.bat 必须严格纯 CRLF');
-  assert.ok(batText.includes('v0.5.1.0'));
+  assert.ok(batText.includes('v0.5.2.0'));
 });
 
 test('TC-V0320-05 SP-41（Pad 罗盘 top:214px 零叠任务卡）与 SP-42（宽屏触屏状态卡让位 + Boss 血条 bottom:74px）纯 CSS 回归', () => {

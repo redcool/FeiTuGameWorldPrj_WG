@@ -76,7 +76,7 @@ export function mountStandaloneDualEditorWindow({
 
   // 清空游戏容器，满屏展示副屏独立 Editor 布局（零冗余 WebGL 上下文）
   documentObj.body.innerHTML = '';
-  documentObj.title = 'FTEditor Standalone · FeiTuGameWorld v0.5.0.0';
+  documentObj.title = 'FTEditor Standalone · FeiTuGameWorld v0.5.2.0';
   Object.assign(documentObj.body.style, {
     margin: '0',
     background: '#0b111d',
@@ -106,6 +106,23 @@ export function mountStandaloneDualEditorWindow({
         renderAll();
       } else if (msg.type === DUAL_EDITOR_MSG_TYPES.SELECT_OBJECT && msg.payload?.uuid) {
         selectedUuid = msg.payload.uuid;
+        const insp = msg.payload.inspection || null;
+        const existingIdx = nodes.findIndex((n) => n.uuid === selectedUuid);
+        if (insp) {
+          const syncedNode = {
+            uuid: selectedUuid,
+            name: msg.payload.name || insp.name || selectedUuid,
+            badge: insp.isInstancedElementProxy ? 'INS' : insp.type === 'SkinnedMesh' ? 'SKN' : 'MSH',
+            visible: insp.visible !== false,
+            position: insp.transform?.position || [0, 0, 0],
+            rotationDeg: insp.transform?.rotationDeg || [0, 0, 0],
+            scale: insp.transform?.scale || [1, 1, 1],
+            material: insp.material || null,
+            components: Array.isArray(insp.components) ? insp.components : [],
+          };
+          if (existingIdx >= 0) nodes[existingIdx] = { ...nodes[existingIdx], ...syncedNode };
+          else nodes.unshift(syncedNode);
+        }
         lastStatusText = `主屏点选同步：${msg.payload.name || selectedUuid}`;
         renderAll();
       } else if (msg.type === DUAL_EDITOR_MSG_TYPES.TRANSPORT_STATE) {
@@ -195,7 +212,7 @@ export function mountStandaloneDualEditorWindow({
   function renderTopbar() {
     topbar.innerHTML = '';
     const brand = documentObj.createElement('div');
-    brand.textContent = 'FTEditor Dual-Screen Standalone · FeiTuGameWorld v0.5.0.0';
+    brand.textContent = 'FTEditor Dual-Screen Standalone · FeiTuGameWorld v0.5.2.0';
     brand.style.color = '#38bdf8';
     brand.style.fontWeight = '700';
 
@@ -205,10 +222,14 @@ export function mountStandaloneDualEditorWindow({
       mkBtn('▶ Play', !paused ? '#047857' : '#1e293b', () => { paused = false; bridge.sendTransportState({ paused: false }); renderTopbar(); }),
       mkBtn('⏸ Pause', paused ? '#b45309' : '#1e293b', () => { paused = true; bridge.sendTransportState({ paused: true }); renderTopbar(); }),
       mkBtn('⏭ Step', '#1e3a5f', () => { paused = true; bridge.sendTransportState({ paused: true, stepRequested: true }); renderTopbar(); }),
+      mkBtn('🎯 聚焦主屏', '#1e3a5f', () => {
+        const cur = nodes.find((n) => n.uuid === selectedUuid);
+        if (cur) bridge.sendFocusObject?.(cur.uuid, cur.name);
+      }),
       mkBtn('↻ 拉取主屏快照', '#1e293b', () => bridge.requestSceneSnapshot()),
       mkBtn('💾 Save JSON (4闸安全写回)', '#0369a1', async () => {
         const res = await bridge.saveSceneJson(
-          { version: '0.5.0.0', savedFrom: 'editorWindow', nodes },
+          { version: '0.5.2.0', savedFrom: 'editorWindow', nodes },
           { path: 'content/data/scenes/editor_dual_sync_state.json' }
         );
         lastStatusText = res.ok ? `JSON 写回成功：${res.path}` : `JSON 写回状态：${res.reason || res.status}`;

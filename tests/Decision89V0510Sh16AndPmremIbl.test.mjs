@@ -1,4 +1,4 @@
-// Decision89V0510Sh16AndPmremIbl.test.mjs — 决策 #89 Wave 2A（FeiTuGameWorld v0.5.1.0）全局 SH16/SH9 Ambient Probe + 双份昼夜 PMREM IBL + 室内/地下室局部探针盒专项回归单测。
+// Decision89V0510Sh16AndPmremIbl.test.mjs — 决策 #89 Wave 2A（FeiTuGameWorld v0.5.2.0）全局 SH16/SH9 Ambient Probe + 双份昼夜 PMREM IBL + 室内/地下室局部探针盒专项回归单测。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -198,7 +198,7 @@ test('TC-V0510-03 B01~B04 室内 + B01 20m 地下室局部探针盒（2份 daySh
   ftPbr.dispose();
 });
 
-test('TC-V0510-04 控制台 r.ShMode/r.ShIntensity/r.IblIntensity + RenderDebugInspectorPanel 联动 + KISS <=450L + v0.5.1.0 封版一致性', () => {
+test('TC-V0510-04 控制台 r.ShMode/r.ShIntensity/r.IblIntensity + RenderDebugInspectorPanel 联动 + KISS <=450L + v0.5.2.0 封版一致性', () => {
   const { mockThree, mockRenderer } = createMockGpuThreeAndRenderer();
   const scene = new THREE.Scene();
   const skyAndProbes = createThreeSkyAndProbeAdapter({
@@ -246,18 +246,18 @@ test('TC-V0510-04 控制台 r.ShMode/r.ShIntensity/r.IblIntensity + RenderDebugI
   assert.equal(/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(ctrlSrc), false, '严禁空 catch');
   assert.equal(ctrlSrc.includes('AdditiveBlending'), false, '严禁硬件 AdditiveBlending');
 
-  // v0.5.1.0 版本一致性与 bat CRLF/无 BOM/无盘符
+  // v0.5.2.0 版本一致性与 bat CRLF/无 BOM/无盘符
   const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
   const deps = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'assets.deps.json'), 'utf8'));
-  assert.equal(pkg.version, '0.5.1.0');
-  assert.equal(deps.version, '0.5.1.0');
+  assert.equal(pkg.version, '0.5.2.0');
+  assert.equal(deps.version, '0.5.2.0');
   for (const batName of ['startGame.bat', 'startEditor.bat']) {
     const buf = fs.readFileSync(path.join(PROJECT_ROOT, batName));
     const txt = buf.toString('utf8');
     assert.equal(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, false, `${batName} 禁 BOM`);
     assert.equal(/(?<!\r)\n/.test(txt), false, `${batName} 必须纯 CRLF`);
     assert.equal(/[A-Za-z]:\\/.test(txt), false, `${batName} 严禁硬编码盘符`);
-    assert.ok(txt.includes('v0.5.1.0'), `${batName} 必须标注 v0.5.1.0`);
+    assert.ok(txt.includes('v0.5.2.0'), `${batName} 必须标注 v0.5.2.0`);
   }
 
   ctrl.dispose();

@@ -87,6 +87,7 @@ export function createFtV0330EffectsSubsystem({
     pauseBoxBlurPass,
     deviceProfile: { isMobile: Boolean(isMobileTier) },
     aaEnabled: true,
+    resolveDepthBuffer: true,
     enabled: Boolean(THREE && renderer),
     // v0.4.3.0（决策 #87）：对齐 DAYLIGHT_DEFAULT（11:00）白天同步亮度，柔和克制 LUT 强度防止地面暗沉压黑
     lutIntensity: 0.22,
@@ -447,6 +448,8 @@ export function createFtV0330EffectsSubsystem({
       stageId: currentStageId,
       lastSceneDrawCalls: postDiag?.lastRender?.sceneDrawCalls || 0,
       lastSceneTriangles: postDiag?.lastRender?.sceneTriangles || 0,
+      gtaoSymmetricContactMode: Boolean(postDiag?.gtaoSymmetricContactMode),
+      resolveDepthBuffer: true,
       postComposer: postDiag,
       pauseBoxBlur: pauseBoxBlurPass.getDiagnostics(),
       terrainAndWater: baihePatch.getDiagnostics(),

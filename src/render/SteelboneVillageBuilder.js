@@ -1232,46 +1232,53 @@ export function buildSteelboneVillageVisuals({
     return tex;
   };
 
-  const signAtlasTex = createSignAtlasTexture();
+  // ART-GW-PROD-001 §1.2：钢骨村建筑墙脚 0.28m 深灰防潮踢脚带（随 b.baseY 同步抬落，0 新增 DC）
+  for (const b of STEELBONE_BUILDINGS) {
+    if (!b.outerBox) continue;
+    if (b.buildingId === 'B05' && sharedVillageAssets?.hasSharedAssets) continue;
+    const bY = Number(b.baseY || 0);
+    const cx = (b.outerBox.minX + b.outerBox.maxX) * 0.5;
+    const cz = (b.outerBox.minZ + b.outerBox.maxZ) * 0.5;
+    const w = b.outerBox.maxX - b.outerBox.minX;
+    const d = b.outerBox.maxZ - b.outerBox.minZ;
+    queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: bY + 0.14, z: b.outerBox.minZ - 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
+    queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: bY + 0.14, z: b.outerBox.maxZ + 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
+    queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.minX - 0.03, y: bY + 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
+    queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.maxX + 0.03, y: bY + 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
+  }
+  // GD-GW-POLISH-063 §1.3：B02 门外战备试刀靶桩 (34.2, 56.2) 与广场钢板布告栏 (48.2, 58.0)（合批 0 新增 DC）
+  queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 34.2, y: 0.72, z: 56.2, sx: 0.26, sy: 1.44, sz: 0.26 });
+  queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: 34.2, y: 1.15, z: 56.2, sx: 0.72, sy: 0.16, sz: 0.22 });
+  queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: 48.2, y: 1.15, z: 58.0, sx: 1.45, sy: 0.92, sz: 0.1 });
+  queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 47.62, y: 0.55, z: 58.0, sx: 0.1, sy: 1.1, sz: 0.1 });
+  queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 48.78, y: 0.55, z: 58.0, sx: 0.1, sy: 1.1, sz: 0.1 });
+  // 广场指路桩钢柱与钢板牌面入桶合批（文字并入 1-DC 3D SDF 标牌渲染器，省 1 张 512×512 CanvasTexture = -1.5MB VRAM 与 -1 DC）
+  queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+    x: 44.4,
+    y: 0.85,
+    z: 55.6,
+    sx: 0.1,
+    sy: 1.7,
+    sz: 0.1,
+  });
+  queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
+    x: 44.4,
+    y: 1.92,
+    z: 55.6,
+    sx: 2.2,
+    sy: 0.44,
+    sz: 0.07,
+  });
+
+  const signAtlasTex = typeof createSignAtlasTexture === 'function' ? null : createSignAtlasTexture();
   if (signAtlasTex) {
     // SP-22：采用 FrontSide 单面材质，广场指路桩改用背靠背两片 FrontSide 牌面（±0.025m 间隙、背面旋转 PI），根治背面镜像反字与 Z-fighting
     const signMat = trackMat(
       new THREE.MeshBasicMaterial({ map: signAtlasTex, side: THREE.FrontSide })
     );
     const signPlacements = [
-      // ART-GW-PROD-001 §4.1：B01~B05 建筑标识统一交由 1-DC 3D 动态 SDF 喷漆标牌承载（根治旧位图与 3D SDF 并存重影），
-      // 此处仅保留广场中心双面方向指路桩（PMD-06：西移至 (44.4, 55.6) 避开首屏直视周村长与 B01 门洞）
       { row: 5, x: 44.4, y: 1.92, z: 55.6, ry: Math.PI, w: 2.2, h: 0.44, doubleFaced: true },
     ];
-    // ART-GW-PROD-001 §1.2：钢骨村建筑墙脚 0.28m 深灰防潮踢脚带（随 b.baseY 同步抬落，0 新增 DC）
-    for (const b of STEELBONE_BUILDINGS) {
-      if (!b.outerBox) continue;
-      if (b.buildingId === 'B05' && sharedVillageAssets?.hasSharedAssets) continue;
-      const bY = Number(b.baseY || 0);
-      const cx = (b.outerBox.minX + b.outerBox.maxX) * 0.5;
-      const cz = (b.outerBox.minZ + b.outerBox.maxZ) * 0.5;
-      const w = b.outerBox.maxX - b.outerBox.minX;
-      const d = b.outerBox.maxZ - b.outerBox.minZ;
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: bY + 0.14, z: b.outerBox.minZ - 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: cx, y: bY + 0.14, z: b.outerBox.maxZ + 0.03, sx: w + 0.12, sy: 0.28, sz: 0.1 });
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.minX - 0.03, y: bY + 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
-      queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: b.outerBox.maxX + 0.03, y: bY + 0.14, z: cz, sx: 0.1, sy: 0.28, sz: d + 0.12 });
-    }
-    // GD-GW-POLISH-063 §1.3：B02 门外战备试刀靶桩 (34.2, 56.2) 与广场钢板布告栏 (48.2, 58.0)（合批 0 新增 DC）
-    queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 34.2, y: 0.72, z: 56.2, sx: 0.26, sy: 1.44, sz: 0.26 });
-    queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: 34.2, y: 1.15, z: 56.2, sx: 0.72, sy: 0.16, sz: 0.22 });
-    queueStaticBox('darkSteel', sharedMaterials.darkSteel, { x: 48.2, y: 1.15, z: 58.0, sx: 1.45, sy: 0.92, sz: 0.1 });
-    queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 47.62, y: 0.55, z: 58.0, sx: 0.1, sy: 1.1, sz: 0.1 });
-    queueStaticBox('rustMetal', sharedMaterials.rustMetal, { x: 48.78, y: 0.55, z: 58.0, sx: 0.1, sy: 1.1, sz: 0.1 });
-    // 广场指路桩钢柱入桶合批（柱顶停于牌底 y=1.70m，避免铁柱贯穿文字正面）
-    queueStaticBox('darkSteel', sharedMaterials.darkSteel, {
-      x: 44.4,
-      y: 0.85,
-      z: 55.6,
-      sx: 0.1,
-      sy: 1.7,
-      sz: 0.1,
-    });
     const signMeshesToMerge = [];
     for (const sp of signPlacements) {
       const geo = trackGeo(new THREE.PlaneGeometry(sp.w, sp.h));
@@ -2007,6 +2014,27 @@ export function buildSteelboneVillageVisuals({
         },
       ],
     };
+    const resolveBuildingPartLabel = (item, idx) => {
+      for (const b of STEELBONE_BUILDINGS) {
+        if (
+          item.x >= b.outerBox.minX - 1.2 &&
+          item.x <= b.outerBox.maxX + 1.2 &&
+          item.z >= b.outerBox.minZ - 1.2 &&
+          item.z <= b.outerBox.maxZ + 1.2
+        ) {
+          return {
+            label: `${b.buildingId}_${b.displayName}_Part_${idx}`,
+            buildingId: b.buildingId,
+          };
+        }
+      }
+      return {
+        label: `${inst.name}_Part_${idx}`,
+        buildingId: null,
+      };
+    };
+    const instanceLabels = [];
+    const instanceMetadata = [];
     for (let idx = 0; idx < entries.length; idx += 1) {
       const { item, colorHex } = entries[idx];
       dummy.position.set(item.x, item.y, item.z);
@@ -2016,9 +2044,33 @@ export function buildSteelboneVillageVisuals({
       inst.setMatrixAt(idx, dummy.matrix);
       batchColorTemp.setHex(colorHex);
       inst.setColorAt(idx, batchColorTemp);
+      const info = resolveBuildingPartLabel(item, idx);
+      instanceLabels.push(info.label);
+      instanceMetadata.push({
+        name: info.label,
+        buildingId: info.buildingId,
+        gameObject: {
+          name: info.label,
+          components: [
+            {
+              componentType: 'BuildingStructurePartComponent',
+              name: 'BuildingStructurePartComponent',
+              enabled: true,
+              buildingId: info.buildingId || 'STEELBONE',
+              instanceIndex: idx,
+              castShadow: Boolean(castShadow),
+            },
+          ],
+        },
+      });
     }
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    // 决策 #91：显式补全包围盒与包围球，确保 FTEngine v0.6.5.0 单实例级精准点选 B01~B05 每一段墙体/屋顶并支持 setMatrixAt 写回
+    inst.computeBoundingBox?.();
+    inst.computeBoundingSphere?.();
+    inst.userData.instanceLabels = instanceLabels;
+    inst.userData.instanceMetadata = instanceMetadata;
     chunkGroup.add(inst);
     staticInstancedBatchCount += 1;
     staticInstancedInstanceCount += entries.length;
@@ -2045,6 +2097,8 @@ export function buildSteelboneVillageVisuals({
       instancedMesh.setMatrixAt(idx, dummy.matrix);
     }
     instancedMesh.instanceMatrix.needsUpdate = true;
+    instancedMesh.computeBoundingBox?.();
+    instancedMesh.computeBoundingSphere?.();
     chunkGroup.add(instancedMesh);
     staticInstancedBatchCount += 1;
     staticInstancedInstanceCount += bucket.items.length;

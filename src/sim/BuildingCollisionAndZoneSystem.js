@@ -19,6 +19,7 @@ import {
   findGridAStarPath,
 } from '@ft/engine/ai/index.js';
 import {
+  B05_REAL_WATCHTOWER_COLLIDERS,
   OUTDOOR_STEELBONE_ATMOSPHERE,
   PLAYER_COLLISION_RADIUS_METERS,
   STEELBONE_BUILDINGS,
@@ -221,7 +222,7 @@ export function createBuildingCollisionAndZoneSystem() {
           NAV_CELL_BLOCKED
         );
       }
-      if (obs.id && obs.id.startsWith('east_gate_wing')) {
+      if (obs.id && (obs.id.startsWith('east_gate_wing') || obs.id.startsWith('b05_real_leg'))) {
         physicsWorld.addStaticCollider({
           id: `wing_${obs.id}`,
           shape: createAabbShape(
@@ -380,6 +381,7 @@ export function createBuildingCollisionAndZoneSystem() {
       ...STEELBONE_EAST_GATE_WINGS.map((wing) => cloneBoxWithOffset(wing, ox, oz)),
       ...STEELBONE_LIVING_PROPS.map((prop) => cloneBoxWithOffset(prop.colliderBox, ox, oz)),
       ...STEELBONE_B05_CRATE_COLLIDERS.map((crateBox) => cloneBoxWithOffset(crateBox, ox, oz)),
+      ...B05_REAL_WATCHTOWER_COLLIDERS.map((legBox) => cloneBoxWithOffset(legBox, ox, oz)),
     ];
 
     // v0.2.4.0：加载四面围合 9 段边界碰撞体（支持 scene.json 覆盖与 FTEditor 实时更新）
@@ -585,11 +587,12 @@ export function createBuildingCollisionAndZoneSystem() {
           1
         );
         const rampY = ramp.startY + (ramp.endY - ramp.startY) * t;
-        if (rampY <= currentY + Math.max(0.85, stepHeightMeters) && rampY > bestFloorY) {
+        // 决策 #91：严控单步抬升 <= 0.34m，彻底防止地面绕塔侧面被高段斜坡瞬移抬升
+        if (rampY <= currentY + Math.min(0.34, Math.max(0.25, stepHeightMeters)) && rampY > bestFloorY) {
           bestFloorY = rampY;
         }
       }
-      if (inUpperXZ && currentY >= up.floorY - 1.35) {
+      if (inUpperXZ && currentY >= up.floorY - 0.85) {
         if (up.floorY > bestFloorY) {
           bestFloorY = up.floorY;
         }
@@ -649,13 +652,29 @@ export function createBuildingCollisionAndZoneSystem() {
       if (inRamp && entityPosition.y >= ramp.startY - 0.35) {
         const t = clampScalar((entityPosition.x - ramp.startX) / Math.max(0.1, ramp.endX - ramp.startX), 0, 1);
         const rampY = ramp.startY + (ramp.endY - ramp.startY) * t;
-        if (!allowFreeFall || Math.abs(entityPosition.y - rampY) <= 0.85 || entityPosition.y < rampY) {
+        const deltaToRamp = rampY - entityPosition.y;
+        // 决策 #91（B05 绕塔零瞬移根治）：单步高差 > 0.34m 时绝不把地面角色瞬移到斜坡高段或塔顶，改作侧面实体切向推离
+        if (deltaToRamp <= 0.34 && (!allowFreeFall || Math.abs(deltaToRamp) <= 0.85 || deltaToRamp >= -0.34)) {
           entityPosition.y = rampY;
+          if (entityPosition.y > 2.6) {
+            onUpperDeck = true;
+          }
+        } else if (deltaToRamp > 0.34) {
+          resolveCircleVsAabbXZ(entityPosition, radius, {
+            minX: ramp.startX + 0.5,
+            maxX: ramp.maxX,
+            minZ: ramp.minZ,
+            maxZ: ramp.maxZ,
+          });
+          if (!allowFreeFall) {
+            entityPosition.y = sampleSteelboneTerrainY(
+              entityPosition.x - currentSteelboneOrigin.x,
+              entityPosition.z - currentSteelboneOrigin.z,
+              entityPosition.y
+            );
+          }
         }
-        if (entityPosition.y > 2.6) {
-          onUpperDeck = true;
-        }
-      } else if (inUpperXZ && entityPosition.y >= 2.8) {
+      } else if (inUpperXZ && entityPosition.y >= up.floorY - 0.85) {
         if (!allowFreeFall || entityPosition.y <= up.floorY + 0.35) {
           entityPosition.y = up.floorY;
         }

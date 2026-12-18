@@ -113,6 +113,7 @@ export function extractMergedGeometriesFromGltf(
     }
 
     const nonIdx = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
+    node.geometry.dispose?.();
     nonIdx.applyMatrix4(node.matrixWorld);
     if (!nonIdx.getAttribute('normal')) nonIdx.computeVertexNormals();
     parts.push({ geo: nonIdx, disposeAfter: true });

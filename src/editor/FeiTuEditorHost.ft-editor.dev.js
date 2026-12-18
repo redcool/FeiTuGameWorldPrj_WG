@@ -265,7 +265,7 @@ export async function bootstrapFeiTuEditorDevHost({
       initialAutoCollapsed: isDualPureGame,
       initialCameraControlMode: 'unity',
       inspectorTopOffsetPx: 74,
-      statisticsTitle: 'FT Statistics · GW v0.5.1.0',
+      statisticsTitle: 'FT Statistics · GW v0.5.2.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       skyAndProbes: sceneRenderer?.ambientIblController || sceneRenderer?.ftWorldPipelineBridge?.skyAndProbes || null,
@@ -302,21 +302,27 @@ export async function bootstrapFeiTuEditorDevHost({
         devTools?.unityWorkspace?.updateVisuals?.(1 / 60);
       },
     });
-    // 双屏实时同步：主屏响应副屏 ?editorWindow=1 的 REQUEST_SNAPSHOT，下发关键实体 + GameObject.components 快照
+    // 双屏实时同步：主屏响应副屏 ?editorWindow=1 的 REQUEST_SNAPSHOT，下发全村建筑/InstancedMesh 建筑组 + GameObject.components 快照
     const dualBridge = devTools?.unityWorkspace?.dualWindowBridge || null;
     const broadcastSceneSnapshotToEditor = () => {
       if (!dualBridge || !sceneRenderer?.scene) return;
       const nodes = [];
       sceneRenderer.scene.traverse((obj) => {
-        if (nodes.length >= 24 || !obj || obj.userData?.ftEditorHelper) return;
+        if (nodes.length >= 48 || !obj || obj.userData?.ftEditorHelper) return;
         const comps = extractGameObjectComponents(obj);
-        if (comps.length > 0 || /^SteelboneStatic|^Hero_|^MutantRatVisual_/.test(String(obj.name || ''))) {
+        if (
+          comps.length > 0 ||
+          /^B05_|^SteelboneStatic|^SteelboneV2|^OuterHouses_|^HorseshoeCliffs_|^Hero_|^MutantRatVisual_/.test(
+            String(obj.name || '')
+          )
+        ) {
           const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
           nodes.push({
             uuid: obj.uuid,
             name: obj.name || obj.type,
             badge: obj.isSkinnedMesh ? 'SKN' : obj.isInstancedMesh ? 'INS' : obj.isMesh ? 'MSH' : 'GRP',
             visible: obj.visible !== false,
+            instanceCount: obj.isInstancedMesh ? obj.count : undefined,
             position: [obj.position.x, obj.position.y, obj.position.z],
             rotationDeg: [(obj.rotation.x * 180) / Math.PI, (obj.rotation.y * 180) / Math.PI, (obj.rotation.z * 180) / Math.PI],
             scale: [obj.scale.x, obj.scale.y, obj.scale.z],
@@ -329,7 +335,7 @@ export async function bootstrapFeiTuEditorDevHost({
           });
         }
       });
-      dualBridge.sendSceneSnapshot({ version: '0.5.1.0', nodes });
+      dualBridge.sendSceneSnapshot({ version: '0.5.2.0', nodes });
     };
     const unsubSnapshotReq = dualBridge?.subscribe?.((msg) => {
       if (msg?.type === DUAL_EDITOR_MSG_TYPES.REQUEST_SNAPSHOT || msg?.type === DUAL_EDITOR_MSG_TYPES.PING) {
@@ -371,8 +377,13 @@ export async function bootstrapFeiTuEditorDevHost({
             `IBL=${Number(d.iblIntensity ?? 1.2).toFixed(2)} · Hemi=${Number(d.hemisphereIntensity ?? 0).toFixed(2)}`;
         };
         const modeRow = document.createElement('div');
-        modeRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:5px;';
-        for (const [label, cmd] of [['SH16(默认)', 'r.ShMode 16'], ['SH9', 'r.ShMode 9'], ['SH Off', 'r.ShMode off']]) {
+        modeRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-bottom:5px;';
+        for (const [label, cmd] of [
+          ['SH16(默认)', 'r.ShMode 16'],
+          ['SH9', 'r.ShMode 9'],
+          ['SH Off', 'r.ShMode off'],
+          ['IBL Auto', 'r.IblIntensity auto'],
+        ]) {
           const b = document.createElement('button');
           b.type = 'button';
           b.textContent = label;
@@ -381,7 +392,9 @@ export async function bootstrapFeiTuEditorDevHost({
             'background:rgba(15,42,74,0.85);color:#e2e8f0;border:1px solid rgba(56,189,248,0.45);';
           b.addEventListener('click', () => {
             devTools?.execCommand?.(cmd);
-            devTools?.renderInspector?.setParam?.('shMode', cmd.split(' ')[1]);
+            if (cmd.startsWith('r.ShMode')) {
+              devTools?.renderInspector?.setParam?.('shMode', cmd.split(' ')[1]);
+            }
             refreshGiStatus();
           });
           modeRow.appendChild(b);

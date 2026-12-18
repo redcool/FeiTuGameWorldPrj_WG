@@ -259,7 +259,7 @@ test('TC-V0280-04 钢骨村 14 村民三层对话（含刘婶）+ B02 试刀靶�
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.5.1.0'), 'startGame.bat 必须标明 v0.5.0.0');
+  assert.ok(batStr.includes('v0.5.2.0'), 'startGame.bat 必须标明 v0.5.0.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 

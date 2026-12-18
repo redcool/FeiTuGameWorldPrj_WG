@@ -405,6 +405,8 @@ export function buildExteriorChunkPois({
       instanced.setMatrixAt(idx, dummy.matrix);
     });
     instanced.instanceMatrix.needsUpdate = true;
+    instanced.computeBoundingBox?.();
+    instanced.computeBoundingSphere?.();
     chunkGroup.add(instanced);
   }
 

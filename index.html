@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
-  <title>废土中的正义 · OpenGame Three.js 轻3A魂系原型 (v0.5.1.0)</title>
+  <title>废土中的正义 · OpenGame Three.js 轻3A魂系原型 (v0.5.2.0)</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
@@ -156,29 +156,59 @@
       </div>
     </aside>
 
-    <!-- 左下角：废土近战武器槽与按键提示 -->
-    <section class="apoc-panel weapon-panel">
-      <div class="weapon-slots">
-        <div class="weapon-slot">
-          <div class="weapon-glyph" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+    <!-- 左下角：v0.5.2.0（决策 #91）废土科幻极简《艾尔登法环》十字 4 图标 HUD（上=探测扫描 / 左=副手工具 / 右=主手砍刀 / 下=盐水止血瓶） -->
+    <section id="hud-elden-cross-panel" class="weapon-panel elden-cross-panel" aria-label="快捷装备十字槽">
+      <div class="elden-cross-grid" role="group" aria-label="十字快捷槽">
+        <div id="hud-cross-slot-top" class="elden-slot elden-slot-top is-active" title="废土脉冲探测扫描 [X]">
+          <span class="elden-key">X</span>
+          <div class="elden-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3.5" />
+              <path d="M12 12l5.2-5.2" />
+            </svg>
+          </div>
+          <div id="hud-cross-scan-label" class="elden-label">脉冲扫描</div>
+        </div>
+
+        <div id="hud-cross-slot-left" class="elden-slot elden-slot-left" title="左手副手/工具 [1]">
+          <span class="elden-key">1</span>
+          <div class="elden-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.5-2.5 1.8-2.8z" />
             </svg>
           </div>
-          <div id="hud-weapon-slot-1" class="weapon-name">左 · 管钳</div>
+          <div id="hud-weapon-slot-1" class="elden-label">废铁撬棍</div>
         </div>
-        <div class="weapon-slot">
-          <div class="weapon-glyph" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+
+        <div class="elden-cross-hub" aria-hidden="true"></div>
+
+        <div id="hud-cross-slot-right" class="elden-slot elden-slot-right is-active" title="右手主武器 [2]">
+          <span class="elden-key">2</span>
+          <div class="elden-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9">
               <path d="M20 4L9 15l-2 5 5-2L21 7l-1-3z" />
               <path d="M14 6l4 4" />
             </svg>
           </div>
-          <div id="hud-weapon-slot-2" class="weapon-name">右 · 砍刀</div>
+          <div id="hud-weapon-slot-2" class="elden-label">半熔砍刀</div>
+        </div>
+
+        <div id="hud-cross-slot-bottom" class="elden-slot elden-slot-bottom" title="盐水止血瓶 [R]">
+          <span class="elden-key">R</span>
+          <span id="hud-cross-flask-count" class="elden-count">×2</span>
+          <div class="elden-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M9 3h6" />
+              <path d="M10 3v4.5L6.2 14a4 4 0 0 0 3.4 6h4.8a4 4 0 0 0 3.4-6L14 7.5V3" />
+              <path d="M8.5 14h7" />
+            </svg>
+          </div>
+          <div id="hud-cross-flask-label" class="elden-label">盐水瓶</div>
         </div>
       </div>
       <div class="controls-hint">
-        WASD 移动 · Space 翻滚/冲刺 · F 跳跃 · Z/C 或 1/2 切武器 · R 轻点喝药/长按切药 · E 交互 · J/左键 轻重斩 · Q/Tab 锁敌 · V/Z 望远镜 · X 扫描 · F5/F9 存读档 · F1 编辑器
+        WASD 移动 · Space 翻滚/冲刺 · F 跳跃 · 1/2 切武器 · R 喝药 · E 交互 · 左键 攻击 · Q/Tab 锁敌 · V 望远镜 · X 扫描 · F5/F9 存读档 · F1 编辑器
       </div>
     </section>
 

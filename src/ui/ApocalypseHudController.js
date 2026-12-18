@@ -3,6 +3,7 @@
 import { createWorldOverheadHudOverlay } from '@ft/engine/ui/world-overhead-ui/index.js';
 import { STEELBONE_COMPASS_LANDMARKS } from '../sim/SteelboneVillageBlueprint.js';
 import { projectMilitaryCompass } from './MilitaryCompassProjector.js';
+import { createEldenCrossEquipHudController } from './EldenCrossEquipHud.js';
 
 export class ApocalypseHudController {
   constructor(simulation, audioController, sceneRenderer = null) {
@@ -83,6 +84,7 @@ export class ApocalypseHudController {
     this.bindButtons();
     this.bindSimulationEvents();
     this.initCompassElementPools();
+    this.eldenCrossHud = createEldenCrossEquipHudController();
     this.overheadOverlay =
       typeof document !== 'undefined'
         ? createWorldOverheadHudOverlay({
@@ -432,16 +434,6 @@ export class ApocalypseHudController {
       if (this.prologueObjectiveElement) {
         this.prologueObjectiveElement.textContent = mvpSnap.objective?.title || '找村口大门钥匙（在周村长处）';
       }
-      const slot1El = document.getElementById('hud-weapon-slot-1');
-      const slot2El = document.getElementById('hud-weapon-slot-2');
-      if (slot1El) {
-        const hasCrowbar = mvpSnap.unlockedWeaponIds.includes('wep_scrap_crowbar');
-        slot1El.textContent = hasCrowbar ? '[1] 废铁撬棍' : '[1] 徒手 / B05撬棍';
-      }
-      if (slot2El) {
-        const hasMachete = mvpSnap.unlockedWeaponIds.includes('wep_spring_steel_machete');
-        slot2El.textContent = hasMachete ? '[2] 弹簧钢砍刀' : `[R] 盐水瓶 ×${mvpSnap.flaskCount}`;
-      }
     } else {
       if (this.prologueProgressElement && prologue) {
         this.prologueProgressElement.textContent = `${worldSave?.worldName || '钢骨村'} · 学习 ${prologue.completedActionCount}/${prologue.totalActionCount}`;
@@ -453,6 +445,14 @@ export class ApocalypseHudController {
         this.prologueObjectiveElement.textContent = prologue.objectiveText;
       }
     }
+
+    // v0.5.2.0（决策 #91）：左下角废土科幻极简《艾尔登法环》十字 4 图标 HUD（差分更新，零每帧 DOM 分配）
+    const opticsSnapForCross = this.simulation.getOpticsSnapshot?.();
+    this.eldenCrossHud?.update({
+      mvpSnap,
+      player,
+      opticsActive: Boolean(opticsSnapForCross?.isActive),
+    });
 
     // v0.2.0.0：纯矢量 SVG 望远镜标定覆盖层（1x/2.5x/5x + MIL-05 观测遥测）
     const optics = this.simulation.getOpticsSnapshot();

@@ -9,6 +9,9 @@ import {
   sampleSteelboneTerrainY,
 } from '../sim/SteelboneTerrainHeightfield.js';
 
+/** 决策 #91：室外地表纹理自然平铺周期（13.0m ∈ [12, 14]m，配 albedoMap.repeat=1×1 根治过密网格感）。 */
+export const GROUND_TILE_PERIOD_METERS = 13.0;
+
 function smoothstep(e0, e1, v) {
   const t = v <= e0 ? 0 : v >= e1 ? 1 : (v - e0) / (e1 - e0);
   return t * t * (3 - 2 * t);
@@ -60,9 +63,9 @@ export function createSteelboneHorseshoeTerrainMesh({
       positions[ptr3 + 1] = wy;
       positions[ptr3 + 2] = wz;
 
-      // 世界空间等比例 UV（每 4.5m 一周期，避免 240×200m 拉伸糊化）
-      uvs[ptr2] = wx * 0.22;
-      uvs[ptr2 + 1] = wz * 0.22;
+      // 决策 #91：世界空间自然等比例 UV（13.0m 周期，配 albedoMap.repeat=1×1 消除过密网格平铺与摩尔纹）
+      uvs[ptr2] = wx / GROUND_TILE_PERIOD_METERS;
+      uvs[ptr2 + 1] = wz / GROUND_TILE_PERIOD_METERS;
 
       // 4-Splat 权重计算（叠加低频去重复噪波）
       const n = valueNoise2D(wx, wz);

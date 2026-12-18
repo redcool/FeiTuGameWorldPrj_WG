@@ -67,20 +67,20 @@ export function attachWorldSpaceGroundSplatShader(material, cacheSuffix = 'light
         '#include <map_fragment>',
         `#include <map_fragment>
         vec2 wp = vFtGroundWorldPos.xz;
-        float macroA = ftGroundNoise(wp * 0.075);
-        float macroB = ftGroundNoise(wp * 0.24 + vec2(13.7, 7.3));
-        float detailC = ftGroundNoise(wp * 0.95 + vec2(3.1, 19.4));
+        float macroA = ftGroundNoise(wp * 0.055);
+        float macroB = ftGroundNoise(wp * 0.14 + vec2(13.7, 7.3));
+        float detailC = ftGroundNoise(wp * 0.42 + vec2(3.1, 19.4));
         float roadBand = smoothstep(5.2, 1.2, abs(wp.y - 26.0)) * smoothstep(42.0, 62.0, wp.x);
         float plazaRing = smoothstep(14.0, 3.0, length(wp - vec2(50.0, 50.0)));
-        // 决策 #81 v0.4.0.1：去暗红泥色调，转向中性冷灰岩与日晒浅沙砾，与林川暗红披风拉开清晰对比
-        vec3 ashRockTint = vec3(0.86, 0.85, 0.83);
-        vec3 gravelTint = vec3(1.10, 1.08, 1.03);
+        // 决策 #91：宏尺度柔和沙灰褐/焦岩斑驳调变（18m+ 低频去重复网格感）
+        vec3 ashRockTint = vec3(0.87, 0.86, 0.84);
+        vec3 gravelTint = vec3(1.09, 1.07, 1.02);
         vec3 dustTint = vec3(1.01, 0.99, 0.94);
-        vec3 roadGrime = vec3(0.82, 0.81, 0.80);
-        vec3 splatTint = mix(ashRockTint, gravelTint, smoothstep(0.30, 0.72, macroA));
-        splatTint = mix(splatTint, dustTint, smoothstep(0.45, 0.85, macroB) * 0.50);
-        splatTint = mix(splatTint, roadGrime, clamp(roadBand * 0.55 + plazaRing * 0.22, 0.0, 0.65));
-        splatTint *= (0.92 + detailC * 0.16);
+        vec3 roadGrime = vec3(0.83, 0.82, 0.80);
+        vec3 splatTint = mix(ashRockTint, gravelTint, smoothstep(0.28, 0.74, macroA));
+        splatTint = mix(splatTint, dustTint, smoothstep(0.42, 0.84, macroB) * 0.52);
+        splatTint = mix(splatTint, roadGrime, clamp(roadBand * 0.52 + plazaRing * 0.22, 0.0, 0.62));
+        splatTint *= (0.94 + detailC * 0.12);
         diffuseColor.rgb *= splatTint;`
       );
   };
@@ -150,7 +150,8 @@ export function createWastelandGroundTextureSet(THREE, anisotropy = 8) {
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.wrapS = THREE.RepeatWrapping;
   albedoMap.wrapT = THREE.RepeatWrapping;
-  albedoMap.repeat.set(34, 34);
+  // 决策 #91：统一保持 repeat(1, 1)，由地形与区块几何 UV 精确驱动 13.0m 自然平铺周期，根治 repeat×UV 叠加过密摩尔纹
+  albedoMap.repeat.set(1, 1);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
   albedoMap.anisotropy = Math.max(1, Math.min(16, Number(anisotropy) || 8));
   albedoMap.needsUpdate = true;

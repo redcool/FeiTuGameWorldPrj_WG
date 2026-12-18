@@ -31,6 +31,14 @@ export const OUTDOOR_STEELBONE_ATMOSPHERE = Object.freeze({
   hideRoofWhenBlended: false,
 });
 
+/** 决策 #91：按 landmark_b05_license_watchtower.glb 实模世界包围盒 (X[73.05..78.95], Z[24.0..28.0], Y[0.6..7.16]) 精确重建 B05 四角钢腿碰撞体（避开底层撬棍/药瓶/西门/梯子通道）。 */
+export const B05_REAL_WATCHTOWER_COLLIDERS = Object.freeze([
+  Object.freeze({ id: 'b05_real_leg_sw', label: 'B05 哨塔西南钢柱', minX: 73.25, maxX: 73.85, minY: 0.6, maxY: 4.16, minZ: 24.15, maxZ: 24.75 }),
+  Object.freeze({ id: 'b05_real_leg_nw', label: 'B05 哨塔西北钢柱', minX: 73.25, maxX: 73.85, minY: 0.6, maxY: 4.16, minZ: 27.25, maxZ: 27.85 }),
+  Object.freeze({ id: 'b05_real_leg_se', label: 'B05 哨塔东南钢柱', minX: 78.25, maxX: 78.85, minY: 0.6, maxY: 4.16, minZ: 24.15, maxZ: 24.75 }),
+  Object.freeze({ id: 'b05_real_leg_ne', label: 'B05 哨塔东北钢柱', minX: 78.25, maxX: 78.85, minY: 0.6, maxY: 4.16, minZ: 27.25, maxZ: 27.85 }),
+]);
+
 /** 广场静态 Prefab 障碍碰撞体（遵循第 20 条 Prefab 规范：篝火石圈与指路桩立柱自带实体碰撞，防穿模）。 */
 export const STEELBONE_PLAZA_OBSTACLES = Object.freeze([
   Object.freeze({
@@ -461,14 +469,15 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         // 中央单块钢架核心柱（顶面 3.14m < 3.20m 二层底板，零共面闪烁）
         { id: 'B05_center_pillar', label: '钢架核心柱', minX: 75.56, maxX: 76.44, minY: 0.08, maxY: 3.14, minZ: 25.56, maxZ: 26.44 },
       ],
-      // v0.5.0.0（GD-GW-STEELBONE-22B-088）：B05 抬落东微坡 baseY=+0.60m，西斜坡 +0.60m -> 二层开放哨台 y=4.16m
+      // v0.5.0.0 + v0.5.2.0（决策 #91）：B05 实模边界对齐 landmark_b05_license_watchtower.glb，斜坡起点贴合 x=64.8 实际地形高程 (+0.05m) 根治绕塔侧面瞬移上顶
+      realGlbBounds: Object.freeze({ minX: 73.05, maxX: 78.95, minY: 0.6, maxY: 7.16, minZ: 24.0, maxZ: 28.0 }),
       upperPlatform: {
         minX: 70.9,
         maxX: 81.1,
         minZ: 20.9,
         maxZ: 31.1,
         floorY: 4.16,
-        rampBox: { minX: 64.8, maxX: 71.1, minZ: 21.2, maxZ: 23.2, startX: 64.8, endX: 70.8, startY: 0.6, endY: 4.16 },
+        rampBox: { minX: 64.8, maxX: 71.1, minZ: 21.2, maxZ: 23.2, startX: 64.8, endX: 70.8, startY: 0.05, endY: 4.16 },
       },
       zoneVolume: {
         interiorBox: { minX: 71.3, maxX: 80.7, minY: 0, maxY: 2.6, minZ: 21.3, maxZ: 30.7 },

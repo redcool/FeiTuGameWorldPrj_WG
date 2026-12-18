@@ -314,11 +314,13 @@ export function createSteelboneAmbientIblController({
       manualIblOverride = null;
       const autoVal = skyAndProbes?.setIblIntensity?.('auto') ?? PMREM_PROBE_DEFAULTS.DAY_IBL_INTENSITY;
       activePmremBaker?.setIblIntensity?.(autoVal);
+      if (scene && 'environmentIntensity' in scene) scene.environmentIntensity = autoVal;
       return autoVal;
     }
     const clamped = Math.max(0, Math.min(2.5, Number(val)));
     manualIblOverride = Number.isFinite(clamped) ? clamped : PMREM_PROBE_DEFAULTS.DAY_IBL_INTENSITY;
     activePmremBaker?.setIblIntensity?.(manualIblOverride);
+    if (scene && 'environmentIntensity' in scene) scene.environmentIntensity = manualIblOverride;
     return skyAndProbes?.setIblIntensity?.(manualIblOverride) ?? manualIblOverride;
   }
 
