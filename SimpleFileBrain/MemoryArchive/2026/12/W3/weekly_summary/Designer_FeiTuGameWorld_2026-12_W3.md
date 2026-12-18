@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Designer_FeiTuGameWorld`（2026-12_W3 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-18（共 8 天 · 10 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.3.0.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
+> **覆盖日期**：2026-12-08 ~ 2026-12-19（共 9 天 · 11 份原档） · **涉及版本**：v0.2.0.0 / v0.2.1 / v0.3.0 / v0.2.1.0 / v0.2.2.0 / v0.3.0.0 · **实测**：44/44 PASS / 3/3 PASS / 50/50 PASS / 55/55 PASS
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld` 首航领航：制定 `FeiTuGameWorld` MVP 持续完善路线与下一版迭代拆单清单（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP持续完善规划与迭代拆单清单.md`）
@@ -13,6 +13,7 @@
 - `2026-12-17` `T-GW-20261217-006` 工单：`T-GW-20261217-006`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策84_钢骨村商业级场景立体地形与美术原画需求规格.md`）
 - `2026-12-17` `T-GW-20261217-015` 工单：`T-GW-20261217-015`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-17_决策88_Wave1_钢骨村22栋大聚落3D精确工程布局与60帧合批蓝图.md`）
 - `2026-12-18` `T-GW-20261218-011` 工单：`T-GW-20261218-011`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-18_决策93_Layer1_钢骨村地上全屋可探索与地下庞大鼠巢10分钟MVP平面规格.md`）
+- `2026-12-19` `T-GW-20261219-001` 工单：`T-GW-20261219-001`（`2026/12/W3/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-19_决策93_Layer1_v2_4项改良与SketchUp白模尺度规格定稿.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] 人类 `gamebox1` 实机对比试玩了 `FeiTuGamePrj_rpg` 与 `FeiTuGameWorld` 后，拍板决策 #39：

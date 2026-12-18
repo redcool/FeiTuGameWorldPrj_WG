@@ -1,6 +1,6 @@
 # 角色周记忆摘要 — `Art_FeiTuGameWorld`（2026-12_W3 · 项目 FeiTuGameWorld（FeiTuGameWorld/SimpleFileBrain））
 
-> **覆盖日期**：2026-12-08 ~ 2026-12-18（共 7 天 · 11 份原档） · **涉及版本**：v0.2.0.0 / v0.2.2.0 / v0.2.1.0 / v0.2.5.0 / v0.3.1.0 / v0.2.7.0
+> **覆盖日期**：2026-12-08 ~ 2026-12-19（共 8 天 · 12 份原档） · **涉及版本**：v0.2.0.0 / v0.2.2.0 / v0.2.1.0 / v0.2.5.0 / v0.3.1.0 / v0.2.7.0
 
 ## 本周核心交付
 - `2026-12-08` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出 `FeiTuGameWorld` MVP 视觉、光照、UI 与特效打磨规格（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-08_制定GameWorld_MVP视觉UI与特效打磨清单.md`）
@@ -14,6 +14,7 @@
 - `2026-12-18` `T-GW-20261218-005` 工单：`T-GW-20261218-005`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-18_决策92_钢骨村空间统一全景主原画01_v3与四视图对应总览.md`）
 - `2026-12-18` `T-GW-20261218-010` 工单：`T-GW-20261218-010`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-18_决策92_Wave0B_补绘钢骨村图00高空俯瞰与图05北望南坡反打及6合1总览.md`）
 - `2026-12-18` `T-GW-20261218-012` 工单：`T-GW-20261218-012`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-18_决策93_Layer1_钢骨村地上与地下90度正交顶视图平面稿.md`）
+- `2026-12-19` `T-GW-20261219-002` 工单：`T-GW-20261219-002`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-19_决策93_Layer1_v2_钢骨村地上地下终版建筑平面制图.md`）
 
 ## `[PINNED]` 关键决策与红线
 - [PINNED] 决策 #68 标准化 3D 建模工作流 `SOP-ART-3D-001 v1.1`（`../SimpleFileBrain/ArtDirection/定妆图与H3视频驱动ComfyUI3D建模工作流规范.md`）与 `../SimpleFileBrain/WorldLore/canon/06-钢骨村核心NPC正典人物志.md` 已定案！

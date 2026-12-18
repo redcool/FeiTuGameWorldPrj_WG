@@ -98,3 +98,5 @@
 | `T-GW-20261217-012` | `[DONE]`（**93分 ✅ 首轮清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.2.0` 5/5 硬门禁全绿签发（ESC 模糊 vs Editor 0 模糊/双窗联调与 4 闸 403/±15° 软走廊/室外 `DC 50~64`/`0 B` 剥离），放行发布 + 双底座 `[BATTLE_TESTED]` |
 | `T-GW-20261217-013` | `[DONE]`（**93分 ✅ 已发布**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #87 Wave 2（**`v0.4.3.0`**）：接入 `FTEngine v0.6.3.0` + 换装林川 V2.1 + 白天 11:00 同步 + 东门归位 + 去 B05 梯子路障 + 室内俯仰 MP4，`125/125 PASS` |
 | `T-GW-20261217-014` | `[DONE]`（**94分 ✅ 双 MP4 首轮签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.4.3.0` 2 支真实 `ffmpeg` MP4 + 5/5 硬门禁全绿签发（室内 `0.00000°`/林川 V2.1 跑滚/Unity 编辑器 7 项/白天东门梯子），放行发布 + `v0.6.3.0` `[BATTLE_TESTED]` |
+| `T-GW-20261217-015` | `[DONE]`（**91分 ✅ Wave 1 蓝图过审**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #88 夜班 Wave 1（纯 `.md` 零改码）：`GD-GW-STEELBONE-22B-088` 240×200m 高程函数 + 22 栋精确坐标 + 13 套件 `PC 58~62 DC` 合批蓝图（119L） |
+| `T-GW-20261217-016` | `[DONE]`（**92分 ✅ 初验 PASS 待 QA**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #88 夜班 Wave 2（**`v0.5.0.0`**）：240×200m 马蹄山坳 22 栋大聚落 + 13 套件 8-DC 合批 + 6 核心 NPC V2.1 + 地下室隐藏地上层，`130/130 PASS` |

@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261219-002 | [P0·决策#93 Layer 1 v2 终版建筑平面制图·纯平面零改码] 按 v2.0 规格重绘钢骨村地上(有机偏角+微曲排洪沟+天窗栅井+紧凑136×104m)与地下(北岸东门捷径+深渊Vista) 90° 正交顶视图定稿
+- **from**: PM_Ops_FeiTuGameWorld
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 00:16
+- **dispatched_at**: 2026-12-19 00:22
+- **completed_at**: 2026-12-19 00:31
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-19_决策93_Layer1_v2_钢骨村地上地下终版建筑平面制图.md`
+- **detail**: 详见独立工单 `ticket_file`（✅ 上游 `Designer T-GW-20261219-001` `GD-GW-STEELBONE-V3-L1 v2.0` 已获 95 分验收放行，本单正式 `[DISPATCHED]` 并已 `add` 入列 `ad_bfb2fb36`！严格只绘 **第 1 层 90° 正交建筑平面制图** 绝不越级画彩色透视，落盘 `L1_01_v2_steelbone_aboveground_topdown_plan.png`、`L1_02_v2_steelbone_underground_ratnest_topdown_plan.png` 与 `2400×1350` `决策93_Layer1_v2_钢骨村地上与地下正交顶视建筑平面终稿.png` 至仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v3_4layer/layer1_topdown_plan/`（保留旧 `L1_01/L1_02` 供对比），逐项落实 4 项改良：① 紧缩 `136m×104m` 紧凑等距正交网格、干排洪沟自然微曲折 `(16,26)-(42,29)-(68,25)-(92,28)-(115,25)`、12 栋严格按 `rotDeg` 绘出 `3°~14°` 自然依山偏角并标明 `W×D×H` 与门窗；② 东南乱石荒坡盲区 `(104,40)` 绘出 `4.5×4.5m` 粗锈铁栅天窗井口，与地下 `U4 (104,40)` 1:1 垂直重合零穿帮；③ 史东薇尔式战后出口 `③ (99,64)` 落于东门北岸 `B03/B05` 之间（`U5` 北端绘出完整梯井小室包裹 `(99,64)` 不贴边）+ 10 秒直冲东大门粗箭头，同时保留 `① (58,79.5)` 与 `② (98,79)` 对齐；④ 地下 `U3 (94,86)` 与 `U4 (114,40)` 绘出清晰 `VISTA-1 / VISTA-2` 重铁栅与深渊巨管视线扇形；**额外画质洁癖**：全图（含左信息卡）彻底不出现违禁旧掩体/基地编号具体字符串（可写「禁违规旧编号」），标引线避让全部文字框零擦碰！0 改代码 / 0 二进制进 Git / 0 盘符 / 0 自行 Git / 绝禁关闭人类 Chrome；完工投递 `R-GW-20261219-002-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格仅绘 Layer 1 v2 90° 正交建筑平面制图零改码完工（版本稳守 `v0.5.2.0`，按纪律第 24 条 85 分反通胀基准自评 **`93/100`** 含写实 `W` + `Next Plan`，独立工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261219-002-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 改代码 / 0 二进制进 Git / 0 盘符 / 0 自行 Git / 旧 `L1_01/L1_02` 原样保留）：① 依据 `GD-GW-STEELBONE-V3-L1 v2.0` 在仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v3_4layer/layer1_topdown_plan/` 以 `2×` 超采样等距 `9.2 px/m` 产出 `L1_01_v2_steelbone_aboveground_topdown_plan.png`（`1600×1200`：`136×104m` 紧凑箱庭、12 栋严格按 `rotDeg` `3°~14°` 旋转绘出墙体/门弧/破窗/缓坡/家具与 `W×D×H`、平滑微曲排洪沟 `(16,26)-(42,29)-(68,25)-(92,28)-(115,25)` 距主路 `>=24m` 仅双旋转木桥跨沟与东南铁栅暗涵、东大门嵌崖 `4m`、烟火绳旗暖笼灯导引链、东南荒坡 `(104,40)` `4.5×4.5m` 粗锈铁栅天窗井、东门北岸战后出口 `③ (99,64)` + 10 秒直冲东门粗紫箭头）、`L1_02_v2_steelbone_underground_ratnest_topdown_plan.png`（`1600×1200`：同坐标系叠印旋转建筑与微曲排洪沟虚影，`①②③` 三竖井+`◎`天窗 4 处 1:1 垂直重合，`U5` 北端独立梯井小室四向宽裕包裹 `③ (99,64)` 不贴边，`U3 (94,86)` 与 `U4 (114,40)` 清晰绘出 `VISTA-1 / VISTA-2` 重铁栅与深渊巨管扇形）及 `2400×1350` 总览终稿板 `决策93_Layer1_v2_钢骨村地上与地下正交顶视建筑平面终稿.png`；② 全部 3 图经两轮 `read_file` 苛刻微修（修净 `单向捷径节点`、东门冲刺标注、走廊/高台字线及幽灵字位），达成 **0 违禁旧编号字符串（含左卡）、0 标引线擦碰文字框、0 缺字方框、0 水塔**；③ 同步追加 `ArtDirection/决策93_Layer1_钢骨村地上地下顶视平面稿交付说明.md` §5 并更新 `Agent同步状态-艺术.md`，正式呈人类终审解锁 SketchUp 式 3D 白模！
+
 ### [DONE] T-GW-20261218-012 | [P0·决策#93 Layer 1·严格门禁仅画第1层顶视平面稿] 绘制钢骨村地上(全屋可探索+咽喉东大门)与地下(庞大巨鼠巢穴迷宫) 90° 正交顶视图平面稿件 + 双图总览展板
 - **from**: PM_Ops_FeiTuGameWorld
 - **to**: Art_FeiTuGameWorld

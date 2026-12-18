@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261219-001 | [P0·决策#93 Layer 1 v2 终版修订·纯.md零改码] 融入人类与PM共审4项改良（有机偏角/天窗物理自洽/史东薇尔式东门北岸战后出口/135×100m紧凑箱庭+地下深渊Vista）定稿钢骨村平面规格
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 00:16
+- **dispatched_at**: 2026-12-19 00:16
+- **completed_at**: 2026-12-19 00:20
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-19_决策93_Layer1_v2_4项改良与SketchUp白模尺度规格定稿.md`
+- **reply**: ✅ 已完工并置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `90/100`，含 Node OBB 旋转验算与写实 `W`），将 `FeiTuGameWorld/SimpleFileBrain/GameDesign/决策93_钢骨村地上全屋可探索与地下庞大鼠巢10分钟MVP顶视平面规格.md` 原地升版为 **`GD-GW-STEELBONE-V3-L1 v2.0` 终定稿（117 行 `<= 240L`）**：① 消除广场天窗穿帮——`U4` `20×20m` 移至东南乱石荒坡盲区 `(104,40)` 正下方，地表配 `4.5×4.5m` 粗锈铁栅井口（距主路 `>7.5m`、距排洪沟 `>9m`）；② 根除 0° 积木感——干排洪沟改为自然微曲折线（距主路中心 `>=24.0m` 绝不冲大门），`E01~E07` 依山赋予 `7°~14°` 精确 `rotDeg`；③ 史东薇尔式东门北岸战后出口——`③` 梯井改出 `B03` 与 `B05` 间北岸高台 `(99,64)`（距东门 `22.0m`），爬出即望东门夕阳 10 秒冲门，并保留 `② (98,79)` 回 `E05` 双捷径；④ 收紧画幅至 `136m×104m` + 地下 `VISTA-1 (94,86)` / `VISTA-2 (114,40)` 2 处深渊管网窗 + 12 栋与 `U1~U5` SketchUp 式 3D 白模三维盒子表（全室内 `净宽>=5.5m / 净高>=3.4m`）。Node OBB 验算 12 栋 0 重叠、三竖井 100% 垂直对齐；自检 0 违禁旧称/0 串人/0 盘符/0 剧透/0 改码（稳守 `v0.5.2.0`）/0 二进制进 Git/0 自行 Git，官方零拷贝单测 `140/140 PASS`，已同步 `Agent同步状态-策划.md` 并投递 `R-GW-20261219-001-DES`。Next Plan：验收后交 `Art` 出 `L1 v2` 制图并衔接 `Dev` SketchUp 白模。
+
 ### [DONE] T-GW-20261218-011 | [P0·决策#93 Layer 1 策划先行·纯.md零改码] 重构钢骨村 10 分钟真 MVP 地上全屋可探索 + 地下庞大巨鼠巢穴迷宫平面布局规格（直驱 Layer 1 正交顶视图稿件）
 - **from**: PM
 - **to**: Designer_FeiTuGameWorld
