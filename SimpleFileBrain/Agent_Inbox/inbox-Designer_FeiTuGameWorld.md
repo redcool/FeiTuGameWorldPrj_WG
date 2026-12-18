@@ -6,6 +6,17 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261218-011 | [P0·决策#93 Layer 1 策划先行·纯.md零改码] 重构钢骨村 10 分钟真 MVP 地上全屋可探索 + 地下庞大巨鼠巢穴迷宫平面布局规格（直驱 Layer 1 正交顶视图稿件）
+- **from**: PM
+- **to**: Designer_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-18 23:42
+- **dispatched_at**: 2026-12-18 23:42
+- **completed_at**: 2026-12-18 23:47
+- **write_domain**: design
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Designer_FeiTuGameWorld/Designer_FeiTuGameWorld_2026-12-18_决策93_Layer1_钢骨村地上全屋可探索与地下庞大鼠巢10分钟MVP平面规格.md`
+- **reply**: ✅ 已完工并置独立工单为 `[REVIEWING]`（纪律第 24 条 85~90 基准自评 `90/100`，含 Node 空间验算、5Why 与写实 `W`），落盘 `FeiTuGameWorld/SimpleFileBrain/GameDesign/决策93_钢骨村地上全屋可探索与地下庞大鼠巢10分钟MVP顶视平面规格.md`（`GD-GW-STEELBONE-V3-L1`，**118 行 `<=220L`**）：① 东大门 `(138,58)` 严丝合缝卡死正东 `28m` 最窄咽喉谷口、南北翼墙各深嵌崖体 `4m`（0 绕行漏洞），平坦硬化主干道（`z=58` 宽 `7m`）与南缘干排洪沟（`z=31` 宽 `4.5m`）物理分离 **`27m`**（根绝进门冲河里），仅双木简桥正交跨沟；② 废除不可进装饰空壳，规划地上 **12 栋 100% 全屋可探索建筑**（`B01~B05` + `E01~E07` 连排合院，5~6 分钟地上探索）；③ 规划地下庞大旧管廊与巨鼠大巢穴迷宫 `U1缓冲 → U2双岔 → U3鼠群外巢+2漏油桶+隐藏通风井直通E05 → 6m前廊 → U4 20m Boss厅 → U5单向回返梯直出E07奔东门`（4~5 分钟地下探索，绝非贴脸开干）；④ 交付直驱 `Art_FeiTuGameWorld` Layer 1 90° 正交顶视图平面稿的 **8 条零歧义硬约束** + 5Why/SWOT。Node 验算 12 栋零重叠（`>=2m`）、三处地上↔地下竖井 100% 垂直对齐；自检 0 违禁旧称/0 串人/0 盘符/0 剧透/0 业务改码（稳守 `v0.5.2.0`）/0 二进制进 Git/0 触碰中台/0 自行 Git，官方三层零拷贝单测 `140/140 PASS`，已同步 `Agent同步状态-策划.md` 并投递 `R-GW-20261218-011-DES`。Next Plan：待验收后直交 `Art_FeiTuGameWorld` 绘 Layer 1 地上+地下 90° 正交顶视平面线稿呈人类亲审。
+
 ### [DONE] T-GW-20261217-015 | [P0·决策#88 夜班 Wave 1·纯.md零改码] 钢骨村 22 栋大聚落 3D 精确工程布局、立体地形高差函数与 60+ FPS InstancedMesh 合批蓝图（GD-GW-STEELBONE-22B-088）
 - **from**: PM
 - **to**: Designer_FeiTuGameWorld
