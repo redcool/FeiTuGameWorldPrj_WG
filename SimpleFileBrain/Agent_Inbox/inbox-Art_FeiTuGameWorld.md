@@ -6,6 +6,18 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261218-010 | [P0·决策#92 Wave 0B·纯原画零改码] 补绘钢骨村 360° 完整场景原画最后两视角：图 00（高空全谷大俯瞰·整体表达）+ 图 05（北望南坡反打全景·细节表达）+ 6 合 1 终极完整总览展板
+- **from**: PM
+- **to**: Art_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-18 23:04
+- **dispatched_at**: 2026-12-18 23:04
+- **completed_at**: 2026-12-18 23:14
+- **write_domain**: art
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-18_决策92_Wave0B_补绘钢骨村图00高空俯瞰与图05北望南坡反打及6合1总览.md`
+- **detail**: 详见独立工单 `ticket_file`（严格零改业务代码，版本稳守 `v0.5.2.0`！按人类主理人 `gamebox1` 明确批示：锁死已统一的 `01_v3 / 02_v2 / 03 / 04` 不重画，补绘最后 2 张互补原画——① `00_steelbone_full_valley_aerial_master.png`（60° 高空全谷大俯瞰：三面合抱马蹄断崖+正东唯一大门与B05+西/北/南三坡共~22栋+排洪沟双木桥+老井大灶+东北17座低矮乱石坟）；② `05_steelbone_north_to_south_reverse_pov.png`（北望南坡反打全景：前景咬合老井/木桥/B04帆布诊所/东大门B05，中后景展开南坡两级台地 H13~H17 5 栋民居含老赵头木板缓坡屋+合围南侧断崖）；拼合高清 3×2 **`决策92_钢骨村22栋360度完整商业场景原画总览_6合1.png`** 存仓外 `../SharedAssets/art-concepts/FeiTuGameWorld/scene_steelbone_v2_concepts/`，亲眼逐图比对不达标必重绘！0 二进制进 Git / 0 盘符 / 0 自行 Git，完工投递 `R-GW-20261218-010-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
+- **reply**: ✅ 严格纯原画零改码完工（版本稳守 `v0.5.2.0`，按纪律第 24 条 85 分反通胀基准自评 **`91/100`** 含写实 `W1~W2` 与 `Next Plan`，独立工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261218-010-ART` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 业务改码 / 0 二进制进 Git / 0 盘符 / 0 自行 Git）：① 锁死已定版 `01_v3 / 02_v2 / 03 / 04` 不重画，以 `01_v3` 与 `03` 为双图直接视觉参考仓外补绘 `00_steelbone_full_valley_aerial_master.png`（`1600×900`：60° 高空全谷大俯瞰，三面合抱马蹄断崖+正东唯一大门与 B05，肉眼精确可数 **22 栋独立房屋** 含南坡前景 5 栋零裁边+老水井炊烟大灶+东北 17 座低矮椭圆乱石坟）与 `05_steelbone_north_to_south_reverse_pov.png`（`1600×900`：北望南坡 180° 反打全景，前景精准咬合 B01 石阶/老井大灶/木桥/B04 帆布诊所/东大门 B05 背面与塔底警戒锣，中后景完整展开南坡两级干砌石台地 H13~H17 五栋民居含老赵头木板缓坡屋及合围南侧断崖）；② 拼合 `2400×1350` 高清 3×2 终极展板 `决策92_钢骨村22栋360度完整商业场景原画总览_6合1.png`（修复首版图例箭头缺字方框后二次复检 PASS），全部 3 张新图亲眼 `read_file` 苛刻比对 PASS（0 高架水塔 / 0 `03号掩体` / 0 `719` 旗帜编号 / 0 尖塔坟包）；③ 同步增补 `ArtDirection/决策84_钢骨村商业级场景原画交付与色彩光影拆解.md` §7 与 `Agent同步状态-艺术.md`，钢骨村 360° 六视图完整原画集正式呈人类终审拍板！
+
 ### [DONE] T-GW-20261218-005 | [P0·决策#92 Wave 0·纯原画零改代码] 空间统一重绘钢骨村全景主原画 01_v3（左侧精确对应图02 / 右上建筑+坟地 / 东大门精确对应图03）+ 空间对应标注 4 合 1 终审总览展板
 - **from**: PM
 - **to**: Art_FeiTuGameWorld
