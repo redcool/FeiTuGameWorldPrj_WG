@@ -146,7 +146,7 @@ test('TC-V0230-04 B05 哨塔怪隔墙禁攻 + A* 绕门洞寻路 + 非方块外�
   assert.ok(hound, 'B05 底层应刷新残损钢牙猎犬 b05_watchtower_hound（取代旧方块怪）');
   assert.equal(hound.enemyTableId, 1002);
 
-  // 1. 隔墙禁攻 + A* 绕门洞寻路（v0.5.3.0 起 B05 为开放 4 腿高脚哨塔，改用实墙闭合的 B03 北墙验证实心墙 LOS 阻断与 A* 绕南正门！）
+  // 1. 隔墙禁攻 + A* 绕门洞寻路（v0.5.3.1 起 B05 为开放 4 腿高脚哨塔，改用实墙闭合的 B03 北墙验证实心墙 LOS 阻断与 A* 绕南正门！）
   sim.teleportPlayerToLogicalPosition({ x: 69.0, y: 0, z: 60.8 });
   hound.position.x = 69.0;
   hound.position.z = 58.6; // 隔 B03 实心北墙 z=60.0（欧氏距离 2.2m <= 攻击距离！）

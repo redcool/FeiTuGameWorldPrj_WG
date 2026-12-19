@@ -60,7 +60,7 @@ test('TC-SYNTY-V3-01 决策#95 战线3B：synty-boundaries.json 54件解析、1:
     assert.equal(check.ok, true, `Synty 吸附校验失败: ${check.issues.join(', ')}`);
   }
 
-  // 6) src/main.js 零侵入隔离默认 v0.5.3.0 与 [V] 键切换存在
+  // 6) src/main.js 零侵入隔离默认 v0.5.3.1 与 [V] 键切换存在
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(mainSrc.includes("urlParams?.get('scene') === 'steelbone_v3_synty'"), true);
   const appSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/world/synty-v3/SteelboneV3SyntySandboxApp.js'), 'utf8');

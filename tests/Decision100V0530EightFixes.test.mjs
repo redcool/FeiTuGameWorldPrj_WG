@@ -1,9 +1,9 @@
-// Decision100V0530EightFixes.test.mjs — 决策 #100 Wave 2（FeiTuGameWorld v0.5.3.0）8 项人类实机痛点根治专项回归单测。
+// Decision100V0530EightFixes.test.mjs — 决策 #100 Wave 2（FeiTuGameWorld v0.5.3.1）8 项人类实机痛点根治专项回归单测。
 // 覆盖：
 //   TC-V0530-01：FTEngine v0.6.6.0 零残影主循环相机前置 + 林川新版立体垂坠披风保留织物贴图 0 红板回退
 //   TC-V0530-02：B05 哨塔彻底清除老 10×10 平房 4 堵围墙与中央大柱，底层开放可自由穿行且 4 根真实钢腿碰撞有效
 //   TC-V0530-03：全部敌怪（人形/钢牙猎犬/机甲/蟑螂/巨鼠 Boss）Idle/Patrol/Chase/Windup/Active/Staggered 动作非零生动（0 木雕）
-//   TC-V0530-04：合并石头拆解为 1-DC 单实例可点选 InstancedMesh + Outliner 9 大分类 + Ctrl+Z/Y 撤销重做 + v0.5.3.0 封版与 KISS 门禁
+//   TC-V0530-04：合并石头拆解为 1-DC 单实例可点选 InstancedMesh + Outliner 9 大分类 + Ctrl+Z/Y 撤销重做 + v0.5.3.1 封版与 KISS 门禁
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +25,7 @@ import {
 } from '@ft/engine/editor/OutlinerCategoryClassifier.js';
 import { createEditorCommandStack } from '@ft/engine/editor/EditorCommandStack.js';
 import { createPropertyEditUndoCommand } from '@ft/engine/editor/WorkspaceUndoCommands.js';
+import { attachSkyDomeCameraSync } from '@ft/engine/rendering/sky/ProceduralSkyAndClouds.js';
 
 const PROJECT_ROOT = path.resolve(
   path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')),
@@ -43,9 +44,9 @@ test('TC-V0530-01 FTEngine v0.6.6.0 零残影主循环相机前置 + 林川新�
   assert.ok(idxCam > 0 && idxMat > idxCam, 'updateAndRender 必须在相机更新后立即调用 camera.updateMatrixWorld(true)');
   assert.ok(idxMat < idxBasement, '相机矩阵更新必须严格先于地下室公告牌/环境/阴影与渲染，杜绝 1 帧滞后残影');
 
-  // 验证 FTEngine v0.6.6.0 已到位
+  // 验证 FTEngine >= v0.6.6.0（当前 v0.6.7.0）已到位
   const engPkg = JSON.parse(fs.readFileSync(path.resolve(PROJECT_ROOT, '..', 'FTEngine', 'package.json'), 'utf8'));
-  assert.equal(engPkg.version, '0.6.6.0', `FTEngine 应为 v0.6.6.0，实得 ${engPkg.version}`);
+  assert.ok(/^0\.6\.[6-9]\./.test(engPkg.version), `FTEngine 应为 >= v0.6.6.0，实得 ${engPkg.version}`);
 
   // 验证林川 V2.1 新版立体垂坠披风不被剥离贴图、且不误回退旧红纸片
   const catalogSrc = readText('src/render/SyntyAssetCatalogLoader.js');
@@ -117,7 +118,7 @@ test('TC-V0530-03 全部敌怪（人形/猎犬/机甲/蟑螂/巨鼠 Boss）Idle 
   }
 });
 
-test('TC-V0530-04 石头拆分单实例可点选 InstancedMesh + Outliner 9 大分类 + Ctrl+Z/Y 撤销重做 + v0.5.3.0 封版与 KISS 守门', () => {
+test('TC-V0530-04 石头拆分单实例可点选 InstancedMesh + Outliner 9 大分类 + Ctrl+Z/Y 撤销重做 + v0.5.3.1 封版与 KISS 守门', () => {
   // 1) 石头/干砌石墙/石阶/乱石坟拆分单实例可点选 InstancedMesh
   const instSrc = readText('src/render/SteelboneOuterVillageInstancer.js');
   const kitSrc = readText('src/render/SyntySceneKitMount.js');
@@ -176,12 +177,12 @@ test('TC-V0530-04 石头拆分单实例可点选 InstancedMesh + Outliner 9 大�
   stack.redo();
   assert.equal(rockProxy.position.x, 44.0, 'Ctrl+Y 重做后单颗石头必须精确恢复至 44.0');
 
-  // 4) v0.5.3.0 版本一致性 + 新增/重构文件 <= 450L + 0 空 catch
-  assert.equal(JSON.parse(readText('package.json')).version, '0.5.3.0');
-  assert.equal(JSON.parse(readText('assets.deps.json')).version, '0.5.3.0');
-  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.5.3.0';"), true);
-  assert.equal(readText('index.html').includes('(v0.5.3.0)'), true);
-  assert.equal(readText('src/editor/FeiTuEditorHost.ft-editor.dev.js').includes('FT Statistics · GW v0.5.3.0'), true);
+  // 4) v0.5.3.1 版本一致性 + 新增/重构文件 <= 450L + 0 空 catch
+  assert.equal(JSON.parse(readText('package.json')).version, '0.5.3.1');
+  assert.equal(JSON.parse(readText('assets.deps.json')).version, '0.5.3.1');
+  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.5.3.1';"), true);
+  assert.equal(readText('index.html').includes('(v0.5.3.1)'), true);
+  assert.equal(readText('src/editor/FeiTuEditorHost.ft-editor.dev.js').includes('FT Statistics · GW v0.5.3.1'), true);
   for (const rel of [
     'src/render/EnemyProceduralMotionHelper.js',
     'src/render/OutlinerCategoryTagger.js',
@@ -191,4 +192,47 @@ test('TC-V0530-04 石头拆分单实例可点选 InstancedMesh + Outliner 9 大�
     assert.ok(src.split(/\r?\n/).length <= 450, `${rel} 超出 450L 预算`);
     assert.equal(/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(src), false, `${rel} 严禁空 catch {}`);
   }
+});
+
+test('TC-V0531-01 接入 FTEngine v0.6.7.0（Half-Pixel FXAA / FTEditor 2.0 / attachSkyDomeCameraSync）+ 修复外围村落 FT_PBR 笔误 + v0.5.3.1', () => {
+  // 1) FTEngine v0.6.7.0 到位
+  const engPkg = JSON.parse(fs.readFileSync(path.resolve(PROJECT_ROOT, '..', 'FTEngine', 'package.json'), 'utf8'));
+  assert.equal(engPkg.version, '0.6.7.0', `FTEngine 应为 v0.6.7.0，实得 ${engPkg.version}`);
+
+  // 2) skyVisual.mesh 已挂载 attachSkyDomeCameraSync 并运行期验证 onBeforeRender 同帧更新 uViewProjNoTranslate
+  const bridgeSrc = readText('src/render/FtWorldPipelineBridge.js');
+  assert.equal(bridgeSrc.includes('attachSkyDomeCameraSync'), true);
+  assert.equal(bridgeSrc.includes('detachSkyDomeCameraSync = attachSkyDomeCameraSync(skyVisual.mesh'), true);
+  let multiplied = false;
+  const mockSkyMesh = {
+    material: {
+      uniforms: {
+        uViewProjNoTranslate: {
+          value: { multiplyMatrices() { multiplied = true; } },
+        },
+      },
+    },
+  };
+  const detach = attachSkyDomeCameraSync(mockSkyMesh);
+  mockSkyMesh.onBeforeRender(null, null, {
+    matrixWorld: { elements: new Float32Array(16) },
+    matrixWorldInverse: { elements: new Float32Array(16), copy() { return this; }, invert() { return this; } },
+    projectionMatrix: { elements: new Float32Array(16) },
+    updateMatrixWorld() {},
+  });
+  assert.equal(multiplied, true, 'attachSkyDomeCameraSync 必须在 onBeforeRender 同帧刷新天空矩阵防暂停冻结');
+  detach();
+
+  // 3) 修复外围村落 FT_PBR 笔误（0 处 upgradeSceneToFtPbr，改用 upgradeSubtreeToFtPbr）
+  const instSrc = readText('src/render/SteelboneOuterVillageInstancer.js');
+  assert.equal(instSrc.includes('upgradeSceneToFtPbr'), false, '严禁残留笔误 upgradeSceneToFtPbr');
+  assert.equal(instSrc.includes("upgradeSubtreeToFtPbr?.(rootGroup, 'steelbone_outer_village_v2')"), true);
+
+  // 4) FTEditor 2.0 极简自动面板配置 + v0.5.3.1 版本一致性
+  const editorHostSrc = readText('src/editor/FeiTuEditorHost.ft-editor.dev.js');
+  assert.equal(editorHostSrc.includes('initialAutoCollapsed: true'), true);
+  assert.equal(editorHostSrc.includes('autoOpenPanelsOnPause:'), true);
+  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.5.3.1'), true);
+  assert.equal(JSON.parse(readText('package.json')).version, '0.5.3.1');
+  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.5.3.1';"), true);
 });

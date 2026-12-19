@@ -253,6 +253,7 @@ export async function bootstrapFeiTuEditorDevHost({
       THREE,
       threeScene: sceneRenderer?.scene || null,
       threeCamera: sceneRenderer?.camera || null,
+      renderer: sceneRenderer?.renderer || null,
       canvas: sceneRenderer?.renderer?.domElement || null,
       physicsWorld,
       extraColliders: collectDynamicColliders,
@@ -265,10 +266,12 @@ export async function bootstrapFeiTuEditorDevHost({
       initialCollidersVisible: false,
       initialOutlinerOpen: false,
       initialInspectorOpen: false,
-      initialAutoCollapsed: isDualPureGame,
+      autoOpenPanelsOnPause: !isDualPureGame,
+      // FTEditor 2.0（FTEngine v0.6.7.0）：Playing 态默认极简收起 FT Statistics 不遮挡画面，Pause 态自动展开 Outliner + Inspector
+      initialAutoCollapsed: true,
       initialCameraControlMode: 'unity',
       inspectorTopOffsetPx: 74,
-      statisticsTitle: 'FT Statistics · GW v0.5.3.0',
+      statisticsTitle: 'FT Statistics · GW v0.5.3.1',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       skyAndProbes: sceneRenderer?.ambientIblController || sceneRenderer?.ftWorldPipelineBridge?.skyAndProbes || null,
@@ -276,6 +279,7 @@ export async function bootstrapFeiTuEditorDevHost({
       cameraRig: sceneRenderer?.soulsCameraRig || null,
       animController: ftPbrAndAnim?.animController || null,
       sunLight: sceneRenderer?.sunLight || null,
+      hemiLight: sceneRenderer?.hemisphereLight || null,
       ambientLight: sceneRenderer?.hemisphereLight || null,
       // v0.4.1.0（根治 #2）：对齐 FTEngine v0.6.0.0 线性光照红线，室外墙体/地面默认 interiorFloor=0 / sss=0 保留 90° 墙角锐利明暗立体感
       initialPbrState: {
@@ -290,7 +294,6 @@ export async function bootstrapFeiTuEditorDevHost({
         if (!isDualPureGame) {
           if (isPaused) {
             applySceneOutlinerCategories(sceneRenderer?.scene);
-            devTools?.unityWorkspace?.setWorkspaceVisible?.(true);
             devTools?.unityWorkspace?.outliner?.refresh?.();
             devTools?.statisticsOverlay?.setCollapsed?.(true);
             devTools?.unityWorkspace?.windowManager?.syncNonOverlappingDock?.('inspector', 'statistics', {
@@ -298,8 +301,7 @@ export async function bootstrapFeiTuEditorDevHost({
               fallbackTopPx: 74,
             });
           } else {
-            devTools?.unityWorkspace?.setWorkspaceVisible?.(false);
-            devTools?.statisticsOverlay?.setCollapsed?.(false);
+            devTools?.statisticsOverlay?.setCollapsed?.(true);
           }
         }
       },
@@ -340,7 +342,7 @@ export async function bootstrapFeiTuEditorDevHost({
           });
         }
       });
-      dualBridge.sendSceneSnapshot({ version: '0.5.3.0', nodes });
+      dualBridge.sendSceneSnapshot({ version: '0.5.3.1', nodes });
     };
     const unsubSnapshotReq = dualBridge?.subscribe?.((msg) => {
       if (msg?.type === DUAL_EDITOR_MSG_TYPES.REQUEST_SNAPSHOT || msg?.type === DUAL_EDITOR_MSG_TYPES.PING) {
@@ -509,12 +511,15 @@ export async function bootstrapFeiTuEditorDevHost({
       consoleRouter: devTools.consoleRouter,
       play: () => devTools.play?.() ?? false,
       pause: () => devTools.pause?.() ?? false,
-      togglePause: () => devTools.togglePause?.() ?? false,
+      togglePause: () => (devTools.togglePause ? devTools.togglePause() : (devTools.unityWorkspace?.togglePause?.() ?? false)),
       stepFrame: () => devTools.stepFrame?.() ?? null,
       isPaused: () => devTools.isPaused?.() ?? false,
       consumeSimulationDelta: (dt) => (devTools.consumeSimulationDelta ? devTools.consumeSimulationDelta(dt) : dt),
-      setColliderWireframeVisible: (v) => devTools.setColliderWireframeVisible?.(v) ?? null,
-      selectObject: (obj) => devTools.selectObject?.(obj) ?? null,
+      setColliderWireframeVisible: (v) =>
+        devTools.setColliderWireframeVisible
+          ? devTools.setColliderWireframeVisible(v)
+          : (devTools.unityWorkspace?.setColliderWireframeVisible?.(v) ?? devTools.unityWorkspace?.colliderWireframe?.setEnabled?.(v) ?? null),
+      selectObject: (obj) => (devTools.selectObject ? devTools.selectObject(obj) : (devTools.unityWorkspace?.selectObject?.(obj) ?? null)),
       undo: () => devTools.unityWorkspace?.undo?.() ?? null,
       redo: () => devTools.unityWorkspace?.redo?.() ?? null,
       getUndoRedoState: () => devTools.unityWorkspace?.getUndoRedoState?.() ?? null,

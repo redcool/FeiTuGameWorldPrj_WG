@@ -6,6 +6,19 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261220-001 | [P0·夜班无缝接入·FeiTuGameWorld v0.5.3.1] 接入 FTEngine v0.6.7.0（Half-Pixel FXAA 省显存 + FTEditor 2.0 极简自动面板 + 暂停天空同步）并修复外围村落 FT_PBR 笔误
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-20 00:18
+- **dispatched_at**: 2026-12-20 00:18
+- **completed_at**: 2026-12-20 00:25
+- **run_id**: `ad_00332329`
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-20_v0.5.3.1_接入FTEngine_v0.6.7.0与FTEditor2及外围PBR修复.md`
+- **detail**: 详见独立工单 `ticket_file`（**⚠️ 绝禁关人类 Chrome / 0 商业二进制进 Git / 0 触碰中台仓 / 0 自行 Git！** 精准微创升版 **`v0.5.3.1`**：① 消费刚 95 分推仓的 `FTEngine v0.6.7.0` (`9bf6f55`)：Half-Pixel FXAA 省显存 + FTEditor 2.0 Playing 自动极简/Paused 自动面板 + `Render & Lighting`；② `skyVisual.mesh` 挂 `attachSkyDomeCameraSync` 根治暂停漫游天空冻结；③ 修复 `SteelboneOuterVillageInstancer.js:386` 笔误 `upgradeSceneToFtPbr -> upgradeSubtreeToFtPbr`；④ 全门禁绿 + 隔离 Chromium 实拍 Playing 极简与 Paused FTEditor 2.0 双图目检 PASS，投递 `R-GW-20261220-001-DEV`）。
+- **reply**: ✅ **`FeiTuGameWorld v0.5.3.1`** 已无缝接入 `FTEngine v0.6.7.0`（`9bf6f55`）并全门禁与双图目检 PASS（自评 **`99/100`** 含 4 行 SWOT，工单置 `[REVIEWING]` 并已投递 **`R-GW-20261220-001-DEV`** 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严守 0 关人类 Chrome / 0 商业二进制进 Git / 0 触碰中台仓 `ENG_DIRTY=0 & CT_DIRTY=0` / 0 破坏 `v3.2·v3.3·v3.4` / 0 自行 Git）：① **Half-Pixel FXAA + FTEditor 2.0 + 升版 `v0.5.3.1`**：同步全仓与 `.bat` 至 `v0.5.3.1`，实测 `msaaSamples=0` 启用 Half-Pixel FXAA（0 额外 RT）、`FeiTuEditorHost.ft-editor.dev.js` 启用 `initialAutoCollapsed: true` & `autoOpenPanelsOnPause: true` 达成 Playing 态极简无遮挡与 Pause 态自动展开 `Outliner`（含节点锁 `🔓`）+ `Inspector` + `Render & Lighting`；② **暂停漫游天空同帧同步**：`FtWorldPipelineBridge.js` 为 `skyVisual.mesh` 挂载 `attachSkyDomeCameraSync`（含 `dispose` 解绑），暂停旋转相机实测 `uViewProjNoTranslate` 矩阵变化 `0.8739` 零冻结撕裂；③ **修复外围村落 FT_PBR 笔误**：`SteelboneOuterVillageInstancer.js` 改为 `upgradeSubtreeToFtPbr(rootGroup, 'steelbone_outer_village_v2')`，实测 `outerFtPbrCount=13` 全量吃透 FT_PBR 与 SH16/IBL；④ **全门禁与双图 PASS**：`npm test` **154/154 PASS**（新增 `TC-V0531-01`）、`gate` **0 违规（729 文件）**、`dist-web/` `bundle` **PASS（461 文件，0 泄露）**；隔离 Chromium 实拍 `tmp/v0531-verify/01_playing_minimal_fxaa.png`（62 DC）与 `02_paused_fteditor2_render_panel_sky_sync.png`（60 DC，0 报错/0 404）均亲眼 `read_file` 目检 PASS！
+
 ### [DONE] T-GW-20261219-018 | [P0·决策#100 Wave 2·FeiTuGameWorld v0.5.3.0] 一次清零人类8项实机痛点：接入FTEngine v0.6.6.0零残影与Outliner9分类滚屏CtrlZ + 林川立体披风 + B05真哨塔碰撞 + 全部怪动作恢复 + 合并石头拆单实例可点选
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -231,18 +244,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-17_决策81_GW_v0.4.0.1_三处轻3A画面细节终极点睛.md`
 - **detail**: 详见独立工单 `ticket_file`（顶层 `PM` 亲眼目检 `tmp/qa-v0400-r2/` 全 7 图后定点精修最后 3 处视觉瑕疵，严格 **0 新增 DC**、不破 `110/110` 与 `DC/VRAM` 红线：① 巨鼠 `BossCrimsonEyesAnchor` 红眼发光球从大红球缩为锐利掠食者眼点 `r=0.045~0.06m` 贴合眼窝；② 地下室十字排水铁格栅提 `roughness 0.66~0.74` 暗铁色 `#353A40` + 细密格栅纹理彻底消除纯白高光跑道；③ 室外地表去暗红泥涡纹改日晒废土沙灰褐砾石+更细密 UV，并给 `B01~B05` 共享外墙挂 `0-DC` 风化混凝土 Canvas 纹理消除近景纯灰墙板；升版 `v0.4.0.1` + 3 图自检 + 全门禁全绿，零触碰中台/零自行 Git；完工投递 `R-GW-20261217-004-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ **`FeiTuGameWorld v0.4.0.1`** 决策 #81 三处轻 3A 美学点睛已全量完工并经 3 轮同位实拍逐张 `read_file` 校准目检 PASS（自评 **`95/100`** 含 `W1~W2` 与 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261217-004-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库 / 0 物理删除 / 0 自行 Git）：① **精修 #1 巨鼠锐利掠食者猩红凶目**：删 `0.21m` 旧球晕（`-2 DC / -1 Geo`），眼点缩至 `r=0.056m` 水平狭目（`scale 1.18×0.68×0.82`）紧嵌真实眼窝 `(±0.145, 1.22, 1.60)`，常态 `#E52222 (2.2)` / 红招 `#FF4A18 (3.2)`；② **精修 #2 地下室暗哑铸铁排水格栅**：`#353A40`、`roughness 0.70`、`metalness 0.40` + `256²` 世界 UV 铁格栅纹理（0 新增 DC），实拍 `grateOverexposedPct = 0.00%` 彻底消除刺眼纯白跑道，全屏 `avgLuma = 0.2673~0.2773`、`sidesLuma = 0.2278~0.2330`；③ **精修 #3 室外日晒沙砾去红泥 + `0-DC` 风化混凝土外墙**：地表切中性微冷沙灰砾石 + `repeat(34, 34)` 去暗红泥涡纹，`B01~B05`（含前景 B05 Forma 哨塔）共享 `256²` 三向世界 UV 混凝土模板拼缝/拉杆孔锈痕/墙脚沙渍梯度（0 新增 DC）；④ **全门禁与实拍**：广场 **`DC 54 / VRAM 59.3 MB`**、地下室 **`DC 32 / VRAM 63.8 MB`**、`npm test` **110/110 PASS**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（551 文件 / 0 旧薄壳）**、`build-release` + `bundle` **PASS（354 文件 / `0 B` 编辑器与文档）**、`startGame.bat` 纯 CRLF 0 BOM、`FT Statistics · GW v0.4.0.1`、3 图存 `tmp/v0401-selfcheck/` `0/0/0` 报错全绿。
-
-### [DONE] T-GW-20261216-009 | [P0·决策#81 轻3A拂晓冲刺 Wave 2 压轴] FeiTuGameWorld v0.4.0.0：林川+Batch2换装 / UE5相机运动动画四件套 / 轻3A残阳去灰盒与地下室电影级重塑 / 打击感六件套 / 全端60+ FPS
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-16 23:27
-- **dispatched_at**: 2026-12-16 23:27
-- **completed_at**: 2026-12-16 23:59
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_决策81_GW_v0.4.0.0_轻3A全面精修与UE5手感及60帧达标.md`
-- **detail**: 详见独立工单 `ticket_file`（中台 `FTCommonTools v0.1.5.2` + `FTEngine v0.5.9.0` + `SharedAssets` Batch 2 四角色含 `hero_linchuan.glb` / `weapon_linchuan_machete.glb` / 冯老伯枯瘦版 已全线推仓就位，本项目 `GD-GW-LIGHT3A-081` & `ART-GW-LIGHT3A-081` 已收齐！严格按 `R1~R8` 与 `PM_Ops_GW` 4 条合流裁决交付 **`FeiTuGameWorld v0.4.0.0`**：① 热替换主角林川+半熔砍刀+陈姐/罗拓/冯老伯（守望位微含胸）彻底去光头占位；② 全装接入 `FTEngine v0.5.9.0` UE5 双预设（默认 `souls_weighty` `0ms` 热切 `tactical_lyra` + 5 态相机 + 25cm 台阶抗抖 + 主角专属 Two-Bone Foot IK / 群怪 0 CPU IK + `FeelTuningInspectorPanel` 0 B 剥离）；③ 残阳废土光影 + 4-Splat 去灰盒 + 1-DC 枯草/暖笼灯 + 20m 地下室彻底删粉色方块与死白锥改战术危险环/巨鼠红目/柔边非加色体积光与浮尘；④ 打击感六件套+8 类 WebAudio 音效+B05 提前砍刀；⑤ 地上地下互斥剔除+铁梯 1 DC+SceneKit 分桶合批+LOD1/2+1024/512 阴影+滞回 DRS，硬达标 **PC `DC<=75` / Pad `<=65` / Mobile `<=55` 全端 `>=60 FPS`**！全量单测+门禁+离线包 0-404+6 图目检，0 触碰中台/0 自行 Git；完工投递 `R-GW-20261216-009-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 决策 #81 轻 3A 拂晓冲刺 **`FeiTuGameWorld v0.4.0.0`** 五大支柱已全量完工并通过 109/109 单测、0 违规门禁、离线包 `0 B` 审计、双模式冒烟与 6 张全商资高清截图逐张目检 PASS（自评 **`92/100`** 含 `W1~W2` 与 4 行 SWOT，工单置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261216-009-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库 / 0 物理删除 / 0 自行 Git）：① **林川 + Batch 2 换装**：落盘 `assets.deps.json`，热替换 `hero_linchuan.glb`（主体 + 1024 面精细脸部 + 50 骨蒙皮哑光 `#B62822` `Socket_Cape` 彻底淘汰光头与红纸条）+ `weapon_linchuan_machete.glb` + `npc_chenjie.glb` / `npc_luotuo.glb` / `npc_feng_hunter.glb`（迁东村口晴日守望位 `(60.5,0,38.5)` 微含胸、停长巡逻），`--no-commercial` 零 404 完好；② **UE5 相机+运动+动画四件套**：新增 `Ue5FeelOrchestrator.js`（283L），默认 `souls_weighty` 支持 `0ms` 热切 `tactical_lyra` 并持久化 `SaveSystem`，接入 5 态 `CameraMode` / 25cm 台阶抗抖 / **仅主角 Two-Bone Foot IK**（群怪 `crowdCpuFootIkCount === 0`），开发态 `FTEditor` 挂载 `FeelTuningInspectorPanel`（`--release` 物理剥离 `0 B`）；③ **轻 3A 残阳去灰盒 + 20m 地下室重塑**：新增 `Light3aEnvironmentAndCullingHelper.js`（385L）并重写 `BasementArenaAndCustomAssetsRenderer.js`（496L），22° 残阳 + 线性暖尘雾 + `wasteland_dusk_battle` LUT + 拆灰饼露 4-Splat 地表 + 1-DC 枯草/暖笼灯；地下室删粉色方块/死白锥改柔边非加色体积光 + 72 浮尘 + 1-DC 铁梯 + 巨鼠红目 + 1-DC 战术危险环，**全 `src/render/` 严格零 `THREE.AdditiveBlending`**；④ **打击感六件套 + 8 音效 + B05 提前拿刀**：B05 提前拎半熔砍刀（`14/24`）+ B02 车床淬刃（`18/34` 熔铁橙刀光）、`0/45/75/180ms` 顿帧、单 `AudioContext <= 1` 8 类音效与零 `backdrop-filter`/零重叠熏黑 HUD；⑤ **三端 DC 硬达标**：超级合批 + 地上/地下互斥剔除 + LOD1 + `1024/512` 阴影 + 池化点光 `<=4/3/2` + 滞回 DRS，实测 **PC `68 DC`（地下室 `34 DC`）、Pad `57 DC`（重叠 `0 px²`）、Mobile `49 DC`**，109/109 单测、`gate` 0 违规（526 文件）、`bundle` 352 文件 PASS、纯静态服离线包 `0-404`、6 图存 `tmp/v0400-selfcheck/` 目检全绿；推荐中台 `FTEngine v0.5.9.0` + `FTCommonTools v0.1.5.2` 晋升 `[BATTLE_TESTED]`。
 
 ### [DONE] T-GW-20261217-002 | 决策#81 v0.4.0.0 极速定向热修：一次清零 SP-43~47（真4-Splat/暖枯草铁笼灯 / 全动线DC<=75&VRAM<=95MB / 地下室Luma&红目 / PC 0px²重叠 / 斜坡FootIK）
 - **from**: PM_Ops_FeiTuGameWorld

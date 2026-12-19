@@ -383,12 +383,8 @@ export function createSteelboneOuterVillageInstancer({
     }
     diagnostics.splitInstancedLandmarks = true;
 
-    ftPbrAndAnim?.upgradeSceneToFtPbr?.(rootGroup, {
-      sunDirection: [0.35, 0.85, 0.38],
-      sunColor: [1.0, 0.96, 0.88],
-      skyColor: [0.76, 0.86, 0.96],
-      groundColor: [0.46, 0.42, 0.36],
-    });
+    // v0.5.3.1：统一通过 upgradeSubtreeToFtPbr 让外围 17 栋民房与地标真正接入 FT_PBR 与 SH16/IBL 光照
+    ftPbrAndAnim?.upgradeSubtreeToFtPbr?.(rootGroup, 'steelbone_outer_village_v2');
 
     commercialMounted = true;
     diagnostics.commercialKitLoaded = true;

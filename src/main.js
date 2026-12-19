@@ -12,7 +12,7 @@ import { WastelandSceneRenderer } from './render/WastelandSceneRenderer.js';
 import { ApocalypseHudController } from './ui/ApocalypseHudController.js';
 import { createEscPauseMenuOverlay } from './ui/EscPauseMenuOverlay.js';
 
-const APP_VERSION = '0.5.3.0';
+const APP_VERSION = '0.5.3.1';
 const logger = new StructuredLogger('FeiTuGameWorldMain');
 
 const urlParams = (() => {

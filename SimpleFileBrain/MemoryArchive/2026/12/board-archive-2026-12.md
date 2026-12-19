@@ -116,3 +116,6 @@
 | `T-GW-20261219-001` | `[DONE]`（**95分 ✅ L1 v2.0 4项改良+白模表 PASS**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #93 L1 v2 第 1 棒（纯 `.md` 零改码）：`136×104m`+有机偏角+微曲沟+`(104,40)`天窗盲区+东门北岸`③`+深渊Vista+SketchUp白模三维表 |
 | `T-GW-20261219-002` | `[DONE]`（**97分 ✅ L1 v2 终版建筑平面 4/4 PASS**） | `PM_Ops_FeiTuGameWorld` → `Art_FeiTuGameWorld` | **P0** | 决策 #93 L1 v2 第 2 棒（严格仅出第 1 层 90° 正交平面终稿）：`L1_01_v2`/`L1_02_v2` + `2400×1350` 终稿展板 4/4 满分 PASS 呈人类终审 |
 | `T-GW-20261219-003` | `[DONE]`（**86分 ⚠️ 初验拦下 GB-01~04 待热修**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #93 Step 2 SketchUp 3D 白模沙盒（`23 DC` / `143/143` / `gate` 0 违规），PM 目检拦下右手系手性翻转 P0 与默认遮挡 P1 |
+| `T-GW-20261219-004` | `[DONE]`（**96分 ✅ GB-01~04 一次清零待 QA**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #93 Step 2 极速定向热修：清零右手系镜像 / 95%+ 洁净视口 / B05 梯坡桥 / U4 铁栅天窗，`144/144 PASS` |
+| `T-GW-20261219-005` | `[DONE]`（**96分 ✅ R1 实锤 GB-05/06/07 + L3 6图 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | 决策 #93 Step 2 独立终验 R1：实锤 3 项交互 P1 `GB-05/06/07` 签 `HOLD`，同步确认 6 张 L3 底图 + `v0.5.2.0` + 离线发包 100% PASS |
+| `T-GW-20261219-006` | `[DONE]`（**96分 ✅ GB-05/06/07 3/3 清零待 QA R2**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | 决策 #93 Step 2 R1 极速热修：清零 `GB-05`(`F1`工作台) / `GB-06`(`E01`室内镜头) / `GB-07`(`U1→U2-A`直通)，`145/145 PASS` |

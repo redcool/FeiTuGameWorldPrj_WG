@@ -1,8 +1,8 @@
-// Decision91V0520EditorPickShadowB05EldenHud.test.mjs — 决策 #91 Wave 2（FeiTuGameWorld v0.5.3.0）专项回归单测：
+// Decision91V0520EditorPickShadowB05EldenHud.test.mjs — 决策 #91 Wave 2（FeiTuGameWorld v0.5.3.1）专项回归单测：
 //   TC-V0520-01：FTEngine v0.6.5.0 InstancedMesh 单栋建筑点选/写回（H01~H17/断崖/B01~B04）+ 双屏同步 + r.IblIntensity auto + Zero-Ghost GTAO
 //   TC-V0520-02：2048 清晰玩家跟随阴影（PC 2048 / Pad&Mobile 1024 / shadowBound=30 / 2.93cm/texel / 昼夜三轴同步）+ 地面 13m 自然平铺
 //   TC-V0520-03：B05 实模四角钢腿碰撞体 + 绕塔 360° 零瞬移（maxStepDeltaY < 0.35m）+ 正常从脚部斜坡/梯子登顶
-//   TC-V0520-04：左下角《艾尔登法环》废土科幻极简十字 4 图标 HUD（上=探测 / 下=药瓶数量 / 左=副手 / 右=主武器）+ v0.5.3.0 封版与 KISS 门禁
+//   TC-V0520-04：左下角《艾尔登法环》废土科幻极简十字 4 图标 HUD（上=探测 / 下=药瓶数量 / 左=副手 / 右=主武器）+ v0.5.3.1 封版与 KISS 门禁
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -189,7 +189,7 @@ test('TC-V0520-03 B05 实模四角钢腿碰撞体 + 绕塔 360° 零瞬移（max
   assert.ok(b05Ladder && b05Ladder.topPos.y === 4.16);
 });
 
-test('TC-V0520-04 左下角《艾尔登法环》十字 4 图标 HUD 逻辑与结构 + v0.5.3.0 封版一致性与 KISS 守门', () => {
+test('TC-V0520-04 左下角《艾尔登法环》十字 4 图标 HUD 逻辑与结构 + v0.5.3.1 封版一致性与 KISS 守门', () => {
   const hudState = buildEldenCrossHudState({
     mvpSnap: {
       isSoulsMvpMode: true,
@@ -219,23 +219,23 @@ test('TC-V0520-04 左下角《艾尔登法环》十字 4 图标 HUD 逻辑与结
   assert.equal(htmlSrc.includes('id="hud-cross-slot-left"'), true);
   assert.equal(htmlSrc.includes('id="hud-cross-slot-right"'), true);
   assert.equal(htmlSrc.includes('id="hud-cross-slot-bottom"'), true);
-  assert.equal(htmlSrc.includes('(v0.5.3.0)'), true);
+  assert.equal(htmlSrc.includes('(v0.5.3.1)'), true);
 
   const cssSrc = readText('style.css');
   assert.equal(cssSrc.includes('.elden-cross-grid'), true);
   assert.equal(cssSrc.includes('#f59e0b'), true);
 
   // 版本一致性 + .bat 纯 CRLF / 0 BOM / 0 盘符 + KISS <= 450L + 0 空 catch
-  assert.equal(JSON.parse(readText('package.json')).version, '0.5.3.0');
-  assert.equal(JSON.parse(readText('assets.deps.json')).version, '0.5.3.0');
-  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.5.3.0';"), true);
+  assert.equal(JSON.parse(readText('package.json')).version, '0.5.3.1');
+  assert.equal(JSON.parse(readText('assets.deps.json')).version, '0.5.3.1');
+  assert.equal(readText('src/main.js').includes("const APP_VERSION = '0.5.3.1';"), true);
   for (const bat of ['startGame.bat', 'startEditor.bat']) {
     const buf = fs.readFileSync(path.join(PROJECT_ROOT, bat));
     assert.equal(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, false, `${bat} 禁 UTF-8 BOM`);
     const txt = buf.toString('utf8');
     assert.equal(/(?<!\r)\n/.test(txt), false, `${bat} 必须纯 CRLF`);
     assert.equal(/[A-Za-z]:\\/.test(txt), false, `${bat} 禁硬编码盘符`);
-    assert.equal(txt.includes('v0.5.3.0'), true, `${bat} 必须含 v0.5.3.0`);
+    assert.equal(txt.includes('v0.5.3.1'), true, `${bat} 必须含 v0.5.3.1`);
   }
 
   for (const [rel, cap] of [

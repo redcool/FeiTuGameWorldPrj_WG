@@ -2,7 +2,7 @@
 
 基于小说《废土中的正义》打造的第三人称轻魂类废土动作游戏（OpenGame + Three.js r170 + `FTCommonTools` + `FTEngine` 大世界渲染与物理全栈管线）。
 
-- **当前版本**：`v0.5.3.0`（同步 `FTEngine v0.6.6.0`）
+- **当前版本**：`v0.5.3.1`（同步 `FTEngine v0.6.7.0`）
 - **开源通用底座（三层零拷贝直引）**：`FTCommonTools v0.1.6.0`（`@ft/common/*`）+ `FTEngine v0.6.5.0`（`@ft/engine/*`）——三层零拷贝直引（0 拷贝、0 `node_modules` 副本、`SourceCopyGuard --forbid-vendor-copy` 0 违规、`ReleaseDevAndDocsAuditor` `editor/ === 0 B` & `startEditor.bat === 0 B` & `docs/ === 0 B` & `*.md === 0 B`）
 - **Unity 标杆归档仓库**：`https://github.com/redcool/FeiTuGameWorldPrj.git`（标签 `v0.0.6.0-unity`）
 

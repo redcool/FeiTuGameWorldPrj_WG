@@ -38,10 +38,10 @@ const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const SHARED_ASSETS_ROOT = path.resolve(PROJECT_ROOT, '..', 'SharedAssets');
 
-test('TC-V02100-01 三层零拷贝直引 FTEngine v0.5.3.0 + 拆除旧游戏侧垫片 + SPEC-ENG-KISS-001 <=600L', () => {
+test('TC-V02100-01 三层零拷贝直引 FTEngine v0.5.3.1 + 拆除旧游戏侧垫片 + SPEC-ENG-KISS-001 <=600L', () => {
   const upstreamEngineRoot = path.resolve(PROJECT_ROOT, '..', 'FTEngine');
   const upstreamPkg = JSON.parse(fs.readFileSync(path.join(upstreamEngineRoot, 'package.json'), 'utf8'));
-  assert.ok(upstreamPkg.version >= '0.5.3.0', `唯一真源 ../FTEngine 版本应 >= 0.5.3.0，实测 ${upstreamPkg.version}`);
+  assert.ok(upstreamPkg.version >= '0.5.3.1', `唯一真源 ../FTEngine 版本应 >= 0.5.3.1，实测 ${upstreamPkg.version}`);
   assert.equal(fs.existsSync(path.join(PROJECT_ROOT, 'vendor/FTEngine')), false, 'Phase M5 必须退役 vendor/FTEngine 副本');
   assert.ok(fs.existsSync(path.join(upstreamEngineRoot, 'profiler/GpuTimerQueryRing.js')));
   assert.ok(fs.existsSync(path.join(upstreamEngineRoot, 'editor/RenderDebugInspectorPanel.js')));
@@ -223,10 +223,10 @@ test('TC-V02100-04 v0.2.10.0 封版一致性 + startGame.bat 纯 CRLF 无 BOM + 
   const batBuf = fs.readFileSync(path.join(PROJECT_ROOT, 'startGame.bat'));
   const batStr = batBuf.toString('utf8');
 
-  assert.ok(mainSrc.includes("'0.5.3.0'"));
-  assert.ok(htmlSrc.includes('(v0.5.3.0)'));
-  assert.ok(readmeSrc.includes('v0.5.3.0') && readmeSrc.includes('FTEngine v0.5.7.0'));
-  assert.ok(batStr.includes('v0.5.3.0'));
+  assert.ok(mainSrc.includes("'0.5.3.1'"));
+  assert.ok(htmlSrc.includes('(v0.5.3.1)'));
+  assert.ok(readmeSrc.includes('v0.5.3.1') && readmeSrc.includes('FTEngine v0.5.7.0'));
+  assert.ok(batStr.includes('v0.5.3.1'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须纯 CRLF');
 

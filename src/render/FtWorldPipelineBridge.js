@@ -26,6 +26,7 @@ import {
   CLOUD_NOISE_TIERS,
   GLSL300_PROCEDURAL_SKY_FRAG,
   GLSL300_PROCEDURAL_SKY_VERT,
+  attachSkyDomeCameraSync,
   buildProceduralCloudNoise3D,
 } from '@ft/engine/rendering/sky/ProceduralSkyAndClouds.js';
 import {
@@ -1101,8 +1102,9 @@ export function createFtWorldPipelineBridge({
 
   registerSteelboneBlasColliders({ x: 0, z: 0 });
 
-  // 6. 装配过程天空+1-Tap 3D云穹顶、轻量 DualTiling 尘雾盒与随身柔光 PointLight
+  // 6. 装配过程天空+1-Tap 3D云穹顶（挂载 FTEngine v0.6.7.0 attachSkyDomeCameraSync 根治暂停漫游天空冻结）、轻量 DualTiling 尘雾盒与随身柔光 PointLight
   let skyVisual = null;
+  let detachSkyDomeCameraSync = null;
   let fogBoxVisual = null;
   let lanternPointLight = null;
   const reusableViewNoTranslate = THREE ? new THREE.Matrix4() : null;
@@ -1113,6 +1115,8 @@ export function createFtWorldPipelineBridge({
     skyVisual = createProceduralSkyDomeVisual(THREE, pipeline.skyAndProbes.cloudNoiseVolume);
     skyVisual.mesh.userData.ftEditorIgnorePick = true;
     skyVisual.mesh.userData.isSkybox = true;
+    detachSkyDomeCameraSync = attachSkyDomeCameraSync(skyVisual.mesh, { THREE });
+    skyVisual.mesh.userData.ftSkyDomeSyncAttached = true;
     scene.add(skyVisual.mesh);
 
     fogBoxVisual = createDualTilingFogBoxVisual(THREE, DEFAULT_EAST_RUIN_FOG_VOLUME);
@@ -1858,6 +1862,7 @@ export function createFtWorldPipelineBridge({
       },
       skyAndClouds: {
         mounted: Boolean(skyVisual),
+        skyDomeCameraSyncAttached: Boolean(detachSkyDomeCameraSync),
         domeProjection: [0.042, 0.075],
         cloudNoiseResolution: activeCloudNoiseResolution,
       },
@@ -1916,6 +1921,10 @@ export function createFtWorldPipelineBridge({
       envCollidersHandle = null;
     }
     effectsV0330.dispose();
+    if (detachSkyDomeCameraSync) {
+      detachSkyDomeCameraSync();
+      detachSkyDomeCameraSync = null;
+    }
     if (skyVisual) {
       if (scene) scene.remove(skyVisual.mesh);
       skyVisual.dispose();

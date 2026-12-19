@@ -30,8 +30,8 @@ test('TC-V0410-01 根治 #1：Unity 风格 FTEditor 真冻结/单帧步进/碰�
 
   assert.equal(editorHostSrc.includes('enableUnityWorkspace: true'), true);
   assert.equal(editorHostSrc.includes('extraColliders: collectDynamicColliders'), true);
-  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.5.3.0'), true);
-  assert.equal(mainSrc.includes("const APP_VERSION = '0.5.3.0';"), true);
+  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.5.3.1'), true);
+  assert.equal(mainSrc.includes("const APP_VERSION = '0.5.3.1';"), true);
   assert.equal(
     mainSrc.includes('ftTime.beginFrame(') || mainSrc.includes('devEditorHandle.consumeSimulationDelta(deltaSeconds)'),
     true
@@ -68,7 +68,9 @@ test('TC-V0410-01 根治 #1：Unity 风格 FTEditor 真冻结/单帧步进/碰�
     assert.ok(Math.abs(stepDt - 1 / 60) < 1e-4, `Next Frame 必须精确步进 1/60s，实测 ${stepDt}`);
     assert.equal(devTools.consumeSimulationDelta(0.016), 0, '单步结束后必须立刻回停');
 
-    const colStats = devTools.setColliderWireframeVisible(true);
+    const colStats = devTools.setColliderWireframeVisible
+      ? devTools.setColliderWireframeVisible(true)
+      : devTools.unityWorkspace.setColliderWireframeVisible(true);
     assert.equal(colStats.enabled, true);
     assert.ok(colStats.colliderCount >= 14, `碰撞体线框须含全部墙体/地面/门顶/屋顶，实测 ${colStats.colliderCount}`);
 

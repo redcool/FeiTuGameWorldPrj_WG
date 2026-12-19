@@ -32,13 +32,13 @@ import * as THREE from '../vendor/three/three.module.js';
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(testDir, '..');
 
-test('TC-V0280-01 三层零拷贝双底座唯一真源（FTEngine v0.5.3.0 + FTCommonTools v0.1.2.0）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
+test('TC-V0280-01 三层零拷贝双底座唯一真源（FTEngine v0.5.3.1 + FTCommonTools v0.1.2.0）+ WebBundlePackager & ReleaseBundleAuditor 0 KB 剥离', async () => {
   assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine')), false, 'Phase M5 必须退役 vendor/FTEngine');
   assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTCommonTools')), false, 'Phase M5 必须退役 vendor/FTCommonTools');
   const upstreamPkg = JSON.parse(
     fs.readFileSync(path.resolve(projectRoot, '..', 'FTEngine', 'package.json'), 'utf8')
   );
-  assert.ok(upstreamPkg.version >= '0.5.3.0', `真源 ../FTEngine 版本应 >= 0.5.3.0，实测 ${upstreamPkg.version}`);
+  assert.ok(upstreamPkg.version >= '0.5.3.1', `真源 ../FTEngine 版本应 >= 0.5.3.1，实测 ${upstreamPkg.version}`);
 
   // 真实执行 WebBundlePackager + ReleaseBundleAuditor 审计 dist-web 严格 0 KB editor/* & static-dev-server
   const packagerUrl = pathToFileURL(
@@ -259,7 +259,7 @@ test('TC-V0280-04 钢骨村 14 村民三层对话（含刘婶）+ B02 试刀靶�
   const batBuf = fs.readFileSync(path.join(projectRoot, 'startGame.bat'));
   assert.equal(batBuf[0] === 0xef && batBuf[1] === 0xbb && batBuf[2] === 0xbf, false, 'startGame.bat 严禁含 UTF-8 BOM');
   const batStr = batBuf.toString('utf8');
-  assert.ok(batStr.includes('v0.5.3.0'), 'startGame.bat 必须标明 v0.5.0.0');
+  assert.ok(batStr.includes('v0.5.3.1'), 'startGame.bat 必须标明 v0.5.0.0');
   assert.equal(/(?<!\r)\n/.test(batStr), false, 'startGame.bat 必须为纯 CRLF');
 });
 

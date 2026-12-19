@@ -40,7 +40,7 @@ test('TC-V0250-01 三层零拷贝直引：已彻底退役 vendor/FTEngine 副本
   assert.equal(fs.existsSync(path.join(projectRoot, 'vendor', 'FTCommonTools')), false, 'Phase M5：vendor/FTCommonTools 必须已软归档退役');
   const upstreamRoot = path.resolve(projectRoot, '..', 'FTEngine');
   const upstreamPkg = JSON.parse(fs.readFileSync(path.join(upstreamRoot, 'package.json'), 'utf8'));
-  assert.ok(upstreamPkg.version >= '0.5.3.0', `唯一真源 ../FTEngine 版本应 >= 0.5.3.0，实测 ${upstreamPkg.version}`);
+  assert.ok(upstreamPkg.version >= '0.5.3.1', `唯一真源 ../FTEngine 版本应 >= 0.5.3.1，实测 ${upstreamPkg.version}`);
   for (const mod of ['rendering/pipeline', 'rendering/sky', 'physics', 'rendering/box-render', 'editor']) {
     assert.ok(fs.existsSync(path.join(upstreamRoot, mod)), `真源 ../FTEngine 必须存在 ${mod}`);
   }
@@ -210,7 +210,7 @@ test('TC-V0250-05 FTEditor v2.0 双布局（Agent>=80%）/ UE 虚拟目录零 Tr
 
   // 4) 普通运行入口严禁静态导入 editor/、ft-editor/ 或 rapier3d，且版本号升至 0.3.0.0
   const mainSrc = fs.readFileSync(path.join(projectRoot, 'src', 'main.js'), 'utf8');
-  assert.ok(mainSrc.includes("'0.5.3.0'"), 'src/main.js 版本号必须为 0.4.0.0');
+  assert.ok(mainSrc.includes("'0.5.3.1'"), 'src/main.js 版本号必须为 0.4.0.0');
   assert.ok(!/from\s+['"][^'"]*(?:@ft\/engine\/(?:editor|ft-editor)|ft-editor)/.test(mainSrc), 'src/main.js 严禁静态导入 editor/ft-editor');
   assert.ok(!/rapier3d/.test(mainSrc), 'src/main.js 严禁静态导入 rapier3d');
   assert.ok(!fs.existsSync(path.join(projectRoot, 'vendor', 'FTEngine')), 'vendor/FTEngine 必须已软归档退役');

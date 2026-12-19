@@ -200,8 +200,8 @@ test('TC-V0500-04 进 B01 地下室隐藏地上层（地上 0 DC）+ 新模块�
 test('TC-V0500-05 v0.5.0.0 封版一致性 + assets.deps.json 完整声明 + bat 纯 CRLF 零盘符', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
   const deps = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'assets.deps.json'), 'utf8'));
-  assert.equal(pkg.version, '0.5.3.0');
-  assert.equal(deps.version, '0.5.3.0');
+  assert.equal(pkg.version, '0.5.3.1');
+  assert.equal(deps.version, '0.5.3.1');
   assert.equal((deps.steelboneV2Kit || []).length, 17, 'assets.deps.json 必须列出 manifest + 13 GLB + 3 共享图集');
   assert.equal((deps.canonicalNpcs || []).length, 12, 'assets.deps.json 必须列出 6 核心 NPC V2.1 原模 + LOD1');
 
@@ -211,7 +211,7 @@ test('TC-V0500-05 v0.5.0.0 封版一致性 + assets.deps.json 完整声明 + bat
     assert.equal(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, false, `${batName} 禁 BOM`);
     assert.equal(/(?<!\r)\n/.test(txt), false, `${batName} 必须纯 CRLF`);
     assert.equal(/[A-Za-z]:\\/.test(txt), false, `${batName} 严禁硬编码盘符`);
-    assert.ok(txt.includes('v0.5.3.0'), `${batName} 必须标注 v0.5.0.0`);
+    assert.ok(txt.includes('v0.5.3.1'), `${batName} 必须标注 v0.5.0.0`);
   }
 });
 

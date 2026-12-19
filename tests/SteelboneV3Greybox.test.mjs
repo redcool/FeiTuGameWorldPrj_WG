@@ -145,7 +145,7 @@ test('TC-GBV3-02 地下 U1~U5 贯通迷宫 + 4 处 1:1 垂直投影对齐（误�
   assert.equal(sampleGreyboxV3GroundY(58, 76, 'aboveground'), 1.6);
 });
 
-test('TC-GBV3-03 6 机位预设、startGreyboxV3.bat 规范、KISS <= 420L 与默认 v0.5.3.0 零回归隔离', () => {
+test('TC-GBV3-03 6 机位预设、startGreyboxV3.bat 规范、KISS <= 420L 与默认 v0.5.3.1 零回归隔离', () => {
   assert.equal(GREYBOX_V3_CAMERA_PRESETS.length, 6);
   const expectedFiles = [
     'GB_00_high_aerial_valley.png',
@@ -165,9 +165,9 @@ test('TC-GBV3-03 6 机位预设、startGreyboxV3.bat 规范、KISS <= 420L 与�
   assert.equal(/[A-Za-z]:\\/.test(batTxt), false, 'startGreyboxV3.bat 禁硬编码盘符');
   assert.equal(batTxt.includes('scene=steelbone_v3_greybox'), true);
 
-  // src/main.js 零侵入隔离默认 v0.5.3.0
+  // src/main.js 零侵入隔离默认 v0.5.3.1
   const mainSrc = readText('src/main.js');
-  assert.equal(mainSrc.includes("const APP_VERSION = '0.5.3.0';"), true);
+  assert.equal(mainSrc.includes("const APP_VERSION = '0.5.3.1';"), true);
   assert.equal(mainSrc.includes("urlParams?.get('scene') === 'steelbone_v3_greybox'"), true);
   assert.equal(mainSrc.includes('!window.__FT_RELEASE_BUNDLE__'), true);
 
