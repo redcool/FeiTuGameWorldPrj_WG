@@ -40,6 +40,8 @@ import {
 } from './CharacterSocketSystem.js';
 import { SharedVillageAssetLoader } from './SharedVillageAssetLoader.js';
 import { createSyntySceneKitMount } from './SyntySceneKitMount.js';
+import { computeEnemyVitalMotion } from './EnemyProceduralMotionHelper.js';
+import { applySceneOutlinerCategories } from './OutlinerCategoryTagger.js';
 import { buildSteelboneVillageVisuals } from './SteelboneVillageBuilder.js';
 import { createSteelboneHorseshoeTerrainMesh } from './SteelboneTerrainMeshFactory.js';
 import { createSteelboneOuterVillageInstancer } from './SteelboneOuterVillageInstancer.js';
@@ -795,6 +797,7 @@ export class WastelandSceneRenderer {
       this.scene.add(upgradedGroup);
       this.chunkGroups.set(handle.key, upgradedGroup);
     }
+    applySceneOutlinerCategories(this.scene);
   }
 
   createSharedMaterials() {
@@ -2762,12 +2765,15 @@ export class WastelandSceneRenderer {
   updateAndRender(deltaSeconds) {
     this.elapsedSeconds += deltaSeconds;
     this.updateZoneAtmosphereAndVillage(deltaSeconds);
+    // 决策 #100（FTEngine v0.6.6.0 零残影主循环帧序）：相机更新与 updateMatrixWorld(true) 严格前置，
+    // 确保公告牌/阴影/环境/后效消费 100% 同帧世界矩阵，彻底杜绝移动与快甩镜头 1 帧滞后残影
+    this.updateCameraWithMicroShake(deltaSeconds);
+    this.camera.updateMatrixWorld(true);
     this.updatePlayerVisual(deltaSeconds);
     this.updateEnemyVisuals(deltaSeconds);
     this.basementAndCustomAssetsRenderer?.update?.(deltaSeconds, this.camera);
     this.updateScavengeBeacons();
     this.updateVfxPools(deltaSeconds);
-    this.updateCameraWithMicroShake(deltaSeconds);
 
     // v0.2.6.0：推进 FTEngine v0.1.9.1 全栈管线（Sky1+1-Tap 云 / 6 探针 / BoxCloudShadow / DualTiling 尘雾 / 3D SDF 1 DC / __ftProfiler v2）
     const atmosphere = this.simulation.getAtmosphereSnapshot();
@@ -3485,9 +3491,25 @@ export class WastelandSceneRenderer {
       }
 
       visual.root.visible = true;
-      visual.root.rotation.x = 0;
-      visual.root.position.set(enemy.position.x, 0, enemy.position.z);
-      visual.root.rotation.y = enemy.facingYawRadians;
+      const baseEnemyY = Number(enemy.position.y || 0);
+      const vitalMotion = computeEnemyVitalMotion({
+        enemyId,
+        state: enemy.state,
+        elapsedSeconds: this.elapsedSeconds,
+        stateElapsedSeconds: enemy.stateElapsedSeconds || 0,
+        isQuadrupedHound: Boolean(enemy.isQuadrupedHound),
+        isArmoredMechBot: Boolean(enemy.isArmoredMechBot),
+        isRadiationRoach: Boolean(enemy.isRadiationRoach),
+        isBoss: Boolean(enemy.isBoss),
+        hasBoneActor: Boolean(visual.boneActor),
+      });
+      visual.root.position.set(enemy.position.x, baseEnemyY + vitalMotion.bobY, enemy.position.z);
+      visual.root.rotation.set(
+        vitalMotion.pitchX,
+        enemy.facingYawRadians + vitalMotion.yawOffset,
+        vitalMotion.rollZ
+      );
+      visual.root.scale.set(vitalMotion.scaleXZ, vitalMotion.scaleY, vitalMotion.scaleXZ);
       visual.weatheringController?.update(deltaSeconds);
       visual.formaWeatheringController?.update(deltaSeconds);
 
@@ -3576,12 +3598,13 @@ export class WastelandSceneRenderer {
         visual.visorMaterial.emissive.setHex(0x1680d8);
       }
 
-      // 简易机械肢体摆动（钢牙猎犬与回退模型）
-      const isMoving =
-        enemy.state === ENEMY_COMBAT_STATES.CHASE || enemy.state === ENEMY_COMBAT_STATES.PATROL;
-      const limbSwing = isMoving ? Math.sin(this.elapsedSeconds * (enemy.isQuadrupedHound ? 14 : 8)) * 0.48 : 0;
+      // 决策 #100 根治 #3：全敌怪生动肢体摆动（Idle 呼吸戒备微晃 / Patrol & Chase 活力步伐 / Windup 蓄势 / Active 扑杀，绝不僵成木雕）
       for (let partIndex = 0; partIndex < visual.animatedParts.length; partIndex += 1) {
-        visual.animatedParts[partIndex].rotation.x = partIndex % 2 === 0 ? limbSwing : -limbSwing;
+        const part = visual.animatedParts[partIndex];
+        part.rotation.x = partIndex % 2 === 0 ? vitalMotion.limbSwing : -vitalMotion.limbSwing;
+        if (partIndex === 0) {
+          part.rotation.z = vitalMotion.rollZ * 0.6;
+        }
       }
     }
   }

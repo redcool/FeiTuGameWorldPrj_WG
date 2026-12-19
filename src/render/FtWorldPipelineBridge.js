@@ -854,8 +854,26 @@ export function createFtWorldPipelineBridge({
           boxes.push(shiftBuildingBox(obs));
         }
       }
-      // v0.5.0.0：B01~B05 屋顶全部常驻并随 baseY 同步写入 32B BLAS；B05 顶板严格止于二层可行走面下方 0.02m 防挡二层步行
-      if (building.outerBox) {
+      // 决策 #100 根治 #4：B05 高脚哨塔不再生成老平房大盒子，仅将精准贴合实模的 4 根四角钢腿 + 二层真实哨台底板纳入 BLAS 碰撞与 Col 线框
+      if (building.buildingId === 'B05') {
+        for (const leg of B05_REAL_WATCHTOWER_COLLIDERS) {
+          boxes.push(shiftBox(leg));
+        }
+        const deckBounds = building.realGlbBounds || building.outerBox;
+        if (deckBounds) {
+          boxes.push(
+            shiftBox({
+              minX: deckBounds.minX,
+              maxX: deckBounds.maxX,
+              minY: 3.92,
+              maxY: 4.14,
+              minZ: deckBounds.minZ,
+              maxZ: deckBounds.maxZ,
+            })
+          );
+        }
+      } else if (building.outerBox) {
+        // v0.5.0.0：B01~B04 屋顶全部常驻并随 baseY 同步写入 32B BLAS
         const worldMaxY = building.outerBox.maxY + bBaseY;
         const roofMaxY = building.upperPlatform
           ? Math.min(worldMaxY + 0.34, building.upperPlatform.floorY - 0.02)
@@ -870,12 +888,6 @@ export function createFtWorldPipelineBridge({
             maxZ: building.outerBox.maxZ + 0.2,
           })
         );
-      }
-
-      if (building.buildingId === 'B05') {
-        for (const leg of B05_REAL_WATCHTOWER_COLLIDERS) {
-          boxes.push(shiftBox(leg));
-        }
       }
 
       const meshData = buildTriangleMeshFromAabbBoxes(boxes);

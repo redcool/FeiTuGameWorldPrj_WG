@@ -17,6 +17,7 @@ import {
   SOULS_MVP_SHORTCUT_DOOR_POS,
 } from '../sim/SteelboneSoulsMvpDirector.js';
 import { createNpcGpuVatInstance } from './NpcGpuVatFactory.js';
+import { applyEnemyVitalMotionToRoot } from './EnemyProceduralMotionHelper.js';
 import { optimizeGltfSceneTextures } from './TextureVramBudgetHelper.js';
 import {
   attachWorldSpaceGrateUvShader,
@@ -400,8 +401,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
         if (!vis) continue;
         vis.root.visible = !inBasement && rat.state !== 'dead';
         if (vis.root.visible) {
-          vis.root.position.set(rat.position.x, rat.position.y, rat.position.z);
-          vis.root.rotation.y = rat.facingYawRadians;
+          applyEnemyVitalMotionToRoot(vis.root, rat.position, rat.facingYawRadians, { enemyId: rat.id, state: rat.animClip === 'rat_bite_lunge' ? 'ATTACK_ACTIVE' : rat.animClip === 'rat_run' ? 'CHASE' : 'IDLE', elapsedSeconds: pulseTime, isQuadrupedHound: true, hasBoneActor: Boolean(vis.isGpuVat) });
           vis.animator?.update?.(deltaSeconds, { stateOverride: rat.animClip });
           vis.animator?.setHitFlash?.(rat.hitFlashSeconds > 0 ? 1 : 0);
         }
@@ -413,8 +413,7 @@ export function createBasementArenaAndCustomAssetsRenderer({
       if (bossVis) {
         bossVis.root.visible = inBasement && bossAlive;
         if (bossVis.root.visible) {
-          bossVis.root.position.set(b.position.x, b.position.y, b.position.z);
-          bossVis.root.rotation.y = b.facingYawRadians;
+          applyEnemyVitalMotionToRoot(bossVis.root, b.position, b.facingYawRadians, { enemyId: 'boss_giant_mutant_rat', state: b.moveState || (b.animClip === 'rat_run' ? 'CHASE' : 'IDLE'), elapsedSeconds: pulseTime, stateElapsedSeconds: b.moveElapsed || 0, isQuadrupedHound: true, isBoss: true, hasBoneActor: Boolean(bossVis.isGpuVat) });
           bossVis.animator?.update?.(deltaSeconds, { stateOverride: b.animClip });
           bossVis.animator?.setHitFlash?.(b.hitFlashSeconds > 0 ? 1 : 0);
         }

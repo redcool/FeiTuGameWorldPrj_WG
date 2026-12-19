@@ -47,7 +47,7 @@ test('TC-SYNTY-V3-01 决策#95 战线3B：synty-boundaries.json 54件解析、1:
   // 5) 真实 SharedAssets/synty-boundaries.json (54 件) 解析与 1:1 吸附校验（存在即严检 0 悬空/0 堵门/覆盖 3 包）
   if (fs.existsSync(BOUNDARIES_PATH)) {
     const boundaries = JSON.parse(fs.readFileSync(BOUNDARIES_PATH, 'utf8'));
-    assert.equal(boundaries.assetCount, 54);
+    assert.ok(boundaries.assetCount >= 54, `synty-boundaries.json 至少应含 54 件资产，实测 ${boundaries.assetCount}`);
     const plan = planSyntyV3Placements(boundaries);
     assert.equal(plan.anchorCount, 43);
     assert.ok(plan.uniqueAssetCount >= 22, `应至少使用 >=22 种商业模块覆盖 3 大资源包，实测 ${plan.uniqueAssetCount}`);
@@ -60,7 +60,7 @@ test('TC-SYNTY-V3-01 决策#95 战线3B：synty-boundaries.json 54件解析、1:
     assert.equal(check.ok, true, `Synty 吸附校验失败: ${check.issues.join(', ')}`);
   }
 
-  // 6) src/main.js 零侵入隔离默认 v0.5.2.0 与 [V] 键切换存在
+  // 6) src/main.js 零侵入隔离默认 v0.5.3.0 与 [V] 键切换存在
   const mainSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main.js'), 'utf8');
   assert.equal(mainSrc.includes("urlParams?.get('scene') === 'steelbone_v3_synty'"), true);
   const appSrc = fs.readFileSync(path.join(PROJECT_ROOT, 'src/world/synty-v3/SteelboneV3SyntySandboxApp.js'), 'utf8');

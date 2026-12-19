@@ -436,22 +436,12 @@ export const STEELBONE_BUILDINGS = Object.freeze([
   })(),
 
   (() => {
+    // 决策 #100 根治 #4：彻底清除老版本 10×10 平房 4 堵实墙与中央大柱 B05_center_pillar，
+    // 仅保留贴合 landmark_b05_license_watchtower.glb 的 4 根四角钢腿 (B05_REAL_WATCHTOWER_COLLIDERS) + 开放可穿行底层 + 二层瞭望平台/斜坡；
+    // outerBox 仅用于 SDF 标牌与高台参考，不再产生任何平房围墙或实体大盒碰撞体！
+    const realGlbBounds = Object.freeze({ minX: 73.05, maxX: 78.95, minY: 0.6, maxY: 7.16, minZ: 24.0, maxZ: 28.0 });
     const outerBox = { minX: 71, maxX: 81, minY: 0, maxY: 3.2, minZ: 21, maxZ: 31 };
-    const openings = [
-      {
-        openingId: 'B05_WEST_IRON_DOOR',
-        side: 'west',
-        center: 26,
-        width: 2.6,
-        height: 2.6,
-        doorType: 'always_open',
-        displayName: '岗哨底层西铁门',
-        openDurationSeconds: 0,
-        initialState: 'OPEN',
-        doorBox: null,
-        interactPoint: { x: 71, y: 0, z: 26 },
-      },
-    ];
+    const openings = Object.freeze([]);
     return Object.freeze({
       buildingId: 'B05',
       displayName: '东村口车牌瞭望岗哨',
@@ -459,18 +449,14 @@ export const STEELBONE_BUILDINGS = Object.freeze([
       riskTier: 'high',
       center: { x: 76, z: 26 },
       outerBox,
-      wallThickness: 0.5,
+      wallThickness: 0.35,
       heightMeters: 3.2,
       hideRoofWhenInside: false,
       safeNoEnemyLine: false,
       openings,
-      wallSegments: buildPerimeterWallSegments('B05', outerBox, 0.5, 3.2, openings),
-      interiorObstacles: [
-        // 中央单块钢架核心柱（顶面 3.14m < 3.20m 二层底板，零共面闪烁）
-        { id: 'B05_center_pillar', label: '钢架核心柱', minX: 75.56, maxX: 76.44, minY: 0.08, maxY: 3.14, minZ: 25.56, maxZ: 26.44 },
-      ],
-      // v0.5.0.0 + v0.5.2.0（决策 #91）：B05 实模边界对齐 landmark_b05_license_watchtower.glb，斜坡起点贴合 x=64.8 实际地形高程 (+0.05m) 根治绕塔侧面瞬移上顶
-      realGlbBounds: Object.freeze({ minX: 73.05, maxX: 78.95, minY: 0.6, maxY: 7.16, minZ: 24.0, maxZ: 28.0 }),
+      wallSegments: Object.freeze([]),
+      interiorObstacles: Object.freeze([]),
+      realGlbBounds,
       upperPlatform: {
         minX: 70.9,
         maxX: 81.1,
@@ -480,8 +466,8 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         rampBox: { minX: 64.8, maxX: 71.1, minZ: 21.2, maxZ: 23.2, startX: 64.8, endX: 70.8, startY: 0.05, endY: 4.16 },
       },
       zoneVolume: {
-        interiorBox: { minX: 71.3, maxX: 80.7, minY: 0, maxY: 2.6, minZ: 21.3, maxZ: 30.7 },
-        bufferMarginMeters: 1.2,
+        interiorBox: { minX: 73.1, maxX: 78.9, minY: 0, maxY: 3.2, minZ: 24.1, maxZ: 27.9 },
+        bufferMarginMeters: 1.0,
         atmosphere: {
           zoneId: 'zone_B05',
           displayName: '村口岗哨底层',
@@ -497,9 +483,9 @@ export const STEELBONE_BUILDINGS = Object.freeze([
         },
       },
       ambientLights: [
-        // v0.2.4.0 & SP-26：避开中央钢柱 B05_center_pillar，双侧暖色工业笼灯点亮底层弹药箱与猎犬/军械箱（同时保底无商资室内清晰可读）
-        { lampId: 'LAMP_B05_WEST', colorHex: 0xf5c284, intensity: 6.2, distance: 14, decay: 1.25, localPos: { x: 73.2, y: 2.75, z: 25.8 } },
-        { lampId: 'LAMP_B05_EAST', colorHex: 0xf5c284, intensity: 6.2, distance: 14, decay: 1.25, localPos: { x: 78.8, y: 2.75, z: 25.8 } },
+        // 开放高脚哨塔双侧暖色工业笼灯点亮底层与二层哨台
+        { lampId: 'LAMP_B05_WEST', colorHex: 0xf5c284, intensity: 6.2, distance: 14, decay: 1.25, localPos: { x: 73.8, y: 2.75, z: 25.8 } },
+        { lampId: 'LAMP_B05_EAST', colorHex: 0xf5c284, intensity: 6.2, distance: 14, decay: 1.25, localPos: { x: 78.2, y: 2.75, z: 25.8 } },
       ],
     });
   })(),

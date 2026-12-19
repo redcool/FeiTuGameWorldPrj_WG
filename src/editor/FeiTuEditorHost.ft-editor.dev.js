@@ -17,6 +17,7 @@ import {
   parseLayoutPresetFromUrl,
 } from '@ft/engine/editor/EditorLayoutManager.js';
 import { createFolderOutlinerState } from '@ft/engine/editor/FolderOutlinerState.js';
+import { applySceneOutlinerCategories } from '../render/OutlinerCategoryTagger.js';
 import {
   AI_GIZMO_COLORBLIND_PALETTE,
   AI_GIZMO_LAYER_IDS,
@@ -241,6 +242,8 @@ export async function bootstrapFeiTuEditorDevHost({
       return list;
     };
 
+    // 决策 #100：挂载前为场景树全部主要节点打齐 Outliner 9 大标准分类标签
+    applySceneOutlinerCategories(sceneRenderer?.scene);
     let devTools = null;
     devTools = mountFtDevToolsDefault({
       isDev: true,
@@ -265,7 +268,7 @@ export async function bootstrapFeiTuEditorDevHost({
       initialAutoCollapsed: isDualPureGame,
       initialCameraControlMode: 'unity',
       inspectorTopOffsetPx: 74,
-      statisticsTitle: 'FT Statistics · GW v0.5.2.0',
+      statisticsTitle: 'FT Statistics · GW v0.5.3.0',
       sceneGraphWorld: ftPbrAndAnim?.sceneGraphWorld || null,
       pbrAdapter: ftPbrAndAnim?.pbrAdapter || null,
       skyAndProbes: sceneRenderer?.ambientIblController || sceneRenderer?.ftWorldPipelineBridge?.skyAndProbes || null,
@@ -286,7 +289,9 @@ export async function bootstrapFeiTuEditorDevHost({
       onPauseChange: (isPaused) => {
         if (!isDualPureGame) {
           if (isPaused) {
+            applySceneOutlinerCategories(sceneRenderer?.scene);
             devTools?.unityWorkspace?.setWorkspaceVisible?.(true);
+            devTools?.unityWorkspace?.outliner?.refresh?.();
             devTools?.statisticsOverlay?.setCollapsed?.(true);
             devTools?.unityWorkspace?.windowManager?.syncNonOverlappingDock?.('inspector', 'statistics', {
               gapPx: 8,
@@ -335,7 +340,7 @@ export async function bootstrapFeiTuEditorDevHost({
           });
         }
       });
-      dualBridge.sendSceneSnapshot({ version: '0.5.2.0', nodes });
+      dualBridge.sendSceneSnapshot({ version: '0.5.3.0', nodes });
     };
     const unsubSnapshotReq = dualBridge?.subscribe?.((msg) => {
       if (msg?.type === DUAL_EDITOR_MSG_TYPES.REQUEST_SNAPSHOT || msg?.type === DUAL_EDITOR_MSG_TYPES.PING) {
@@ -510,6 +515,15 @@ export async function bootstrapFeiTuEditorDevHost({
       consumeSimulationDelta: (dt) => (devTools.consumeSimulationDelta ? devTools.consumeSimulationDelta(dt) : dt),
       setColliderWireframeVisible: (v) => devTools.setColliderWireframeVisible?.(v) ?? null,
       selectObject: (obj) => devTools.selectObject?.(obj) ?? null,
+      undo: () => devTools.unityWorkspace?.undo?.() ?? null,
+      redo: () => devTools.unityWorkspace?.redo?.() ?? null,
+      getUndoRedoState: () => devTools.unityWorkspace?.getUndoRedoState?.() ?? null,
+      editObjectProperty: (obj, field, val) => devTools.unityWorkspace?.editObjectProperty?.(obj, field, val) ?? null,
+      refreshOutlinerCategories: () => {
+        const counts = applySceneOutlinerCategories(sceneRenderer?.scene);
+        devTools.unityWorkspace?.outliner?.refresh?.();
+        return counts;
+      },
       updateEditorVisuals: (unscaledDt = 1 / 60) => devTools.unityWorkspace?.updateVisuals?.(unscaledDt),
       broadcastSceneSnapshotToEditor,
       sampleStatistics: (dtMs) => devTools.statisticsOverlay?.sampleAndUpdate?.(dtMs),

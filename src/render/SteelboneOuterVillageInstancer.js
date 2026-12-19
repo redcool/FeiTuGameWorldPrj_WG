@@ -171,6 +171,7 @@ export function createSteelboneOuterVillageInstancer({
     inst.computeBoundingSphere?.();
     inst.userData.instanceLabels = instanceLabels;
     inst.userData.instanceMetadata = instanceMetadata;
+    inst.userData.ftOutlinerCategory = /House|Cliff|B05/i.test(name) ? 'buildings_terrain' : 'props';
     markPickable(inst, label, { slotId, instanceCount: transforms.length });
     rootGroup.add(inst);
     return 1;
@@ -319,29 +320,46 @@ export function createSteelboneOuterVillageInstancer({
       { castShadow: false, label: '马蹄断崖折角B' }
     );
 
-    // 3) 同图集静态地标（挡土墙 26 + 石阶 7 + 17 乱石坟 5 组 + 老石井 + 中央大灶 + 双木板桥）合批为单 1 DC 超级静态网格；
-    // SP-54：B05 废车牌哨塔（sbv2_b05_watchtower）拆出为独立单栋可点选 THREE.Mesh，实现编辑器精准单栋选中（~6×6.6×4m）与独立 Transform 写回
-    const superStaticEntries = [];
-    const queueSuperStatic = (slotId, transforms) => {
-      const geo = loadedGeos.get(slotId)?.primaryGeo;
-      if (!geo) return false;
-      for (const t of transforms) {
-        dummy.position.set(t.x, t.y, t.z);
-        dummy.rotation.set(0, t.rotY || 0, 0);
-        dummy.scale.set(t.sx ?? 1, t.sy ?? 1, t.sz ?? 1);
-        dummy.updateMatrix();
-        superStaticEntries.push({ geo, matrix: dummy.matrix.clone(), disposeAfter: false });
-      }
-      return transforms.length > 0;
-    };
-
-    queueSuperStatic('sbv2_dry_stone_wall', DRY_STONE_WALL_PLACEMENTS.map((w) => ({ x: w.x, y: w.y - 0.12, z: w.z, rotY: w.rotY, sy: w.scaleY })));
-    queueSuperStatic('sbv2_dry_stone_stairs', DRY_STONE_STAIRS_PLACEMENTS.map((s) => ({ x: s.x, y: s.y - 0.08, z: s.z, rotY: s.rotY, sy: s.scaleY })));
-    queueSuperStatic('sbv2_stone_grave_cluster', NORTH_GRAVE_CLUSTERS.map((g) => ({ x: g.x, y: g.y - 0.04, z: g.z, rotY: g.rotY, sx: g.scale, sy: g.scale, sz: g.scale })));
+    // 3) 决策 #100 根治 #5：拆解原「全谷地标石墙超级合并大框」为单实例可点选 InstancedMesh（1 DC/类 + 单颗/单段精准框选高亮 + Ctrl+Z 回退！）
+    dcCount += addInstancedBatch(
+      'DryStoneWalls_Instanced',
+      'sbv2_dry_stone_wall',
+      DRY_STONE_WALL_PLACEMENTS.map((w, i) => ({
+        x: w.x, y: w.y - 0.12, z: w.z, rotY: w.rotY, sy: w.scaleY,
+        label: `DryStoneWall_${String(i + 1).padStart(2, '0')}`,
+      })),
+      { castShadow: false, label: '干砌挡土石墙' }
+    );
+    dcCount += addInstancedBatch(
+      'StoneStairs_Instanced',
+      'sbv2_dry_stone_stairs',
+      DRY_STONE_STAIRS_PLACEMENTS.map((s, i) => ({
+        x: s.x, y: s.y - 0.08, z: s.z, rotY: s.rotY, sy: s.scaleY,
+        label: `StoneStairs_${String(i + 1).padStart(2, '0')}`,
+      })),
+      { castShadow: false, label: '干砌石阶' }
+    );
+    dcCount += addInstancedBatch(
+      'Rock_NorthGraveClusters_Instanced',
+      'sbv2_stone_grave_cluster',
+      NORTH_GRAVE_CLUSTERS.map((g, i) => ({
+        x: g.x, y: g.y - 0.04, z: g.z, rotY: g.rotY, sx: g.scale, sy: g.scale, sz: g.scale,
+        label: `Rock_NorthGrave_${String(i + 1).padStart(2, '0')}`,
+      })),
+      { castShadow: false, label: '北坡乱石岩堆' }
+    );
     const well = VILLAGE_SOUL_LANDMARKS.oldStoneWell;
-    queueSuperStatic('sbv2_old_stone_well', [{ x: well.x, y: well.y, z: well.z, rotY: well.rotY }]);
-    queueSuperStatic('sbv2_communal_stove', [{ x: stovePos.x, y: stovePos.y, z: stovePos.z, rotY: stovePos.rotY }]);
-    queueSuperStatic('sbv2_wood_plank_bridge', VILLAGE_SOUL_LANDMARKS.woodBridges.map((b) => ({ x: b.x, y: b.y - 0.36, z: b.z, rotY: b.rotY })));
+    dcCount += addInstancedBatch('Landmark_OldStoneWell', 'sbv2_old_stone_well', [{ x: well.x, y: well.y, z: well.z, rotY: well.rotY, label: 'Landmark_OldStoneWell' }], { castShadow: !isMobileTier, label: '广场中轴老石井' });
+    dcCount += addInstancedBatch('Landmark_CommunalStove', 'sbv2_communal_stove', [{ x: stovePos.x, y: stovePos.y, z: stovePos.z, rotY: stovePos.rotY, label: 'Landmark_CommunalStove' }], { castShadow: !isMobileTier, label: '中央大灶台' });
+    dcCount += addInstancedBatch(
+      'Landmark_WoodBridges_Instanced',
+      'sbv2_wood_plank_bridge',
+      VILLAGE_SOUL_LANDMARKS.woodBridges.map((b, i) => ({
+        x: b.x, y: b.y - 0.36, z: b.z, rotY: b.rotY,
+        label: `WoodBridge_${String(i + 1).padStart(2, '0')}`,
+      })),
+      { castShadow: false, label: '排洪沟木板桥' }
+    );
 
     const b05Entry = loadedGeos.get('sbv2_b05_watchtower');
     if (b05Entry?.primaryGeo) {
@@ -352,6 +370,7 @@ export function createSteelboneOuterVillageInstancer({
       b05Mesh.position.set(76.0, 0.6, 26.0);
       b05Mesh.castShadow = !isMobileTier;
       b05Mesh.receiveShadow = true;
+      b05Mesh.userData.ftOutlinerCategory = 'buildings_terrain';
       markPickable(b05Mesh, 'B05_王大爷哨塔', {
         buildingId: 'B05',
         slotId: 'sbv2_b05_watchtower',
@@ -362,40 +381,7 @@ export function createSteelboneOuterVillageInstancer({
       diagnostics.b05StandalonePickable = true;
       dcCount += 1;
     }
-
-    const mergedLandmarksGeo = mergeGeometriesWithOptionalMatrices(THREE, superStaticEntries);
-    // 决策 #91 VRAM 收口：立即释放已烘入超级合批的 6 件中间几何体（-6 geo / -1.50MB VRAM，严守 8 航点峰值 <= 90MB）
-    for (const mergedSlotId of [
-      'sbv2_dry_stone_wall',
-      'sbv2_dry_stone_stairs',
-      'sbv2_stone_grave_cluster',
-      'sbv2_old_stone_well',
-      'sbv2_communal_stove',
-      'sbv2_wood_plank_bridge',
-    ]) {
-      const mergedEntry = loadedGeos.get(mergedSlotId);
-      if (mergedEntry?.primaryGeo) {
-        const gIdx = disposableGeos.indexOf(mergedEntry.primaryGeo);
-        if (gIdx >= 0) disposableGeos.splice(gIdx, 1);
-        mergedEntry.primaryGeo.dispose();
-        loadedGeos.delete(mergedSlotId);
-      }
-    }
-    if (mergedLandmarksGeo) {
-      mergedLandmarksGeo.computeBoundingBox();
-      mergedLandmarksGeo.computeBoundingSphere();
-      disposableGeos.push(mergedLandmarksGeo);
-      const landmarksMesh = new THREE.Mesh(mergedLandmarksGeo, sharedMaterialState.primaryMat);
-      landmarksMesh.name = 'SteelboneV2LandmarksWallsSuperBatch_1DC';
-      landmarksMesh.castShadow = !isMobileTier;
-      landmarksMesh.receiveShadow = true;
-      markPickable(landmarksMesh, '钢骨村地标石墙超级合批', {
-        buildingId: 'VILLAGE_LANDMARKS',
-        batchItems: superStaticEntries.length,
-      });
-      rootGroup.add(landmarksMesh);
-      dcCount += 1;
-    }
+    diagnostics.splitInstancedLandmarks = true;
 
     ftPbrAndAnim?.upgradeSceneToFtPbr?.(rootGroup, {
       sunDirection: [0.35, 0.85, 0.38],

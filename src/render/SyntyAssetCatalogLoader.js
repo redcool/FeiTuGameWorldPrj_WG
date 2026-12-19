@@ -221,8 +221,8 @@ export class SyntyAssetCatalogLoader {
       const usingSharedHeroSkeleton = Boolean(sharedHeroGltf && hasSharedAssets);
 
       if (heroGltf) {
-        // SP-44：释放 Mat_Socket_Cape 冗余 1024² 纯色贴图与冗余副贴图，保留清晰 512px 面部与躯干主贴图
-        optimizeGltfSceneTextures(heroGltf.scene, { maxDim: 512, stripCapeMap: true, stripSecondaryPbrMaps: true });
+        // 决策 #100：保留林川 V2.1 新版立体垂坠披风自带织物贴图 linchuan_cape_cloth_512（仅限 512px 与移除冗余副贴图）
+        optimizeGltfSceneTextures(heroGltf.scene, { maxDim: 512, stripCapeMap: false, stripSecondaryPbrMaps: true });
         const heroSkinnedMeshes = [];
         let capeNodeMesh = null;
         heroGltf.scene.traverse((child) => {
@@ -247,8 +247,9 @@ export class SyntyAssetCatalogLoader {
               if (rawMat.map) rawMat.map.anisotropy = this.targetAnisotropy;
               rawMat.side = THREE.DoubleSide;
               if (isCapeMesh) {
-                rawMat.color?.setHex?.(0xb62822);
-                rawMat.roughness = 0.85;
+                // 新版立体垂坠披风自带 linchuan_cape_cloth_512 织物贴图时保持纯白底色不压暗，无贴图时才兜底绯红
+                rawMat.color?.setHex?.(rawMat.map ? 0xffffff : 0xb62822);
+                rawMat.roughness = 0.88;
                 rawMat.metalness = 0.0;
                 rawMat.emissive?.setHex?.(0x000000);
                 rawMat.emissiveIntensity = 0;

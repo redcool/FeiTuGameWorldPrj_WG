@@ -111,11 +111,15 @@ export const CHUNK_SCENE_KIT_PLACEMENTS = Object.freeze({
     { slotId: 'prop_industrial_wall_lamp_01', pos: [49.8, 2.5, 60.55], rotY: 0, scale: 1.0 },
     { slotId: 'prop_industrial_wall_lamp_01', pos: [32.0, 2.4, 32.25], rotY: Math.PI, scale: 1.0 },
     { slotId: 'prop_shortwave_radio_01', pos: [47.2, 0.74, 68.5], rotY: 0.3, scale: 1.0 },
-    // 东门警示牌、古木与风化岩（避开 H07~H09 与外圈阶梯民居）
+    // 东门警示牌、古木与可单颗点选散落风化岩（避开 H07~H09 与主通道，1-DC InstancedMesh 支持单颗高亮与 Ctrl+Z）
     { slotId: 'env_danger_sign_01', pos: [90.6, 1.48, 22.3], rotY: -Math.PI * 0.5, scale: 1.1 },
     { slotId: 'env_dead_tree_03', pos: [14.5, 0, 82.0], rotY: 0.5, scale: 1.0 },
     { slotId: 'env_dead_tree_03', pos: [83.5, 0, 86.0], rotY: -1.1, scale: 0.92 },
-    { slotId: 'env_wasteland_rock_02', pos: [14.8, 0, 16.2], rotY: 0.8, scale: 0.85 },
+    { slotId: 'env_wasteland_rock_02', pos: [14.8, 0, 16.2], rotY: 0.8, scale: 0.85, label: 'Rock_Cliff_01' },
+    { slotId: 'env_wasteland_rock_02', pos: [41.5, 0, 44.2], rotY: 0.35, scale: 0.72, label: 'Rock_Plaza_01' },
+    { slotId: 'env_wasteland_rock_02', pos: [57.8, 0, 42.5], rotY: 1.65, scale: 0.68, label: 'Rock_Plaza_02' },
+    { slotId: 'env_wasteland_rock_02', pos: [65.2, 0, 35.8], rotY: 2.3, scale: 0.78, label: 'Rock_EastRoad_01' },
+    { slotId: 'env_wasteland_rock_02', pos: [35.0, 0, 58.6], rotY: -0.9, scale: 0.82, label: 'Rock_Hillside_01' },
   ]),
   '1,0': Object.freeze([
     // 东门外废墟公路：倾覆废土巴士、废厢车、烧毁路边屋与路障（严格避让 (22,26) 入口主道与 (68,38) 侦察视廊）
@@ -305,7 +309,9 @@ export function createSyntySceneKitMount({
 
     const kitGroup = new THREE.Group();
     kitGroup.name = `synty_scene_kit_${chunkKey}`;
+    kitGroup.userData.ftOutlinerCategory = 'props';
     const stagingGroup = new THREE.Group();
+    const rockBucketsBySlot = new Map();
     let commercialCount = 0;
     const fallbackItems = [];
 
@@ -316,6 +322,13 @@ export function createSyntySceneKitMount({
       const s = Number(item.scale) || 1.0;
       const terrainOffsetY = chunkKey === '0,0' ? sampleSteelboneTerrainY(item.pos[0], item.pos[2], 0) : 0;
       if (template) {
+        // 决策 #100 根治 #5：风化岩/散落石绝不并入全区块大网格，按 slotId 拆为 1-DC 单实例可点选 InstancedMesh！
+        if (item.slotId.includes('rock')) {
+          if (!rockBucketsBySlot.has(item.slotId)) rockBucketsBySlot.set(item.slotId, []);
+          rockBucketsBySlot.get(item.slotId).push({ item, template, scale: s, terrainOffsetY });
+          commercialCount += 1;
+          continue;
+        }
         const cloned = template.clone(true);
         cloned.name = `slot_${item.slotId}`;
         cloned.position.set(item.pos[0], (item.pos[1] || 0) + terrainOffsetY, item.pos[2]);
@@ -328,15 +341,59 @@ export function createSyntySceneKitMount({
       }
     }
 
-    // 决策 #81 支柱五：将同区块共享单图集的静态 SceneKit 合并为 1 DC Mesh（严格零动态门/箱/屋顶）
+    // 决策 #100：将每类散落石头构建为独立 1-DC InstancedMesh（每颗石头带独立 instanceLabels + 包围球，点选仅框选单颗石头并支持 Ctrl+Z 回退）
+    const rockInstancedMeshes = [];
+    for (const [slotId, bucket] of rockBucketsBySlot.entries()) {
+      const singleGeo = mergeStaticSceneKitMeshes(THREE, bucket[0].template);
+      if (!singleGeo || !sharedAtlasMaterial) continue;
+      singleGeo.computeBoundingBox();
+      singleGeo.computeBoundingSphere();
+      const rockInst = new THREE.InstancedMesh(singleGeo, sharedAtlasMaterial, bucket.length);
+      rockInst.name = `ScatterRocks_${slotId}_${chunkKey}_1DC`;
+      rockInst.castShadow = false;
+      rockInst.receiveShadow = true;
+      const labels = [];
+      const metaList = [];
+      bucket.forEach((entry, idx) => {
+        const lbl = entry.item.label || `Rock_${slotId.slice(-2)}_${String(idx + 1).padStart(2, '0')}`;
+        tmpPos.set(entry.item.pos[0], (entry.item.pos[1] || 0) + entry.terrainOffsetY, entry.item.pos[2]);
+        tmpEuler.set(0, entry.item.rotY || 0, 0);
+        tmpQuat.setFromEuler(tmpEuler);
+        tmpScale.set(entry.scale, entry.scale, entry.scale);
+        tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
+        rockInst.setMatrixAt(idx, tmpMatrix);
+        labels.push(lbl);
+        metaList.push({
+          name: lbl,
+          slotId,
+          ftOutlinerCategory: 'props',
+          gameObject: {
+            name: lbl,
+            components: [{ componentType: 'ScatterRockInstanceComponent', name: '散落岩石', enabled: true, slotId, instanceIndex: idx }],
+          },
+        });
+      });
+      rockInst.instanceMatrix.needsUpdate = true;
+      rockInst.computeBoundingBox?.();
+      rockInst.computeBoundingSphere?.();
+      rockInst.userData.ftPickable = true;
+      rockInst.userData.ftOutlinerCategory = 'props';
+      rockInst.userData.instanceLabels = labels;
+      rockInst.userData.instanceMetadata = metaList;
+      kitGroup.add(rockInst);
+      rockInstancedMeshes.push(rockInst);
+    }
+
+    // 决策 #81 支柱五：其余非石头静态 SceneKit 保持 1-DC 合批（严格零动态门/箱/屋顶）
     let mergedCommercialMesh = null;
-    if (commercialCount > 0 && sharedAtlasMaterial) {
+    if (stagingGroup.children.length > 0 && sharedAtlasMaterial) {
       const mergedGeo = mergeStaticSceneKitMeshes(THREE, stagingGroup);
       if (mergedGeo) {
         mergedCommercialMesh = new THREE.Mesh(mergedGeo, sharedAtlasMaterial);
         mergedCommercialMesh.name = `synty_scene_kit_merged_${chunkKey}_1DC`;
         mergedCommercialMesh.castShadow = false;
         mergedCommercialMesh.receiveShadow = true;
+        mergedCommercialMesh.userData.ftOutlinerCategory = 'props';
         kitGroup.add(mergedCommercialMesh);
       } else {
         kitGroup.add(stagingGroup);
@@ -388,6 +445,7 @@ export function createSyntySceneKitMount({
       chunkGroup,
       kitGroup,
       mergedCommercialMesh,
+      rockInstancedMeshes,
       fallbackInstancedMesh,
       commercialCount,
       fallbackCount: fallbackItems.length,
@@ -401,6 +459,12 @@ export function createSyntySceneKitMount({
     if (!existing) return;
     existing.chunkGroup?.remove?.(existing.kitGroup);
     existing.mergedCommercialMesh?.geometry?.dispose?.();
+    if (Array.isArray(existing.rockInstancedMeshes)) {
+      for (const r of existing.rockInstancedMeshes) {
+        r.geometry?.dispose?.();
+        r.dispose?.();
+      }
+    }
     existing.fallbackInstancedMesh?.dispose?.();
     mountedChunkGroups.delete(chunkKey);
   }

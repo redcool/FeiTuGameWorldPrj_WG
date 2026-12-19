@@ -83,6 +83,8 @@ test('TC-V0230-02 空中下落落地零复播悬浮：Land 剪辑裁切移除悬
 
   // 2. 真实仿真从 B05 二层 (4.16m，东微坡 baseY=+0.60m) 边缘走落：FALL -> LAND -> IDLE，落地后稳贴东微坡不反弹
   const sim = createWastelandCombatSimulation({ chunkSizeMeters: 100 });
+  // 隔离敌怪干扰（B05 底层已开放无旧平房北墙），专注验证纯粹重力下落 FALL -> LAND -> IDLE 状态机
+  for (const e of sim.activeEnemies.values()) { e.position.x = 12; e.position.z = 88; }
   sim.teleportPlayerToLogicalPosition({ x: 76.0, y: 4.16, z: 31.35 });
   const states = [];
   let landedOnce = false;
@@ -144,29 +146,30 @@ test('TC-V0230-04 B05 哨塔怪隔墙禁攻 + A* 绕门洞寻路 + 非方块外�
   assert.ok(hound, 'B05 底层应刷新残损钢牙猎犬 b05_watchtower_hound（取代旧方块怪）');
   assert.equal(hound.enemyTableId, 1002);
 
-  // 1. 隔墙禁攻 + A* 绕门洞寻路：玩家紧贴 B05 北外墙 (77.8, 31.6)（距怪 3.8m 但隔 B05 实心北墙 z=31.0）
-  sim.teleportPlayerToLogicalPosition({ x: 77.8, y: 0, z: 31.6 });
-  hound.position.x = 77.8;
-  hound.position.z = 29.5; // 紧贴内墙（欧氏距离仅 2.1m <= 攻击距离！）
+  // 1. 隔墙禁攻 + A* 绕门洞寻路（v0.5.3.0 起 B05 为开放 4 腿高脚哨塔，改用实墙闭合的 B03 北墙验证实心墙 LOS 阻断与 A* 绕南正门！）
+  sim.teleportPlayerToLogicalPosition({ x: 69.0, y: 0, z: 60.8 });
+  hound.position.x = 69.0;
+  hound.position.z = 58.6; // 隔 B03 实心北墙 z=60.0（欧氏距离 2.2m <= 攻击距离！）
   assert.equal(
     sim.buildingSystem.hasEnemyWallLineOfSight(hound.position, sim.player.position),
     false,
-    'B05 实心北墙必须阻断敌怪视线 LOS'
+    'B03 实心北墙必须阻断敌怪视线 LOS'
   );
 
-  // 校验 A* 能算出绕过 B05 西铁门 (71.0, 26.0) 的有效路径（首个/中间航点向西转向门洞）
+  // 校验 A* 能算出绕过 B03 西正门 (x=67.0) 的有效路径（向西穿出门洞而非穿北墙）
   const pathPoints = sim.buildingSystem.findNavigationPath(hound.position, sim.player.position);
   assert.ok(pathPoints.length >= 2, '隔墙时 A* 应返回绕门洞多段航点');
   assert.ok(
-    pathPoints.some((pt) => pt.x < 72.5),
-    `A* 路径必须绕出 B05 西铁门 (x≈71.0)，实测 minX=${Math.min(...pathPoints.map((p) => p.x)).toFixed(2)}`
+    pathPoints.some((pt) => pt.x < 67.5),
+    `A* 路径必须绕出 B03 西正门 (x≈67.0)，实测 minX=${Math.min(...pathPoints.map((p) => p.x)).toFixed(2)}`
   );
 
-  // 隔离室外无关猎犬干扰，专门验证 B05 室内怪绝不隔墙攻击且自动沿 A* 绕出西铁门
-  const outdoorHound = sim.activeEnemies.get('hound_b05_guard');
-  if (outdoorHound) {
-    outdoorHound.position.x = 12;
-    outdoorHound.position.z = 88;
+  // 隔离其余无关敌怪干扰，专门验证室内怪绝不隔墙攻击且自动沿 A* 绕出南正门
+  for (const [eid, e] of sim.activeEnemies.entries()) {
+    if (eid !== 'b05_watchtower_hound') {
+      e.position.x = 12;
+      e.position.z = 88;
+    }
   }
   const startHp = sim.player.health;
   const startEnemyX = hound.position.x;
@@ -182,8 +185,8 @@ test('TC-V0230-04 B05 哨塔怪隔墙禁攻 + A* 绕门洞寻路 + 非方块外�
     }
   }
   assert.equal(attackedThroughWall, false, '只要墙体阻断视线 LOS=false，敌怪严禁进入前摇或攻击态');
-  assert.equal(sim.player.health, startHp, '隔 B05 实心墙阶段玩家血量必须保持 100% 零隔墙伤害');
-  assert.ok(hound.position.x < startEnemyX - 1.0, `敌怪应沿 A* 路径向西铁门绕行，x: ${startEnemyX} -> ${hound.position.x.toFixed(2)}`);
+  assert.equal(sim.player.health, startHp, '隔实心墙阶段玩家血量必须保持 100% 零隔墙伤害');
+  assert.ok(hound.position.x < startEnemyX - 1.0, `敌怪应沿 A* 路径向西正门绕行，x: ${startEnemyX} -> ${hound.position.x.toFixed(2)}`);
 
   // 2. B05 底层弹药补给箱 L_B05_AMMO 实体碰撞体推离验证
   sim.teleportPlayerToLogicalPosition({ x: 73.0, y: 0, z: 29.5 });

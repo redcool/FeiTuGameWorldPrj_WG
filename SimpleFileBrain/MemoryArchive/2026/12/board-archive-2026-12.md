@@ -114,3 +114,5 @@
 | `T-GW-20261218-011` | `[DONE]`（**94分 ✅ L1 规划 PASS**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #93 Layer 1（纯 `.md` 零改码）：咽喉嵌崖东大门+路沟分离 `27m`+地上 12 栋全屋可探索+地下 `U1~U5` 巨鼠大巢穴迷宫三竖井对齐（`GD-GW-STEELBONE-V3-L1`） |
 | `T-GW-20261218-012` | `[DONE]`（**96分 ✅ L1 顶视平面稿四连问 PASS**） | `PM_Ops_FeiTuGameWorld` → `Art_FeiTuGameWorld` | **P0** | 决策 #93 Layer 1 第 2 棒（严格仅出第 1 层 90° 正交顶视平面稿）：`L1_01`/`L1_02` + `2400×1350` 双图审图板建筑常识 4/4 PASS 呈人类拍板 |
 | `T-GW-20261219-001` | `[DONE]`（**95分 ✅ L1 v2.0 4项改良+白模表 PASS**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #93 L1 v2 第 1 棒（纯 `.md` 零改码）：`136×104m`+有机偏角+微曲沟+`(104,40)`天窗盲区+东门北岸`③`+深渊Vista+SketchUp白模三维表 |
+| `T-GW-20261219-002` | `[DONE]`（**97分 ✅ L1 v2 终版建筑平面 4/4 PASS**） | `PM_Ops_FeiTuGameWorld` → `Art_FeiTuGameWorld` | **P0** | 决策 #93 L1 v2 第 2 棒（严格仅出第 1 层 90° 正交平面终稿）：`L1_01_v2`/`L1_02_v2` + `2400×1350` 终稿展板 4/4 满分 PASS 呈人类终审 |
+| `T-GW-20261219-003` | `[DONE]`（**86分 ⚠️ 初验拦下 GB-01~04 待热修**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #93 Step 2 SketchUp 3D 白模沙盒（`23 DC` / `143/143` / `gate` 0 违规），PM 目检拦下右手系手性翻转 P0 与默认遮挡 P1 |

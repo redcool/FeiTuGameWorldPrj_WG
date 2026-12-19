@@ -30,8 +30,8 @@ test('TC-V0410-01 根治 #1：Unity 风格 FTEditor 真冻结/单帧步进/碰�
 
   assert.equal(editorHostSrc.includes('enableUnityWorkspace: true'), true);
   assert.equal(editorHostSrc.includes('extraColliders: collectDynamicColliders'), true);
-  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.5.2.0'), true);
-  assert.equal(mainSrc.includes("const APP_VERSION = '0.5.2.0';"), true);
+  assert.equal(editorHostSrc.includes('FT Statistics · GW v0.5.3.0'), true);
+  assert.equal(mainSrc.includes("const APP_VERSION = '0.5.3.0';"), true);
   assert.equal(
     mainSrc.includes('ftTime.beginFrame(') || mainSrc.includes('devEditorHandle.consumeSimulationDelta(deltaSeconds)'),
     true
