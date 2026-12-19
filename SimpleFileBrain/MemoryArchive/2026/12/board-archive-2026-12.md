@@ -110,3 +110,7 @@
 | `T-GW-20261218-007` | `[DONE]`（**95分 ✅ R1 实锤 SP-53/54/55**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.2.0` 双 `<=12MB` MP4 严测 R1：拦截 `SP-53`(Pad 叠摇杆)/`SP-54`(B05 合批大框)/`SP-55`(93.3MB) + 支持 `v0.6.5.0` `[BATTLE_TESTED]` |
 | `T-GW-20261218-008` | `[DONE]`（**95分 ✅ R1 热修 PASS**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.5.2.0` 定向热修清零 `SP-53`(Pad `0px²`) + `SP-54`(`B05` 单栋点选) + `SP-55`(`VRAM 78.8MB`)，`140/140 PASS` |
 | `T-GW-20261218-009` | `[DONE]`（**95分 ✅ R2 清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.2.0` R2 同位销号 `SP-53/54/55` 3/3 + 洁净 MP4 #1（`0.38MB`）+ 8 航点 `79.8MB` 放行发布 + 支持 `v0.6.5.0` `[BATTLE_TESTED]` |
+| `T-GW-20261218-010` | `[DONE]`（**95分 ✅ 360° 6合1呈审 PASS**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #92 Wave 0B（纯原画零改码稳守 `v0.5.2.0`）：补绘 `00`（60°全谷22栋俯瞰）+ `05`（北望南坡180°反打）+ `2400×1350` 3×2 6合1终极总览展板呈人类拍板 |
+| `T-GW-20261218-011` | `[DONE]`（**94分 ✅ L1 规划 PASS**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #93 Layer 1（纯 `.md` 零改码）：咽喉嵌崖东大门+路沟分离 `27m`+地上 12 栋全屋可探索+地下 `U1~U5` 巨鼠大巢穴迷宫三竖井对齐（`GD-GW-STEELBONE-V3-L1`） |
+| `T-GW-20261218-012` | `[DONE]`（**96分 ✅ L1 顶视平面稿四连问 PASS**） | `PM_Ops_FeiTuGameWorld` → `Art_FeiTuGameWorld` | **P0** | 决策 #93 Layer 1 第 2 棒（严格仅出第 1 层 90° 正交顶视平面稿）：`L1_01`/`L1_02` + `2400×1350` 双图审图板建筑常识 4/4 PASS 呈人类拍板 |
+| `T-GW-20261219-001` | `[DONE]`（**95分 ✅ L1 v2.0 4项改良+白模表 PASS**） | `PM` → `Designer_FeiTuGameWorld` | **P0** | 决策 #93 L1 v2 第 1 棒（纯 `.md` 零改码）：`136×104m`+有机偏角+微曲沟+`(104,40)`天窗盲区+东门北岸`③`+深渊Vista+SketchUp白模三维表 |

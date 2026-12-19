@@ -36,7 +36,7 @@
 - **W（不足）**: 首遍自动化脚本的 `walkTo()` 走位对旋转门洞和地下拐角缺少门洞中间航点，经第二遍修正航点后方彻底分离了脚本走位偏差与真实 `GB-07` 拱门错位；后续编写实走脚本将默认先经门洞中点再入房心。（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-19_决策93_Step2_SketchUp白模全动线实跑与6机位独立终验.md`）
 
 ## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-19` 保留多数细节）
-### 2026-12-19（`T-0` · 20 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-19.md`）
+### 2026-12-19（`T-0` · 24 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-19.md`）
 - **活跃角色**：`测试`、`策划`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Designer_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#91/决策#93/决策#88/决策#89/决策#92/决策#30 · 版本 v0.5.2.0/v0.6.5.0/v0.1.6.0/v0.5.0.0/v0.5.1.0/v0.6.4.0 · 实测 140/140 PASS/130/130 PASS/131/131 PASS/135/135 PASS
 - **`Art_FeiTuGameWorld`** `T-GW-20261219-002` 工单：`T-GW-20261219-002`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-19_决策93_Layer1_v2_钢骨村地上地下终版建筑平面制图.md`）
@@ -93,12 +93,12 @@
 - **2026-12-12（`T-7`）**：Art_FeiTuGameWorld:T-GW-20261212-001；Art_FeiTuGameWorld:T-GW-20261212-001；Dev_FeiTuGameWorld:T-GW-20261212-005 · `[PINNED]` 10 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-12.md` | 原档索引 `2026/12/W2/MANIFEST.md`
 
 ## [3] 历史周摘要索引与要点（`weekly_summary/`）
-- **`2026-12_W3`**（2026-12-08~2026-12-19 · 156 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
+- **`2026-12_W3`**（2026-12-08~2026-12-19 · 160 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
 - **`2026-12_W2`**（2026-12-08~2026-12-14 · 102 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 - **`2026-12_W1`**（2026-12-07~2026-12-07 · 6 份原档 · 5 席）：5 席同步归档 → `2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 
 ## [4] 历史月摘要索引与要点（`MONTHLY-SUMMARY`）
-- **`2026-12`**（3 周 · 264 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
+- **`2026-12`**（3 周 · 268 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
 
 ---
 
