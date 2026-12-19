@@ -21,6 +21,21 @@ import {
   sampleGullyCenterZ,
   worldToPlanZ,
 } from '../src/world/greybox-v3/SteelboneV3GreyboxSpec.js';
+import {
+  GREYBOX_V32_CLIMB_PLATFORMS,
+  GREYBOX_V32_CLIMB_ROUTES,
+  GREYBOX_V32_COMBAT_COVERS,
+  GREYBOX_V32_ENEMY_SPAWNS,
+  GREYBOX_V32_LOOT_NODES,
+  GREYBOX_V32_SIGHTLINES,
+  findNearestV32ExtraInteraction,
+  getGreyboxV32InteractHotzones,
+  sampleGreyboxV32WalkableY,
+} from '../src/world/greybox-v3/GreyboxV3VerticalAndCoverSpec.js';
+import {
+  exportGreyboxV3ModuleAnchors,
+  validateGreyboxV3Anchors,
+} from '../src/world/greybox-v3/GreyboxV3AnchorExport.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const readText = (rel) => fs.readFileSync(path.join(PROJECT_ROOT, rel), 'utf8');
@@ -299,4 +314,73 @@ test('TC-GBV3-06 Step 2.1 原画级建筑体块白模升级：全模块 <=420L /
   assert.equal(envSrc.includes('GreyboxV3_EastGateSandbags_1DC'), true);
   assert.equal(underSrc.includes('GreyboxV3_UndergroundWallsAndRibs_1DC'), true);
   assert.equal(underSrc.includes('GreyboxV3_UndergroundPipesAndIronBars_1DC'), true);
+});
+
+test('TC-GBV3-07 决策#95 战线3A v3.2 功能白盒：3条攀爬制高点可达 / 1.15m&2.3m掩体与主视线 / 4类[G]语义区与16拾取点 / Synty锚点0重叠0堵门', () => {
+  // 1) 行数纪律：GreyboxV3LevelSemantics <= 360L，全目录 11 文件全部 <= 420L 且 0 空 catch
+  const dir = path.join(PROJECT_ROOT, 'src/world/greybox-v3');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js'));
+  assert.ok(files.length >= 10, `v3.2 应包含完整功能白盒模块，实测 ${files.length}`);
+  for (const f of files) {
+    const txt = fs.readFileSync(path.join(dir, f), 'utf8');
+    const lines = txt.split(/\r?\n/).length;
+    assert.ok(lines <= 420, `${f} 行数 ${lines} 超出 420L`);
+    if (f === 'GreyboxV3LevelSemantics.js') assert.ok(lines <= 360, `${f} 行数 ${lines} 超出 360L`);
+    assert.equal(/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(txt), false, `${f} 严禁空 catch {}`);
+  }
+
+  // 2) 3 条立体可攀爬制高点动线：每级落脚宽 >= 1.2m，相邻台距 <= 2.2m，且 B01 货箱阶梯可真步升至 6.15m 屋顶再连通 6.45m E03
+  assert.equal(GREYBOX_V32_CLIMB_ROUTES.length, 3);
+  for (const p of GREYBOX_V32_CLIMB_PLATFORMS) {
+    assert.ok(Math.min(p.w, p.d) >= 1.2, `攀爬台 ${p.id} 落脚宽 ${Math.min(p.w, p.d)}m < 1.2m`);
+  }
+  const b01Chain = [
+    [65.8, 73.2], [65.8, 75.0], [65.8, 76.8], [65.6, 78.6], [64.2, 78.6],
+    [63.2, 75.0], [58.0, 72.2], [52.4, 75.2], [47.4, 77.6], [40.6, 77.8],
+  ];
+  let curY = 1.6;
+  for (const [px, pz] of b01Chain) {
+    const nextY = sampleGreyboxV32WalkableY(px, pz, 'aboveground', curY);
+    assert.ok(nextY - curY <= 0.95, `攀爬单级高差过大 (${curY} -> ${nextY})`);
+    curY = nextY;
+  }
+  assert.ok(curY >= 6.4, `沿 B01 货箱阶梯→屋顶→西栈道应连通 E03 高台 (>=6.4m)，实测 ${curY}`);
+
+  // 3) 交火掩体精准尺寸 (1.15m / 2.30m) + 6~10m 推线间距 + 东门首帧主视线走廊 (z∈[51.3,54.7]) 零全身遮挡
+  const halfCovers = GREYBOX_V32_COMBAT_COVERS.filter((c) => c.kind === 'half');
+  const fullCovers = GREYBOX_V32_COMBAT_COVERS.filter((c) => c.kind === 'full');
+  assert.ok(halfCovers.length >= 8 && halfCovers.every((c) => c.h === 1.15));
+  assert.ok(fullCovers.length >= 4 && fullCovers.every((c) => c.h === 2.30));
+  const roadCovers = GREYBOX_V32_COMBAT_COVERS.filter((c) => c.zone === 'main_road' || c.zone === 'plaza');
+  for (const c of roadCovers) {
+    let minDist = Infinity;
+    for (const o of roadCovers) {
+      if (o.id === c.id) continue;
+      const d = Math.hypot(c.x - o.x, c.z - o.z);
+      if (d < minDist) minDist = d;
+    }
+    assert.ok(minDist >= 5.5 && minDist <= 10.5, `主路/广场掩体 ${c.id} 最近邻间距 ${minDist.toFixed(2)}m 超出 6~10m 节奏区间`);
+    if (c.kind === 'full' && c.x >= 68 && c.x <= 116) {
+      assert.ok(c.z < 51.0 || c.z > 55.0, `全身掩体 ${c.id} 严禁侵入东门→老井首帧主视线走廊`);
+    }
+  }
+
+  // 4) 4 类关卡语义区完整 + 16 探索点覆盖 12 屋+屋顶+地下且可 [E] 拾取
+  assert.ok(getGreyboxV32InteractHotzones().length >= 25);
+  assert.ok(GREYBOX_V32_ENEMY_SPAWNS.length >= 7);
+  assert.ok(GREYBOX_V32_SIGHTLINES.length >= 5);
+  assert.equal(GREYBOX_V32_LOOT_NODES.length, 16);
+  assert.equal(GREYBOX_V32_LOOT_NODES.filter((n) => n.category === 'indoor').length, 12);
+  assert.ok(GREYBOX_V32_LOOT_NODES.some((n) => n.category === 'rooftop'));
+  assert.ok(GREYBOX_V32_LOOT_NODES.some((n) => n.category === 'underground'));
+  const roofHit = findNearestV32ExtraInteraction(58.0, 6.15, 72.2, 'aboveground', { collectedLootIds: new Set() });
+  assert.equal(roofHit?.lootNode?.id, 'loot_roof_b01');
+
+  // 5) Synty 标准吸附锚点导出与校验（0 重叠 / 0 悬空 / 0 堵门）
+  const anchorBundle = exportGreyboxV3ModuleAnchors();
+  assert.equal(anchorBundle.schema, 'ft.greybox.module-anchors.v1');
+  assert.equal(anchorBundle.anchors.filter((a) => a.role === 'building').length, 12);
+  assert.equal(anchorBundle.anchors.filter((a) => a.role === 'underground_room').length, 7);
+  const check = validateGreyboxV3Anchors(anchorBundle);
+  assert.equal(check.ok, true, `锚点校验失败: ${check.issues.join(', ')}`);
 });

@@ -30,13 +30,13 @@
 - **W（不足）**: `W1` 漫游中主角若同时切 `F1` 展开编辑器后再切 `[1~6]` 机位，仍需按 `[H]` 触发纯净无 HUD 态（设计上为方便编辑态查看属性）。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_白模热修清零手性镜像与默认遮挡与B05梯坡.md`）
 - **W（不足）**: `W1` `SteelboneV3GreyboxBuilder.js`（419L）与 `SteelboneV3GreyboxSandboxApp.js`（417L）已贴近 `420L` 上限，后续若再扩充白模交互需及时拆出独立辅助文件。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_R1热修清零GB05_06_07.md`）
 - **W（不足）**: `W1` 沙盒模式下的主角默认使用 1.72m SketchUp 比例人偶并在有商资时异步升级林川 V2.1，尚未接入完整战斗/怪物 AI（刻意保持纯建筑跑图白模轻量化，聚焦空间节奏验证）。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_SketchUp式1m棋盘格UV白模场景与6机位导出.md`）
+- **W（不足）**: 本次 `[E]` 拾取状态仅保留在当次沙盒会话内存，未接入持久存档；且角色跳跃攀爬采用平顺步升（单级 `<= 0.95m`）+ `[E]` 快捷攀登双模式，尚未挂接真实翻越抓墙动画（待后续正式 3C 融合）。（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策95_战线3A_钢骨村永劫史东薇尔级功能白盒v3_2.md`）
 - **W（不足）**: `B04` 室内固定机位 `orbitYaw = 0.7` 恰好落在中央 `2.4m` 隐私屏风后方，未补拍一帧绕开屏风的净视野对照（已通过 32 角度环视与源码核验确认为室内家具遮挡而非屋顶/墙体穿模，记为非阻断 `P2`）。（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-19_决策93_Step2_1_建筑体块白模v31独立复测.md`）
 - **W（不足）**: R2 为极速同位复测仅重拍 3 项销号图（未重录 R1 已 `0.43 MB` 达标的 MP4），报告内已清晰索引 R1 MP4 与 R2 3 图的组合证据链。（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-19_决策93_Step2_R2同位清零复测.md`）
 - **W（不足）**: 首遍自动化脚本的 `walkTo()` 走位对旋转门洞和地下拐角缺少门洞中间航点，经第二遍修正航点后方彻底分离了脚本走位偏差与真实 `GB-07` 拱门错位；后续编写实走脚本将默认先经门洞中点再入房心。（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-19_决策93_Step2_SketchUp白模全动线实跑与6机位独立终验.md`）
-- **W（不足）**:（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-18_决策92_钢骨村空间统一全景主原画01_v3与四视图对应总览.md`）
 
 ## [1] 近 2 日高保真记忆（`T-0 ~ T-2`，相对 `2026-12-19` 保留多数细节）
-### 2026-12-19（`T-0` · 16 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-19.md`）
+### 2026-12-19（`T-0` · 18 份原档 · 详版日摘要：`2026/12/W3/daily_summary/日摘要_2026-12-19.md`）
 - **活跃角色**：`测试`、`策划`、`研发`、`艺术`、`执行PM`、`Art_FeiTuGameWorld`、`Designer_FeiTuGameWorld`、`Dev_FeiTuGameWorld`、`QA_FeiTuGameWorld`
 - **关键信号**：决策 决策#91/决策#93/决策#88/决策#89/决策#92/决策#30 · 版本 v0.5.2.0/v0.6.5.0/v0.1.6.0/v0.5.0.0/v0.5.1.0/v0.6.4.0 · 实测 140/140 PASS/130/130 PASS/131/131 PASS/135/135 PASS
 - **`Art_FeiTuGameWorld`** `T-GW-20261219-002` 工单：`T-GW-20261219-002`（`2026/12/W3/agents/Art_FeiTuGameWorld/Art_FeiTuGameWorld_2026-12-19_决策93_Layer1_v2_钢骨村地上地下终版建筑平面制图.md`）
@@ -45,8 +45,8 @@
 - **`Dev_FeiTuGameWorld`** `T-GW-20261219-004` 工单：`T-GW-20261219-004`（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_白模热修清零手性镜像与默认遮挡与B05梯坡.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261219-006` 工单：`T-GW-20261219-006`（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_R1热修清零GB05_06_07.md`）
 - **`Dev_FeiTuGameWorld`** `T-GW-20261219-003` 工单：`T-GW-20261219-003`（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策93_Step2_SketchUp式1m棋盘格UV白模场景与6机位导出.md`）
+- **`Dev_FeiTuGameWorld`** `T-GW-20261219-010` 工单 `T-GW-20261219-010` — 钢骨村 `v3.2` 永劫无间/史东薇尔级功能白盒深度重构（立体关系/攀爬高台/怪与物刷新语义层 + Synty 吸附锚点）（`2026/12/W3/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策95_战线3A_钢骨村永劫史东薇尔级功能白盒v3_2.md`）
 - **`QA_FeiTuGameWorld`** `T-GW-20261219-009` 工单：`T-GW-20261219-009`（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-19_决策93_Step2_1_建筑体块白模v31独立复测.md`）
-- **`QA_FeiTuGameWorld`** `T-GW-20261219-007` 工单：`T-GW-20261219-007`（`2026/12/W3/agents/QA_FeiTuGameWorld/QA_FeiTuGameWorld_2026-12-19_决策93_Step2_R2同位清零复测.md`）
 - **流程**：`00:02:27` [FeiTuGameWorld·回执] Art_FeiTuGameWorld -> PM_Ops_FeiTuGameWorld [P0] R-GW-20261218-012-ART [验收回执] T-GW-20261218-012 决策#93 Layer 1 钢骨村地上与地下90度正交顶视图平面稿及双图总览展板交付待验（自评…
 - **流程**：`00:04:55` [FeiTuGameWorld·停机] 驱动 ad_5c6090f0 结束 GOAL_SATISFIED：PM_Ops_FeiTuGameWorld 在工单 R-GW-20261215-001-DEV 回执写入 STOP[ad_5c6090f0]: GOAL_SATISFIED
 - **流程**：`00:04:55` [FeiTuGameWorld·回传] 子项目停机(GOAL_SATISFIED)回传中台 PM_Ops：R-UP-FeiTuGameWorld-ad_5c6090f0（4/4）
@@ -93,12 +93,12 @@
 - **2026-12-12（`T-7`）**：Art_FeiTuGameWorld:T-GW-20261212-001；Art_FeiTuGameWorld:T-GW-20261212-001；Dev_FeiTuGameWorld:T-GW-20261212-005 · `[PINNED]` 10 条 → 日摘要 `2026/12/W2/daily_summary/日摘要_2026-12-12.md` | 原档索引 `2026/12/W2/MANIFEST.md`
 
 ## [3] 历史周摘要索引与要点（`weekly_summary/`）
-- **`2026-12_W3`**（2026-12-08~2026-12-19 · 152 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
+- **`2026-12_W3`**（2026-12-08~2026-12-19 · 154 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W3/weekly_summary/_StudioSummary_2026-12_W3.md`
 - **`2026-12_W2`**（2026-12-08~2026-12-14 · 102 份原档 · 9 席）：`2026-12-08` `Art_FeiTuGameWorld` `T-GW-20261208-004` 工单：决策 #30——`Art_FeiTuGameWorld` 首航领衔：输出… → `2026/12/W2/weekly_summary/_StudioSummary_2026-12_W2.md`
 - **`2026-12_W1`**（2026-12-07~2026-12-07 · 6 份原档 · 5 席）：5 席同步归档 → `2026/12/W1/weekly_summary/_StudioSummary_2026-12_W1.md`
 
 ## [4] 历史月摘要索引与要点（`MONTHLY-SUMMARY`）
-- **`2026-12`**（3 周 · 260 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
+- **`2026-12`**（3 周 · 262 份原档）：`2026-12-08` `Designer_FeiTuGameWorld` `T-GW-20261208-003` 工单：决策 #30——`Designer_FeiTuGameWorld… → `2026/12/MONTHLY-SUMMARY_2026-12.md`
 
 ---
 

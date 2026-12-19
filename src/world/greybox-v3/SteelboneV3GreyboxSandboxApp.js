@@ -9,23 +9,17 @@ import { createAabbShape } from '@ft/common/physics-core/CollisionShapes.js';
 import { createSoulsCameraRig } from '@ft/engine/world/camera/SoulsCameraRig.js';
 import { createTimeManager } from '@ft/engine/core/TimeManager.js';
 import {
-  GREYBOX_V3_BUILDINGS,
-  GREYBOX_V3_CAMERA_PRESETS,
-  GREYBOX_V3_VERTICAL_ALIGNMENTS,
-  buildRotatedBuildingCameraColliders,
-  createGreyboxV3BuildingColliders,
-  findNearestGreyboxV3Interaction,
-  isGreyboxV3PointBlocked,
-  isInsideAnyGreyboxBuilding,
-  planToWorldZ,
-  sampleGreyboxV3GroundY,
-  worldToPlanZ,
+  GREYBOX_V3_BUILDINGS, GREYBOX_V3_CAMERA_PRESETS, GREYBOX_V3_VERTICAL_ALIGNMENTS,
+  buildRotatedBuildingCameraColliders, createGreyboxV3BuildingColliders, findNearestGreyboxV3Interaction,
+  isGreyboxV3PointBlocked, isInsideAnyGreyboxBuilding, planToWorldZ, worldToPlanZ,
 } from './SteelboneV3GreyboxSpec.js';
 import {
-  buildGreyboxLiveStatsSnapshot,
-  createHeroScaleMannequin,
-  createSandboxHudOverlay,
-  tryMountLinChuanHeroIntoSandbox,
+  GREYBOX_V32_LOOT_NODES, findNearestV32ExtraInteraction, isBlockedByV32CombatCover, sampleGreyboxV32WalkableY,
+} from './GreyboxV3VerticalAndCoverSpec.js';
+import { createSemanticsLegendAndToastUi } from './GreyboxV3LevelSemantics.js';
+import { exportGreyboxV3ModuleAnchors, validateGreyboxV3Anchors } from './GreyboxV3AnchorExport.js';
+import {
+  buildGreyboxLiveStatsSnapshot, createHeroScaleMannequin, createSandboxHudOverlay, tryMountLinChuanHeroIntoSandbox,
 } from './GreyboxV3CheckerMaterialFactory.js';
 import { buildSteelboneV3GreyboxWorld } from './SteelboneV3GreyboxBuilder.js';
 
@@ -55,22 +49,13 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   const camera = new THREE.PerspectiveCamera(54, window.innerWidth / Math.max(1, window.innerHeight), 0.15, 360);
   const hemiLight = new THREE.HemisphereLight(0xf3f7ff, 0x877b6a, 0.85);
   scene.add(hemiLight);
-
   const sunLight = new THREE.DirectionalLight(0xfff4de, 1.95);
   sunLight.position.set(118, 92, 22);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 10;
-  sunLight.shadow.camera.far = 260;
-  sunLight.shadow.bias = -0.0003;
-  sunLight.shadow.normalBias = 0.02;
-  const setShadowBound = (bound) => {
-    sunLight.shadow.camera.left = -bound;
-    sunLight.shadow.camera.right = bound;
-    sunLight.shadow.camera.top = bound;
-    sunLight.shadow.camera.bottom = -bound;
-    sunLight.shadow.camera.updateProjectionMatrix();
-  };
+  sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 260;
+  sunLight.shadow.bias = -0.0003; sunLight.shadow.normalBias = 0.02;
+  const setShadowBound = (b) => { Object.assign(sunLight.shadow.camera, { left: -b, right: b, top: b, bottom: -b }); sunLight.shadow.camera.updateProjectionMatrix(); };
   setShadowBound(36);
   scene.add(sunLight, sunLight.target);
 
@@ -97,37 +82,19 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   }
 
   const state = {
-    layer: 'aboveground',
-    xray: false,
-    cleanCapture: false,
-    cameraMode: 'play', // 'play' | 'preset' | 'free'
-    activePresetId: null,
-    eastGateOpen: false,
-    u5DoorOpen: false,
+    layer: 'aboveground', xray: false, semanticsVisible: false, cleanCapture: false,
+    cameraMode: 'play', activePresetId: null, eastGateOpen: false, u5DoorOpen: false,
+    collectedLootIds: new Set(), totalAlloy: 0,
     player: { x: 112.0, y: 0.0, z: 53.0, yaw: Math.PI * 0.5 },
-    orbitYaw: -Math.PI * 0.5, // orbitYaw=-PI/2 面向 +X 东大门
-    orbitPitch: 0.24,
-    freeCamPos: new THREE.Vector3(),
-    freeCamLook: new THREE.Vector3(),
+    orbitYaw: -Math.PI * 0.5, orbitPitch: 0.24,
+    freeCamPos: new THREE.Vector3(), freeCamLook: new THREE.Vector3(),
   };
 
   const soulsCameraRig = createSoulsCameraRig({
-    physicsWorld,
-    near: 0.15,
-    far: 360,
-    aspect: window.innerWidth / Math.max(1, window.innerHeight),
-    groundHeightSampler: (wx, wz, refY) => sampleGreyboxV3GroundY(wx, worldToPlanZ(wz), state.layer, refY),
-    minGroundClearanceMeters: 0.32,
-    enableAutoFollowYaw: false,
-    enableAutoRecenter: false,
-    cameraOptions: {
-      distance: 4.8,
-      minDistance: 2.0,
-      maxDistance: 12.0,
-      pivotHeight: 1.32,
-      initialYawRadians: state.orbitYaw,
-      initialPitchRadians: state.orbitPitch,
-    },
+    physicsWorld, near: 0.15, far: 360, aspect: window.innerWidth / Math.max(1, window.innerHeight),
+    groundHeightSampler: (wx, wz, refY) => sampleGreyboxV32WalkableY(wx, worldToPlanZ(wz), state.layer, refY),
+    minGroundClearanceMeters: 0.32, enableAutoFollowYaw: false, enableAutoRecenter: false,
+    cameraOptions: { distance: 4.8, minDistance: 2.0, maxDistance: 12.0, pivotHeight: 1.32, initialYawRadians: state.orbitYaw, initialPitchRadians: state.orbitPitch },
   });
 
   // 主角容器（优先尝试零拷贝林川 V2.1，缺商资或 --no-commercial 自动无 404 回退 1.72m SketchUp 人偶）
@@ -141,7 +108,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   tryMountLinChuanHeroIntoSandbox({ GLTFLoader, playerRoot, mannequinRoot: mannequin.root });
 
   const buildingColliders = createGreyboxV3BuildingColliders();
-  const isPointBlocked = (nx, nz) => isGreyboxV3PointBlocked(nx, nz, state, buildingColliders);
+  const isPointBlocked = (nx, nz) => isGreyboxV3PointBlocked(nx, nz, state, buildingColliders) || (state.layer === 'aboveground' && isBlockedByV32CombatCover(nx, nz, state.player.y));
 
   const applyLayerStyle = () => {
     world.setLayerMode(state.layer, state.xray);
@@ -156,6 +123,13 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   applyLayerStyle();
 
   const hud = createSandboxHudOverlay(document);
+  const semUi = createSemanticsLegendAndToastUi(document, hud.wrap);
+  const setSemanticsVisible = (visible) => {
+    state.semanticsVisible = Boolean(visible);
+    world.setSemanticsVisible(state.semanticsVisible);
+    world.setLabelsVisible(!state.cleanCapture && !state.semanticsVisible && state.cameraMode !== 'preset');
+    semUi.setLegendVisible(state.semanticsVisible && !state.cleanCapture);
+  };
   const ftTime = createTimeManager({ timeScale: 1.0, maxDeltaSeconds: 0.05 });
   let devToolsHandle = null;
   let devToolsLoading = false;
@@ -202,11 +176,10 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   const setCleanCaptureMode = (enabled) => {
     state.cleanCapture = Boolean(enabled);
     hud.wrap.style.display = state.cleanCapture ? 'none' : 'block';
+    semUi.setLegendVisible(state.semanticsVisible && !state.cleanCapture);
     world.setLabelsVisible(!state.cleanCapture);
-    // 隐藏 body 下除 #game-root 外的全部开发态覆层（FTEditor / FT Statistics / 沙盒 HUD），确保 L3 覆绘原图 100% 零 UI
     for (const child of Array.from(document.body.children)) {
-      if (child === rootElement) continue;
-      if (child.tagName === 'SCRIPT' || child.tagName === 'STYLE' || child.tagName === 'LINK') continue;
+      if (child === rootElement || child.tagName === 'SCRIPT' || child.tagName === 'STYLE' || child.tagName === 'LINK') continue;
       child.style.display = state.cleanCapture ? 'none' : (child === hud.wrap ? 'block' : '');
     }
     playerRoot.visible = !(state.cleanCapture && state.cameraMode === 'preset');
@@ -232,15 +205,36 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     setShadowBound(preset.id === 'GB_00' ? 86 : 48);
     sunLight.target.position.set(preset.lookAt[0], 0, lookWz);
     sunLight.position.set(preset.lookAt[0] + 46, 94, lookWz + 36);
-    playerRoot.visible = !state.cleanCapture;
+    world.setLabelsVisible(false);
+    playerRoot.visible = false;
     return preset;
+  };
+
+  const findActiveInteraction = () => {
+    const p = state.player;
+    const baseHit = findNearestGreyboxV3Interaction(p.x, p.y, p.z, state.layer, state);
+    const extraHit = findNearestV32ExtraInteraction(p.x, p.y, p.z, state.layer, state);
+    if (!baseHit) return extraHit;
+    if (!extraHit) return baseHit;
+    return extraHit.dist < baseHit.dist ? extraHit : baseHit;
   };
 
   const triggerInteract = () => {
     const p = state.player;
-    const hit = findNearestGreyboxV3Interaction(p.x, p.y, p.z, state.layer, state);
+    const hit = findActiveInteraction();
     if (!hit) return null;
-    if (hit.id === 'b05_climb_up') {
+    if (hit.lootNode) {
+      state.collectedLootIds.add(hit.lootNode.id);
+      state.totalAlloy += hit.lootNode.rewardAlloy;
+      world.markLootCollected(hit.lootNode.id);
+      semUi.showToast(`已拾取 ${hit.lootNode.name} (+${hit.lootNode.rewardAlloy}高熵合金) · 探索 ${state.collectedLootIds.size}/${GREYBOX_V32_LOOT_NODES.length}`);
+    } else if (hit.id === 'climb_b01_roof_up') {
+      p.x = 58.0; p.z = 72.2; p.y = 6.15;
+    } else if (hit.id === 'climb_b01_roof_down') {
+      p.x = 65.8; p.z = 73.2; p.y = 1.6;
+    } else if (hit.id === 'climb_north_cliff_up') {
+      p.x = 63.0; p.z = 91.2; p.y = 5.6;
+    } else if (hit.id === 'b05_climb_up') {
       p.x = 109.2; p.z = 62.0; p.y = 5.0;
     } else if (hit.id === 'b05_climb_down') {
       p.x = 105.4; p.z = 60.0; p.y = 0.8;
@@ -268,7 +262,8 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     if (e.code === 'F1' || e.code === 'F2') { e.preventDefault(); ensureDevEditorMounted(); }
     if (e.code === 'KeyE') triggerInteract();
     if (e.code === 'KeyH') setCleanCaptureMode(!state.cleanCapture);
-    if (e.code === 'KeyG') { state.xray = !state.xray; applyLayerStyle(); }
+    if (e.code === 'KeyG') setSemanticsVisible(!state.semanticsVisible);
+    if (e.code === 'KeyX') { state.xray = !state.xray; applyLayerStyle(); }
     if (e.code === 'Digit0') { state.cameraMode = 'play'; state.activePresetId = null; setShadowBound(36); playerRoot.visible = true; }
     if (/^Digit[1-6]$/.test(e.code)) setPresetCamera(Number(e.code.slice(5)) - 1);
   });
@@ -301,45 +296,36 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
       const strafe = (heldKeys.has('KeyD') ? 1 : 0) - (heldKeys.has('KeyA') ? 1 : 0);
       if (fwd !== 0 || strafe !== 0) {
         const speed = heldKeys.has('Space') || heldKeys.has('ShiftLeft') ? 8.8 : 5.4;
-        const sinY = Math.sin(state.orbitYaw);
-        const cosY = Math.cos(state.orbitYaw);
-        const worldMx = -sinY * fwd + cosY * strafe;
-        const worldMz = -cosY * fwd - sinY * strafe;
+        const sinY = Math.sin(state.orbitYaw); const cosY = Math.cos(state.orbitYaw);
+        const worldMx = -sinY * fwd + cosY * strafe; const worldMz = -cosY * fwd - sinY * strafe;
         const len = Math.hypot(worldMx, worldMz) || 1;
-        const dx = (worldMx / len) * speed * clampedDt;
-        const dPlanZ = (-worldMz / len) * speed * clampedDt; // planZ = 104 - worldZ
+        const dx = (worldMx / len) * speed * clampedDt; const dPlanZ = (-worldMz / len) * speed * clampedDt;
         if (!isPointBlocked(state.player.x + dx, state.player.z)) state.player.x += dx;
         if (!isPointBlocked(state.player.x, state.player.z + dPlanZ)) state.player.z += dPlanZ;
         state.player.yaw = Math.atan2(worldMx, worldMz);
         mannequin.legL.rotation.x = Math.sin(animTime * 11) * 0.45;
         mannequin.legR.rotation.x = -Math.sin(animTime * 11) * 0.45;
       } else {
-        mannequin.legL.rotation.x *= 0.8;
-        mannequin.legR.rotation.x *= 0.8;
+        mannequin.legL.rotation.x *= 0.8; mannequin.legR.rotation.x *= 0.8;
       }
-      state.player.y = sampleGreyboxV3GroundY(state.player.x, state.player.z, state.layer, state.player.y);
+      state.player.y = sampleGreyboxV32WalkableY(state.player.x, state.player.z, state.layer, state.player.y);
       const playerWz = planToWorldZ(state.player.z);
       playerRoot.position.set(state.player.x, state.player.y, playerWz);
       playerRoot.rotation.y = state.player.yaw;
 
-      // GB-06：进入 12 栋任意室内时自动平滑收敛臂长至 <=2.4m（出屋恢复 4.8m），保证 E01(+12°) 等偏角小室 360° 零糊墙
-      const indoorBuilding = state.layer === 'aboveground' ? isInsideAnyGreyboxBuilding(state.player.x, state.player.z) : null;
-      const targetDist = indoorBuilding ? 2.35 : (state.layer === 'underground' ? 3.4 : 4.8);
+      // GB-06：进入 12 栋任意室内时自动平滑收敛臂长至 <=2.4m（屋顶/高台自动放宽至 5.4m，保证 E01(+12°) 360° 零糊墙）
+      const indoorBuilding = state.layer === 'aboveground' && state.player.y < 4.5 ? isInsideAnyGreyboxBuilding(state.player.x, state.player.z) : null;
+      const targetDist = indoorBuilding ? 2.35 : (state.layer === 'underground' ? 3.4 : (state.player.y >= 4.5 ? 5.6 : 4.8));
       currentCamDist += (targetDist - currentCamDist) * Math.min(1, clampedDt * 10);
       soulsCameraRig.setDesiredDistance?.(currentCamDist);
       soulsCameraRig.setOrbitAngles(state.orbitYaw, state.orbitPitch, true);
-      soulsCameraRig.update({
-        deltaSeconds: clampedDt,
-        targetPosition: { x: state.player.x, y: state.player.y, z: playerWz },
-      });
+      soulsCameraRig.update({ deltaSeconds: clampedDt, targetPosition: { x: state.player.x, y: state.player.y, z: playerWz } });
       soulsCameraRig.syncToThreeCamera(camera);
       sunLight.target.position.set(state.player.x, state.player.y, playerWz);
       sunLight.position.set(state.player.x + 42, state.player.y + 62, playerWz + 28);
       world.updateLabelVisibilityByDistance?.(state.player.x, state.player.z, state.layer, state.xray, 28);
     } else if (state.cameraMode === 'free') {
-      camera.position.copy(state.freeCamPos);
-      camera.lookAt(state.freeCamLook);
-      camera.updateMatrixWorld(true);
+      camera.position.copy(state.freeCamPos); camera.lookAt(state.freeCamLook); camera.updateMatrixWorld(true);
     }
 
     renderer.render(scene, camera);
@@ -349,13 +335,13 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     }
 
     if (!state.cleanCapture) {
-      const prompt = findNearestGreyboxV3Interaction(state.player.x, state.player.y, state.player.z, state.layer, state);
+      const prompt = findActiveInteraction();
       const dc = renderer.info.render.calls;
       hud.topLeft.innerHTML =
-        `<b>钢骨村 v3.1 SketchUp 建筑体块白模沙盒 (L1 v2)</b><br>` +
-        `层位: <b>${state.xray ? '上下层透视对齐' : state.layer === 'aboveground' ? '地上 136×104m (12栋)' : '地下 U1~U5 鼠巢迷宫'}</b> · ` +
-        `坐标: (${state.player.x.toFixed(1)}, ${state.player.y.toFixed(1)}, ${state.player.z.toFixed(1)}) · DC: <b>${dc}</b><br>` +
-        `WASD漫游 · 拖拽转镜 · [E]交互 · [1~6]L3机位 · [0]回游玩 · [G]透视 · [H]隐藏HUD · [F1]编辑器`;
+        `<b>钢骨村 v3.2 永劫/史东薇尔级功能白盒 (L1 v2)</b><br>` +
+        `层位: <b>${state.xray ? '上下层透视' : state.layer === 'aboveground' ? '地上 136×104m' : '地下 U1~U5'}</b> · ` +
+        `坐标: (${state.player.x.toFixed(1)}, ${state.player.y.toFixed(1)}, ${state.player.z.toFixed(1)}) · DC: <b>${dc}</b> · 探索: <b>${state.collectedLootIds.size}/${GREYBOX_V32_LOOT_NODES.length}</b><br>` +
+        `WASD漫游 · 拖拽转镜 · [E]交互/攀爬/拾取 · [G]4类语义区 · [X]上下透视 · [1~6]机位 · [0]回游玩 · [H]隐藏HUD · [F1]编辑器`;
       hud.promptEl.style.display = prompt ? 'block' : 'none';
       if (prompt) hud.promptEl.textContent = prompt.label;
     }
@@ -385,9 +371,14 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     returnToPlayCamera() {
       state.cameraMode = 'play'; state.activePresetId = null;
       camera.fov = 54; camera.updateProjectionMatrix();
-      setShadowBound(36); playerRoot.visible = true; stepAndRender(1 / 60);
+      setShadowBound(36); playerRoot.visible = true;
+      world.setLabelsVisible(!state.cleanCapture && !state.semanticsVisible);
+      stepAndRender(1 / 60);
     },
     setCleanCaptureMode,
+    setSemanticsVisible(v) { setSemanticsVisible(v); stepAndRender(1 / 60); },
+    exportModuleAnchors: exportGreyboxV3ModuleAnchors,
+    validateModuleAnchors: validateGreyboxV3Anchors,
     setLayerMode(layer, xray = false) { state.layer = layer; state.xray = Boolean(xray); applyLayerStyle(); stepAndRender(1 / 60); },
     teleportPlayer(x, y, z, yaw = state.player.yaw, orbitYaw = state.orbitYaw, orbitPitch = state.orbitPitch) {
       Object.assign(state.player, { x, y, z, yaw });
@@ -409,6 +400,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
         cameraMode: state.cameraMode, activePresetId: state.activePresetId,
         player: { ...state.player }, buildingCount: world.pickableBuildings.length,
         eastGateOpen: state.eastGateOpen, u5DoorOpen: state.u5DoorOpen,
+        semanticsVisible: state.semanticsVisible, lootCollected: state.collectedLootIds.size, lootTotal: GREYBOX_V32_LOOT_NODES.length, totalAlloy: state.totalAlloy,
         hasDevTools: Boolean(devToolsHandle), currentCamDist: Number(currentCamDist.toFixed(2)),
       };
     },

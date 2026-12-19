@@ -17,6 +17,7 @@ import {
 import { buildGreyboxV3Environment } from './GreyboxV3EnvironmentBuilder.js';
 import { buildGreyboxV3Buildings } from './GreyboxV3BuildingMassingBuilder.js';
 import { buildGreyboxV3Underground } from './GreyboxV3UndergroundBuilder.js';
+import { buildGreyboxV32FunctionalAndSemantics } from './GreyboxV3LevelSemantics.js';
 
 function buildSculptedGroundMesh(THREE, material) {
   const geo = new THREE.PlaneGeometry(GREYBOX_V3_BOUNDS.widthX, GREYBOX_V3_BOUNDS.depthZ, 84, 64);
@@ -151,29 +152,47 @@ export function buildSteelboneV3GreyboxWorld(THREE, { anisotropy = 8 } = {}) {
   }
   undergroundGroup.add(underLights);
 
+  // 5. v3.2 永劫/史东薇尔级立体攀爬/掩体实体 + 16 探索点 + [G] 四类关卡功能语义热区
+  const semantics = buildGreyboxV32FunctionalAndSemantics(THREE, {
+    abovegroundGroup, undergroundGroup, rootGroup, materials, disposableGeos, cameraWallBoxes, pushPlanBox,
+  });
+
   const eg = GREYBOX_V3_LANDMARKS.eastGate;
+  let semanticsVisible = false;
+  let currentLayer = 'aboveground';
+  let currentXray = false;
   return {
     rootGroup, abovegroundGroup, undergroundGroup, labelsGroup, xrayGroup, eastGateDoorMesh, u5DoorMesh,
     pickableBuildings, cameraWallBoxes, underCameraBoxes,
     setLabelsVisible(visible) { labelsGroup.visible = Boolean(visible); },
-    updateLabelVisibilityByDistance(px, planZ, layer, xray = false, maxDist = 28) {
+    setSemanticsVisible(visible) {
+      semanticsVisible = Boolean(visible);
+      semantics.setSemanticsVisible(semanticsVisible, currentLayer, currentXray);
+    },
+    markLootCollected(lootId) { semantics.markLootCollected(lootId); },
+    updateLabelVisibilityByDistance(px, planZ, layer, xray = false, maxDist = 28, minDist = 6.5) {
       const wz = planToWorldZ(planZ);
       for (const sp of disposableSprites) {
         const layerMatch = xray || sp.userData.layer === layer;
         if (!layerMatch) { sp.visible = false; continue; }
-        sp.visible = xray || Math.hypot(sp.position.x - px, sp.position.z - wz) <= maxDist;
+        const d = Math.hypot(sp.position.x - px, sp.position.z - wz);
+        sp.visible = xray || (d >= minDist && d <= maxDist);
       }
     },
     setLayerMode(layer, xray = false) {
-      xrayGroup.visible = Boolean(xray);
-      abovegroundGroup.visible = xray || layer === 'aboveground';
-      undergroundGroup.visible = xray || layer === 'underground';
-      for (const sp of disposableSprites) sp.visible = xray || sp.userData.layer === layer;
+      currentLayer = layer;
+      currentXray = Boolean(xray);
+      xrayGroup.visible = currentXray;
+      abovegroundGroup.visible = currentXray || layer === 'aboveground';
+      undergroundGroup.visible = currentXray || layer === 'underground';
+      semantics.setSemanticsVisible(semanticsVisible, currentLayer, currentXray);
+      for (const sp of disposableSprites) sp.visible = currentXray || sp.userData.layer === layer;
     },
     setEastGateOpen(open) { eastGateDoorMesh.position.z = planToWorldZ(open ? eg.z + eg.width * 0.92 : eg.z); },
     setU5DoorOpen(open) { u5DoorMesh.position.x = open ? 105.6 : 103.0; },
     dispose() {
       palette.dispose();
+      semantics.dispose();
       for (const g of disposableGeos) g.dispose();
       for (const sp of disposableSprites) { sp.material.map?.dispose(); sp.material.dispose(); }
       disposableGeos.length = 0; disposableSprites.length = 0;

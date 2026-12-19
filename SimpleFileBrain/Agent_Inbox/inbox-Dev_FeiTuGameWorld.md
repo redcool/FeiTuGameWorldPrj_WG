@@ -6,6 +6,19 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261219-010 | [P0·决策#95 战线3A·Tier B 敏捷直出] 钢骨村 `v3.2` 永劫无间/史东薇尔级功能白盒重构（精确盒体立体关系/可攀爬高台/四类关卡语义区热切 + Synty 吸附锚点）
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 12:40
+- **dispatched_at**: 2026-12-19 12:40
+- **completed_at**: 2026-12-19 12:54
+- **run_id**: `ad_230d7430`
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策95_战线3A_钢骨村永劫史东薇尔级功能白盒v3_2.md`
+- **detail**: 详见独立工单 `ticket_file`（**⚠️ 绝禁关闭人类 Chrome / 禁 `taskkill /IM chrome.exe` / 零破坏 `v0.5.2.0` 默认游玩 / 零自行 Git！** 按人类主理人对《永劫无间》白模与史东薇尔城的空间标准升级 `src/world/greybox-v3/` ① 3 条真实可攀爬制高点动线（`B05` 哨塔、`B01` 屋顶平台经箱梯登顶连西高台、北坡崖台）+ 精准 `1.15m/2.3m` 交火掩体与东门首帧地标视野；② 按 `[G]` 键热切 4 类关卡功能语义区（可交互攀爬 / 怪刷新与警戒圈 / 12 屋+屋顶+地下可 `[E]` 拾取探索点 / 掩体视野线）；③ 暴露 `GreyboxV3AnchorExport` 标准锚点（0 重叠/0 堵门）直供下波 `synty-boundaries.json` 秒级吸附换装；④ 全门禁 PASS + 隔离 Chromium 录 `<=12MB` 立体跑图与 `[G]` 语义实录 MP4 + 2 图并 `read_file` 复检，完工投递 `R-GW-20261219-010-DEV`）。
+- **reply**: ✅ 决策 #95 战线 3A **钢骨村 `v3.2` 永劫无间/史东薇尔级功能白盒重构**已全量完工并通过全部门禁与两轮实拍目检（自评 **`97/100`** 含 4 行 SWOT，工单置 `[REVIEWING]` 并已投递 **`R-GW-20261219-010-DEV`** 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严守 0 破坏 `v0.5.2.0` 默认游玩 / 0 杀人类 Chrome / 0 触碰中台仓 / 0 自行 Git）：① **3 条真实可攀爬制高点 + 精准 `1.15m/2.3m` 掩体与主视线**：新增 `GreyboxV3VerticalAndCoverSpec.js`（198L），打通 `B05` 哨塔（`+5.0m/+7.45m`）、`B01` 东侧 5 级货箱跳台→`+6.15m` 屋顶瞭望台→高空木栈道直连 `E03 +6.45m` 西高台（落脚宽均 `>=1.2m`、相邻距 `<=2.2m`、单级步升 `<=0.95m`）、北坡 `+5.6m` 断崖掩体链，布设 14 处 `1.15m/2.30m` 半/全身交火掩体（`6~10m` 推线节奏且东门首帧 `z∈[51.3,54.7]` 视线 0 遮挡）；② **四类关卡功能语义区 `[G]` 键热切 + 16 探索点真 `[E]` 拾取**：新增 `GreyboxV3LevelSemantics.js`（322L `<= 360L`），默认零污染隐藏，按 `[G]` 一键透视绿/红/黄/蓝 4 类语义区与右下极简图例，全图 16 处物资箱（12 室内+2 屋顶+2 地下）支持靠近 `[E]` 真拾取与合金计数反馈（`0/16 -> 2/16, +65` 实测通过）；③ **Synty 换装标准锚点导出**：新增 `GreyboxV3AnchorExport.js`（197L），导出 43 处标准模块锚点并经 `validateGreyboxV3Anchors()` 实测 `0` 重叠/`0` 悬空/`0` 堵门；④ **全门禁 + 实拍复检**：全目录 11 模块 `197L~410L <= 420L`、`npm test` **147/147 PASS**（新增 `TC-GBV3-07`）、`gate` **0 违规（686 文件）**、`dist-web/` `bundle` **PASS（447 文件，`startGreyboxV3.bat` & `editor/` 均为 `0 B`）**；实拍 `tmp/greybox-v32-verify/01_greybox_v32_functional_playtest.mp4`（`0.99 MB <= 12 MB`）+ `02_semantics_G_aerial_overview.png`（`51 DC <= 60`）+ `03_b01_rooftop_overlook_and_loot.png`（`37 DC`）+ 联络图全部 `read_file` 复检全绿，峰值 **`maxDc = 51 <= 60`**、`consoleErrors=0 / pageErrors=0`！
+
 ### [DONE] T-GW-20261219-008 | [P0·决策#93 Step 2.1·SketchUp建筑体块白模升级] 将钢骨村 v3 白模从平顶方块升级为「原画级建筑体块轮廓白模」（阶梯斜崖/多坡屋顶/7.2m高脚B05哨塔/东门防线/微曲凹槽河道/地下拱肋粗梁）+ 刷新6机位底图
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -202,18 +215,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_圆桌M-20261216-TOUCH-SINGLE-BTN_GW研发评审意见.md`
 - **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，版本号维持 `v0.3.1.0`，零触碰中台仓库：实查 `FeiTuGameWorld` `390×844` 触屏/魂系战斗与地下室巨鼠 Boss 代码，逐条回应 `PM-TOUCH-V11 #1~#6`，落盘 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md`，零盘符、零自行 Git，完工投递 `R-GW-20261216-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W1~W2` 与 4 行 SWOT，版本号维持 `v0.3.1.0`，0 源码改动 / 0 触碰中台仓库 / 0 盘符 / 0 自行 Git，工单置 `[REVIEWING]`，已原子投递 `R-GW-20261216-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 45 行 1 页纸意见 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md`：① 实查 `index.html:196-244`、`style.css:795-862`、`PlayerInputBootstrap.js:136,148,217-223` 及 `InputMappingContextStack.js:180-184`，实锤右区 6 钮拥挤/缺药瓶 DOM/缺 `pointerId` 隔离与 L0 `injectVirtualButton` 亚帧吞键真缺陷；② 逐条表态 `PM-TOUCH-V11 #1~#6`，拍板竖屏零灰区三态（`<220ms` Tap / `>=220ms` Charge / `>=14px` 推杆）+ 横屏/Pad 保 `0ms` + 主钮本体起手快划翻滚（`>=42px & (>=720px/s || <=140ms)`），补齐 `OPTICS_SCOPE (220)` 自动隐让，固化 `smartContextAction` 4 级优先级与 `autoGuardOnIdle` 对巨鼠 Boss 5 招可防/不可防白名单，并给出 GW 3 步净减约 `~120L` 最小接入与旧触屏壳退场清单。
-
-### [DONE] T-GW-20261215-006 | [P0·决策#73] FeiTuGameWorld v0.3.1.0：全装实作「钢骨村 10 分钟真 MVP 魂系箱庭(20m 地下室真 3D 巨鼠 Boss)」+ 实装 FTEngine v0.5.5.0 & 1024 面 v3 3 NPC
-- **from**: PM
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-15 18:22
-- **dispatched_at**: 2026-12-15 18:22
-- **completed_at**: 2026-12-15 18:46
-- **write_domain**: code
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策73_GW_v0.3.1.0_10分钟真MVP箱庭与FTEngine_v0550全装实测.md`
-- **detail**: 详见独立工单 `ticket_file`（中台 `FTCommonTools v0.1.3.0` + `FTEngine v0.5.5.0` + 1024 面零破面 3 NPC + 普通变异鼠 & 地下室巨鼠 Boss 及 28 骨 5 动作已全部封版就绪！按 `GD-GW-SOULS-MVP-072` 与 `R1~R8` 一票否决交付 **`FeiTuGameWorld v0.3.1.0`**：1）实装东村口锁门→暖笼灯穿 `B05→B04(伏击鼠#1)→B02(弹簧钢砍刀+单向捷径)→B03(伏击鼠#2)→B01(1024面周村长30字交代)→20×20×5.8m 宽阔地下室真 3D 巨鼠 Boss 5 招搏杀→取钥匙返村口远眺 719 机甲伏笔`，前期锁纯人类单兵装备；2）拆 Phase M5 临时垫片、拆 `src/main.js` 远离 `600L`、接入 `PlayerInputComponent` 6 层栈 + `LayeredActionCombatComponent` 0ms 轻攻转蓄力 + `FTAT v2` + `ReleaseDevAndDocsAuditor` `0 B` 剥离；3）全量 `npm test` + 6 张实机图目检，零触碰中台仓与自行 Git；完工投递 `R-GW-20261215-006-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
-- **reply**: ✅ 决策 #73 **`FeiTuGameWorld v0.3.1.0`** 全量完工并经 99 项单测、双模无头冒烟、`ReleaseDevAndDocsAuditor` 与 6 张实机截图逐张目检 PASS（自评 **`91/100`** 含 `W1~W3` 与 `Next Plan`，工单已置 `[REVIEWING]`，已通过 `post-receipt.mjs --project FeiTuGameWorld --no-wake` 投递 `R-GW-20261215-006-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台仓库/0 物理删除/0 自行 Git）：① **钢骨村 10 分钟真 MVP 魂系箱庭闭环（`GD-GW-SOULS-MVP-072`）**：新增 `SteelboneSoulsMvpDirector.js`（366L）、`BasementRatBossSystem.js`（286L）与 `BasementArenaAndCustomAssetsRenderer.js`（378L），实装东门锁闭 `(84,0,26)` → 6 盏暖光笼灯单线穿屋（`B05` 撬棍/盐水瓶 `[R]` → `B04` 护腕/碎纸 #1/伏击鼠 #1 → `B02` 弹簧钢砍刀 `1/2` 切武器 + `SHORTCUT_EAST_GATE` 单向捷径 → `B03` 伏击鼠 #2 北窗偷袭 `1.5×`/磨刀石/碎纸 #2 → `B01` 1024 面周村长 27 字交代）→ **`20m×20m×5.8m` 宽阔地下室真 3D 巨鼠 Boss 5 招搏杀**（`HP 420 / P2 210 / 4 柱撞柱昏迷 / Tab 切胸头锁点 / 75 处决 / 掉钥匙`）→ 开东门远眺东北 719 基地与巨型机甲剪影；前期严格锁死纯人类装备（按 `M` 提示前往 719 获取）；② **`FTEngine v0.5.5.0` 全装拆垫片 + 1024 面 v3 3 NPC + 28 骨变异鼠**：拆除 Phase M5 `ftAnimPrevCacheKey` 与 `metricsAwareRenderer` 垫片直连引擎原生修复（`FT Statistics` 真报 `137 / 137 / 91.0k`、`15/16 OK`、`23/0/11 OK`）；`src/main.js` 拆至 `228L` 并新增 `PlayerInputBootstrap.js`（328L）接入 6 层无冲突 `PlayerInputComponent` + `LayeredActionCombatComponent`（`0ms` 轻攻转蓄力、0 额外纹理槽、`FTAT v2` 校验通过）；周村长/季墨/苏禾热切 1024 面零破面 v3 GLB（`NpcGpuVatFactory.js` 支持多原语保留原生 1024px 贴图 + `scaleIndependentRotationOnly` 驱动 3.77m 巨鼠 Boss 28 骨 5 动作，`--no-commercial` 零 404 兜底）；归档 `UnityStatsProfilerPanel.js` 至开发态 `*.ft-editor.dev.js`，`build-release` + `ReleaseDevAndDocsAuditor` 实证 `editor/docs/*.md === 0 B`；③ **验证与中台实战回报**：`npm test` **99/99 PASS（4.28s）**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（475 文件）**、双模式冒烟全部 `0 Err / 0 HTTP>=400 / 0px 溢出`、`startGame.bat` 纯 CRLF 无 BOM、6 张真机图存 `tmp/v0310-selfcheck/` 目检全绿；实测反馈 1 项引擎边界防呆（`FtPbrMaterialAdapter.js:177` 链入预挂 `StandardMaterialDitherInjector` 致 `uFtDitherOpacity` 重定义，GW 侧已改先 `FT_PBR` 后直绑解决）并表态支持 `FTEngine v0.5.5.0` 晋升 `[BATTLE_TESTED]`。
 
 ### [DONE] T-GW-20261215-008 | v0.3.1.0 极速定向热修：一次性清零 SP-35（B04 旧蟑螂）、SP-36（开东门机甲误导文案）与 SP-37（下梯铁梯挡屏）
 - **from**: PM_Ops_FeiTuGameWorld
