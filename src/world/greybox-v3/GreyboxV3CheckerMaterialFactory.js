@@ -80,25 +80,29 @@ export function createGreyboxV3MaterialPalette(THREE, { anisotropy = 8 } = {}) {
 
   makeMat('ground', { lightHex: '#dad5c8', darkHex: '#ccc6b8' }, { roughness: 0.92 });
   makeMat('building', { lightHex: '#f1eee6', darkHex: '#e4dfd4' }, { roughness: 0.84 });
-  makeMat('roof', { lightHex: '#dfd9cc', darkHex: '#d0c9ba' }, { roughness: 0.88, side: THREE.DoubleSide });
+  makeMat('roof', { lightHex: '#8d8174', darkHex: '#7d7164' }, { roughness: 0.85, side: THREE.DoubleSide });
+  makeMat('tentCanvas', { lightHex: '#7e8a6b', darkHex: '#6f7b5d' }, { roughness: 0.9, side: THREE.DoubleSide });
+  makeMat('stoneTerrace', { lightHex: '#b4a998', darkHex: '#a39786' }, { roughness: 0.92 });
   makeMat('road', { lightHex: '#e2cc9e', darkHex: '#d4bb88' }, { roughness: 0.9 });
-  makeMat('gully', { lightHex: '#9eb8ca', darkHex: '#8ca8bc' }, { roughness: 0.88 });
-  makeMat('cliff', { lightHex: '#6c7075', darkHex: '#5d6166' }, { roughness: 0.95 });
+  makeMat('gully', { lightHex: '#8da9bc', darkHex: '#7c98ab' }, { roughness: 0.88 });
+  makeMat('cliff', { lightHex: '#938b80', darkHex: '#837b70' }, { roughness: 0.94 });
   makeMat('gateRed', { lightHex: '#cf5b3e', darkHex: '#b9492f' }, { roughness: 0.72, metalness: 0.18 });
   makeMat('shaftCyan', { lightHex: '#38bdf8', darkHex: '#0ea5e9' }, { roughness: 0.55, emissive: 0x164e63, emissiveIntensity: 0.35 });
   makeMat('shaftPurple', { lightHex: '#c084fc', darkHex: '#a855f7' }, { roughness: 0.55, emissive: 0x3b0764, emissiveIntensity: 0.35 });
-  makeMat('undergroundWall', { lightHex: '#9098a0', darkHex: '#7f878f' }, { roughness: 0.88 });
+  makeMat('undergroundWall', { lightHex: '#8e979f', darkHex: '#7d868e' }, { roughness: 0.88 });
   makeMat('undergroundFloor', { lightHex: '#b8c0c7', darkHex: '#a7b0b8' }, { roughness: 0.9 });
   makeMat('furniture', { lightHex: '#a89274', darkHex: '#968062' }, { roughness: 0.82 });
 
-  // 非棋盘纯色轻量辅助材质（铁栅/敌人剪影/天窗光柱，0 额外纹理）
+  // 非棋盘纯色轻量辅助材质（铁栅/木桁架/暖笼灯/沙袋/敌人剪影/天窗光柱，0 额外纹理）
   materials.ironBar = new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.52, metalness: 0.72 });
   materials.ratSilhouette = new THREE.MeshStandardMaterial({ color: 0x7a342a, roughness: 0.72, metalness: 0.12 });
   materials.bossSilhouette = new THREE.MeshStandardMaterial({ color: 0x8f1d1d, roughness: 0.65, metalness: 0.16, emissive: 0x3f0a0a, emissiveIntensity: 0.3 });
   materials.skylightBeam = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
   materials.skylightGlow = new THREE.MeshBasicMaterial({ color: 0xa5e0ff, side: THREE.DoubleSide });
   materials.xrayBeam = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide });
-  materials.bridgeWood = new THREE.MeshStandardMaterial({ color: 0x9c7b56, roughness: 0.86, metalness: 0.04 });
+  materials.bridgeWood = new THREE.MeshStandardMaterial({ color: 0x8d6c47, roughness: 0.86, metalness: 0.04 });
+  materials.sandbag = new THREE.MeshStandardMaterial({ color: 0xc2b295, roughness: 0.92, metalness: 0.02 });
+  materials.lanternGlow = new THREE.MeshStandardMaterial({ color: 0xffd27d, emissive: 0xf59e0b, emissiveIntensity: 1.45, roughness: 0.35 });
 
   return {
     materials,

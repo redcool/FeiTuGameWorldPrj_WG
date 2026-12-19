@@ -17,7 +17,7 @@ export const planRotDegToWorldRotY = (rotDeg) => (rotDeg * Math.PI) / 180;
 // 4 处 1:1 地上↔地下垂直投影对齐点（误差严格 0.000m）
 export const GREYBOX_V3_VERTICAL_ALIGNMENTS = Object.freeze([
   Object.freeze({ id: 'shaft_1_b01_u1', code: '①', label: '① B01↔U1 下行梯井', x: 58.0, z: 79.5, aboveY: 1.6, underY: -6.0, aboveZone: 'B01', underZone: 'U1', colorHex: '#ef4444', interactable: true }),
-  Object.freeze({ id: 'shaft_2_e05_u3', code: '②', label: '② E05↔U3 暗通风井', x: 98.0, z: 79.0, aboveY: 1.2, underY: -7.5, aboveZone: 'E05', underZone: 'U3', colorHex: '#38bdf8', interactable: true }),
+  Object.freeze({ id: 'shaft_2_e05_u3', code: '②', label: '② E05↔U3 暗通风井', x: 98.0, z: 79.0, aboveY: 2.4, underY: -7.5, aboveZone: 'E05', underZone: 'U3', colorHex: '#38bdf8', interactable: true }),
   Object.freeze({ id: 'shaft_3_northbank_u5', code: '③', label: '③ 东门北岸↔U5 战后出口', x: 99.0, z: 64.0, aboveY: 0.4, underY: -7.2, aboveZone: 'EAST_NORTH_BANK', underZone: 'U5', colorHex: '#a855f7', interactable: true }),
   Object.freeze({ id: 'skylight_u4_wasteslope', code: '★', label: '★ 东南荒坡天窗井↔U4 Boss厅', x: 104.0, z: 40.0, aboveY: 0.2, underY: -8.0, aboveZone: 'SE_ROCKY_SLOPE', underZone: 'U4', grateSize: 4.5, colorHex: '#38bdf8', interactable: false }),
 ]);
@@ -27,62 +27,73 @@ export const GREYBOX_V3_VERTICAL_ALIGNMENTS = Object.freeze([
 export const GREYBOX_V3_BUILDINGS = Object.freeze([
   {
     id: 'B05', name: 'B05 车牌哨塔值班屋', x: 110, z: 62, baseY: 0.8, w: 7.6, d: 7.4, h: 3.8, rotDeg: -6,
-    hasSecondFloor: true,
+    hasSecondFloor: true, roofType: 'watchtower', totalHeight: 7.2, lookoutDeckY: 4.2,
     openings: [{ side: 'W', offset: 0, width: 2.2, height: 2.6, kind: 'door' }, { side: 'S', offset: 0, width: 2.2, height: 2.6, kind: 'door' }],
     furniture: [{ lx: 1.8, lz: 1.5, w: 1.8, d: 0.9, h: 0.9 }, { lx: 2.0, lz: -1.6, w: 1.2, d: 1.2, h: 1.1 }],
   },
   {
     id: 'B04', name: 'B04 陈姐诊所药棚', x: 78, z: 41, baseY: 0.0, w: 11.2, d: 8.6, h: 3.6, rotDeg: 3,
+    roofType: 'tent', roofPitchH: 2.2,
     openings: [{ side: 'N', offset: -1.2, width: 2.4, height: 2.6, kind: 'door' }, { side: 'W', offset: 0.4, width: 2.0, height: 2.6, kind: 'shortcut' }],
     furniture: [{ lx: 0.5, lz: 0.4, w: 0.35, d: 3.2, h: 2.4 }, { lx: 3.4, lz: -1.8, w: 2.1, d: 1.0, h: 0.75 }, { lx: -3.2, lz: -2.6, w: 2.2, d: 0.7, h: 1.8 }],
   },
   {
     id: 'B03', name: 'B03 废品零件库', x: 84, z: 67, baseY: 0.0, w: 11.4, d: 9.2, h: 4.0, rotDeg: -5,
+    roofType: 'mono', roofPitchH: 1.5, hasPorch: 'S', hasChimney: true,
     openings: [{ side: 'S', offset: 0.5, width: 2.4, height: 2.6, kind: 'door' }, { side: 'W', offset: 0.6, width: 2.2, height: 1.8, sillY: 0.85, kind: 'window' }],
     furniture: [{ lx: -2.2, lz: 1.2, w: 0.9, d: 3.6, h: 2.0 }, { lx: 2.4, lz: 1.0, w: 0.9, d: 3.6, h: 2.0 }, { lx: 0, lz: 3.2, w: 2.4, d: 0.9, h: 0.95 }],
   },
   {
-    id: 'B02', name: 'B02 罗拓修械棚', x: 38, z: 52, baseY: 0.8, w: 13.2, d: 10.4, h: 4.6, rotDeg: 4,
-    openings: [{ side: 'E', offset: 0, width: 4.0, height: 3.4, kind: 'bay' }, { side: 'N', offset: 1.2, width: 2.2, height: 2.6, kind: 'door' }],
+    id: 'B02', name: 'B02 罗拓修械棚', x: 38, z: 52, baseY: 1.0, w: 13.2, d: 10.4, h: 4.6, rotDeg: 4,
+    roofType: 'open_truss', roofPitchH: 2.3, hasChimney: true,
+    openings: [{ side: 'E', offset: 0, width: 7.4, height: 3.8, kind: 'bay' }, { side: 'N', offset: 1.2, width: 2.2, height: 2.6, kind: 'door' }],
     furniture: [{ lx: -3.8, lz: -2.2, w: 2.6, d: 1.1, h: 1.05 }, { lx: -3.6, lz: 2.6, w: 2.2, d: 1.4, h: 1.6 }, { lx: 1.2, lz: -3.4, w: 2.8, d: 0.9, h: 1.9 }],
   },
   {
     id: 'B01', name: 'B01 周村长棚屋', x: 58, z: 76, baseY: 1.6, w: 12.4, d: 10.2, h: 4.2, rotDeg: -3,
+    roofType: 'gable', roofPitchH: 2.4, hasPorch: 'S', hasChimney: true, roofTires: 3,
     openings: [{ side: 'S', offset: 0, width: 2.6, height: 2.8, kind: 'blast_door' }],
     furniture: [{ lx: -3.4, lz: 0.2, w: 2.2, d: 1.1, h: 0.85 }, { lx: 3.8, lz: -2.0, w: 2.0, d: 1.0, h: 0.65 }, { lx: 3.2, lz: 2.2, w: 1.8, d: 0.8, h: 1.8 }],
   },
   {
-    id: 'E01', name: 'E01 林川门帘小屋', x: 24, z: 68, baseY: 2.0, w: 7.2, d: 6.6, h: 3.5, rotDeg: 12,
+    id: 'E01', name: 'E01 林川门帘小屋', x: 24, z: 68, baseY: 3.4, w: 7.2, d: 6.6, h: 3.5, rotDeg: 12,
+    roofType: 'gable', roofPitchH: 1.8, hasPorch: 'E', hasChimney: true,
     openings: [{ side: 'E', offset: 0, width: 2.0, height: 2.6, kind: 'curtain' }],
     furniture: [{ lx: -1.8, lz: 1.4, w: 1.9, d: 0.95, h: 0.65 }, { lx: -1.6, lz: -1.5, w: 1.5, d: 0.8, h: 0.85 }],
   },
   {
-    id: 'E02', name: 'E02 苏禾精密工坊屋', x: 24, z: 39, baseY: 1.2, w: 7.6, d: 6.6, h: 3.5, rotDeg: -10,
+    id: 'E02', name: 'E02 苏禾精密工坊屋', x: 24, z: 39, baseY: 2.6, w: 7.6, d: 6.6, h: 3.5, rotDeg: -10,
+    roofType: 'mono', roofPitchH: 1.4, hasPorch: 'E', hasChimney: true,
     openings: [{ side: 'E', offset: 0, width: 2.0, height: 2.6, kind: 'door' }, { side: 'N', offset: 0.4, width: 1.8, height: 1.8, sillY: 0.85, kind: 'window' }],
     furniture: [{ lx: -1.8, lz: -1.2, w: 2.0, d: 0.9, h: 0.9 }, { lx: -1.6, lz: 1.6, w: 1.4, d: 0.8, h: 1.5 }],
   },
   {
-    id: 'E03', name: 'E03 季墨档案连排院', x: 38, z: 78, baseY: 1.6, w: 9.8, d: 7.0, h: 3.6, rotDeg: 8,
+    id: 'E03', name: 'E03 季墨档案连排院', x: 38, z: 78, baseY: 2.8, w: 9.8, d: 7.0, h: 3.6, rotDeg: 8,
+    roofType: 'gable', roofPitchH: 1.9, hasPorch: 'S', hasChimney: true,
     openings: [{ side: 'S', offset: -0.6, width: 2.2, height: 2.6, kind: 'door' }, { side: 'E', offset: 0, width: 2.2, height: 2.6, kind: 'door' }],
     furniture: [{ lx: -2.8, lz: 1.6, w: 2.4, d: 0.7, h: 2.0 }, { lx: 0.8, lz: 1.5, w: 1.8, d: 0.9, h: 0.85 }],
   },
   {
-    id: 'E04', name: 'E04 冯老伯药屋连排', x: 80, z: 84, baseY: 1.8, w: 13.0, d: 7.0, h: 3.6, rotDeg: -7,
+    id: 'E04', name: 'E04 冯老伯药屋连排', x: 80, z: 84, baseY: 3.2, w: 13.0, d: 7.0, h: 3.6, rotDeg: -7,
+    roofType: 'gable', roofPitchH: 2.0, hasPorch: 'S', hasChimney: true,
     openings: [{ side: 'S', offset: -2.0, width: 2.0, height: 2.6, kind: 'door' }, { side: 'S', offset: 2.6, width: 2.0, height: 2.6, kind: 'door' }, { side: 'W', offset: 0, width: 1.8, height: 1.8, sillY: 0.85, kind: 'window' }],
     furniture: [{ lx: -3.8, lz: 1.8, w: 2.6, d: 0.8, h: 1.9 }, { lx: 3.4, lz: 1.6, w: 2.4, d: 0.85, h: 0.9 }],
   },
   {
-    id: 'E05', name: 'E05 储水泵房(②井)', x: 98, z: 79, baseY: 1.2, w: 7.8, d: 6.8, h: 3.6, rotDeg: -14,
+    id: 'E05', name: 'E05 储水泵房(②井)', x: 98, z: 79, baseY: 2.4, w: 7.8, d: 6.8, h: 3.6, rotDeg: -14,
+    roofType: 'mono', roofPitchH: 1.3, hasChimney: true,
     openings: [{ side: 'S', offset: 0, width: 2.0, height: 2.6, kind: 'door' }],
     furniture: [{ lx: -2.2, lz: 1.4, w: 1.4, d: 1.4, h: 2.0 }, { lx: 2.2, lz: 1.4, w: 1.3, d: 1.0, h: 1.2 }],
   },
   {
-    id: 'E06', name: 'E06 老赵头缓坡院', x: 44, z: 16, baseY: 0.9, w: 13.2, d: 7.6, h: 3.6, rotDeg: 9,
+    id: 'E06', name: 'E06 老赵头缓坡院', x: 44, z: 16, baseY: 1.4, w: 13.2, d: 7.6, h: 3.6, rotDeg: 9,
+    roofType: 'gable', roofPitchH: 1.9, hasPorch: 'N', hasRamp: true, hasChimney: true,
     openings: [{ side: 'N', offset: 0, width: 2.4, height: 2.6, kind: 'door' }, { side: 'E', offset: 0, width: 2.0, height: 2.6, kind: 'door' }],
     furniture: [{ lx: -4.2, lz: -1.8, w: 2.2, d: 1.0, h: 0.85 }, { lx: 3.0, lz: -2.0, w: 2.4, d: 0.9, h: 1.4 }],
   },
   {
-    id: 'E07', name: 'E07 南岸废料拆解棚', x: 88, z: 16, baseY: 0.9, w: 11.2, d: 7.4, h: 3.6, rotDeg: -11,
+    id: 'E07', name: 'E07 南岸废料拆解棚', x: 88, z: 16, baseY: 1.4, w: 11.2, d: 7.4, h: 3.6, rotDeg: -11,
+    roofType: 'mono', roofPitchH: 1.45, hasPorch: 'N',
     openings: [{ side: 'N', offset: 0, width: 2.2, height: 2.6, kind: 'door' }, { side: 'W', offset: 0, width: 1.8, height: 1.8, sillY: 0.85, kind: 'window' }],
     furniture: [{ lx: -3.2, lz: -1.8, w: 2.4, d: 1.0, h: 1.5 }, { lx: 3.2, lz: -1.6, w: 1.8, d: 1.1, h: 0.95 }],
   },
@@ -100,34 +111,34 @@ export const GREYBOX_V3_UNDERGROUND_ROOMS = Object.freeze([
 ]);
 
 export const GREYBOX_V3_LANDMARKS = Object.freeze({
-  eastGate: { x: 118, z: 53, width: 7.6, height: 4.2, northWingEndZ: 70, southWingEndZ: 36, cliffEmbedMeters: 4.0 },
+  eastGate: { x: 118, z: 53, width: 7.6, height: 5.8, northWingEndZ: 70, southWingEndZ: 36, cliffEmbedMeters: 4.0 },
   mainRoad: { xMin: 44, xMax: 134, centerZ: 53, widthZ: 6.4 },
   gullyPoints: [{ x: 16, z: 26 }, { x: 42, z: 29 }, { x: 68, z: 25 }, { x: 92, z: 28 }, { x: 115, z: 25 }],
-  gullyWidth: 4.2, gullyDepth: -0.65,
+  gullyWidth: 4.6, gullyDepth: -0.85,
   bridges: [
-    { id: 'WEST_BRIDGE', x: 44, z: 28.69, rotDeg: -8.75, w: 4.4, d: 7.0 },
-    { id: 'EAST_BRIDGE', x: 88, z: 27.5, rotDeg: 7.13, w: 4.4, d: 7.0 },
+    { id: 'WEST_BRIDGE', x: 44, z: 28.69, rotDeg: -8.75, w: 4.4, d: 7.6 },
+    { id: 'EAST_BRIDGE', x: 88, z: 27.5, rotDeg: 7.13, w: 4.4, d: 7.6 },
   ],
   culvert: { x: 115, z: 25 }, oldWell: { x: 65, z: 51 }, communalStove: { x: 60, z: 56 },
-  b01Stairs: { x: 58, zStart: 59, zEnd: 70.5, width: 3.4, yStart: 0.0, yEnd: 1.6 },
-  // GB-03：B05 西梯移至西墙实体墙段（门洞南侧 lz=-2.35，彻底让开西门洞），南缓坡平滑贴地接 B05 南门台面
-  b05Ladder: { x: 105.79, z: 60.08, localX: -3.98, localZ: -2.35, bottomY: 0.8, topY: 4.65 },
+  b01Stairs: { x: 58, zStart: 59, zEnd: 70.5, width: 3.8, yStart: 0.0, yEnd: 1.6 },
+  // GB-03 + v3.1：B05 西梯贴西墙南实墙段（彻底让开西门洞），直达 4.2m 二层防弹哨台（总塔高 7.2m）
+  b05Ladder: { x: 105.79, z: 60.08, localX: -4.15, localZ: -2.35, bottomY: 0.8, topY: 5.05 },
   b05Ramp: { x: 110.35, zStart: 54.4, zEnd: 58.4, yStart: 0.0, yEnd: 0.8 },
-  northCemetery: { xMin: 44, xMax: 82, zMin: 92, zMax: 99, baseY: 3.8, linLieGrave: { x: 63, z: 95.5 }, graveCount: 17 },
+  northCemetery: { xMin: 44, xMax: 82, zMin: 91, zMax: 99, baseY: 4.8, linLieGrave: { x: 63, z: 95.5 }, graveCount: 17 },
   vistas: [
     { id: 'VISTA-1', x: 94, z: 86, baseY: -7.5, dirX: 0, dirZ: 1, width: 6.0, height: 3.8 },
     { id: 'VISTA-2', x: 114, z: 40, baseY: -8.0, dirX: 1, dirZ: 0, width: 8.4, height: 4.4 },
   ],
 });
 
-// 6 处直供 L3 彩图覆绘的干净无 HUD 黄金机位（1600×900 · 均以平面坐标系 [planX, y, planZ] 定义，运行时经 planToWorldZ 映射）
+// 6 处直供 L3 彩图覆绘的干净无 HUD 黄金机位（1600×900 · 平面坐标系 [planX, y, planZ]，运行时经 planToWorldZ 映射）
 export const GREYBOX_V3_CAMERA_PRESETS = Object.freeze([
   { id: 'GB_00', file: 'GB_00_high_aerial_valley.png', title: '高空俯瞰全谷 136×104m（北上东右）', layer: 'aboveground', pos: [68, 102, -24], lookAt: [68, 1, 53], fov: 46 },
-  { id: 'GB_01', file: 'GB_01_main_street_plaza_pov.png', title: '主街西望广场老井大灶 B01(右)/B04(左)', layer: 'aboveground', pos: [94, 4.4, 51.5], lookAt: [52, 2.4, 57], fov: 54 },
-  { id: 'GB_02', file: 'GB_02_east_gate_b05_and_grate.png', title: '望东门嵌崖防线 + B05(左) + 荒坡天窗井(右)', layer: 'aboveground', pos: [86, 12.5, 50], lookAt: [112, 2.2, 51], fov: 54 },
-  { id: 'GB_03', file: 'GB_03_north_to_south_curved_gully.png', title: '北望南坡微曲排洪沟 + 正交双木桥 + E06/E07', layer: 'aboveground', pos: [66, 13.5, 58], lookAt: [66, 0.4, 21], fov: 56 },
-  { id: 'GB_04', file: 'GB_04_underground_u2_u3_ratnest_vista1.png', title: '地下 U3 鼠巢(西高台左/②井右) + VISTA-1 深渊', layer: 'underground', pos: [93.0, -4.6, 68.5], lookAt: [95.0, -5.6, 86.0], fov: 62 },
-  { id: 'GB_05', file: 'GB_05_underground_u4_boss_hall_skylight_vista2.png', title: '地下 U4 20m 四柱铁栅天窗 Boss 厅 + VISTA-2', layer: 'underground', pos: [95.6, -4.4, 41.0], lookAt: [108.5, -5.6, 39.8], fov: 64 },
+  { id: 'GB_01', file: 'GB_01_main_street_plaza_pov.png', title: '主街西望广场老井大灶 B01(右)/B04(左)', layer: 'aboveground', pos: [96, 5.0, 51.5], lookAt: [48, 3.4, 58], fov: 54 },
+  { id: 'GB_02', file: 'GB_02_east_gate_b05_and_grate.png', title: '望东门6m防线 + 7.2m高脚B05(左) + 天窗井(右)', layer: 'aboveground', pos: [85, 10.0, 48.5], lookAt: [112, 3.4, 52], fov: 56 },
+  { id: 'GB_03', file: 'GB_03_north_to_south_curved_gully.png', title: '北望南坡凹槽排洪沟 + 栏杆双木桥 + E06/E07', layer: 'aboveground', pos: [66, 13.0, 58], lookAt: [66, 0.8, 21], fov: 56 },
+  { id: 'GB_04', file: 'GB_04_underground_u2_u3_ratnest_vista1.png', title: '地下 U3 拱肋管廊鼠巢 + VISTA-1 深渊', layer: 'underground', pos: [93.0, -4.6, 68.5], lookAt: [95.0, -5.6, 86.0], fov: 62 },
+  { id: 'GB_05', file: 'GB_05_underground_u4_boss_hall_skylight_vista2.png', title: '地下 U4 20m 四柱井字梁天窗 Boss 厅 + VISTA-2', layer: 'underground', pos: [95.6, -4.4, 41.0], lookAt: [108.5, -5.6, 39.8], fov: 64 },
 ]);
 
 export function sampleGullyCenterZ(x) {
@@ -169,60 +180,39 @@ export function sampleGreyboxV3GroundY(x, z, layer = 'aboveground', currentY = 0
     return -7.5;
   }
 
-  // B05 二层平台高度支持
+  // B05 二层防弹哨台高度支持（baseY + 4.2m = 5.0m）
   const b05 = GREYBOX_V3_BUILDINGS[0];
   const b05Loc = worldToBuildingLocal(b05, x, z);
-  if (currentY >= 3.2 && Math.abs(b05Loc.lx) <= b05.w * 0.5 + 0.25 && Math.abs(b05Loc.lz) <= b05.d * 0.5 + 0.25) {
-    return b05.baseY + b05.h;
+  if (currentY >= 3.2 && Math.abs(b05Loc.lx) <= b05.w * 0.5 + 0.35 && Math.abs(b05Loc.lz) <= b05.d * 0.5 + 0.35) {
+    return b05.baseY + (b05.lookoutDeckY || b05.h);
   }
 
   // 精确匹配 12 栋室内平地高度
   for (const b of GREYBOX_V3_BUILDINGS) {
     const loc = worldToBuildingLocal(b, x, z);
-    if (Math.abs(loc.lx) <= b.w * 0.5 + 0.6 && Math.abs(loc.lz) <= b.d * 0.5 + 0.6) {
-      return b.baseY;
-    }
+    if (Math.abs(loc.lx) <= b.w * 0.5 + 0.6 && Math.abs(loc.lz) <= b.d * 0.5 + 0.6) return b.baseY;
   }
-
-  // B01 干砌石阶线性过渡
   const st = GREYBOX_V3_LANDMARKS.b01Stairs;
   if (Math.abs(x - st.x) <= st.width * 0.5 + 0.4 && z >= st.zStart && z <= st.zEnd) {
-    const t = (z - st.zStart) / (st.zEnd - st.zStart);
-    return st.yStart + (st.yEnd - st.yStart) * t;
+    return st.yStart + (st.yEnd - st.yStart) * ((z - st.zStart) / (st.zEnd - st.zStart));
   }
-
-  // 双木简桥跨越排洪沟维持路面水平
   for (const br of GREYBOX_V3_LANDMARKS.bridges) {
     const loc = worldToBuildingLocal(br, x, z);
-    if (Math.abs(loc.lx) <= br.w * 0.5 + 0.2 && Math.abs(loc.lz) <= br.d * 0.5 + 0.2) {
-      return 0.15;
-    }
+    if (Math.abs(loc.lx) <= br.w * 0.5 + 0.2 && Math.abs(loc.lz) <= br.d * 0.5 + 0.2) return 0.15;
   }
-
-  // 北坡 17 坟台地
   const cem = GREYBOX_V3_LANDMARKS.northCemetery;
-  if (x >= cem.xMin - 2 && x <= cem.xMax + 2 && z >= cem.zMin - 2 && z <= cem.zMax + 2) {
-    return cem.baseY;
-  }
-
-  // 自然微曲排洪沟下切 -0.65m
+  if (x >= cem.xMin - 2 && x <= cem.xMax + 2 && z >= cem.zMin - 2 && z <= cem.zMax + 2) return cem.baseY;
   if (x >= 14 && x <= 116) {
-    const gz = sampleGullyCenterZ(x);
-    const dist = Math.abs(z - gz);
-    if (dist <= GREYBOX_V3_LANDMARKS.gullyWidth * 0.5) {
-      return GREYBOX_V3_LANDMARKS.gullyDepth;
-    }
-    if (dist <= GREYBOX_V3_LANDMARKS.gullyWidth * 0.5 + 1.6) {
-      const k = 1 - (dist - GREYBOX_V3_LANDMARKS.gullyWidth * 0.5) / 1.6;
-      return GREYBOX_V3_LANDMARKS.gullyDepth * k;
-    }
+    const dist = Math.abs(z - sampleGullyCenterZ(x));
+    const hw = GREYBOX_V3_LANDMARKS.gullyWidth * 0.5;
+    if (dist <= hw) return GREYBOX_V3_LANDMARKS.gullyDepth;
+    if (dist <= hw + 2.2) return GREYBOX_V3_LANDMARKS.gullyDepth * (1 - (dist - hw) / 2.2);
   }
-
-  // 山坳边缘自然缓抬：西坡/北坡/南岸缓台
+  // 山坳阶梯式坡地台地抬升（广场 0m -> B01 1.6m -> 西/北中排 2.4~3.4m -> 北坡坟台 4.8~5.4m）
   let h = 0;
-  if (x < 42) h = Math.max(h, Math.min(2.0, ((42 - x) / 20) * 1.8));
-  if (z > 68) h = Math.max(h, Math.min(3.6, ((z - 68) / 24) * 3.4));
-  if (z < 23) h = Math.max(h, Math.min(0.9, ((23 - z) / 6) * 0.9));
+  if (x < 46) h = Math.max(h, Math.min(3.8, ((46 - x) / 26) * 3.4));
+  if (z > 66) h = Math.max(h, Math.min(5.2, ((z - 66) / 28) * 4.8));
+  if (z < 23) h = Math.max(h, Math.min(1.5, ((23 - z) / 8) * 1.4));
   return Number(h.toFixed(3));
 }
 

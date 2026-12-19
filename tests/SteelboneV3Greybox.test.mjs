@@ -262,3 +262,41 @@ test('TC-GBV3-05 R1热修回归：GB-05 F1工作台参数 + GB-06 E01(+12°)室�
   }
   assert.equal(blockedCount, 0, `U1→U2-A 主水道管廊直通路径 blockedCount 必须 === 0，实测 ${blockedCount}`);
 });
+
+test('TC-GBV3-06 Step 2.1 原画级建筑体块白模升级：全模块 <=420L / 7.2m高脚B05 / 12栋多坡屋顶 / 阶梯斜崖 / 东门防线 / 地下拱肋与U4井字梁', () => {
+  // 全目录（含 Step 2.1 拆分模块）严格 <=420L 且 0 空 catch {}
+  const dir = path.join(PROJECT_ROOT, 'src/world/greybox-v3');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js'));
+  assert.ok(files.length >= 7, `src/world/greybox-v3 应完成模块化拆分（>=7 文件），实测 ${files.length}`);
+  for (const f of files) {
+    const txt = fs.readFileSync(path.join(dir, f), 'utf8');
+    const lines = txt.split(/\r?\n/).length;
+    assert.ok(lines <= 420, `src/world/greybox-v3/${f} 行数 ${lines} 超出 420L`);
+    assert.equal(/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(txt), false, `src/world/greybox-v3/${f} 严禁空 catch {}`);
+  }
+
+  // 12 栋全部具备明确原画屋顶/结构类型，B05 总高 7.2m 且二层平台 4.2m
+  const b05 = GREYBOX_V3_BUILDINGS.find((b) => b.id === 'B05');
+  assert.equal(b05.roofType, 'watchtower');
+  assert.ok(b05.totalHeight >= 7.2, `B05 哨塔总高应 >=7.2m，实测 ${b05.totalHeight}`);
+  assert.equal(sampleGreyboxV3GroundY(b05.x, b05.z, 'aboveground', 4.5), b05.baseY + 4.2);
+  assert.equal(GREYBOX_V3_BUILDINGS.find((b) => b.id === 'B01').roofTires, 3);
+  assert.equal(GREYBOX_V3_BUILDINGS.find((b) => b.id === 'B02').roofType, 'open_truss');
+  assert.equal(GREYBOX_V3_BUILDINGS.find((b) => b.id === 'B04').roofType, 'tent');
+  assert.equal(GREYBOX_V3_BUILDINGS.find((b) => b.id === 'E06').hasRamp, true);
+  assert.ok(GREYBOX_V3_BUILDINGS.every((b) => Boolean(b.roofType)), '12 栋建筑均须声明 roofType');
+
+  // 山坡台地高差拉开（广场 0m -> B01 1.6m -> 后排民居 3.2~3.4m -> 北坡 17 坟台 >=4.8m）
+  assert.ok(GREYBOX_V3_BUILDINGS.find((b) => b.id === 'E01').baseY >= 3.0);
+  assert.ok(GREYBOX_V3_LANDMARKS.northCemetery.baseY >= 4.4);
+  assert.ok(GREYBOX_V3_LANDMARKS.gullyDepth <= -0.8);
+  assert.ok(GREYBOX_V3_LANDMARKS.eastGate.height >= 5.6);
+
+  // 源码级核验阶梯斜崖 / 6m 格栅东门 / 地下拱肋与 U4 井字粗梁
+  const envSrc = readText('src/world/greybox-v3/GreyboxV3EnvironmentBuilder.js');
+  const underSrc = readText('src/world/greybox-v3/GreyboxV3UndergroundBuilder.js');
+  assert.equal(envSrc.includes('pushTieredCliffBand'), true);
+  assert.equal(envSrc.includes('GreyboxV3_EastGateSandbags_1DC'), true);
+  assert.equal(underSrc.includes('GreyboxV3_UndergroundWallsAndRibs_1DC'), true);
+  assert.equal(underSrc.includes('GreyboxV3_UndergroundPipesAndIronBars_1DC'), true);
+});

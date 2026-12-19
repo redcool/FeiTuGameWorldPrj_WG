@@ -241,7 +241,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     const hit = findNearestGreyboxV3Interaction(p.x, p.y, p.z, state.layer, state);
     if (!hit) return null;
     if (hit.id === 'b05_climb_up') {
-      p.x = 109.2; p.z = 62.0; p.y = 4.6;
+      p.x = 109.2; p.z = 62.0; p.y = 5.0;
     } else if (hit.id === 'b05_climb_down') {
       p.x = 105.4; p.z = 60.0; p.y = 0.8;
     } else if (hit.id === 'toggle_east_gate') {
@@ -335,6 +335,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
       soulsCameraRig.syncToThreeCamera(camera);
       sunLight.target.position.set(state.player.x, state.player.y, playerWz);
       sunLight.position.set(state.player.x + 42, state.player.y + 62, playerWz + 28);
+      world.updateLabelVisibilityByDistance?.(state.player.x, state.player.z, state.layer, state.xray, 28);
     } else if (state.cameraMode === 'free') {
       camera.position.copy(state.freeCamPos);
       camera.lookAt(state.freeCamLook);
@@ -351,7 +352,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
       const prompt = findNearestGreyboxV3Interaction(state.player.x, state.player.y, state.player.z, state.layer, state);
       const dc = renderer.info.render.calls;
       hud.topLeft.innerHTML =
-        `<b>钢骨村 v3 SketchUp 1m 棋盘格白模沙盒 (L1 v2)</b><br>` +
+        `<b>钢骨村 v3.1 SketchUp 建筑体块白模沙盒 (L1 v2)</b><br>` +
         `层位: <b>${state.xray ? '上下层透视对齐' : state.layer === 'aboveground' ? '地上 136×104m (12栋)' : '地下 U1~U5 鼠巢迷宫'}</b> · ` +
         `坐标: (${state.player.x.toFixed(1)}, ${state.player.y.toFixed(1)}, ${state.player.z.toFixed(1)}) · DC: <b>${dc}</b><br>` +
         `WASD漫游 · 拖拽转镜 · [E]交互 · [1~6]L3机位 · [0]回游玩 · [G]透视 · [H]隐藏HUD · [F1]编辑器`;
