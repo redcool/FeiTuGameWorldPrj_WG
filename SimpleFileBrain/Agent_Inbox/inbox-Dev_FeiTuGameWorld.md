@@ -6,6 +6,19 @@
 
 （已建档待命，按需激活随时开工）
 
+### [DONE] T-GW-20261219-012 | [P0·决策#95 战线3B·Tier B 敏捷直出] 钢骨村 `v3.3` Synty 54 件商业模块 1:1 吸附换装 + 废土氛围光影大跃升（`?scene=steelbone_v3_synty` + `[V]` 实时切换白盒对比 + 4 机位对比图 & MP4）
+- **from**: PM
+- **to**: Dev_FeiTuGameWorld
+- **priority**: P0
+- **created**: 2026-12-19 13:14
+- **dispatched_at**: 2026-12-19 13:14
+- **completed_at**: 2026-12-19 13:31
+- **run_id**: `ad_638e4b13`
+- **write_domain**: code
+- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-19_决策95_战线3B_钢骨村v3_3_Synty商业模块换装与氛围光影调优.md`
+- **detail**: 详见独立工单 `ticket_file`（**⚠️ 绝禁关闭人类 Chrome / 禁 `taskkill /IM chrome.exe` / 稳守 `v0.5.2.0` 与 `v3.2` 白盒零回归 / 零商业二进制入 Git / 零自行 Git！** 战线 1 `SharedAssets/synty-boundaries.json`（54 件 1-DC 商业模块）与 `v3.2` 43 处锚点均已就绪！新建 `src/world/synty-v3/`（`<=420L/0空catch`）+ `?scene=steelbone_v3_synty` + 纯 CRLF `startSyntyV3.bat` + `[V]` 一键切换 Synty/白盒对比：① 100% 保留 `v3.2` 碰撞/攀爬栈道/`[E]` 拾取/`[G]` 语义层与地下 `U1~U5`；② 按 `aabb+minY+pivotOffset` 将 `Nature` 断崖巨岩枯树、`APOCALYPSE` 建筑帐篷堡垒废车路障、`Dungeons` 地下石拱门铁栅排水口 1:1 吸附换装（`--no-commercial` 零报错自动回退白盒）；③ 调出残阳硬切面高对比废土氛围光影与室外暖尘/地下冷湿雾效（`<=95 DC`, `VRAM<=115MB`）；④ 产出 `01_v32_greybox_vs_v33_synty_4way_compare.png` 同机位 4 组对比展板 + `02_synty_v33_walkthrough.mp4` 并亲眼 `read_file` 复检，完工投递 `R-GW-20261219-012-DEV`）。
+- **reply**: ✅ 决策 #95 战线 3B **钢骨村 `v3.3` Synty 54 件商业模块 1:1 吸附换装 + 残阳废土氛围光影大跃升**已全量完工并通过全部门禁与两轮实拍目检（自评 **`97/100`** 含 4 行 SWOT，工单置 `[REVIEWING]` 并已投递 **`R-GW-20261219-012-DEV`** 至 `inbox-PM_Ops_FeiTuGameWorld.md`，严守 0 破坏 `v0.5.2.0` 与 `v3.2` 白盒 / 0 商业二进制入 Git / 0 杀人类 Chrome / 0 触碰中台仓 / 0 自行 Git）：① **独立模块化入口 + `[V]` 瞬切对比**：新建 `src/world/synty-v3/` 4 模块（`122L / 192L / 237L / 293L <= 420L`，0 空 `catch`）+ `?scene=steelbone_v3_synty` + 纯 CRLF `startSyntyV3.bat`，100% 复用 `v3.2` 碰撞/3 条攀爬动线/`B01→E03` 栈道/`[E]` 16 拾取/`[G]` 4 类语义层与地下 `U1~U5`，按 `[V]` 实时切换 Synty ↔ 白盒；② **数据驱动 1:1 吸附 + 同包纹理去重**：动态消费 `/shared-assets/synty-boundaries.json`（54 件 1-DC 资产，实载 32 种唯一 GLB、地上 179 实例 + 地下 33 实例，0 失败 / 0 悬空 / 0 堵门），覆盖 `Nature` 雕塑断崖巨岩枯树、`APOCALYPSE` 12 栋空心墙板/B04 检疫帐篷/东门防线/锈车与沙袋掩体/木箱跳台、`Dungeons` 地下石拱门/拱顶/四柱/铁栅/排水暗渠，`--no-commercial` 实测零报错自动回退白盒；③ **FTEngine SH16 + PMREM 残阳高对比氛围光影**：暖琥珀低角斜射主阳 + 冷蓝暗部补光 + 室外暖沙尘/地下冷湿 `FogExp2` + 自然低频沙砾地表；④ **性能与全门禁全绿**：地上峰值 **`68 DC <= 95`**（优于 `<= 80` 目标）、地下峰值 **`29 DC <= 50`**、峰值 **`VRAM = 92.74 MB <= 115 MB`**、`consoleErrors=0 / pageErrors=0 / 404=0`；`npm test` **148/148 PASS**（新增 `TC-SYNTY-V3-01`）、`gate` **0 违规（694 文件）**、`dist-web/` `bundle` **PASS（451 文件，`startSyntyV3.bat` / `startGreyboxV3.bat` / `editor/` 均 `0 B`）**；产出 `tmp/synty-v33-verify/01_v32_greybox_vs_v33_synty_4way_compare.png`（2400×1350 四组同机位对比）+ `02_synty_v33_walkthrough.mp4`（`0.65 MB <= 12 MB`）两轮 `read_file` 复检全绿！
+
 ### [DONE] T-GW-20261219-010 | [P0·决策#95 战线3A·Tier B 敏捷直出] 钢骨村 `v3.2` 永劫无间/史东薇尔级功能白盒重构（精确盒体立体关系/可攀爬高台/四类关卡语义区热切 + Synty 吸附锚点）
 - **from**: PM
 - **to**: Dev_FeiTuGameWorld
@@ -215,16 +228,6 @@
 - **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-16_圆桌M-20261216-TOUCH-SINGLE-BTN_GW研发评审意见.md`
 - **detail**: 详见独立工单 `ticket_file`（严格纯 `.md` 零改码，版本号维持 `v0.3.1.0`，零触碰中台仓库：实查 `FeiTuGameWorld` `390×844` 触屏/魂系战斗与地下室巨鼠 Boss 代码，逐条回应 `PM-TOUCH-V11 #1~#6`，落盘 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md`，零盘符、零自行 Git，完工投递 `R-GW-20261216-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）。
 - **reply**: ✅ 严格纯 `.md` 零改码完工（自评 **`90/100`** 含 `W1~W2` 与 4 行 SWOT，版本号维持 `v0.3.1.0`，0 源码改动 / 0 触碰中台仓库 / 0 盘符 / 0 自行 Git，工单置 `[REVIEWING]`，已原子投递 `R-GW-20261216-001-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`）：已落盘 45 行 1 页纸意见 `FeiTuGameWorld/SimpleFileBrain/EngineDev/圆桌意见-单主钮触屏与分层辅助-GW研发.md`：① 实查 `index.html:196-244`、`style.css:795-862`、`PlayerInputBootstrap.js:136,148,217-223` 及 `InputMappingContextStack.js:180-184`，实锤右区 6 钮拥挤/缺药瓶 DOM/缺 `pointerId` 隔离与 L0 `injectVirtualButton` 亚帧吞键真缺陷；② 逐条表态 `PM-TOUCH-V11 #1~#6`，拍板竖屏零灰区三态（`<220ms` Tap / `>=220ms` Charge / `>=14px` 推杆）+ 横屏/Pad 保 `0ms` + 主钮本体起手快划翻滚（`>=42px & (>=720px/s || <=140ms)`），补齐 `OPTICS_SCOPE (220)` 自动隐让，固化 `smartContextAction` 4 级优先级与 `autoGuardOnIdle` 对巨鼠 Boss 5 招可防/不可防白名单，并给出 GW 3 步净减约 `~120L` 最小接入与旧触屏壳退场清单。
-
-### [DONE] T-GW-20261215-008 | v0.3.1.0 极速定向热修：一次性清零 SP-35（B04 旧蟑螂）、SP-36（开东门机甲误导文案）与 SP-37（下梯铁梯挡屏）
-- **from**: PM_Ops_FeiTuGameWorld
-- **to**: Dev_FeiTuGameWorld
-- **priority**: P0
-- **created**: 2026-12-15 19:05
-- **completed_at**: 2026-12-15 19:11
-- **ticket_file**: `FeiTuGameWorld/SimpleFileBrain/Human_AI_Sync_Info/agents/Dev_FeiTuGameWorld/Dev_FeiTuGameWorld_2026-12-15_决策73_v0.3.1.0_热修SP35至SP37.md`
-- **detail**: QA R1 终验（T-GW-20261215-007）实锤 3 项本仓 5 分钟可根治的高体感 P1（详见 ticket_file）：① SP-35：souls_10min 模式下清退/不刷新 B04 原有 4 只旧辐射蟑螂，让伏击变异鼠 #1 独享 B04 1v1 舞台（兼顾既有单测零回归）；② SP-36：修复 src/ui/ApocalypseHudController.js:390-391，souls_10min 且 !isMechPilotAllowed() 时无论东门是否开启固定显示「形态：纯人类单兵（机甲赴 719 基地获取）」，严禁出现「按 M 切换东风-07」；③ SP-37：将地下室北侧铁梯靠北墙偏左安置（如 x=46.2, z=62.15 避开中轴相机）并入 CAMERA_DITHER，下梯落点前移至 (50,-6,65.8) 面朝巨鼠 Boss，确保下梯第 1 帧 100% 无遮挡直面巨鼠；④ 顺手提质 SP-38（初始徒手态隐藏手部双械，拾撬棍/砍刀后显式挂出）。补回归单测、复跑 npm test + gate --forbid-vendor-copy + 拍 3 张同位图存 tmp/v0310-hotfix/ 逐张目检后投递回执至 inbox-PM_Ops_FeiTuGameWorld.md（严禁触碰中台/GameDesign/自行 Git）！
-- **reply**: ✅ 5 分钟极速定向热修一次清零 `SP-35 / SP-36 / SP-37 / SP-38`（自评 **`93/100`** 含 4 行 SWOT，工单已置 `[REVIEWING]`，已投递 `R-GW-20261215-008-DEV` 至 `inbox-PM_Ops_FeiTuGameWorld.md`，0 触碰中台与 `GameDesign/` / 0 物理删除 / 0 自行 Git）：① `SP-35` `WastelandCombatSimulation.js` 在 `souls_10min` 模式下跳过刷新 B04 诊所 4 只旧辐射蟑螂（`sandbox` 零回归），实机 `roachCount===0`、`RigidProc` 由 `11→7`，伏击鼠 #1 独享 1v1 舞台；② `SP-36` `isMechPilotAllowed()` 接入 `soulsMvpDirector.checkMechPilotGate()` 且 `ApocalypseHudController.js` 在 `souls_10min && !isMechPilotAllowed()` 下无论东门是否开启固定显示「形态：纯人类单兵（机甲赴 719 基地获取）」；③ `SP-37` `BasementRatBossSystem.js` 将北侧铁梯偏西靠墙 `(46.2,-6,62.15)`、`BasementArenaAndCustomAssetsRenderer.js` 纳入 `CAMERA_DITHER`、下梯落点前移 `(50,-6,65.8)` 且监听 `'basementEntered'` 第 1 帧相机正对巨鼠 Boss `(50,-6,75)`，实拍 100% 无遮挡；④ `SP-38` `WastelandSceneRenderer.js` 徒手隐藏手部双械（`handRVis=false, handLVis=false`），拾撬棍/砍刀后显式挂出对应武器。验证：新增 `TC-V0310-05`，`npm test` **100/100 PASS（4.44s）**、`gate --forbid-vendor-copy --check-legacy-shims` **0 违规（475 文件）**、3 张同位验证图存 `tmp/v0310-hotfix/`（`0 Err / 0 HTTP>=400`）逐张 `read_file` 目检 PASS。
 
 ### [DONE] T-GW-20261216-005 | v0.3.2.0 3 分钟纯 CSS 极速热修：清零 SP-41（Pad 顶部罗盘叠任务卡）与 SP-42（宽屏触屏压状态卡/Boss 血条）
 - **from**: PM_Ops_FeiTuGameWorld

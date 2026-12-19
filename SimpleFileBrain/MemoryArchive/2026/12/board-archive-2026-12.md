@@ -108,3 +108,5 @@
 | `T-GW-20261218-005` | `[DONE]`（**95分 ✅ 空间统一 v3 呈审 PASS**） | `PM` → `Art_FeiTuGameWorld` | **P0** | 决策 #92 Wave 0（纯原画零改码稳守 `v0.5.1.0`）：空间统一全景主原画 `01_v3`（左对 `02_v2`/右上建筑+17 坟/东门对 `03`）+ 四视图标注展板呈人类拍板 |
 | `T-GW-20261218-006` | `[DONE]`（**89分 ✅ 初验 PASS 待 QA 查疑点**） | `PM` → `Dev_FeiTuGameWorld` | **P0** | 决策 #91 Wave 2（**`v0.5.2.0`**）：接入 `v0.6.5.0` 全建筑单实例点选/0 残影 + 2048 阴影 + 13m 地表 + B05 零瞬移 + 老头环十字 HUD，`139/139` |
 | `T-GW-20261218-007` | `[DONE]`（**95分 ✅ R1 实锤 SP-53/54/55**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.2.0` 双 `<=12MB` MP4 严测 R1：拦截 `SP-53`(Pad 叠摇杆)/`SP-54`(B05 合批大框)/`SP-55`(93.3MB) + 支持 `v0.6.5.0` `[BATTLE_TESTED]` |
+| `T-GW-20261218-008` | `[DONE]`（**95分 ✅ R1 热修 PASS**） | `PM_Ops_FeiTuGameWorld` → `Dev_FeiTuGameWorld` | **P0** | `v0.5.2.0` 定向热修清零 `SP-53`(Pad `0px²`) + `SP-54`(`B05` 单栋点选) + `SP-55`(`VRAM 78.8MB`)，`140/140 PASS` |
+| `T-GW-20261218-009` | `[DONE]`（**95分 ✅ R2 清零签发 PASS**） | `PM_Ops_FeiTuGameWorld` → `QA_FeiTuGameWorld` | **P0** | `v0.5.2.0` R2 同位销号 `SP-53/54/55` 3/3 + 洁净 MP4 #1（`0.38MB`）+ 8 航点 `79.8MB` 放行发布 + 支持 `v0.6.5.0` `[BATTLE_TESTED]` |

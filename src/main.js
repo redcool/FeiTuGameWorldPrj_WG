@@ -34,9 +34,11 @@ const isStandaloneEditorWindow =
   isLocalLoopbackHost() &&
   (urlParams?.get('editorWindow') === '1' || urlParams?.get('editorWindow') === 'true');
 
-// 决策 #93 Step 2：SketchUp 式 1m 棋盘格 UV 白模跑图沙盒（?scene=steelbone_v3_greybox，严格隔离默认 v0.5.2.0 游玩模式）
+// 决策 #93 Step 2 & 决策 #95 战线3B：白模沙盒 (?scene=steelbone_v3_greybox) 与 Synty 商业换装版 (?scene=steelbone_v3_synty)，零侵入默认 v0.5.2.0
 const isGreyboxV3Sandbox =
   !window.__FT_RELEASE_BUNDLE__ && urlParams?.get('scene') === 'steelbone_v3_greybox';
+const isSyntyV3Sandbox =
+  !window.__FT_RELEASE_BUNDLE__ && urlParams?.get('scene') === 'steelbone_v3_synty';
 
 if (isStandaloneEditorWindow) {
   import('./editor/DualWindowEditorStandalone.ft-editor.dev.js')
@@ -51,6 +53,20 @@ if (isStandaloneEditorWindow) {
     })
     .catch((error) => {
       logger.warn('dual_editor_window_failed', { error: String(error?.message || error) });
+    });
+} else if (isSyntyV3Sandbox) {
+  import('./world/synty-v3/SteelboneV3SyntySandboxApp.js')
+    .then(({ mountSteelboneV3SyntySandbox }) =>
+      mountSteelboneV3SyntySandbox({
+        canvasElement: document.getElementById('gl-canvas'),
+        rootElement: document.getElementById('game-root'),
+      })
+    )
+    .then(() => {
+      logger.info('synty_v3_sandbox_booted', { version: APP_VERSION });
+    })
+    .catch((error) => {
+      logger.warn('synty_v3_sandbox_failed', { error: String(error?.message || error) });
     });
 } else if (isGreyboxV3Sandbox) {
   import('./world/greybox-v3/SteelboneV3GreyboxSandboxApp.js')

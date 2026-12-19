@@ -23,7 +23,7 @@ import {
 } from './GreyboxV3CheckerMaterialFactory.js';
 import { buildSteelboneV3GreyboxWorld } from './SteelboneV3GreyboxBuilder.js';
 
-export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElement } = {}) {
+export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElement, onInternalReady } = {}) {
   // 彻底隐藏主游戏全部 DOM HUD（零残留健康条/罗盘/十字槽，严守 SketchUp 沙盒纯净视口）
   if (rootElement) {
     for (const child of Array.from(rootElement.children)) {
@@ -62,19 +62,14 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   const world = buildSteelboneV3GreyboxWorld(THREE, { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
   scene.add(world.rootGroup);
 
-  // 真实 PhysicsWorld + SoulsCameraRig 弹簧臂（室内防穿墙）
   const physicsWorld = createPhysicsWorld();
   let colIdx = 0;
   const registerBox = (box, tag) => {
     colIdx += 1;
-    physicsWorld.addStaticCollider({
-      id: `gb3_${tag}_${colIdx}`,
-      shape: createAabbShape([box.minX, box.minY, box.minZ], [box.maxX, box.maxY, box.maxZ]),
-    });
+    physicsWorld.addStaticCollider({ id: `gb3_${tag}_${colIdx}`, shape: createAabbShape([box.minX, box.minY, box.minZ], [box.maxX, box.maxY, box.maxZ]) });
   };
   for (const b of world.cameraWallBoxes) registerBox(b, 'abv');
   for (const b of world.underCameraBoxes) registerBox(b, 'und');
-  // GB-06：以 <=1.4m 细分紧凑微 AABB 注册全部 12 栋旋转墙体，严防轴对齐外包盒侵入 E01(+12°) 等室内空间
   for (const b of buildRotatedBuildingCameraColliders()) registerBox(b, `wall_${b.buildingId}`);
   for (const b of GREYBOX_V3_BUILDINGS) {
     const wz = planToWorldZ(b.z);
@@ -110,6 +105,8 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
   const buildingColliders = createGreyboxV3BuildingColliders();
   const isPointBlocked = (nx, nz) => isGreyboxV3PointBlocked(nx, nz, state, buildingColliders) || (state.layer === 'aboveground' && isBlockedByV32CombatCover(nx, nz, state.player.y));
 
+  let postLayerHook = null;
+  let postSunHook = null;
   const applyLayerStyle = () => {
     world.setLayerMode(state.layer, state.xray);
     const isUnder = state.layer === 'underground' && !state.xray;
@@ -119,6 +116,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     scene.fog.far = isUnder ? 95 : 280;
     sunLight.intensity = isUnder ? 0.12 : 1.95;
     hemiLight.intensity = isUnder ? 0.42 : 0.85;
+    postLayerHook?.(state.layer, state.xray);
   };
   applyLayerStyle();
 
@@ -138,14 +136,9 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
 
   const syncSandboxHudForEditor = () => {
     if (state.cleanCapture) return;
-    // GB-05：展开 FTEditor 时将左上信息条迁至左下（暂停 Outliner 展开时暂隐），严格确保 0 px² 重叠
-    if (!devToolsHandle) {
-      Object.assign(hud.topLeft.style, { display: 'block', top: '12px', bottom: 'auto' });
-    } else if (editorPaused) {
-      hud.topLeft.style.display = 'none';
-    } else {
-      Object.assign(hud.topLeft.style, { display: 'block', top: 'auto', bottom: '12px' });
-    }
+    if (!devToolsHandle) Object.assign(hud.topLeft.style, { display: 'block', top: '12px', bottom: 'auto' });
+    else if (editorPaused) hud.topLeft.style.display = 'none';
+    else Object.assign(hud.topLeft.style, { display: 'block', top: 'auto', bottom: '12px' });
   };
 
   // GB-02 & GB-05：默认完全隐藏 FTEditor/Stats；按 [F1]/[F2] 或 ?ftEditor=1 懒挂载并透传完整 threeScene/threeCamera/enableUnityWorkspace
@@ -205,6 +198,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     setShadowBound(preset.id === 'GB_00' ? 86 : 48);
     sunLight.target.position.set(preset.lookAt[0], 0, lookWz);
     sunLight.position.set(preset.lookAt[0] + 46, 94, lookWz + 36);
+    postSunHook?.(preset.lookAt[0], 0, lookWz, true);
     world.setLabelsVisible(false);
     playerRoot.visible = false;
     return preset;
@@ -323,6 +317,7 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
       soulsCameraRig.syncToThreeCamera(camera);
       sunLight.target.position.set(state.player.x, state.player.y, playerWz);
       sunLight.position.set(state.player.x + 42, state.player.y + 62, playerWz + 28);
+      postSunHook?.(state.player.x, state.player.y, playerWz, false);
       world.updateLabelVisibilityByDistance?.(state.player.x, state.player.z, state.layer, state.xray, 28);
     } else if (state.cameraMode === 'free') {
       camera.position.copy(state.freeCamPos); camera.lookAt(state.freeCamLook); camera.updateMatrixWorld(true);
@@ -406,5 +401,10 @@ export async function mountSteelboneV3GreyboxSandbox({ canvasElement, rootElemen
     },
   };
 
+  onInternalReady?.({
+    renderer, scene, camera, sunLight, hemiLight, world, state, hud,
+    setPostLayerHook(fn) { postLayerHook = fn; },
+    setPostSunHook(fn) { postSunHook = fn; },
+  });
   return window.__GREYBOX_V3__;
 }
